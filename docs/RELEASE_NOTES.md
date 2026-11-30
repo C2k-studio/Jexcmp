@@ -1,7 +1,8 @@
-# Jexcmp 1.2.41.5
+# Jexcmp 1.2.41.7
 
 Jexcmp is a self-hosting compiler for the Jex language that writes Linux ARM64 executables directly.
 
+**1.2.41.7:** the help of the compiler says what is true now (`jexcmp input.jex`, `ex lib install NAME` for a library that is not installed).
 **1.2.41.5:** two silent bugs are fixed: the optimiser could make wrong code in a large function with long unrolled loops (a crash in a JPEG reader), and a `{` in a text with a value inside could be lost. The libraries `<npu>` (a network on the NPU of the phone) and `<native>` were made better.
 **1.2.41.4:** a silent bug of 1.2.41.0 - 1.2.41.3 is fixed: the branch-free counter (`if a == x { n += 1; }`) was on by default and in some functions made a String that was pushed to an array afterwards come out empty; it is off by default now (`-ifconv` turns it on). Test t672.
 **1.2.41.3:** `jout << a, " ", b << nl;` (a comma joins the next item in a chain), a `#target` program that does not print carries no printing routines (the demo kernel 6.7 KB -> 3.8 KB), a measuring tool for how short the same program is in Jex, C, Rust, Java, C# and Python (Jex is 25% shorter than C).

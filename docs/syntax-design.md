@@ -2505,3 +2505,6 @@ The owner: "writing a kernel must be easier than C and Rust, and watch for silen
 
 ## 120.2 `jout << a, " ", b << nl;` (the owner's choice, 2026-11-27)
 In a `jout` / `cout` chain a comma joins the next item to the line like `<<` does; it writes nothing (no space, no newline). `nl` is the newline. The short forms are measured with `tools/shortcount.py` (eight small programs in `tools/bench/short/` in Jex, C, Rust, Java, C# and Python). `?:`, `m[k]` for Map and `unwrap_or` were NOT added (the owner: no; `.or(x)` exists). Test t671.
+
+## 121. `fnf` and `fnd`: a function that returns float / double (the owner's decision, 2026-11-30)
+The owner: "fnf is the form with float, fnd with double" (the words proposed in open-questions). Meaning: `fnf name(args) { ... }` is a function whose result type is `float`; `fnd name(args) { ... }` one whose result type is `double`; they are the short form of `float name(args)` / `double name(args)` (like `=>` makes a short function, section 117). Status: **decided, not yet built** (planned after 1.2.41.7: the lexer takes the two words as keywords, the parser makes the same tree as `float name(...)` / `double name(...)`; a test of each, also with `=>`; the docs and the lessons follow). The rest of the family (`fn` for the default int) is not decided.

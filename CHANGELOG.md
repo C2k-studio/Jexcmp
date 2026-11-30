@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.41.7 (2026-11-30)
+* **Changed (text):** the help of the compiler says what is true now: `usage: jexcmp input.jex` and the example `jexcmp hello.jex -o hello`; a library that is not installed is told to be installed with `ex lib install NAME` (the old `jc lib install` and `jget -li` are not the way any more).
+* **Tests:** the whole suite (779) passes; two tests that look for the old words were changed to the new ones.
+
 ## 1.2.41.5 (2026-11-30)
 * **Fixed (a silent bug of the optimiser):** in a large function (long unrolled loops, for example a picture decoder) the tables of the optimiser could fill up; it then read values from stack places that were never written, and the program crashed or computed wrong numbers. A value is now kept in the stack only when that store can be written. The JPEG reader of the tool `imgj` was hit (`-noir` was the way round).
 * **Fixed (text):** in a text that has a value inside (`"... {x}"`), a `{` that no letter and no `(` follows was read as a value too: `"{1} and {x}"` lost its braces and some texts did not compile. Such a brace stays a brace now, as the manual says.

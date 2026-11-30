@@ -786,12 +786,12 @@ void die_name(char^ msg, char^ name) {
         write_err("  help: Sys:: is also the system layer of the library: write #import <stdlib> and using stdlib; (or using system;) to call Sys::name(...)\n");
     }
     if str_eq(msg, "library not found") {
-        write_err("  help: install it with:  jc lib install ");
+        write_err("  help: install it with:  ex lib install ");
         write_err(name);
         write_err("   (and run the same command again)\n");
     }
     if msg[0] == 'l' && msg[1] == 'i' && msg[2] == 'b' {
-        write_err("  help: looked in the -I folders, J2K_PATH, ~/.j2k/Library and the Library folder next to the compiler (jc lib install NAME fetches a library from the index; jget is a separate tool); built in: stdlib, core, number, text, files, system, time, data, crypto, math, gfx, cpu, simd\n");
+        write_err("  help: looked in the -I folders, J2K_PATH, ~/.j2k/Library and the Library folder next to the compiler (ex lib install NAME fetches a library from the index; jex is a separate tool); built in: stdlib, core, number, text, files, system, time, data, crypto, math, gfx, cpu, simd\n");
     }
     die_end();
 }
@@ -1392,7 +1392,7 @@ void push_lib(char^ name) {
         str_copy(@m, "the library '", 20);
         append_text(@m, name);
         append_text(@m, "' is not installed");
-        die_help(@m, "install it with  jc lib install NAME  (jc: https://github.com/J2k-studio/Jextool; jget -li install NAME still works if you have jc)  (the tools: https://github.com/J2k-studio/Jextool); the libraries that come with jcmp are in its folder Library");
+        die_help(@m, "install it with  ex lib install NAME  (or jex lib install NAME; the tools: https://github.com/J2k-studio/ex-pkg); the libraries that come with jcmp are in its folder Library");
     }
     if lx_depth >= 15 { die("imports nested too deeply"); }
     stk_pos[lx_depth] = cur_pos;
