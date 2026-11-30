@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.41.8 (2026-11-30)
+* **Added:** `fnf name(...)` is a function that returns float and `fnd name(...)` one that returns double (also in a struct and as a lambda; the owner's decision, syntax-design 121). t678.
+* **Changed (text):** three errors of a `for` head (and of a declaration) now say how a good one looks: a variable name, a loop variable, an assignment (`for int i = 1; i < 12; i *= 2 { }`). t679.
+
 ## 1.2.41.7 (2026-11-30)
 * **Changed (text):** the help of the compiler says what is true now: `usage: jexcmp input.jex` and the example `jexcmp hello.jex -o hello`; a library that is not installed is told to be installed with `ex lib install NAME` (the old `jc lib install` and `jget -li` are not the way any more).
 * **Tests:** the whole suite (779) passes; two tests that look for the old words were changed to the new ones.

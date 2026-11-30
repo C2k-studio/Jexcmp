@@ -438,7 +438,7 @@ void parse_assign_core(char^ target) {
         op[str_len(@op) - 1] = 0;         // "+=" -> "+"
         next();
     } else {
-        die("an assignment was expected");
+        die_help("an assignment was expected", "a statement that changes a variable: i = 1;  i += 1;  i *= 2;  i++;  (the last part of a for head is such a statement too: for int i = 1; i < 12; i *= 2 { })");
     }
     if a_code >= 16 && a_ptr == 0 {
         // a whole struct: copy from another struct or fill from { ... }
@@ -962,7 +962,7 @@ void parse_for() {
         }
     } else {
         // for i in a..b : i counts a, a+1, ... b-1
-        if tok_kind != T_IDENT { die("a loop variable was expected"); }
+        if tok_kind != T_IDENT { die_help("a loop variable was expected", "for i in 0..10 { }  or  for int i = 0; i < 10; i += 1 { }  (Jex has no parentheses round the head of a for)"); }
         char f_name[256];
         str_copy(@f_name, @tok_text, 256);
         next();
@@ -2264,7 +2264,7 @@ void parse_local_decl_core() {
     i64 d_ptr = ty_ptr;
     i64 d_tid = ty_tid;
     i64 d_dyn = ty_dyn;
-    if tok_kind != T_IDENT { die("a variable name was expected"); }
+    if tok_kind != T_IDENT { die_help("a variable name was expected", "after the type comes a name made of letters, digits and _ (not starting with a digit), for example: int i = 0;  or in a for: for int i = 0; i < 12; i += 1 { }"); }
     char d_name[256];
     str_copy(@d_name, @tok_text, 256);
     decl_line = err_line;                // where a warning about the unused variable will point
@@ -3641,6 +3641,8 @@ void parse_struct() {
         // `fn name(...)` returns int and `fnv name(...)` returns nothing in a struct too (docs/syntax-design.md 111); a field or a method that is called fn / fnv is not touched when no ( follows
         if tok_kind == T_IDENT && tok_is("fn") && lambda_fn_ahead_name() { str_copy(@tok_text, "i32", 8); }
         else if tok_kind == T_IDENT && tok_is("fnv") && lambda_fn_ahead_name() { str_copy(@tok_text, "void", 8); }
+        else if tok_kind == T_IDENT && tok_is("fnf") && lambda_fn_ahead_name() { str_copy(@tok_text, "float", 8); }
+        else if tok_kind == T_IDENT && tok_is("fnd") && lambda_fn_ahead_name() { str_copy(@tok_text, "double", 8); }
         parse_type();
         if tok_kind != T_IDENT { die_help("a field or method name was expected", "write the name after the dot"); }
         char m_name[256];
@@ -3798,6 +3800,8 @@ void parse_top_item() {
     // Jex (docs/syntax-design.md 111): `fn name(...)` returns int, `fnv name(...)` returns nothing; only where a function can start
     if tok_kind == T_IDENT && tok_is("fn") { str_copy(@tok_text, "i32", 8); }
     else if tok_kind == T_IDENT && tok_is("fnv") { str_copy(@tok_text, "void", 8); }
+    else if tok_kind == T_IDENT && tok_is("fnf") { str_copy(@tok_text, "float", 8); }
+    else if tok_kind == T_IDENT && tok_is("fnd") { str_copy(@tok_text, "double", 8); }
     parse_type();
     if tok_kind != T_IDENT { die_found("the name of the function", "write the name after the return type:  int name(...) { ... }"); }
     str_copy(@d_fname, @tok_text, 256);

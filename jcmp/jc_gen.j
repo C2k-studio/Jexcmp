@@ -882,7 +882,7 @@ bool lambda_fn_ahead_name() {
 
 // is the current token a type that is followed by "(" : the start of  int(int a, int b) { ... } ?
 bool lambda_fn_ahead() {
-    if tok_kind == T_IDENT && (tok_is("fn") || tok_is("fnv")) {
+    if tok_kind == T_IDENT && (tok_is("fn") || tok_is("fnv") || tok_is("fnf") || tok_is("fnd")) {
         // Jex (docs/syntax-design.md 111): fn(int a, int b) { return a + b; } and fnv(...) { ... }; but a variable or a function that is called fn is a call
         if find_local(@tok_text) >= 0 || find_global(@tok_text) >= 0 || find_func(@tok_text) >= 0 { return false; }
         char^ fb = @src_bufs + cur_base;
@@ -906,7 +906,7 @@ void gen_lambda_fn() {
     i64 line = err_line;
     i64 sv_fn = parse_fn_type_ok;
     parse_fn_type_ok = 0;                // the "(" after the type starts the parameters, not a function pointer type
-    if tok_is("fn") { str_copy(@tok_text, "i32", 8); } else if tok_is("fnv") { str_copy(@tok_text, "void", 8); }
+    if tok_is("fn") { str_copy(@tok_text, "i32", 8); } else if tok_is("fnv") { str_copy(@tok_text, "void", 8); } else if tok_is("fnf") { str_copy(@tok_text, "float", 8); } else if tok_is("fnd") { str_copy(@tok_text, "double", 8); }
     parse_type();
     parse_fn_type_ok = sv_fn;
     i64 r_tid = ty_tid;
