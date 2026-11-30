@@ -1325,6 +1325,7 @@ i64 vr_vn[IR_MAXV];             // the value number of a register now
 i64 vr_st[IR_MAXV];
 i64 vr_cur;
 i64 vn_ins[IR_MAXI];            // after this instruction a store to this cell must be written
+i64 vn_pending;                 // the stores asked for in this walk: a block with stores is written again at the end of the arrays
 i64 op_plain[8192];             // 1: the frame slot (offset / 8) is a plain 8-byte value (from the hint line)
 i64 vn_ver[16384];              // the version of a frame slot: index (offset / 8) for offsets >= 0, 8192 + (-offset / 8) for stack cells
 i64 vn_ver_st[16384];
@@ -1724,12 +1725,15 @@ void vn_block(i64 b, i64 cont) {
                     ir_k[i] = 0;
                     vn_changes += 1;
                     done = true;
-                } else if op != IR_CONST && (op != IR_LOAD || memload) && vn_heavy[V] >= 1 && vn_def[V] >= 0 && vn_def[V] != i && ir_op[vn_def[V]] == op {
+                } else if op != IR_CONST && (op != IR_LOAD || memload) && vn_heavy[V] >= 1 && vn_def[V] >= 0 && vn_def[V] != i && ir_op[vn_def[V]] == op && (vn_cell[V] != 0 || (vn_ins[vn_def[V]] == 0 && 2 * ir_n + vn_pending + 64 < IR_MAXI && ir_nv + 8 < IR_MAXV)) {
+                    // a new cell only when its store can be written: one store after an instruction (a second cell there would take the place of the
+                    // first), and room for the blocks that are written again (else the cell would be read and never written)
                     // the value was made earlier and no register holds it now: it is read from a cell that the first computation wrote
                     if vn_cell[V] == 0 {
                         vn_q += 8;
                         vn_cell[V] = 0 - vn_q;
                         vn_ins[vn_def[V]] = vn_cell[V];
+                        vn_pending += 1;
                     }
                     vn_cellhits += 1;
                     ir_op[i] = IR_LOAD;
@@ -2022,6 +2026,7 @@ bool gv_is_side(i64 q, i64 p, i64 j, i64 nb0) {
 void op_walk(i64 kind) {
     op_graph();
     vn_hints();
+    vn_pending = 0;
     vn_neg_open = 0;
     {
         i64 ib = 0;
@@ -2134,7 +2139,7 @@ void op_walk(i64 kind) {
     if kind == 0 {
         b = 0;
         while b < nb0 {
-            if op_po[b] >= 0 { vn_emit(b); }
+            if op_po[b] >= 0 && !vn_emit(b) { write_err("jcmp: internal error in the optimiser (no room for the stores of "); write_err(@ir_fname); write_err("); compile with -noir and report it\n"); syscall(93, 1); }
             b += 1;
         }
     }

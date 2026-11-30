@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.41.5 (2026-11-30)
+* **Fixed (a silent bug of the optimiser):** in a large function (long unrolled loops, for example a picture decoder) the tables of the optimiser could fill up; it then read values from stack places that were never written, and the program crashed or computed wrong numbers. A value is now kept in the stack only when that store can be written. The JPEG reader of the tool `imgj` was hit (`-noir` was the way round).
+* **Fixed (text):** in a text that has a value inside (`"... {x}"`), a `{` that no letter and no `(` follows was read as a value too: `"{1} and {x}"` lost its braces and some texts did not compile. Such a brace stays a brace now, as the manual says.
+* **Fixed (documents):** the library `<native>` keeps handles and addresses in `i64` (an `int` cuts them), and `#import <native>` works on its own (library 0.1.2).
+* **Added (tests):** t673 - t675 (`<npu>`: a convolution and a whole network on the NPU), t674 (`<native>` alone), t676 (the large unrolled function), t677 (braces in a text).
+
 ## 1.2.41.4 (2026-11-27)
 * **Fixed (a silent bug of 1.2.41.0 - 1.2.41.3):** the branch-free counter (`if a == x { n += 1; }` worked out as `n += (a == x)`) was on by default, although it was measured slower and meant to be off. In a function with two such counters a String that was pushed to an array afterwards came out empty (the tokenizer of jsh lost `>>`). It is off by default now; `-ifconv` turns it on, `-noifconv` is still accepted.
 * **Added (tests):** t672 (two counters and a String pushed after them).

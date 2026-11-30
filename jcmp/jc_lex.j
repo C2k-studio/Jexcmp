@@ -2039,7 +2039,8 @@ bool interp_rewrite() {
             interp_tmp[q] = c2; interp_tmp[q + 1] = src_bufs[base + p + 1]; q += 2; p += 2;
             continue;
         }
-        if c2 == '{' && src_bufs[base + p + 1] != '{' {
+        // the same rule as above: a value begins with a letter or ( after the brace; any other { is a brace
+        if c2 == '{' && (is_letter(src_bufs[base + p + 1]) || src_bufs[base + p + 1] == '(') {
             i64 d2 = 1;
             i64 e2 = p + 1;
             while d2 > 0 {
