@@ -1,4 +1,4 @@
-// qr 0.1.0 -- reads QR codes from a picture (a photo from the camera, a screenshot): the dots in, the text out.   #import <qr>   (license: MPL-2.0)
+// qr 0.1.1 -- reads QR codes from a picture (a photo from the camera, a screenshot): the dots in, the text out.   #import <qr>   (license: MPL-2.0)
 //   bool ok; String text = Qr::scan(im.px, im.w, im.h, @ok);        // im.px: 4 bytes for each dot, red green blue alpha (the Image of <png>)
 //   ok = false: no code was found or it could not be read (Qr::error() says which)
 // Versions 1 to 40, the four levels of error correction (Reed-Solomon, mistakes are repaired), the modes numeric, alphanumeric and bytes (UTF-8 text),
@@ -164,7 +164,7 @@ i64 qr_abs(i64 x) { if x < 0 { return 0 - x; } return x; }
 
 // 1 = dark: a dot is dark when it is clearly darker than the mean of the dots round it (a window of about an eighth of the picture)
 void qr_binarize(String px, i64 w, i64 h, char^ bin) {
-    i64^ ii = (i64^)alloc((w + 1) * (h + 1) * 8);
+    i64^ ii = (i64^)Mem::alloc((w + 1) * (h + 1) * 8);
     for x in 0..(w + 1) { ii[x] = 0; }
     for y in 0..h {
         i64 row = 0;
@@ -378,7 +378,7 @@ String qr_decode_grid(i64 n, bool^ ok) {
     if ecbits == 1 { ec = 0; } else if ecbits == 0 { ec = 1; } else if ecbits == 3 { ec = 2; } else { ec = 3; }
     qr_mark_function(n, ver);
     // the codewords, in the zigzag of the standard
-    i64^ cw = (i64^)alloc(4000 * 8);
+    i64^ cw = (i64^)Mem::alloc(4000 * 8);
     i64 ncw = 0;
     i64 cur = 0; i64 nb = 0;
     bool up = true;
@@ -412,7 +412,7 @@ String qr_decode_grid(i64 n, bool^ ok) {
     }
     if total > ncw { qr_err = "too few bits for this version"; return ""; }
     // deinterleave: the data bytes of the blocks one by one, then the bytes of correction
-    i64^ blocks = (i64^)alloc(nblocks * 256 * 8);
+    i64^ blocks = (i64^)Mem::alloc(nblocks * 256 * 8);
     i64 maxd = 0;
     for b in 0..nblocks { if bd[b] > maxd { maxd = bd[b]; } }
     i64 at = 0;
@@ -668,7 +668,7 @@ struct Qr {
         qr_setup();
         qr_err = "no QR code found";
         if w < 21 || h < 21 || px.len < w * h * 4 { return ""; }
-        char^ bin = (char^)alloc(w * h + 8);
+        char^ bin = (char^)Mem::alloc(w * h + 8);
         qr_binarize(px, w, h, bin);
         qr_find(bin, w, h);
         // the candidates that were seen in more than one row, the strongest first
@@ -722,3 +722,4 @@ struct Qr {
         return "";
     }
 }
+

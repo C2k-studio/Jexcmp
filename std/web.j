@@ -1,4 +1,4 @@
-// web 0.1.0 -- an HTTP client for the APIs of the web (any method, headers, a body, the status), over http and https.   #import <web>   (needs <net>; license: MPL-2.0)
+// web 0.1.2 -- an HTTP client for the APIs of the web (any method, headers, a body, the status), over http and https.   #import <web>   (needs <net>; license: MPL-2.0)
 //   HttpResponse r = Web::request("POST", "https://api.example.org/x", "Authorization: Bearer KEY", "{\"a\":1}")?;
 //   jout << r.status << " " << r.body << "\n";          // r.header("content-type") reads a header of the answer
 //   Web::get(url, headers)    Web::post_json(url, headers, json)    Web::post_form(url, headers, "a=1&b=2")
@@ -147,3 +147,4 @@ struct Web {
         return r;
     }
 }
+

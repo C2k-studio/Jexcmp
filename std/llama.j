@@ -1,4 +1,4 @@
-// llama 0.2.0 -- runs Llama-style language models from GGUF files on the phone (CPU): the forward pass, a SentencePiece tokenizer, sampling.   #import <llama>   (needs <gguf>; license: MPL-2.0)
+// llama 0.2.2 -- runs Llama-style language models from GGUF files on the phone (CPU): the forward pass, a SentencePiece tokenizer, sampling.   #import <llama>   (needs <gguf>; license: MPL-2.0)
 //   switch Lm::load("stories15M-q4_0.gguf") {
 //       Result::Ok(m): {
 //           int[] ids = m.encode("Once upon a time");              // token numbers (with the start token)
@@ -474,3 +474,4 @@ struct Lm {
         return Lm::bad("load failed");
     }
 }
+

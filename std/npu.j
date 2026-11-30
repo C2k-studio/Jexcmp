@@ -562,3 +562,4 @@ struct Npu {
         return npu_dev != 0;
     }
 }
+

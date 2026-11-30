@@ -3,7 +3,7 @@
 // Use:    jcmp1 input.jk -o program
 // the version of the compiler (also in the file VERSION; release.sh checks that they agree)
 #allow syscall                         // the compiler is the layer under Sys: it calls the system by number on purpose
-#define JCMP_VERSION "1.2.41.5"
+#define JCMP_VERSION "1.2.41.6"
 #define JCMP_ABI 1                  // the number that the compiler and its Library folder must share (Library/ABI); raise it only when they stop fitting together
 
 #import "jc_base"
@@ -80,17 +80,17 @@ void tm_stage(char^ name) {
 }
 
 void usage() {
-    write_err("usage: jcmp input.jk [-o output] [-d] [-st] [-I dir] [--emit-asm file.jasm]\n");
-    write_err("       jcmp -help      (all options)      jcmp -version\n");
+    write_err("usage: jexcmp input.jk [-o output] [-d] [-st] [-I dir] [--emit-asm file.jasm]\n");
+    write_err("       jexcmp -help      (all options)      jexcmp -version      (the old name jcmp still works)\n");
     syscall(93, 1);
 }
 
-// the short help (jcmp -help)
+// the short help (jexcmp -help)
 void help() {
-    write_out("jcmp ");
+    write_out("jexcmp ");
     write_out(JCMP_VERSION);
-    write_out(" - the J2K compiler (Linux ARM64)\n\n");
-    write_out("usage: jcmp input.jk [-o output] [options]      (without -o the program is named like the source: test.jk -> test)\n\n");
+    write_out(" - the Jex compiler (Linux ARM64). The old name jcmp still runs the same program.\n\n");
+    write_out("usage: jexcmp input.jk [-o output] [options]      (without -o the program is named like the source: test.jk -> test)\n\n");
     write_out("  -o file          write the program to file\n");
     write_out("  -d               debug build: array bounds checks, memory leak report\n");
     write_out("  -st              strict: warnings are errors\n");
@@ -439,7 +439,7 @@ void main() {
             if ai >= argc() { usage(); }
             out_elf = arg(ai);
         } else if is_opt(a, "version") || str_eq(a, "-v") || str_eq(a, "-V") {
-            write_out("jcmp ");
+            write_out("jexcmp ");
             write_out(JCMP_VERSION);
             write_out(" (Jex compiler, Linux ARM64)\n");
             syscall(93, 0);

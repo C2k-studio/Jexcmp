@@ -1,4 +1,4 @@
-// discord 0.2.0 -- a bot of Discord in J2K: REST (send, read messages by asking) and the live Gateway (events as they happen).   #import <discord>   (needs <web>, <websocket>; license: MPL-2.0)
+// discord 0.2.2 -- a bot of Discord in J2K: REST (send, read messages by asking) and the live Gateway (events as they happen).   #import <discord>   (needs <web>, <websocket>; license: MPL-2.0)
 //   Discord bot = Discord::bot("TOKEN-of-the-bot");
 //   bot.send(channel, "hello")?;                              // channel: the number of the channel (as text: Discord numbers are big)
 //   DcMessages ms = bot.messages(channel, last_id, 20)?;       // the messages after last_id ("" = the newest ones), oldest first
@@ -294,3 +294,4 @@ struct Gw {
         return Gw::connect_at("wss://gateway.discord.gg/?v=10&encoding=json", token, intents);
     }
 }
+

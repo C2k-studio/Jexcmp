@@ -233,3 +233,4 @@ struct Native {
     static void poke32(i64 a, i64 v) { char^ p = (char^)a; p[0] = (char)(v & 255); p[1] = (char)((v >> 8) & 255); p[2] = (char)((v >> 16) & 255); p[3] = (char)((v >> 24) & 255); }
     static void poke64(i64 a, i64 v) { Native::poke32(a, v & 4294967295); Native::poke32(a + 4, (v >> 32) & 4294967295); }
 }
+

@@ -1,4 +1,4 @@
-// gguf 0.2.0 -- a reader of GGUF model files (the format of llama.cpp): metadata, the tokens, and the tensors as float32.   #import <gguf>   (needs <neuron>, <simd>; license: MPL-2.0)
+// gguf 0.2.2 -- a reader of GGUF model files (the format of llama.cpp): metadata, the tokens, and the tensors as float32.   #import <gguf>   (needs <neuron>, <simd>; license: MPL-2.0)
 //   switch Gg::open("model.gguf") {
 //       Result::Ok(f): {
 //           jout << f.meta("general.architecture") << " " << f.meta_int("llama.block_count", 0) << "\n";
@@ -401,3 +401,4 @@ struct Gg {
         return Result<GgufFile, Error>::Ok(f);
     }
 }
+
