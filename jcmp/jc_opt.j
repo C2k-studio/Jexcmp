@@ -8340,7 +8340,6 @@ void op_vectorize() {
     if (ir_opt & 4503599627370496) == 0 && cl_n >= 2 { uj_run(); op_counted_loops(); }
     if (ir_opt & 4194304) != 0 { write_err("op_vectorize in "); write_err(@ir_fname); write_err(" counted loops "); write_err_int(cl_n); write_err("\n"); }
     if cl_n == 0 { return; }
-    if (ir_opt & 8388608) != 0 { ir_print(); syscall(64, 2, @ir_pbuf, ir_plen); }
     i64 nl = cl_n;
     i64 heads[CL_MAX];
     i64 q = 0;

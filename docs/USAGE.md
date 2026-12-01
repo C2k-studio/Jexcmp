@@ -3,7 +3,7 @@
 ## Compile and run
 
 ```bash
-bin/jcmp program.jk -o program      # source -> executable (one step)
+bin/jcmp program.jex -o program      # source -> executable (one step)
 ./program
 ```
 
@@ -13,13 +13,13 @@ and the ELF writer are inside the compiler.
 ### Command line
 
 ```
-jcmp input.jk [-o output] [-l] [-d] [-st] [-I dir] [--emit-asm file.jasm]
-jcmp input.jk output                    (the second name is the program; if it ends in .jasm only the assembler text is written)
+jcmp input.jex [-o output] [-l] [-d] [-st] [-I dir] [--emit-asm file.jasm]
+jcmp input.jex output                    (the second name is the program; if it ends in .jasm only the assembler text is written)
 ```
 
 | Option | Meaning |
 |--------|---------|
-| `-o file`          | write the ARM64 executable; without `-o` it is named like the source without `.jk` / `.j`, in the current folder (`jcmp test.jk` makes `test`). `-o folder/` (or an existing folder) puts it there with that name: `jcmp sub/test.jk -o sub/` makes `sub/test` |
+| `-o file`          | write the ARM64 executable; without `-o` it is named like the source without `.jk` / `.j`, in the current folder (`jcmp test.jex` makes `test`). `-o folder/` (or an existing folder) puts it there with that name: `jcmp sub/test.jex -o sub/` makes `sub/test` |
 | `--emit-asm file`  | also (or only) write the assembler text, to read what the compiler generated |
 | `-color` / `-nocolor` | coloured messages (errors red, warnings yellow); the default is on when the messages go to a terminal |
 | `-st`              | strict: every warning becomes an error |
@@ -45,7 +45,7 @@ The generated programs exit with the value returned by `main` (or `Sys::exit(n)`
 ### 32-bit ARM (`-target arm32`)
 
 ```bash
-jcmp -target arm32 hello.jk -o hello32
+jcmp -target arm32 hello.jex -o hello32
 ./hello32          # runs on a 64-bit ARM Linux that runs 32-bit programs (an Android phone does)
 ```
 
@@ -87,7 +87,7 @@ in assembly, is not part of this repository).
 ## Examples
 
 ```bash
-for e in hello fib shapes heap; do bin/jcmp examples/$e.jk -o /tmp/$e && /tmp/$e; done
+for e in hello fib shapes heap; do bin/jcmp examples/$e.jex -o /tmp/$e && /tmp/$e; done
 ```
 
 ## The standard library
@@ -122,7 +122,7 @@ offered are ChaCha20-Poly1305 and AES-128-GCM with X25519; servers that only kno
 
 ### `-cache DIR` (experimental)
 The cache is **on by default** for a program that is big enough to gain: the folder is `~/.j2k/cache` (it stays under `J2K_CACHE_MAX_MB`, default 512; the files that were not used for the longest time are deleted first). `J2K_CACHE=` (empty) or `-nocache` turns it off.
-`J2K_CACHE=build/cache` in your shell (or `-cache build/cache` for one build; `-nocache` to refuse it; `jcmp -clean build/cache` to empty it). `jcmp prog.jk -cache build/cache` keeps the final code of every function in the folder `build/cache` and uses it the next time for the functions that did not change
+`J2K_CACHE=build/cache` in your shell (or `-cache build/cache` for one build; `-nocache` to refuse it; `jcmp -clean build/cache` to empty it). `jcmp prog.jex -cache build/cache` keeps the final code of every function in the folder `build/cache` and uses it the next time for the functions that did not change
 (and for everything that they call); only the changed functions go through the optimiser and the register pass again. The program is the same, byte for byte, as without
 `-cache`. The key of a function includes the version of the compiler and the options, so an old cache is never used by another compiler or other options. The folder can
 be deleted at any time. This saves about a third of the time for big programs (the compiler itself: 11.7 s to 7.9 s); small programs do not need it.
@@ -152,8 +152,8 @@ A program that reaches a limit gets a clear `error: too many ...` message.
 
 ## The formatter: `jcmp fmt`
 
-    jcmp fmt prog.jk lib.j        write the files back, formatted (a file that is formatted is not touched)
-    jcmp fmt -c prog.jk           only check: says "would change" and stops with 1 (for a test or a hook before a commit)
-    jcmp fmt -p prog.jk           print the formatted text
+    jcmp fmt prog.jex lib.j        write the files back, formatted (a file that is formatted is not touched)
+    jcmp fmt -c prog.jex           only check: says "would change" and stops with 1 (for a test or a hook before a commit)
+    jcmp fmt -p prog.jex           print the formatted text
 
 It changes **white space only**, never the meaning: line ends are `\n`, no space or tab at the end of a line, a tab at the start of a line is four spaces, at most one empty line in a row and none at the start of the file, one `\n` at the end. Doing it twice changes nothing. Re-indenting by the braces and breaking long lines come in later versions (they need decisions about the style).

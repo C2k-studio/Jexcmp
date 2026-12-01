@@ -2507,4 +2507,22 @@ The owner: "writing a kernel must be easier than C and Rust, and watch for silen
 In a `jout` / `cout` chain a comma joins the next item to the line like `<<` does; it writes nothing (no space, no newline). `nl` is the newline. The short forms are measured with `tools/shortcount.py` (eight small programs in `tools/bench/short/` in Jex, C, Rust, Java, C# and Python). `?:`, `m[k]` for Map and `unwrap_or` were NOT added (the owner: no; `.or(x)` exists). Test t671.
 
 ## 121. `fnf` and `fnd`: a function that returns float / double (the owner's decision, 2026-11-30)
-The owner: "fnf is the form with float, fnd with double" (the words proposed in open-questions). Meaning: `fnf name(args) { ... }` is a function whose result type is `float`; `fnd name(args) { ... }` one whose result type is `double`; they are the short form of `float name(args)` / `double name(args)` (like `=>` makes a short function, section 117). Status: **decided, not yet built** (planned after 1.2.41.7: the lexer takes the two words as keywords, the parser makes the same tree as `float name(...)` / `double name(...)`; a test of each, also with `=>`; the docs and the lessons follow). The rest of the family (`fn` for the default int) is not decided.
+The owner: "fnf is the form with float, fnd with double" (the words proposed in open-questions). Meaning: `fnf name(args) { ... }` is a function whose result type is `float`; `fnd name(args) { ... }` one whose result type is `double`; they are the short form of `float name(args)` / `double name(args)` (like `=>` makes a short function, section 117). Status: **built in 1.2.41.8** (t678; it was planned as: the lexer takes the two words as keywords, the parser makes the same tree as `float name(...)` / `double name(...)`; a test of each, also with `=>`; the docs and the lessons follow). The rest of the family (`fn` for the default int) is not decided.
+
+## 122. `flt` is the short name of `float` (owner's decision, 2026-12-01: "ย่อ float เป็น flt")
+`flt x`, `flt[] v`, `flt^ p`, `flt f(flt a)`, `(flt)n`, `sizeof(flt)`, `alloc<flt n>(8)`, `Box<flt>` mean the same as `float`. A variable
+called `flt` still works: the word is the type only in a type's place (as for `str`, section 113). `float` stays valid; whether it is ever
+removed is not decided. `Option<str>` and `Box<flt>` are the same types as `Option<String>` and `Box<float>`. Test t686.
+
+## 123. Rounding-down division is `fdiv(a, b)`; no `if` that gives a value (owner's decision, 2026-12-01)
+* `//` of section 112 is **not** built: it would be read as the start of a comment. The call `fdiv(a, b)` divides whole numbers and rounds down
+  (`fdiv(-7, 2)` is -4, `-7 / 2` stays -3). Doubles: `Math::floor(a / b)`.
+* The form `x = if c { a } else { b }` of section 109.2 is **not** built (with `var` and `? :` already refused): write the `if` as a statement.
+
+## 124. Literals, as built (sections 109 and 112.3; 1.2.41.9)
+`int[] a = [x, y];` and `a = [x];` make a new array and push each value (`[]` is an empty one; the left side gives the element type); a list
+may not name the array it is making. `Point p = {x: 1, y: 2};` declares `p` and sets the named fields (the others are as after `Point p;`).
+`int v[3] = [1, 2, 3];` is the brace list of a fixed array; `double m[2][3] = {{1, 2, 3}, {4, 5, 6}};` sets each place. Many lines and comments
+are allowed; the messages keep the line numbers (they show the lines as the compiler wrote them out). A literal stands only at the start of a
+statement or after a type: not yet inside a call or after `return` (designed by AI at user request, adjustable). Test t687.
+

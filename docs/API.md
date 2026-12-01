@@ -250,6 +250,8 @@ struct Math {
 T min<T>(T a, T b);
 T max<T>(T a, T b);
 T abs<T>(T a);
+// division that rounds down (whole numbers): fdiv(-7, 2) is -4, while -7 / 2 is -3 (docs/syntax-design.md 123)
+T fdiv<T>(T a, T b);
 T clamp<T>(T x, T lo, T hi);
 
 // Num: conversions between numbers and text.
@@ -338,25 +340,35 @@ String tobin(i64 n);
 String pad(String s, i64 width);
 String padl(String s, i64 width);
 
-// Regex: a small pattern matcher (a backtracking one), for the common cases.
+// Regex: a small pattern matcher for the common cases. The pattern is made into a small program that follows every possibility at once
+// (a "Pike machine"), so no pattern can make it run for ever or run out of stack: the time is at most pattern length times text length.
 //   Regex::matches("[a-z]+@[a-z]+\\.com", "ann@mail.com") -> true     (the whole text)
 //   Regex::find("[0-9]+", "room 42, floor 7") -> 5                    (where the first match starts, or -1)
 //   Regex::find_text("[0-9]+", "room 42, floor 7") -> "42"
 //   Regex::find_all("[0-9]+", "room 42, floor 7") -> ["42", "7"]      Regex::replace(p, t, "#"), Regex::split(p, t), Regex::count(p, t)
-// Pattern: a character, . (any), \d \w \s (and \D \W \S), [abc] [a-z] [^0-9], \. (a character that has a meaning), ^ $,
-// x* x+ x? and x{n} x{n,} x{n,m} on one thing (greedy; a ? after them makes them lazy: x*?), ( ... ) a group (also with | inside, and
-// with a quantifier after it; (?: ... ) is the same), and | between whole alternatives. There are no captures yet.
-i64 rx_depth;
-                       // how deep the matcher is (a group repeated many times is a deep recursion)
-i64 rx_steps;
-                       // the work of one search: a pattern that cannot end (a group that matches nothing, repeated) is stopped
+// Pattern: a character, . (any), \d \w \s (and \D \W \S), [abc] [a-z] [^0-9], \. (a character that has a meaning), ^ (the start of the text),
+// $ (its end), x* x+ x? and x{n} x{n,} x{n,m} on one thing (greedy; a ? after them makes them lazy: x*?), ( ... ) a group (also with | inside,
+// and with a quantifier after it; (?: ... ) is the same), and | between whole alternatives. There are no captures yet.
+// A group that can fit nothing and is repeated may stop at another place than in Python.
+// A pattern that is not complete (a "(" without ")") or too large (more than 20000 steps after the counts are written out) matches nothing.
 i64 rx_qmin;
                         // the last quantifier read by quant(): its least and its most (-1: no limit), its length, and lazy
 i64 rx_qmax;
 i64 rx_qlen;
 i64 rx_lazy;
+i64 rx_from;
+                        // where the last match that search() found starts
+
+// the program of the last pattern: one step per place. op 0: take a character that the item at p[a .. a+b) fits; 1: go on at a, or else at b;
+// 2: go to a; 3: only at the start of the text; 4: only at its end; 5: the pattern is matched
+i64[] rx_op;
+i64[] rx_a;
+i64[] rx_b;
+bool rx_bad;
+                        // the pattern is not complete, or too large
 
 struct Regex {
+    static i64 add(i64 op, i64 a, i64 b);
     // does the character c belong to the class at p[i] (a \d, \w, \s, a [..] set, a . or a literal)? the length of the item in rl
     static i64 item_len(String p, i64 i);
     static bool class_has(char e, char c);
@@ -366,15 +378,19 @@ struct Regex {
     static void quant(String p, i64 i, i64 pe);
     // the ")" that closes the "(" at p[i] (-1: none); p[i .. pe)
     static i64 group_end(String p, i64 i, i64 pe);
-    // the end of a match of p[pi .. pe) at t[ti ..], or -1 (backtracking)
-    static i64 m(String p, i64 pi, i64 pe, String t, i64 ti);
-    static i64 m2(String p, i64 pi, i64 pe, String t, i64 ti);
-    // a group "(inner)" repeated qmin .. qmax times, then the rest of the pattern: each branch of the group, followed by the group
-    // again (with the counts one less) and the rest, is a pattern of its own
-    static i64 group(String inner, i64 qmin, i64 qmax, i64 lazy, String rest, String t, i64 ti);
-    // the parts of a pattern between the top-level | (not inside [ ], \ or ( ))
-    static String[] alternatives(String p);
-    // the end of the match that starts exactly at ti (every top-level branch is tried), or -1
+    // the alternatives of p[from .. to) (split at the | that is not inside a group), written into g
+    static void code_alt(String p, i64 from, i64 to, i64 level);
+    // one atom: the group p[from .. to) (level of groups) or the item
+    static void code_atom(String p, i64 from, i64 to, i64 level);
+    // the things of p[from .. to) one after the other, each with its count
+    static void code_seq(String p, i64 from, i64 to, i64 level);
+    // the program of the whole pattern; whole: a match must also be at the end of the text
+    static void compile(String p, bool whole);
+    // put the step pc (and what it leads to without a character) at the end of the list, the better way first
+    static void follow(i64[] list, i64[] from, i64[] seen, i64[] stack, i64 pc, i64 start, i64 pos, i64 len);
+    // the end of the best match that starts at ti (anywhere: at the first place from ti on that has one; rx_from says which), or -1
+    static i64 search(String p, String t, i64 ti, bool anywhere);
+    // the end of the match that starts exactly at ti, or -1
     static i64 match_here(String p, String t, i64 ti);
     // the position where the first match starts (-1: none)
     static i64 find(String p, String t);

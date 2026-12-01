@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.2.41.9 (2026-12-01)
+* **Fixed (a silent bug, on by default in 1.2.41.4 - 1.2.41.8 too):** `if c { x = 1; } else { x = 0; }` of two numbers (worked out without a jump) did not count its two blocks, so Strings made later in the function could be freed in the wrong block: a String pushed to an array came out empty (`[>>]` came out `[]`). The same cause was behind the bug of the branch-free counter of 1.2.41.0 - 1.2.41.3. An unrolled loop now also keeps the count right. t688, t689.
+* **Speed:** the branch-free counter (`if a == b { n += 1; }`) is on again (`-noifconv` turns it off): a program that counts neighbours in a map is 1.8 times as fast (the vectoriser reads it).
+* **Added:** lists and structs written in place: `int[] a = [1, 2, 3];`, `a = [4];`, `Point p = {x: 1, y: 2};`, `int v[3] = [1, 2, 3];`, `double m[2][3] = {{1, 2, 3}, {4, 5, 6}};` (spec 124). t687.
+* **Added:** `fdiv(a, b)`: division of whole numbers that rounds down (spec 123; with `#import <stdlib>`).
+* **Fixed:** a comment with a comma or a bracket inside a declaration split the declaration in two (`int a = 1 /* x, */;`).
+* **Fixed:** a build with `-target arm32` wrote thousands of lines of the intermediate code to the error output.
+* **Added:** `flt` is the short name of `float` (the owner's decision, spec 122): `flt x`, `flt f(flt a)`, `(flt)n`, `sizeof(flt)`, `Box<flt>`; a variable called `flt` still works. t686.
+* **Fixed:** `Option<str>` (and any generic given `str`) did not compile.
+* **Fixed (a silent bug of the register pass):** a repeated load `ldr xN, [xB, xI, lsl #3]` was dropped as "the same load" although a line in between had changed the index register xI, so the second element was read as the first (found by SHA-1: the message schedule read wrong words). The index register is now checked like the base register. t680.
+* **Fixed (`Regex`):** `^` and `$` are the start and the end of the text wherever they stand (before: `Regex::matches("^abc$", "abc")` was false, and a `$` inside a group was taken as a character; write `\$` for the character). Some patterns with repeated groups ended the program with a segmentation fault. The matcher is new: it follows every way at once, so no pattern runs out of stack or takes more than pattern length times text length; a pattern that is not complete or larger than 20000 steps matches nothing, and a count may not be over 1000. t685, and `tools/libcheck_py.py regex` against Python.
+* **Fixed (hardening of the same mistake):** two more rules of the register pass look at every register of an address now (the index too), and at the 32-bit name of a register.
+* **Added (tools of the developer):** `tools/fuzz_arr.py` (random programs on arrays, default against `-noir` / `-noregs` / ARM32; it finds the mistake of 1.2.41.8 within 300 programs, 2000 programs found nothing in this version), `tools/libcheck_py.py` (the libraries against Python on random inputs).
+* **Fixed (measuring):** `tools/bench/run.sh` takes off the time a program needs to start (a C program of this phone needs about 15 ms: short benchmarks looked better for J2K than they are); a C compiler that does not work is said at once.
+* **Added (libraries, in Jcmp-libs, `jex lib install NAME`):** `ease`, `astar`, `url`, `args`, `timer`, `table`, `noise`, `glob`, `savedata`, `keymap`, `tween`, `dialog`, `ansi` (all 0.1.0), and `digest` (MD5, SHA-1; it needs this compiler).
+* **Docs:** tutorial lessons 164-170; README, USAGE, LANGUAGE and TUTORIAL use `.jex` and the names `jexcmp` / `jexc`; the examples are `.jex` files.
+* **Added (libraries):** `lists`, `ini`, `template`, `bigint`, `ring`, `uuid`; `astar` 0.2.0 and `glob` 0.2.0 are much faster.
+* **Tests:** t680-t689; the whole suite passes.
+
 ## 1.2.41.8 (2026-11-30)
 * **Added:** `fnf name(...)` is a function that returns float and `fnd name(...)` one that returns double (also in a struct and as a lambda; the owner's decision, syntax-design 121). t678.
 * **Changed (text):** three errors of a `for` head (and of a declaration) now say how a good one looks: a variable name, a loop variable, an assignment (`for int i = 1; i < 12; i *= 2 { }`). t679.

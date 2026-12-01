@@ -2,10 +2,10 @@
 
 This tutorial teaches the language by small programs. Each program was compiled and run to produce the output you see.
 You need the compiler (see the README: `curl -fsSL https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh`).
-Type a program into a file such as `hello.jk`, then:
+Type a program into a file such as `hello.jex`, then:
 
 ```bash
-jcmp hello.jk -o hello      # compile
+jcmp hello.jex -o hello      # compile
 ./hello                     # run
 ```
 
@@ -176,10 +176,17 @@ For the complete list of features see [LANGUAGE.md](LANGUAGE.md); for the comman
 161. A hash table from scratch
 162. Two sorts, counted
 163. Memory and the cache: why the order of loops matters
+164. A game clock
+165. A tile map in one list
+166. Moving a player
+167. An inventory: a list of structs
+168. Save and load a game
+169. Your own random numbers
+170. A command line tool
 
 ## Lesson 1. Hello, world
 
-Every program starts at `main`. `jout <<` prints; `\n` is a new line. Save this as `hello.jk`.
+Every program starts at `main`. `jout <<` prints; `\n` is a new line. Save this as `hello.jex`.
 
 ```jk
 #import <stdlib>
@@ -196,7 +203,7 @@ Output:
 Hello, Jex!
 ```
 
-Compile and run: `jcmp hello.jk -o hello` then `./hello`. If you made a typo, the compiler tells you the file, line and column
+Compile and run: `jcmp hello.jex -o hello` then `./hello`. If you made a typo, the compiler tells you the file, line and column
 and shows the line with a `^` under the problem.
 **Try:** print your own name.
 
@@ -384,7 +391,7 @@ banana has 3 letter a
 5
 ```
 
-Build with `jcmp prog.jk -d -o prog` to stop with a message when an index is outside the array.
+Build with `jcmp prog.jex -d -o prog` to stop with a message when an index is outside the array.
 
 ## Lesson 7. Reading input
 
@@ -851,7 +858,7 @@ fn cube(int x) {
 }
 ```
 
-`multi.jk`:
+`multi.jex`:
 
 ```jk
 #import <stdlib>
@@ -870,7 +877,7 @@ Output:
 27
 ```
 
-Compile only the main file: `jcmp multi.jk -o multi`; the imported file is read automatically (once).
+Compile only the main file: `jcmp multi.jex -o multi`; the imported file is read automatically (once).
 
 ## Lesson 21. A small project: counting words
 
@@ -1258,7 +1265,7 @@ The low words `-1 + 1` give 0 with a carry of 1; the carry goes into the high wo
 
 ## Lesson 32. Looking at the code the compiler made
 
-The compiler does not hide what it makes: `jcmp program.jk -show NAME` writes the machine code of the function `NAME` and how many instructions it has.
+The compiler does not hide what it makes: `jcmp program.jex -show NAME` writes the machine code of the function `NAME` and how many instructions it has.
 Small functions are often put inside their callers, so a function that is called once can have no code of its own. Here `scale` is kept because `main` calls it in a loop.
 
 ```jk
@@ -1293,7 +1300,7 @@ ret
 // 3 instructions
 ```
 
-Run `jcmp showcode.jk -show scale` to see the lines above (they are the code of the ARM64 target). On another target the instructions are other ones.
+Run `jcmp showcode.jex -show scale` to see the lines above (they are the code of the ARM64 target). On another target the instructions are other ones.
 
 ## Lesson 33. Keeping the code short: #expect
 
@@ -1678,7 +1685,7 @@ Output:
 15.000000
 ```
 
-`a + b * 2.0` is `(1,2,3) + (8,10,12)`. Use `jcmp file.jk -show NAME` (lesson 32) on a loop over a `double` array to see the vector instructions.
+`a + b * 2.0` is `(1,2,3) + (8,10,12)`. Use `jcmp file.jex -show NAME` (lesson 32) on a loop over a `double` array to see the vector instructions.
 
 ## Lesson 45. Two tasks, two stacks: a context switch
 
@@ -1865,7 +1872,7 @@ Output:
 72057594037927936 578437695752307201
 ```
 
-`0x8000000000000000 * 6` is 3 times 2^64, so the high half is 3. `rbit(1)` puts the lowest bit at the top (the number shown is negative because bit 63 is the sign). `rev(1)` is 1 followed by 56 zero bits. The names come from the ARM64 manual; `jcmp file.jk -show NAME` shows what was made. A name the assembler does not know stops the compiler with a message, and `raw<u32>[...]` (lesson 38) writes the machine word itself.
+`0x8000000000000000 * 6` is 3 times 2^64, so the high half is 3. `rbit(1)` puts the lowest bit at the top (the number shown is negative because bit 63 is the sign). `rev(1)` is 1 followed by 56 zero bits. The names come from the ARM64 manual; `jcmp file.jex -show NAME` shows what was made. A name the assembler does not know stops the compiler with a message, and `raw<u32>[...]` (lesson 38) writes the machine word itself.
 
 # Part 4: more of the language
 
@@ -2184,7 +2191,7 @@ Output:
 
 ## Lesson 57. Building a project with makej
 
-A project with several files and programs is built by **makej** (install it with `curl -fsSL https://raw.githubusercontent.com/J2k-studio/Jextool/main/install.sh | sh -s -- makej`). The build file is a plain file called `makej` that you write by hand (`nano makej`, or `makej init` writes a start). Each `[program.NAME]` is a program to build from its `main` file (with the `flags` you give), each `[library.NAME]` a library (`-l`), and each `[step.NAME]` any shell command; `needs` lists what must be made first. This is the first program of the project, `src/hello.jk`:
+A project with several files and programs is built by **makej** (install it with `curl -fsSL https://raw.githubusercontent.com/J2k-studio/Jextool/main/install.sh | sh -s -- makej`). The build file is a plain file called `makej` that you write by hand (`nano makej`, or `makej init` writes a start). Each `[program.NAME]` is a program to build from its `main` file (with the `flags` you give), each `[library.NAME]` a library (`-l`), and each `[step.NAME]` any shell command; `needs` lists what must be made first. This is the first program of the project, `src/hello.jex`:
 
 ```jk
 #import <stdlib>
@@ -2208,10 +2215,10 @@ The whole `makej` file of the project:
 out = "_out"
 
 [program.hello]
-main = "src/hello.jk"
+main = "src/hello.jex"
 
 [program.tool]
-main = "src/tool.jk"
+main = "src/tool.jex"
 flags = "-d"
 
 [step.run]
@@ -2242,7 +2249,7 @@ The first `makej` builds everything; the second finds nothing to do, because a p
 
 ## Lesson 58. Several cores, and the build file as a program
 
-`makej -j 4` builds 4 things at the same time (the default is the number of cores that are on, 8 on a phone like this one): a target starts as soon as what it needs is done, and if one fails the others that run finish, nothing new starts, and the exit code is 1. When a build needs a loop or a condition, write the build file as a Jex program instead, `makej.jk` (it wins over the plain file when both exist):
+`makej -j 4` builds 4 things at the same time (the default is the number of cores that are on, 8 on a phone like this one): a target starts as soon as what it needs is done, and if one fails the others that run finish, nothing new starts, and the exit code is 1. When a build needs a loop or a condition, write the build file as a Jex program instead, `makej.jex` (it wins over the plain file when both exist):
 
 ```jk
 #import <stdlib>
@@ -2259,7 +2266,7 @@ Output:
 a build file is a program
 ```
 
-This is the `makej.jk` of a project that builds a program for each source file in a folder, with a loop:
+This is the `makej.jex` of a project that builds a program for each source file in a folder, with a loop:
 
 ```jk-no
 #import <stdlib>
@@ -2306,7 +2313,7 @@ int counter = 10;
 export int next() { counter = counter + 1; return counter; }
 ```
 
-Build it with  `jcmp mylib.jk -l -o libmy.so`  and any program can load it: a C program, an Android app (JNI, `System.loadLibrary`), or python:
+Build it with  `jcmp mylib.jex -l -o libmy.so`  and any program can load it: a C program, an Android app (JNI, `System.loadLibrary`), or python:
 
 ```
 $ python3 -c "import ctypes; L = ctypes.CDLL('./libmy.so'); print(L.add(2, 3), L.next(), L.next())"
@@ -2348,7 +2355,7 @@ hello() { echo hi $1; }                 # a function
 hello jao
 ```
 
-To write and build on the phone: `coderin hello.jk` (Ctrl-S saves, Ctrl-Q quits), then `jcmp hello.jk -o hello && ./hello`. In `makej` a build is a file too.
+To write and build on the phone: `coderin hello.jex` (Ctrl-S saves, Ctrl-Q quits), then `jcmp hello.jex -o hello && ./hello`. In `makej` a build is a file too.
 
 ## Lesson 61. The libraries of the phone: `-dyn` and `<native>`
 
@@ -2356,7 +2363,7 @@ To write and build on the phone: `coderin hello.jk` (Ctrl-S saves, Ctrl-Q quits)
 A normal Jex program is *static*: it is one file that talks to the kernel with system calls and needs nothing else. The graphics chip, however, is reached through the libraries of the phone (`libvulkan.so`, `libEGL.so`, `libGLESv3.so`, `libOpenCL.so`). To use them the program must be *dynamic*: the loader of Android starts it and gives it `libdl.so` and `libc.so`. You ask for that with one option:
 
 ```
-jcmp -dyn gpu.jk -o gpu       # a dynamic executable; it runs in Termux and in the Jaric app, without any other app
+jcmp -dyn gpu.jex -o gpu       # a dynamic executable; it runs in Termux and in the Jaric app, without any other app
 ```
 
 The library `<native>` does the rest: `Native::open("libvulkan.so")` gives a *handle* (0 when the library is not there), `Native::sym(handle, "name")` gives the address of a function, and `Native::call1 .. call8` call it with whole numbers and pointers (the answer is the whole number the function returns). Memory that a C function fills is read with `Native::peek32`, `peek64`, `peek8`, and written with `poke32`, `poke64`; `Native::text(address)` makes a String from a C string.
@@ -2821,7 +2828,7 @@ The temperature decides how daring the choice is (0 = always the most likely tok
 ## Lesson 74. Fast code: what the language costs and how to ask for speed
 
 
-Measure before you change. `bench/lang.jk` of the repository times the small costs on your phone. What it showed on a Kirin 990 (one core):
+Measure before you change. `bench/lang.jex` of the repository times the small costs on your phone. What it showed on a Kirin 990 (one core):
 
 | what | cost |
 |---|---|
@@ -2856,7 +2863,7 @@ fn main() {
 }
 ```
 
-`i8x16` has one more trick, `a.dot(b)`: the dot product of sixteen bytes by sixteen bytes into four 32-bit sums in **one instruction** (the SDOT of the Cortex-A76). It is what makes a quantised model fast: `i32x4 d = i8x16::load(w, i).dot(i8x16::load(x, i));`. Keep a function with vectors small, with no calls inside the loop, so that the compiler can keep every vector in a register (look with `jcmp -show NAME file.jk` and `jcmp -irstat file.jk`). A function can have at most 8 parameters. And compare with a plain C version when it matters: the aim of Jex is to be within a small factor of C, and the numbers of `bench/` say where it is now.
+`i8x16` has one more trick, `a.dot(b)`: the dot product of sixteen bytes by sixteen bytes into four 32-bit sums in **one instruction** (the SDOT of the Cortex-A76). It is what makes a quantised model fast: `i32x4 d = i8x16::load(w, i).dot(i8x16::load(x, i));`. Keep a function with vectors small, with no calls inside the loop, so that the compiler can keep every vector in a register (look with `jcmp -show NAME file.jex` and `jcmp -irstat file.jex`). A function can have at most 8 parameters. And compare with a plain C version when it matters: the aim of Jex is to be within a small factor of C, and the numbers of `bench/` say where it is now.
 
 ## Lesson 75. Programs and libraries from the net: `jc`
 
@@ -3237,7 +3244,7 @@ i64 main() {
 }
 ```
 
-Look at the machine code that the compiler makes for your own function with `jcmp -show NAME file.jk`: the lines are the instructions in text, and `jcmp --emit-asm` keeps the whole text. Because every instruction has the same size, the CPU can find the next one at once (`pc + 4`) and decode many together; a CPU with instructions of different lengths (x86) needs more work to find where one ends. The registers `x0` to `x7` carry the arguments of a call and `x0` the result; `x29` is the frame, `x30` the return address, `sp` the stack: lessons 35 to 48 use them.
+Look at the machine code that the compiler makes for your own function with `jcmp -show NAME file.jex`: the lines are the instructions in text, and `jcmp --emit-asm` keeps the whole text. Because every instruction has the same size, the CPU can find the next one at once (`pc + 4`) and decode many together; a CPU with instructions of different lengths (x86) needs more work to find where one ends. The registers `x0` to `x7` carry the arguments of a call and `x0` the result; `x29` is the frame, `x30` the return address, `sp` the stack: lessons 35 to 48 use them.
 
 **Try:** encode `ldr x0, [x1]` (`0xF9400020` is `ldr x0, [x1, #0]`: find the fields); run `jcmp -show` on a function that adds two numbers and find the `add` in it, then decode its bits by hand.
 
@@ -3306,7 +3313,7 @@ bool sound;  double speed;  int taps;
 //              u.end();  c^.end();
 ```
 
-A button clicks when the finger goes down **and up** inside its box (a user who slides away changes their mind). Colours and sizes are in `u.th`. The text is a 3 x 5 font of capital letters, digits and signs for now (lower case and Thai are planned). A page is a function that calls widgets and returns the number of the next page; see `docs/UI.md` for the page pattern and for how to test the screens without a phone (a pretend canvas that counts the drawing: `test/t573_ui.jk`).
+A button clicks when the finger goes down **and up** inside its box (a user who slides away changes their mind). Colours and sizes are in `u.th`. The text is a 3 x 5 font of capital letters, digits and signs for now (lower case and Thai are planned). A page is a function that calls widgets and returns the number of the next page; see `docs/UI.md` for the page pattern and for how to test the screens without a phone (a pretend canvas that counts the drawing: `test/t573_ui.jex`).
 
 **Try:** add a slider that sets the size of a square you draw under the widgets with `c^.rect`.
 
@@ -4142,7 +4149,7 @@ Every iteration writes only its own element, so the parts never touch the same m
 
 ## Lesson 103. Bounds checks and the -d switch
 
-`a[i]` is checked against the length only when you build with `-d`: `jcmp prog.jk -d -o prog`. A bad index then stops the program with
+`a[i]` is checked against the length only when you build with `-d`: `jcmp prog.jex -d -o prog`. A bad index then stops the program with
 `runtime error: index out of bounds, array size is N` and exit code 134. A normal build does not check, so a wrong index reads other memory.
 Use `-d` while you test. The check costs a compare in each loop, so the release build leaves it out. A loop over `0..a.len` never goes out of
 range, and that is the form to write first.
@@ -4167,7 +4174,7 @@ Output:
 total 135
 ```
 
-Build it with `-d` as well: `jcmp bounds.jk -d -o bounds`. The output is the same, because this program never goes out of range.
+Build it with `-d` as well: `jcmp bounds.jex -d -o bounds`. The output is the same, because this program never goes out of range.
 
 **Try:** change the loop to `for i in 0..11` with `-d` and read the error message.
 
@@ -4202,7 +4209,7 @@ Output:
 sum 148.000000
 ```
 
-Try it yourself: `jcmp switches.jk -o fast` and `jcmp switches.jk -novec -noir -o plain`, run both and compare. Use one switch at a time
+Try it yourself: `jcmp switches.jex -o fast` and `jcmp switches.jex -novec -noir -o plain`, run both and compare. Use one switch at a time
 when you look for a bug.
 
 **Try:** add `-nofma` to the command and check that the output is still `sum 148.000000`.
@@ -4210,7 +4217,7 @@ when you look for a bug.
 ## Lesson 105. Reading the assembly of a loop
 
 `--emit-asm file` writes the assembler text the compiler made, so you can see what your loop turned into. Write the command with the
-file name you want: `jcmp total.jk -o total --emit-asm total.jasm`. `-show NAME` writes only one function and how many instructions it has
+file name you want: `jcmp total.jex -o total --emit-asm total.jasm`. `-show NAME` writes only one function and how many instructions it has
 (ARM64), so it is good for a small function such as `total` below. Read the loop body only, not the whole file: the loop is the part
 that counts for speed.
 
@@ -4241,7 +4248,7 @@ Output:
 
 The output is `240.000000`: twice the sum of 0 to 15.
 
-**Try:** run `jcmp total.jk -show total` and see how many instructions the function has. Then change `* 2.0` to `* 3.0` and count again.
+**Try:** run `jcmp total.jex -show total` and see how many instructions the function has. Then change `* 2.0` to `* 3.0` and count again.
 
 ## Lesson 106. Integer sums with i32x4
 
@@ -5456,7 +5463,7 @@ A micro-kernel is the innermost piece of a matrix product: a small block of resu
 
 ## Lesson 131. A program of several files
 
-A big program is split into files. Each file that ends in `.j` has one idea (a shape, a report, a parser) and no `main`; the file with `main` (`.jk`) imports them. A file is read once, even when two files import it. Here `report.j` uses `geometry.j`, and `main.jk` uses both.
+A big program is split into files. Each file that ends in `.j` has one idea (a shape, a report, a parser) and no `main`; the file with `main` (`.jk`) imports them. A file is read once, even when two files import it. Here `report.j` uses `geometry.j`, and `main.jex` uses both.
 
 `geometry.j`:
 
@@ -5476,7 +5483,7 @@ fn manhattan(Point a, Point b) {
 }
 ```
 
-`ec_multi_files.jk`:
+`ec_multi_files.jex`:
 
 `report.j`:
 
@@ -5492,7 +5499,7 @@ fnv print_distance(Point a, Point b) {
 }
 ```
 
-`ec_multi_files.jk`:
+`ec_multi_files.jex`:
 
 ```jk
 #import <stdlib>
@@ -5516,9 +5523,9 @@ distance 7
 same again: 7
 ```
 
-Compile only the main file: `jcmp main.jk -o main`. The compiler finds `report.j` and `geometry.j` next to it. Keep the names of the files the same as the names you import.
+Compile only the main file: `jcmp main.jex -o main`. The compiler finds `report.j` and `geometry.j` next to it. Keep the names of the files the same as the names you import.
 
-**Try:** add a function `int chebyshev(Point a, Point b)` to `geometry.j` (the larger of the two differences) and print it from `main.jk`.
+**Try:** add a function `int chebyshev(Point a, Point b)` to `geometry.j` (the larger of the two differences) and print it from `main.jex`.
 
 ## Lesson 132. A test for your own function
 
@@ -6026,7 +6033,7 @@ Token[] tokenize(String s) {
 }
 ```
 
-`ec_calculator.jk`:
+`ec_calculator.jex`:
 
 ```jk
 #import <stdlib>
@@ -6593,7 +6600,7 @@ using stdlib;
 
 fnv main() {
     String path = "makej_demo";
-    String build = "[makej]\nout = \"_out\"\n\n[program.hello]\nmain = \"src/hello.jk\"\n\n[step.run]\nneeds = \"hello\"\nrun = \"_out/hello\"\n";
+    String build = "[makej]\nout = \"_out\"\n\n[program.hello]\nmain = \"src/hello.jex\"\n\n[step.run]\nneeds = \"hello\"\nrun = \"_out/hello\"\n";
     Fs::write_text(path, build).unwrap();
 
     String[] lines = Fs::read_lines(path).unwrap();
@@ -6629,7 +6636,7 @@ The real `makej` reads this file itself. A line that starts with `#` is a commen
 out = "_out"
 
 [program.hello]
-main = "src/hello.jk"
+main = "src/hello.jex"
 ```
 
 **Try:** print only the `main = ...` lines and the name of the section above each one.
@@ -6668,11 +6675,11 @@ average 82
 Suppose the `}` at the end of the `for` line in `average` is missing. This is the real output of the compiler for that one change:
 
 ```jk-no
-ec_read_errors.jk:12:6: error: a variable cannot be void
+ec_read_errors.jex:12:6: error: a variable cannot be void
  12 | void main() {
     |      ^
   help: void is only for functions that give no value; use int, double, ... for a variable
-ec_read_errors.jk:19:1: error: the file ends inside a block: the '{' on line 5 is never closed
+ec_read_errors.jex:19:1: error: the file ends inside a block: the '{' on line 5 is never closed
   help: a '}' is missing; check the braces that follow that line
 ```
 
@@ -7351,6 +7358,350 @@ bytes in a row: 2048, bytes between two numbers of a column: 2048
 The two sums give the same answer (and the same bits here, because every number is a small whole value). The first walks along rows: 16 floats per block, all used. The second goes down a column: 2048 bytes between two numbers, so each block gives one number and is thrown away. Measured on this phone for the matrix product of 384 x 384 floats: the loop orders whose inner loop walks along a row (`ikj`, `kij`) took about 50 ms, the others 230 to 270 ms with the plain `ijk` form, and C is not different: the lesson is about the memory, not the language.
 
 **Try:** make `n` 1024 and keep the two loops; time them with `Time::mono_ns()` from lesson 92.
+
+## Lesson 164. A game clock
+
+Time in a game is one number that grows. The minute of the day is that number; the hour, the part of the day and the new day are all read from it. Here one step is three hours.
+
+```jk
+#import <stdlib>
+using stdlib;
+
+// a game clock: time is one number (the minute of the day) and the rest is read from it
+String clock_text(int minute) {
+    int h = minute / 60;
+    int m = minute % 60;
+    String hh = stg(h);
+    String mm = stg(m);
+    if h < 10 { hh = "0" + hh; }
+    if m < 10 { mm = "0" + mm; }
+    return hh + ":" + mm;
+}
+
+String part_of_day(int minute) {
+    if minute < 6 * 60 { return "night"; }
+    if minute < 12 * 60 { return "morning"; }
+    if minute < 18 * 60 { return "afternoon"; }
+    if minute < 22 * 60 { return "evening"; }
+    return "night";
+}
+
+fnv main() {
+    int day = 1;
+    int minute = 5 * 60 + 30;
+    for tick in 0..8 {
+        jout << "day " << day << " " << clock_text(minute) << " " << part_of_day(minute) << "\n";
+        minute += 180;
+        if minute >= 24 * 60 { minute -= 24 * 60; day += 1; }
+    }
+}
+
+```
+
+Output:
+
+```
+day 1 05:30 night
+day 1 08:30 morning
+day 1 11:30 morning
+day 1 14:30 afternoon
+day 1 17:30 afternoon
+day 1 20:30 evening
+day 1 23:30 night
+day 2 02:30 night
+```
+
+`clock_text` pads a number to two digits; `part_of_day` turns the number into a word. Change `minute += 180` to `+= 30` and watch the day pass slowly.
+
+**Try:** make the night start at 21:00 and print `dark` then.
+
+## Lesson 165. A tile map in one list
+
+A 2D map is a grid of tiles. Keep it in one list: the tile at column `x`, row `y` is at place `y * W + x`. `#define W 8` gives a name to a number so the formula reads the same everywhere.
+
+```jk
+#import <stdlib>
+using stdlib;
+
+// a tile map in one list: the tile at column x, row y is at place y * W + x
+#define W 8
+#define H 4
+
+fnv show(int[] map) {
+    for y in 0..H {
+        String line = "";
+        for x in 0..W {
+            int t = map[y * W + x];
+            if t == 1 { line = line + "~"; }
+            else if t == 2 { line = line + "#"; }
+            else { line = line + "."; }
+        }
+        jout << line << "\n";
+    }
+}
+
+fn walkable(int[] map, int x, int y) {
+    if x < 0 || y < 0 || x >= W || y >= H { return 0; }
+    int t = map[y * W + x];
+    if t == 0 { return 1; }
+    return 0;
+}
+
+fnv main() {
+    int[] map = arr(W * H);
+    for i in 0..W * H { map.push(0); }
+    for x in 0..W { map[x] = 2; }
+    map[1 * W + 3] = 1;
+    map[2 * W + 3] = 1;
+    show(map);
+    jout << "can stand at 2,1: " << walkable(map, 2, 1) << "\n";
+    jout << "can stand at 3,1: " << walkable(map, 3, 1) << "\n";
+    jout << "can stand at 9,1: " << walkable(map, 9, 1) << "\n";
+}
+
+```
+
+Output:
+
+```
+########
+...~....
+...~....
+........
+can stand at 2,1: 1
+can stand at 3,1: 0
+can stand at 9,1: 0
+```
+
+`walkable` is the rule of the game: a tile may be stood on only inside the map and only if it is grass (0). Water is 1, wall is 2.
+
+**Try:** add a path tile `3` that can be stood on, and draw it with `=`.
+
+## Lesson 166. Moving a player
+
+A game loop reads a key, changes the numbers, draws, and repeats. To keep the output always the same, the keys are in a text here; a real game reads them one by one with `Input::key()` (see lesson 8).
+
+```jk
+#import <stdlib>
+using stdlib;
+
+// the player moves by a string of keys (a real game reads them one by one: here they are in a text so the output is always the same)
+fnv main() {
+    String keys = "dddssaw";
+    int x = 1;
+    int y = 1;
+    for i in 0..keys.len {
+        char k = keys[i];
+        int nx = x;
+        int ny = y;
+        if k == 'a' { nx -= 1; }
+        if k == 'd' { nx += 1; }
+        if k == 'w' { ny -= 1; }
+        if k == 's' { ny += 1; }
+        if nx < 0 || ny < 0 || nx > 4 || ny > 2 { jout << "key " << k << ": a wall\n"; continue; }
+        x = nx;
+        y = ny;
+        jout << "key " << k << ": now at " << x << "," << y << "\n";
+    }
+}
+
+```
+
+Output:
+
+```
+key d: now at 2,1
+key d: now at 3,1
+key d: now at 4,1
+key s: now at 4,2
+key s: a wall
+key a: now at 3,2
+key w: now at 3,1
+```
+
+The new place is made first (`nx`, `ny`) and only used if the walls allow it. `continue` skips the rest of the turn.
+
+**Try:** stop the player from walking onto a tile of water from lesson 165.
+
+## Lesson 167. An inventory: a list of structs
+
+Many facts about one thing belong in a struct; many things belong in a list. The function looks for the name first and only makes a new item when it is not there. The list is passed by reference, so `add` changes the caller's bag.
+
+```jk
+#import <stdlib>
+using stdlib;
+
+// an inventory: a list of structs, and a loop that adds the things of the same name together
+struct Item {
+    String name;
+    int count;
+    int price;
+}
+
+fnv add(Item[] bag, String name, int count, int price) {
+    for i in 0..bag.len {
+        if bag[i].name == name { bag[i].count += count; return; }
+    }
+    Item it;
+    it.name = name;
+    it.count = count;
+    it.price = price;
+    bag.push(it);
+}
+
+fnv main() {
+    Item[] bag = arr(4);
+    add(bag, "turnip", 3, 35);
+    add(bag, "potato", 2, 80);
+    add(bag, "turnip", 4, 35);
+    int total = 0;
+    for i in 0..bag.len {
+        jout << bag[i].name << " x" << bag[i].count << "\n";
+        total += bag[i].count * bag[i].price;
+    }
+    jout << "worth " << total << " coins\n";
+}
+
+```
+
+Output:
+
+```
+turnip x7
+potato x2
+worth 405 coins
+```
+
+Changing `bag[i].count` changes the item in the list itself.
+
+**Try:** add `remove(Item[] bag, String name, int count)` that never goes below zero.
+
+## Lesson 168. Save and load a game
+
+A save file can be plain text: one fact per line, `name=value`. Reading it back is `split` on `=` and a check of the key. Plain text can be opened and fixed by hand, which is a gift when a save is broken.
+
+```jk
+#import <stdlib>
+using stdlib;
+
+// save and load: a text file with one fact per line (name=value)
+fnv main() {
+    String path = "save_demo.txt";
+    String text = "day=12\ngold=340\nname=Lan\n";
+    Fs::write_text(path, text);
+
+    int day = 0;
+    int gold = 0;
+    String name = "";
+    Result<String[], Error> r = Fs::read_lines(path);
+    String[] lines = r.take();
+    for i in 0..lines.len {
+        String[] kv = lines[i].split("=");
+        if kv.len < 2 { continue; }
+        String key = kv[0] + "";
+        String val = kv[1] + "";
+        if key == "day" { day = val.to_int(); }
+        if key == "gold" { gold = val.to_int(); }
+        if key == "name" { name = val; }
+    }
+    jout << name << " is on day " << day << " with " << gold << " coins\n";
+    Fs::remove(path);
+}
+
+```
+
+Output:
+
+```
+Lan is on day 12 with 340 coins
+```
+
+`Fs::read_lines` gives a `Result`; `take()` stops the program with a message if the file is missing, so a real game checks `is_ok()` first (lesson 28).
+
+**Try:** add a `season=` line and a check that the day is not negative.
+
+## Lesson 169. Your own random numbers
+
+`Rand` from the library is fine for play. A generator you write yourself is a few lines and gives the same numbers on every machine for the same seed: a game can replay a day or share a world by the seed. This is a linear congruential generator.
+
+```jk
+#import <stdlib>
+using stdlib;
+
+// a random number generator you write yourself: the same seed gives the same numbers on every machine
+int seed;
+
+fn next_random() {
+    seed = (seed * 1103515245 + 12345) & 2147483647;
+    return seed;
+}
+
+fn roll(int sides) {
+    return next_random() / 65536 % sides + 1;
+}
+
+fnv main() {
+    seed = 42;
+    String line = "";
+    for i in 0..10 { line = line + stg(roll(6)) + " "; }
+    jout << "ten dice: " << line << "\n";
+    seed = 42;
+    jout << "again:    first die is " << roll(6) << "\n";
+}
+
+```
+
+Output:
+
+```
+ten dice: 2 6 6 4 3 2 4 5 2 2 
+again:    first die is 2
+```
+
+The `& 2147483647` keeps the number positive; the high part is used (`/ 65536`) because the low bits of such a generator repeat in a short cycle.
+
+**Try:** find a seed for which the first die is 6.
+
+## Lesson 170. A command line tool
+
+A tool is a program that reads its arguments with `Env::args()`, gives an answer, and returns an exit code: 0 is fine, other numbers say something went wrong. Your tools can be used in scripts that way.
+
+```jk
+#import <stdlib>
+using stdlib;
+
+// a small command line tool: arguments, an option and an exit code
+fn main() {
+    String[] a = Env::args();
+    int times = 1;
+    String name = "";
+    int i = 1;
+    while i < a.len {
+        String x = a[i] + "";
+        if x == "-n" && i + 1 < a.len { i += 1; times = (a[i] + "").to_int(); }
+        else { name = x; }
+        i += 1;
+    }
+    if name.len == 0 { jerr << "usage: hello [-n TIMES] NAME\n"; return 2; }
+    for k in 0..times { jout << "hello, " << name << "\n"; }
+    return 0;
+}
+
+```
+
+Output:
+
+```
+$ ./hello -n 2 Lan
+hello, Lan
+hello, Lan
+$ ./hello
+usage: hello [-n TIMES] NAME
+```
+
+Try it: `./hello -n 2 Lan` prints the greeting twice; `./hello` alone prints the usage on the error stream and stops with 2 (check with `echo $?`).
+
+**Try:** add `-u` to print the name in capital letters (`to_upper`).
 
 ## Where next
 

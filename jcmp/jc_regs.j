@@ -2160,6 +2160,27 @@ bool pt_fwd_copy(i64 i) {
 }
 
 
+// does the operand text at pt_o[ob] (a memory operand such as [x2, x0, lsl #3]) name the register r? A rule that moves or drops a load must
+// know every register of the address, the index too (1.2.41.9: only the base was looked at)
+bool pt_addr_names(i64 ob, i64 r) {
+    if r < 0 { return false; }
+    i64 sc = ob + 1;
+    while pt_o[sc] != 0 {
+        if pt_o[sc] == 'x' || pt_o[sc] == 'w' {
+            if pt_o[sc - 1] == ' ' || pt_o[sc - 1] == '[' || pt_o[sc - 1] == ',' {
+                if pt_o[sc + 1] >= '0' && pt_o[sc + 1] <= '9' {
+                    i64 rn = 0;
+                    i64 sd = sc + 1;
+                    while pt_o[sd] >= '0' && pt_o[sd] <= '9' { rn = rn * 10 + (pt_o[sd] - '0'); sd += 1; }
+                    if rn == r { return true; }
+                }
+            }
+        }
+        sc += 1;
+    }
+    return false;
+}
+
 bool pt_rules(i64 i) {
     if pt_branch_over(i) { return true; }
     i64 j = pt_next(i);
@@ -3122,6 +3143,8 @@ bool pt_rules(i64 i) {
                 }
                 // anything that could change xN, xB or memory ends the search
                 bool pass = pt_writes_first(2) && !pt_mn(2, "str") && !pt_mn(2, "strw") && !pt_mn(2, "strb") && pt_regno(2, 0, 'x') != dn && pt_regno(2, 0, 'x') != bn4 && pt_no[2] >= 1;
+                // a line in between that writes a register of the address (the index of [xB, xI, lsl #k] too) makes the second load another element
+                if pt_addr_names(ob4, pt_regno(2, 0, 'x')) || pt_addr_names(ob4, pt_regno(2, 0, 'w')) { pass = false; }
                 if !pass && (pt_mn(2, "cmp") || pt_mn(2, "tst") || pt_mn(2, "fcmp")) { pass = true; }
                 if !pass { break; }
                 if pt_mn(2, "bl") || pt_mn(2, "blr") || pt_mn(2, "svc") { break; }
@@ -3769,6 +3792,8 @@ bool pt_rules(i64 i) {
                 }
             }
             bool base_ok = bn >= 0 && !(pt_regno(1, 0, 'x') == bn);
+            // the line in between may write no register of the address at all (the index of [xB, xI, lsl #k] too)
+            if pt_addr_names(ob, pt_regno(1, 0, 'x')) || pt_addr_names(ob, pt_regno(1, 0, 'w')) { base_ok = false; }
             if base_ok && pt_mn(2, "fmov") && pt_no[2] == 2 && pt_regno(2, 0, 'd') >= 0 && pt_regno(2, 1, 'x') == nreg && pt_dead(pt_next(k5), nreg, 40) {
                 i64 o2 = (2 * 4 + 0) * 40;
                 char dd[40];

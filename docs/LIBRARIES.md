@@ -13,6 +13,7 @@ How to use each part of the standard library, with a program that compiles and r
 | [Data](#data) | Data: collections, `Json`, `Csv`, `Toml` |
 | [Hashes](#crypto) | Hashes: `Sha256`, `Hash` |
 | [Threads and atomics](#cpu) | Threads and atomics: `#import <cpu>` |
+| [More libraries](#utility) | Games and tools: installed with `jex lib install` |
 | [Vectors and matrices](#mathlib) | Vectors and matrices: `#import <math>` |
 
 <a id="core"></a>
@@ -114,9 +115,9 @@ true 42
 
 **Layout inside `jout`.** There is no format string: ordinary functions of `Fmt` have short names for the stream, `fmt(x, 2)` (digits after the point), `tohex(n)`, `tobin(n)`, `pad(s, w)` (left aligned) and `padl(s, w)` (right aligned, for numbers), for example `jout << pad("tea", 8) << padl(fmt(1.5, 2), 7) << " " << tohex(255) << "\n";` prints `tea         1.50 ff`. The long names: `Fmt::fixed`, `Fmt::pad_left(s, w, '0')`, `Fmt::thousands`, `Fmt::percent`, `Fmt::bytes`, `Fmt::base(n, b)`. Tutorial lesson 83 has a table. If your program already has a function with one of these names (for example its own `pad`), yours is the one that runs (1.2.13); the library keeps working for the other names.
 
-**Regex** (a backtracking matcher for the common cases): a character, `.`, `\d \w \s` (and `\D \W \S`), `[abc] [a-z] [^0-9]`, `^ $`, `x* x+ x? x{n} x{n,} x{n,m}` (a `?` after them makes them lazy), groups `( ... )` and `(?: ... )` with `|` inside and a quantifier after, and `|` between alternatives. `Regex::matches` (the whole text), `find` (where), `find_text`, `find_all` (every match), `count`, `replace(p, text, with)` and `split(p, text)`. There are no captures yet. A pattern that could repeat for ever is stopped.
+**Regex** (a matcher for the common cases that follows every way at once): a character, `.`, `\d \w \s` (and `\D \W \S`), `[abc] [a-z] [^0-9]`, `^ $`, `x* x+ x? x{n} x{n,} x{n,m}` (counts up to 1000; a `?` after them makes them lazy), groups `( ... )` and `(?: ... )` with `|` inside and a quantifier after, and `|` between alternatives. `Regex::matches` (the whole text), `find` (where), `find_text`, `find_all` (every match), `count`, `replace(p, text, with)` and `split(p, text)`. There are no captures yet. `^` and `$` mean the start and the end of the text wherever they stand. No pattern can crash the program or run for ever; one that is not complete or too large matches nothing.
 
-**Tip.** `Regex` is a backtracking matcher meant for common cases; for a plain word, `String.find` is much faster.
+**Tip.** `Regex` takes time in proportion to the pattern length times the text length; for a plain word, `String.find` is much faster.
 
 <a id="files"></a>
 ## Files and folders: `Fs`, `Dir`, `Path`
@@ -900,3 +901,32 @@ fn main() {
 ```
 
 Call a part with its name (`Console::line("x")`) or write `using Console;` once and call it without the name (`line("x")`), as with `using Mem;`. Nothing is loaded that you do not use. Nothing in `<os>` calls an operating system. A target without a `console` line writes nothing with `Console`. Put the `#target` line first in the file.
+
+<a id="utility"></a>
+## More libraries: games and tools
+
+These are not part of the compiler. Each is one file from the library repository: install it with `jex lib install NAME`, then `#import <NAME>`. How to use each, with examples: [utility-libs.md](https://github.com/J2k-studio/Jcmp-libs/blob/main/docs/utility-libs.md).
+
+| Library | What it is for |
+|---|---|
+| `ease` | easing curves: how a value moves (slow start, bounce, elastic) |
+| `tween` | a value that moves over time (needs `ease`) |
+| `astar` | the shortest way on a grid of tiles |
+| `noise` | smooth random values for land, clouds and water |
+| `savedata` | save and load a game as names with values |
+| `keymap` | keys with names, so the player can change them |
+| `dialog` | conversations with choices from a text file |
+| `ansi` | terminal colours, cursor, progress bar, questions |
+| `timer` | stopwatch, countdown, "once every" |
+| `table` | text in tidy columns |
+| `args` | the command line of a tool |
+| `url` | take an address apart, percent escapes |
+| `glob` | does a name fit a pattern (`*`, `?`, `[a-z]`) |
+| `digest` | MD5 and SHA-1 (old hashes, not for secrets); needs Jexcmp 1.2.41.9 |
+| `lists` | add up, find, turn round, shuffle, no doubles, join |
+| `ini` | settings files with `[sections]` |
+| `template` | fill the `{name}` places of a text |
+| `bigint` | whole numbers of any length |
+| `ring` | the newest N things (a log, a trail) |
+| `uuid` | random identifiers |
+

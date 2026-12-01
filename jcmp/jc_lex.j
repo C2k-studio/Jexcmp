@@ -1919,6 +1919,341 @@ i64 prev_end_col;
 i64 prev_end_base;
 i64 prev_end_ls;
 
+// ---------------------------------------------------------------------------------------------- array and struct literals
+// (docs/syntax-design.md 109, 112.3) The text is written out in the file as the lines that a person would write, and read again:
+//   int[] a = [x, y];            ->   int[] a = arr(2); a.push(x); a.push(y);
+//   a = [x];                     ->   a = arr(1); a.push(x);
+//   Point p = {x: 1, y: 2};      ->   Point p; p.x = 1; p.y = 2;
+//   int v[3] = [1, 2, 3];        ->   int v[3] = {1, 2, 3};
+//   double m[2][2] = {{1, 2}, {3, 4}};   ->   double m[2][2]; m[0][0] = 1; m[0][1] = 2; ...
+// The new lines of the literal stay, so the line numbers of the messages stay right.
+char arl_out[32768];
+i64 arl_n;
+i64 arl_comma[1024];                  // the places of the commas of the last list that was looked through
+i64 arl_ncomma;
+i64 arl_start;                        // where the text that was changed begins (read again from here)
+
+i64 arl_at(i64 p) {
+    if p < 0 || p >= cur_len { return 0; }
+    return src_bufs[cur_base + p];
+}
+
+// the place of the next character from p on that is not a blank, a new line or a comment
+i64 arl_skip(i64 p) {
+    while p < cur_len {
+        i64 c = arl_at(p);
+        if c == ' ' || c == 9 || c == 10 || c == 13 { p += 1; }
+        else if c == '/' && arl_at(p + 1) == '/' { while p < cur_len && arl_at(p) != 10 { p += 1; } }
+        else if c == '/' && arl_at(p + 1) == '*' { p += 2; while p < cur_len && !(arl_at(p) == '*' && arl_at(p + 1) == '/') { p += 1; } p += 2; }
+        else { return p; }
+    }
+    return p;
+}
+
+// open is the place of a [ or {: the place of the bracket that closes it (-1: none); the commas of the list go to arl_comma
+i64 arl_close(i64 open) {
+    i64 p = open + 1;
+    i64 depth = 0;
+    arl_ncomma = 0;
+    while p < cur_len {
+        i64 c = arl_at(p);
+        if c == '"' || c == 39 {
+            p += 1;
+            while p < cur_len && arl_at(p) != c {
+                if arl_at(p) == 92 { p += 1; }
+                if arl_at(p) == 10 { return 0 - 1; }
+                p += 1;
+            }
+        } else if c == '/' && (arl_at(p + 1) == '/' || arl_at(p + 1) == '*') {
+            p = arl_skip(p);
+            continue;
+        } else if c == '(' || c == '[' || c == '{' { depth += 1; }
+        else if c == ')' || c == ']' || c == '}' {
+            if depth == 0 { if c == ')' { return 0 - 1; } return p; }
+            depth -= 1;
+        } else if c == ';' && depth == 0 { return 0 - 1; }
+        else if c == ',' && depth == 0 { if arl_ncomma >= 1024 { die("a literal has at most 1024 values: fill a longer list with a loop"); } arl_comma[arl_ncomma] = p; arl_ncomma += 1; }
+        p += 1;
+    }
+    return 0 - 1;
+}
+
+void arl_put(i64 c) {
+    if arl_n >= 32700 { die("this literal is too long: fill the list with a loop"); }
+    arl_out[arl_n] = c;
+    arl_n += 1;
+}
+void arl_str(char^ t) { i64 k = 0; while t[k] != 0 { arl_put(t[k]); k += 1; } }
+void arl_num(i64 v) { if v >= 10 { arl_num(v / 10); } arl_put('0' + v % 10); }
+// copy the source from a up to (not including) b; the comments become blanks (a // comment would swallow what is written after it)
+void arl_copy(i64 a, i64 b) {
+    i64 p = a;
+    while p < b {
+        i64 c = arl_at(p);
+        if c == '"' || c == 39 {
+            arl_put(c);
+            p += 1;
+            while p < b && arl_at(p) != c {
+                if arl_at(p) == 92 { arl_put(arl_at(p)); p += 1; }
+                arl_put(arl_at(p));
+                p += 1;
+            }
+            arl_put(c);
+            p += 1;
+        } else if c == '/' && (arl_at(p + 1) == '/' || arl_at(p + 1) == '*') {
+            i64 e = arl_skip(p);
+            if e > b { e = b; }
+            while p < e { if arl_at(p) == 10 { arl_put(10); } p += 1; }
+            arl_put(' ');
+        } else {
+            arl_put(c);
+            p += 1;
+        }
+    }
+}
+
+// the new lines between a and b (outside what is copied) are written so that the lines keep their numbers
+void arl_lines(i64 a, i64 b) {
+    for p in a..b { if arl_at(p) == 10 { arl_put(10); } }
+}
+
+// put arl_out in the place of the source from a up to (not including) b
+bool arl_replace(i64 a, i64 b) {
+    i64 delta = arl_n - (b - a);
+    if cur_len + delta + 2 >= 524288 { die("this literal makes the file too long"); }
+    i64 tail = cur_len - b + 1;
+    if delta > 0 {
+        i64 m = tail - 1;
+        while m >= 0 { src_bufs[cur_base + b + delta + m] = src_bufs[cur_base + b + m]; m -= 1; }
+    } else if delta < 0 {
+        i64 m2 = 0;
+        while m2 < tail { src_bufs[cur_base + b + delta + m2] = src_bufs[cur_base + b + m2]; m2 += 1; }
+    }
+    for k in 0..arl_n { src_bufs[cur_base + a + k] = arl_out[k]; }
+    cur_len += delta;
+    return true;
+}
+
+// the character in front of the name (blanks, new lines and // comments are passed over); 0: the start of the file
+i64 arl_before(i64 p) {
+    p -= 1;
+    while p >= 0 {
+        i64 c = arl_at(p);
+        if c == ' ' || c == 9 || c == 13 { p -= 1; continue; }
+        if c == 10 {
+            // the line above may end with a // comment: it is passed over
+            i64 q = p - 1;
+            while q >= 0 && arl_at(q) != 10 { q -= 1; }
+            i64 r = q + 1;
+            bool text = false;
+            while r < p {
+                if arl_at(r) == '"' { text = !text; }
+                if !text && arl_at(r) == '/' && arl_at(r + 1) == '/' { break; }
+                r += 1;
+            }
+            p = r - 1;
+            continue;
+        }
+        if c == '/' && arl_at(p - 1) == '*' {
+            p -= 2;
+            while p > 0 && !(arl_at(p - 1) == '/' && arl_at(p) == '*') { p -= 1; }
+            p -= 2;
+            continue;
+        }
+        return c;
+    }
+    return 0;
+}
+
+// one element, as `name.push(element); ` or `name.field = value; `; false: it names the array that is being made
+bool arl_names(i64 a, i64 b, i64 nstart, i64 wn) {
+    i64 p = a;
+    while p < b {
+        i64 c = arl_at(p);
+        if c == '"' || c == 39 { p += 1; while p < b && arl_at(p) != c { if arl_at(p) == 92 { p += 1; } p += 1; } p += 1; continue; }
+        if is_alnum(c) || c == '_' {
+            i64 e = p;
+            while e < b && (is_alnum(arl_at(e)) || arl_at(e) == '_') { e += 1; }
+            if e - p == wn && arl_at(p - 1) != '.' {
+                bool same = true;
+                for k in 0..wn { if arl_at(p + k) != arl_at(nstart + k) { same = false; } }
+                if same { return true; }
+            }
+            p = e;
+            continue;
+        }
+        p += 1;
+    }
+    return false;
+}
+
+// is the name at nstart the name of a register (x0 .. x30, w0, d0, v0, r0, sp, fp, lr, xzr)?
+bool arl_is_register(i64 nstart, i64 wn) {
+    i64 a = arl_at(nstart);
+    i64 b = arl_at(nstart + 1);
+    if wn == 2 && ((a == 's' && b == 'p') || (a == 'f' && b == 'p') || (a == 'l' && b == 'r')) { return true; }
+    if wn == 3 && a == 'x' && b == 'z' && arl_at(nstart + 2) == 'r' { return true; }
+    if wn < 2 || wn > 3 || !(a == 'x' || a == 'w' || a == 'd' || a == 'v' || a == 'r' || a == 'q' || a == 's') { return false; }
+    for k in 1..wn { if !is_digit(arl_at(nstart + k)) { return false; } }
+    return true;
+}
+
+// the name just read (wn letters, cur_pos is behind it) is followed by a literal: write it out. true: read again from arl_start
+bool literal_rewrite(i64 wn) {
+    i64 nstart = cur_pos - wn;
+    i64 p = arl_skip(cur_pos);
+    i64 c0 = arl_at(p);
+    if c0 != '=' && c0 != '[' { return false; }
+    // name[N] = [..]   or   name[N][M] = {{..}, ..}
+    i64 dims[2];
+    i64 dim_open[2];
+    i64 nd = 0;
+    while arl_at(p) == '[' && nd < 2 {
+        i64 e = arl_close(p);
+        if e < 0 { return false; }
+        dim_open[nd] = p;
+        dims[nd] = e;
+        nd += 1;
+        p = arl_skip(e + 1);
+    }
+    if arl_at(p) != '=' || arl_at(p + 1) == '=' { return false; }
+    i64 eq = p;
+    i64 open = arl_skip(p + 1);
+    i64 o = arl_at(open);
+    if o != '[' && o != '{' { return false; }
+    i64 before = arl_before(nstart);
+    bool typed = is_alnum(before) || before == '_' || before == ']' || before == '>' || before == '^';
+    if nd > 0 {
+        if !typed { return false; }
+        if nd == 1 && o == '[' {
+            // int v[3] = [1, 2, 3]: the brace list of the language
+            i64 e = arl_close(open);
+            if e < 0 { return false; }
+            src_bufs[cur_base + open] = '{';
+            src_bufs[cur_base + e] = '}';
+            arl_start = nstart;
+            return true;
+        }
+        if nd == 2 && o == '{' && arl_at(arl_skip(open + 1)) == '{' {
+            // two dimensions: the declaration, then one line for every value
+            i64 e = arl_close(open);
+            if e < 0 { return false; }
+            arl_n = 0;
+            arl_copy(nstart, eq);
+            arl_str("; ");
+            i64 at = arl_skip(open + 1);
+            i64 row = 0;
+            arl_lines(eq, at);
+            while at < e {
+                if arl_at(at) != '{' { die_help("a row of a two dimensional list is written in braces", "double m[2][3] = {{1, 2, 3}, {4, 5, 6}};"); }
+                i64 re = arl_close(at);
+                if re < 0 { return false; }
+                i64 n = arl_ncomma;
+                i64 from = at + 1;
+                i64 col = 0;
+                for k in 0..n + 1 {
+                    i64 to = re;
+                    if k < n { to = arl_comma[k]; }
+                    if arl_skip(from) < to {
+                        for z in 0..wn { arl_put(arl_at(nstart + z)); }
+                        arl_put('['); arl_num(row); arl_str("]["); arl_num(col); arl_str("] = ");
+                        arl_copy(from, to);
+                        arl_str("; ");
+                        col += 1;
+                    } else { arl_lines(from, to); }
+                    from = to + 1;
+                }
+                row += 1;
+                i64 nx = arl_skip(re + 1);
+                if arl_at(nx) == ',' { nx = arl_skip(nx + 1); }
+                arl_lines(re + 1, nx);
+                at = nx;
+            }
+            // the ; of the statement stays behind: take away the one that was written last
+            while arl_n > 0 && (arl_out[arl_n - 1] == ' ' || arl_out[arl_n - 1] == ';') { arl_n -= 1; }
+            arl_start = nstart;
+            return arl_replace(nstart, e + 1);
+        }
+        return false;
+    }
+    bool stmt = before == ';' || before == '{' || before == '}' || before == 0;
+    // x0 = [x9 + 8]; in a naked function or a register block reads memory: a register name at the start of a statement is not a list
+    if stmt && arl_is_register(nstart, wn) { return false; }
+    if o == '[' {
+        if !(before == ']' || before == '>' || stmt) { return false; }
+        i64 e = arl_close(open);
+        if e < 0 { return false; }
+        i64 n = arl_ncomma;
+        i64 count = 0;
+        i64 from = open + 1;
+        for k in 0..n + 1 {
+            i64 to = e;
+            if k < n { to = arl_comma[k]; }
+            if arl_skip(from) < to {
+                count += 1;
+                if arl_names(from, to, nstart, wn) { die_help("a list cannot use the array that it is making", "make the value first:  int x = a[0];  then write the list"); }
+            } else if k < n { die_help("a value is missing between two commas of this list", "write  [1, 2, 3]"); }
+            from = to + 1;
+        }
+        arl_n = 0;
+        for z in 0..wn { arl_put(arl_at(nstart + z)); }
+        arl_str(" = arr(");
+        if count < 1 { arl_num(1); } else { arl_num(count); }
+        arl_put(')');
+        from = open + 1;
+        arl_lines(eq, from);
+        for k in 0..n + 1 {
+            i64 to = e;
+            if k < n { to = arl_comma[k]; }
+            if arl_skip(from) < to {
+                arl_str("; ");
+                for z in 0..wn { arl_put(arl_at(nstart + z)); }
+                arl_str(".push(");
+                arl_copy(from, to);
+                arl_put(')');
+            } else { arl_lines(from, to); }
+            from = to + 1;
+        }
+        arl_start = nstart;
+        return arl_replace(nstart, e + 1);
+    }
+    // {x: 1, y: 2} after a type and a name
+    if !(is_alnum(before) || before == '_' || before == '>') { return false; }
+    i64 f = arl_skip(open + 1);
+    if !(is_letter(arl_at(f)) || arl_at(f) == '_') { return false; }
+    while is_alnum(arl_at(f)) || arl_at(f) == '_' { f += 1; }
+    f = arl_skip(f);
+    if arl_at(f) != ':' || arl_at(f + 1) == ':' { return false; }
+    i64 e = arl_close(open);
+    if e < 0 { return false; }
+    i64 n = arl_ncomma;
+    arl_n = 0;
+    for z in 0..wn { arl_put(arl_at(nstart + z)); }
+    i64 from = open + 1;
+    arl_lines(eq, from);
+    for k in 0..n + 1 {
+        i64 to = e;
+        if k < n { to = arl_comma[k]; }
+        i64 a = arl_skip(from);
+        if a < to {
+            i64 b = a;
+            while is_alnum(arl_at(b)) || arl_at(b) == '_' { b += 1; }
+            i64 colon = arl_skip(b);
+            if b == a || arl_at(colon) != ':' { die_help("a struct is written with the names of its fields", "Point p = {{x: 1, y: 2}};"); }
+            arl_lines(from, a);
+            arl_str("; ");
+            for z in 0..wn { arl_put(arl_at(nstart + z)); }
+            arl_put('.');
+            arl_copy(a, b);
+            arl_str(" = ");
+            arl_copy(colon + 1, to);
+        } else { arl_lines(from, to); }
+        from = to + 1;
+    }
+    arl_start = nstart;
+    return arl_replace(nstart, e + 1);
+}
+
 // a[lo..hi] (a name directly followed by brackets with .. at the top level of them, on one line) is written span(a, lo, hi) in the text
 // (a view of a part of an array: Span<T> of the standard library). The name is the one just read (wn characters before cur_pos).
 i64 slice_start;
@@ -2135,6 +2470,36 @@ bool str_is_type_here() {
     if is_alnum(lc(o + k)) { return true; }
     if str_eq(@w, "xor") || str_eq(@w, "and") || str_eq(@w, "or") || str_eq(@w, "mod") || str_eq(@w, "is") { return false; }
     return true;
+}
+
+// flt is the short name of float (the owner's decision 2026-12-01, spec 122) where a type stands: before a name, [] or ^ (as for str), in
+// (flt)x and sizeof(flt), and between < > as a type given to a generic; a variable that is called flt stays a variable
+bool flt_is_type_here() {
+    if str_is_type_here() { return true; }
+    i64 o = 0;
+    while is_space(lc(o)) { o += 1; }
+    i64 after = lc(o);
+    if after == '^' { return true; }
+    if after != ')' && after != '>' && after != ',' { return false; }
+    // the character before the word (the word is the three letters in front of cur_pos)
+    i64 b = 0 - 4;
+    while cur_pos + b >= 0 && is_space(lc(b)) { b -= 1; }
+    if cur_pos + b < 0 { return false; }
+    i64 before = lc(b);
+    if after == ')' {
+        if before != '(' { return false; }
+        // (flt) x is a cast: after it comes a value; (flt) + 1 uses the variable
+        if cur_pos + b - 1 >= 0 && is_alnum(lc(b - 1)) {
+            // sizeof(flt) is the type; f(flt) passes the variable
+            return b - 6 + cur_pos >= 0 && lc(b - 6) == 's' && lc(b - 5) == 'i' && lc(b - 4) == 'z' && lc(b - 3) == 'e' && lc(b - 2) == 'o' && lc(b - 1) == 'f';
+        }
+        i64 n = o + 1;
+        while is_space(lc(n)) { n += 1; }
+        i64 c = lc(n);
+        return is_alnum(c) || c == '_' || c == '(' || c == '@';
+    }
+    if after == '>' { return before == '<' || before == ','; }
+    return before == '<';
 }
 
 void next() {
@@ -2451,6 +2816,7 @@ void next() {
         // stg(x) makes text from a value (the call; `str` is the name of the type only: the owner removed the call str(x) on 2026-11-27, spec 117)
         // str is the short name of String when it is followed by a name (str s) or by [] (str[] v); str(x) and a variable called str stay as they are
         if wn == 3 && str_eq(@tok_text, "str") && str_is_type_here() { str_copy(@tok_text, "String", 8); }
+        else if wn == 3 && str_eq(@tok_text, "flt") && flt_is_type_here() { str_copy(@tok_text, "float", 8); }
         // str(x) (the old call): written as stg(x) with a warning; removed in 1.2.42.0 (the owner cut it on 2026-11-27, two releases of warning as for alloc[..])
         else if wn == 3 && str_eq(@tok_text, "str") && lc_after_space_lex() == '(' && str_call_context(wn) {
             if str_old_warned == 0 && pass_no == 3 {
@@ -2462,6 +2828,12 @@ void next() {
         if lc(0) == '[' && slice_rewrite(wn) {
             // a[lo..hi] became span(a, lo, hi): read it again from the start of the name
             cur_pos = slice_start;
+            next();
+            return;
+        }
+        if (lc(0) == ' ' || lc(0) == '=' || lc(0) == '[' || lc(0) == 9 || lc(0) == 10 || lc(0) == '/') && literal_rewrite(wn) {
+            // a literal was written out: read it again from the start of the name
+            cur_pos = arl_start;
             next();
             return;
         }

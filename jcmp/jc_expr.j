@@ -3450,6 +3450,14 @@ bool decl_commas() {
             k += 1;
             continue;
         }
+        if c == '/' && (lc(k + 1) == '/' || lc(k + 1) == '*') {
+            // a comment is not part of the statement: its commas and brackets do not count
+            if lc(k + 1) == '/' { while lc(k) != 0 && lc(k) != 10 { k += 1; } }
+            else { k += 2; while lc(k) != 0 && !(lc(k) == '*' && lc(k + 1) == '/') { k += 1; } if lc(k) != 0 { k += 2; } }
+            txt[n] = ' ';
+            n += 1;
+            continue;
+        }
         if c == '(' || c == '[' || c == '{' { depth += 1; }
         if c == ')' || c == ']' || c == '}' { depth -= 1; }
         if c == '=' && depth == 0 { in_init = true; }
@@ -5763,7 +5771,7 @@ bool pure_group_ok(i64 o) {
         o += 1;
     }
     w[n] = 0;
-    if str_eq(@w, "int") || str_eq(@w, "double") || str_eq(@w, "float") || str_eq(@w, "char") || str_eq(@w, "bool") || str_eq(@w, "i8") || str_eq(@w, "i16") || str_eq(@w, "u16") || str_eq(@w, "i32") || str_eq(@w, "u8") || str_eq(@w, "u32") || str_eq(@w, "u64") {
+    if str_eq(@w, "int") || str_eq(@w, "double") || str_eq(@w, "float") || str_eq(@w, "flt") || str_eq(@w, "char") || str_eq(@w, "bool") || str_eq(@w, "i8") || str_eq(@w, "i16") || str_eq(@w, "u16") || str_eq(@w, "i32") || str_eq(@w, "u8") || str_eq(@w, "u32") || str_eq(@w, "u64") {
         return true;
     }
     if !lookup_var(@w) { return false; }

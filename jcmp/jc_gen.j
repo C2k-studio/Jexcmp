@@ -179,6 +179,33 @@ i64 gen_item_end(char^ b, i64 i, i64 n) {
 
 // b[i] is the `<` of `Name<args>`: copies the arguments, without blanks, to dst
 // ("int,List<int>") and returns the index after the closing `>`; -1 if it does not close
+// the short names str and flt in the types given to a generic are written in full: Box<flt> and Box<float> are one type, and the text that
+// replaces T in the template (flt or(...)) is read as a type everywhere
+void gen_full_names(char^ s) {
+    char out[256];
+    i64 o = 0;
+    i64 i = 0;
+    while s[i] != 0 && o < 245 {
+        if is_alnum(s[i]) || s[i] == '_' {
+            i64 e = i;
+            while is_alnum(s[e]) || s[e] == '_' { e += 1; }
+            i64 wn = e - i;
+            char^ full = null;
+            if wn == 3 && s[i] == 'f' && s[i + 1] == 'l' && s[i + 2] == 't' { full = "float"; }
+            if wn == 3 && s[i] == 's' && s[i + 1] == 't' && s[i + 2] == 'r' { full = "String"; }
+            if full != null {
+                i64 k = 0;
+                while full[k] != 0 && o < 245 { out[o] = full[k]; o += 1; k += 1; }
+            } else {
+                for k in i..e { if o < 245 { out[o] = s[k]; o += 1; } }
+            }
+            i = e;
+        } else { out[o] = s[i]; o += 1; i += 1; }
+    }
+    for k in 0..o { s[k] = out[k]; }
+    s[o] = 0;
+}
+
 i64 gen_args(char^ b, i64 i, i64 n, char^ dst) {
     i64 depth = 0;
     i64 o = 0;
@@ -191,6 +218,7 @@ i64 gen_args(char^ b, i64 i, i64 n, char^ dst) {
             depth -= 1;
             if depth == 0 {
                 dst[o] = 0;
+                gen_full_names(dst);
                 return i + 1;
             }
             dst[o] = c;
@@ -738,7 +766,7 @@ bool lambda_ahead() {
     i64 e = gen_word(b, i, n, @word);
     if e == i { return false; }
     bool is_ty = str_eq(@word, "int") || str_eq(@word, "char") || str_eq(@word, "bool") || str_eq(@word, "i8") || str_eq(@word, "i16") || str_eq(@word, "u16") || str_eq(@word, "i32");
-    if str_eq(@word, "u8") || str_eq(@word, "u32") || str_eq(@word, "u64") || str_eq(@word, "float") || str_eq(@word, "double") { is_ty = true; }
+    if str_eq(@word, "u8") || str_eq(@word, "u32") || str_eq(@word, "u64") || str_eq(@word, "float") || str_eq(@word, "flt") || str_eq(@word, "double") { is_ty = true; }
     if str_eq(@word, "f32") || str_eq(@word, "f64") || str_eq(@word, "String") { is_ty = true; }
     if find_struct(@word) >= 0 || find_enum(@word) >= 0 { is_ty = true; }
     if !is_ty { return false; }

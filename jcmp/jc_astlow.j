@@ -3781,6 +3781,21 @@ bool gl_simple(i64 n) {
     return false;
 }
 
+// ---------------------------------------------------------------- ownership (the events that the text parser recorded: jc_expr.j, ow_*)
+i64 go_pos;                      // the next event of this function
+i64 go_end;                      // one past its last event
+i64 gl_blkn;                     // the blocks, the return statements, the break and continue statements seen so far (as the parser counts)
+i64 gl_retn;
+i64 gl_brkn;
+
+// an `if` that is written without jumps does not lower its blocks: the number of blocks seen (gl_blkn) must still go on, because the events of
+// ownership (what a block frees at its end) are found by that number. Until 1.2.41.9 it did not, and a String made later was freed in the wrong
+// block: a pushed String came out empty (default `if/else` of two numbers, and -ifconv)
+void gl_skipped_block() {
+    gl_blkn += 1;
+    go_site(1, gl_blkn);
+}
+
 bool gl_cheap01(i64 n) {
     if (ir_opt & 4503599627370496) != 0 { return false; }
     i64 k = at_kind[n];
@@ -3851,10 +3866,12 @@ bool gl_ifsel(i64 n) {
     at_nx[n] = keep;
     gl_hastmp[n] = 0;
     gl_stmt(n);
+    gl_skipped_block();              // the block of the `if` and the block of the `else`: counted as if they were lowered
+    gl_skipped_block();
     return true;
 }
 
-i64 gl_ifconv_on = 0;     // OFF by default since 1.2.41.4: it turned `words_of` of jsh into a silent bug (two  if d == c { depth += 1; }  in one function: a String pushed after them was empty); -ifconv turns it on
+i64 gl_ifconv_on = 1;     // `if a == b { n += 1; }` without a jump (the vectoriser reads it: the tile map 1.8 times as fast); on again since 1.2.41.9, whose silent fault is fixed (gl_skipped_block); -noifconv: off
 bool gl_ifconv(i64 n) {
     if at_c[n] != 0 || gl_hastmp[n] != 0 { return false; }
     i64 cd = at_a[n];
@@ -3893,6 +3910,7 @@ bool gl_ifconv(i64 n) {
     gl_ensure();
     if k < 0 { ir_add(IR_SUB, 1, 1, 2, 0, 0); } else { ir_add(IR_ADD, 1, 1, 2, 0, 0); }
     gl_store_var(tg);
+    gl_skipped_block();              // the block of the `if`: counted as if it was lowered
     return true;
 }
 
@@ -4119,8 +4137,13 @@ void gl_wchunk(i64 n, i64 iv, i64 bv, i64 wc, i64 le3) {
     gl_load(2, 30, bv);
     gl_br(IR_LE, 1, 2, 0, lchb, ltail);
     gl_place(lchb);
+    i64 sb = gl_blkn;                // the parser saw the body once: every copy starts with the same counts (see gl_skipped_block)
+    i64 sr = gl_retn;
+    i64 sk = gl_brkn;
+    i64 sp = go_pos;
     i64 t = 0;
     while t < wc {
+        gl_blkn = sb; gl_retn = sr; gl_brkn = sk; go_pos = sp;
         gl_ensure();
         ir_add(IR_CONST, 1, 0, 0, 0, t);
         gl_store(30, gl_wrs[n], 1);
@@ -4143,6 +4166,7 @@ void gl_wchunk(i64 n, i64 iv, i64 bv, i64 wc, i64 le3) {
         gl_store(30, iv, 1);
         t += 1;
     }
+    gl_blkn = sb; gl_retn = sr; gl_brkn = sk; go_pos = sp;      // the loop of the turns that are left is lowered next
     gl_jmp(lch);
     gl_place(ltail);
     gl_ensure();
@@ -4155,8 +4179,13 @@ void gl_for(i64 n) {
             i64 uiv = gl_off[at_val[n]];
             i64 ust = at_val[at_a[n]];
             i64 uend = gl_label();
+            i64 sb = gl_blkn;        // the parser saw the body once: every copy starts with the same counts
+            i64 sr = gl_retn;
+            i64 sk = gl_brkn;
+            i64 sp = go_pos;
             i64 ut = 0;
             while ut < gl_unr[n] {
+                gl_blkn = sb; gl_retn = sr; gl_brkn = sk; go_pos = sp;
                 gl_ensure();
                 ir_add(IR_CONST, 1, 0, 0, 0, ust + ut);
                 gl_store(30, uiv, 1);
@@ -4316,12 +4345,8 @@ void gl_alist(i64 lst, i64 code, i64 count, i64 base, i64 off) {
     }
 }
 
-// ---------------------------------------------------------------- ownership (the events that the text parser recorded: jc_expr.j, ow_*)
-i64 go_pos;                      // the next event of this function
-i64 go_end;                      // one past its last event
-i64 gl_blkn;                     // the blocks, the return statements, the break and continue statements seen so far (as the parser counts)
-i64 gl_retn;
-i64 gl_brkn;
+
+
 
 // the type of the next event, 0 when there is none
 i64 go_peek() {

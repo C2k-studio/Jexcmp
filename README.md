@@ -10,8 +10,8 @@ directly (its own assembler and ELF writer: no LLVM, no GCC, no `as`, no `ld`).
 It is **self-hosting**: the compiler is written in Jex and rebuilds itself, byte for byte.
 
 > **The names.** The language is **Jex** (it was called J2K until 1.2.37) and its compiler is **Jexcmp** (it was Jcmp). The programs of the language end in `.jex`
-> (`.jk` still works, and `.j` is a module). The command of the compiler is still `jcmp` in this release; a `jexcmp` command, the same program under its new name,
-> is made together with the rename of the tools (`jc` becomes `jex`). Nothing you wrote breaks: a program, a module and the library work with both names.
+> (`.jk` still works, and `.j` is a module). The compiler answers to three names, all the same program: `jexcmp`, `jexc` and the old `jcmp`.
+> `jex` manages libraries (`jex lib install NAME`), and `ex` is the shell side. `jout`, `jin` and `jerr` need no `#import`. Nothing you wrote breaks.
 
 ## Why it exists
 
@@ -36,14 +36,14 @@ It is **self-hosting**: the compiler is written in Jex and rebuilds itself, byte
 4. **Jaric OS with a real screen:** phone mode (portrait) and desktop mode (landscape), apps for graphics, video and sound on the Jaric Engine.
 
 ```jk
-// hello.jk
+// hello.jex
 fnv main() {
     jout << "Hello from Jex!\n";
 }
 ```
 
 ```console
-$ bin/jcmp examples/hello.jk -o hello
+$ bin/jcmp examples/hello.jex -o hello
 $ ./hello
 Hello from Jex!
 ```
@@ -194,11 +194,11 @@ Put the folder on your `PATH` (once per shell, or add the line to `~/.bashrc`), 
 export PATH="$PWD:$PATH"            # inside the folder; or the full path of your folder
 jcmp -version                      # jexc 1.2.41.5 (Jex compiler, Linux ARM64) -- the program also answers to the new name jexc
 
-printf '#import <stdlib>\nusing stdlib\nvoid main() { jout << "hi\\n"; }\n' > hi.jk
-jcmp hi.jk -o hi && ./hi            # hi
+printf 'fnv main() { jout << "hi\\n"; }\n' > hi.jex
+jcmp hi.jex -o hi && ./hi            # hi
 ```
 
-Without `PATH` you can call it by its path: `../bin/jcmp hi.jk -o hi`.
+Without `PATH` you can call it by its path: `../bin/jcmp hi.jex -o hi`.
 
 ### From the source repository
 
@@ -207,7 +207,7 @@ To read the compiler or rebuild it (the repository contains a ready `bin/jcmp`):
 ```bash
 git clone https://github.com/J2k-studio/Jexcmp.git
 cd Jexcmp
-bin/jcmp examples/fib.jk -o fib && ./fib
+bin/jcmp examples/fib.jex -o fib && ./fib
 ./bootstrap.sh                       # rebuild the compiler with itself
 ```
 

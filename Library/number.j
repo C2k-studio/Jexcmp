@@ -279,6 +279,8 @@ struct Math {
 T min<T>(T a, T b) { if a < b { return a; } return b; }
 T max<T>(T a, T b) { if a > b { return a; } return b; }
 T abs<T>(T a) { T zero = a - a; if a < zero { return zero - a; } return a; }
+// division that rounds down (whole numbers): fdiv(-7, 2) is -4, while -7 / 2 is -3 (docs/syntax-design.md 123)
+T fdiv<T>(T a, T b) { T q = a / b; T r = a % b; T zero = a - a; if r != zero { bool rn = r < zero; bool bn = b < zero; if rn != bn { q = q - b / b; } } return q; }
 T clamp<T>(T x, T lo, T hi) { if x < lo { return lo; } if x > hi { return hi; } return x; }
 
 // Num: conversions between numbers and text.

@@ -335,22 +335,38 @@ String tobin(i64 n) { return Fmt::bin(n); }
 String pad(String s, i64 width) { return Fmt::pad_right(s, width, ' '); }
 String padl(String s, i64 width) { return Fmt::pad_left(s, width, ' '); }
 
-// Regex: a small pattern matcher (a backtracking one), for the common cases.
+// Regex: a small pattern matcher for the common cases. The pattern is made into a small program that follows every possibility at once
+// (a "Pike machine"), so no pattern can make it run for ever or run out of stack: the time is at most pattern length times text length.
 //   Regex::matches("[a-z]+@[a-z]+\\.com", "ann@mail.com") -> true     (the whole text)
 //   Regex::find("[0-9]+", "room 42, floor 7") -> 5                    (where the first match starts, or -1)
 //   Regex::find_text("[0-9]+", "room 42, floor 7") -> "42"
 //   Regex::find_all("[0-9]+", "room 42, floor 7") -> ["42", "7"]      Regex::replace(p, t, "#"), Regex::split(p, t), Regex::count(p, t)
-// Pattern: a character, . (any), \d \w \s (and \D \W \S), [abc] [a-z] [^0-9], \. (a character that has a meaning), ^ $,
-// x* x+ x? and x{n} x{n,} x{n,m} on one thing (greedy; a ? after them makes them lazy: x*?), ( ... ) a group (also with | inside, and
-// with a quantifier after it; (?: ... ) is the same), and | between whole alternatives. There are no captures yet.
-i64 rx_depth;                       // how deep the matcher is (a group repeated many times is a deep recursion)
-i64 rx_steps;                       // the work of one search: a pattern that cannot end (a group that matches nothing, repeated) is stopped
+// Pattern: a character, . (any), \d \w \s (and \D \W \S), [abc] [a-z] [^0-9], \. (a character that has a meaning), ^ (the start of the text),
+// $ (its end), x* x+ x? and x{n} x{n,} x{n,m} on one thing (greedy; a ? after them makes them lazy: x*?), ( ... ) a group (also with | inside,
+// and with a quantifier after it; (?: ... ) is the same), and | between whole alternatives. There are no captures yet.
+// A group that can fit nothing and is repeated may stop at another place than in Python.
+// A pattern that is not complete (a "(" without ")") or too large (more than 20000 steps after the counts are written out) matches nothing.
 i64 rx_qmin;                        // the last quantifier read by quant(): its least and its most (-1: no limit), its length, and lazy
 i64 rx_qmax;
 i64 rx_qlen;
 i64 rx_lazy;
+i64 rx_from;                        // where the last match that search() found starts
+
+// the program of the last pattern: one step per place. op 0: take a character that the item at p[a .. a+b) fits; 1: go on at a, or else at b;
+// 2: go to a; 3: only at the start of the text; 4: only at its end; 5: the pattern is matched
+i64[] rx_op;
+i64[] rx_a;
+i64[] rx_b;
+bool rx_bad;                        // the pattern is not complete, or too large
 
 struct Regex {
+    static i64 add(i64 op, i64 a, i64 b) {
+        if rx_op.len >= 20000 { rx_bad = true; return 0; }
+        rx_op.push(op);
+        rx_a.push(a);
+        rx_b.push(b);
+        return rx_op.len - 1;
+    }
     // does the character c belong to the class at p[i] (a \d, \w, \s, a [..] set, a . or a literal)? the length of the item in rl
     static i64 item_len(String p, i64 i) {
         char c = p[i];
@@ -466,168 +482,209 @@ struct Regex {
         }
         return -1;
     }
-    // the end of a match of p[pi .. pe) at t[ti ..], or -1 (backtracking)
-    static i64 m(String p, i64 pi, i64 pe, String t, i64 ti) {
-        rx_depth += 1;
-        rx_steps += 1;
-        i64 r = -1;
-        if rx_depth <= 4000 && rx_steps <= 2000000 { r = Regex::m2(p, pi, pe, t, ti); }
-        rx_depth -= 1;
-        return r;
-    }
-    static i64 m2(String p, i64 pi, i64 pe, String t, i64 ti) {
-        if pi >= pe { return ti; }
-        if p[pi] == '$' && pi + 1 == pe {
-            if ti == t.len { return ti; }
-            return -1;
-        }
-        if p[pi] == '(' {
-            i64 g = Regex::group_end(p, pi, pe);
-            if g < 0 { return -1; }
-            String inner = p.slice(pi + 1, g);
-            if inner.starts_with("?:") { inner = inner.slice(2, inner.len); }
-            Regex::quant(p, g + 1, pe);
-            i64 qmin = rx_qmin;
-            i64 qmax = rx_qmax;
-            i64 lazy = rx_lazy;
-            String rest = p.slice(g + 1 + rx_qlen, pe);
-            return Regex::group(inner, qmin, qmax, lazy, rest, t, ti);
-        }
-        i64 n = Regex::item_len(p, pi);
-        i64 after = pi + n;
-        Regex::quant(p, after, pe);
-        if rx_qlen > 0 {
-            i64 qmin = rx_qmin;
-            i64 qmax = rx_qmax;
-            i64 lazy = rx_lazy;
-            i64 rest = after + rx_qlen;
-            i64 count = 0;
-            i64 pos = ti;
-            if lazy == 1 {
-                // as few as possible first, then more
-                while count < qmin && pos < t.len && Regex::item_matches(p, pi, n, t[pos]) { pos += 1; count += 1; }
-                if count < qmin { return -1; }
-                while true {
-                    i64 r = Regex::m(p, rest, pe, t, ti + count);
-                    if r >= 0 { return r; }
-                    if (qmax >= 0 && count >= qmax) || pos >= t.len || !Regex::item_matches(p, pi, n, t[pos]) { return -1; }
-                    pos += 1;
-                    count += 1;
-                }
-            }
-            // as many as possible first, then fewer
-            while (qmax < 0 || count < qmax) && pos < t.len && Regex::item_matches(p, pi, n, t[pos]) {
-                pos += 1;
-                count += 1;
-            }
-            while count >= qmin {
-                i64 r = Regex::m(p, rest, pe, t, ti + count);
-                if r >= 0 { return r; }
-                count -= 1;
-            }
-            return -1;
-        }
-        if ti < t.len && Regex::item_matches(p, pi, n, t[ti]) {
-            return Regex::m(p, after, pe, t, ti + 1);
-        }
-        return -1;
-    }
-    // a group "(inner)" repeated qmin .. qmax times, then the rest of the pattern: each branch of the group, followed by the group
-    // again (with the counts one less) and the rest, is a pattern of its own
-    static i64 group(String inner, i64 qmin, i64 qmax, i64 lazy, String rest, String t, i64 ti) {
-        if qmax == 0 { return Regex::m(rest, 0, rest.len, t, ti); }
-        String again = "(" + inner + ")";
-        i64 nmin = qmin;
-        if nmin > 0 { nmin -= 1; }
-        i64 nmax = qmax;
-        if nmax > 0 { nmax -= 1; }
-        if nmax == 0 { again = ""; }
-        else if nmax < 0 && nmin == 0 { again = again + "*"; }
-        else if nmax < 0 { again = again + "{" + stg(nmin) + ",}"; }
-        else { again = again + "{" + stg(nmin) + "," + stg(nmax) + "}"; }
-        if lazy == 1 { if again.len > 0 { again = again + "?"; } }
-        if lazy == 1 && qmin == 0 {
-            i64 r0 = Regex::m(rest, 0, rest.len, t, ti);
-            if r0 >= 0 { return r0; }
-        }
-        String[] br = Regex::alternatives(inner);
-        for k in 0..br.len {
-            String pat = br[k] + again + rest;
-            i64 r = Regex::m(pat, 0, pat.len, t, ti);
-            if r >= 0 { return r; }
-        }
-        if qmin == 0 && lazy == 0 { return Regex::m(rest, 0, rest.len, t, ti); }
-        return -1;
-    }
-    // the parts of a pattern between the top-level | (not inside [ ], \ or ( ))
-    static String[] alternatives(String p) {
-        String[] r = arr(4);
-        i64 start = 0;
+    // the alternatives of p[from .. to) (split at the | that is not inside a group), written into g
+    static void code_alt(String p, i64 from, i64 to, i64 level) {
+        if level > 60 { rx_bad = true; return; }
+        i64[] bar = arr(4);
         i64 depth = 0;
-        i64 i = 0;
-        while i < p.len {
+        i64 i = from;
+        while i < to {
             char c = p[i];
             if c == '\\' { i += 2; continue; }
             if c == '[' { i += Regex::item_len(p, i); continue; }
             if c == '(' { depth += 1; }
             if c == ')' { depth -= 1; }
-            if c == '|' && depth == 0 {
-                r.push(p.slice(start, i));
-                start = i + 1;
-            }
+            if c == '|' && depth == 0 { bar.push(i); }
             i += 1;
         }
-        r.push(p.slice(start, p.len));
-        return r;
-    }
-    // the end of the match that starts exactly at ti (every top-level branch is tried), or -1
-    static i64 match_here(String p, String t, i64 ti) {
-        String[] br = Regex::alternatives(p);
-        for k in 0..br.len {
-            String b = br[k];
-            i64 r = -1;
-            rx_steps = 0;
-            if b.len > 0 && b[0] == '^' {
-                if ti == 0 { r = Regex::m(b, 1, b.len, t, ti); }
-            } else {
-                r = Regex::m(b, 0, b.len, t, ti);
-            }
-            if r >= 0 { return r; }
+        if bar.len == 0 { Regex::code_seq(p, from, to, level); return; }
+        i64[] ends = arr(4);
+        i64 start = from;
+        for k in 0..bar.len {
+            i64 s = Regex::add(1, 0, 0);
+            if rx_bad { return; }
+            rx_a[s] = rx_op.len;
+            Regex::code_seq(p, start, bar[k], level);
+            i64 j = Regex::add(2, 0, 0);
+            if rx_bad { return; }
+            ends.push(j);
+            rx_b[s] = rx_op.len;
+            start = bar[k] + 1;
         }
-        return -1;
+        Regex::code_seq(p, start, to, level);
+        if rx_bad { return; }
+        for k in 0..ends.len { rx_a[ends[k]] = rx_op.len; }
+    }
+    // one atom: the group p[from .. to) (level of groups) or the item
+    static void code_atom(String p, i64 from, i64 to, i64 level) {
+        if p[from] == '(' {
+            i64 in = from + 1;
+            if in + 1 < to - 1 && p[in] == '?' && p[in + 1] == ':' { in += 2; }
+            Regex::code_alt(p, in, to - 1, level + 1);
+            return;
+        }
+        Regex::add(0, from, to - from);
+    }
+    // the things of p[from .. to) one after the other, each with its count
+    static void code_seq(String p, i64 from, i64 to, i64 level) {
+        i64 i = from;
+        while i < to && !rx_bad {
+            char c = p[i];
+            if c == '^' { Regex::add(3, 0, 0); i += 1; continue; }
+            if c == '$' { Regex::add(4, 0, 0); i += 1; continue; }
+            i64 end = 0;
+            if c == '(' {
+                i64 close = Regex::group_end(p, i, to);
+                if close < 0 { rx_bad = true; return; }
+                end = close + 1;
+            } else {
+                end = i + Regex::item_len(p, i);
+                if end > to { rx_bad = true; return; }
+            }
+            Regex::quant(p, end, to);
+            if rx_qlen == 0 { Regex::code_atom(p, i, end, level); i = end; continue; }
+            i64 lo = rx_qmin;
+            i64 hi = rx_qmax;
+            i64 lazy = rx_lazy;
+            i64 after = end + rx_qlen;
+            if lo > 1000 || hi > 1000 { rx_bad = true; return; }
+            for k in 0..lo { if !rx_bad { Regex::code_atom(p, i, end, level); } }
+            if hi < 0 {
+                // L: take one more (or leave) ... go to L
+                i64 s = Regex::add(1, 0, 0);
+                if rx_bad { return; }
+                i64 body = rx_op.len;
+                Regex::code_atom(p, i, end, level);
+                Regex::add(2, s, 0);
+                if rx_bad { return; }
+                if lazy == 1 { rx_a[s] = rx_op.len; rx_b[s] = body; } else { rx_a[s] = body; rx_b[s] = rx_op.len; }
+            } else {
+                i64[] opt = arr(4);
+                i64 k = lo;
+                while k < hi && !rx_bad {
+                    i64 s = Regex::add(1, 0, 0);
+                    if rx_bad { return; }
+                    rx_a[s] = rx_op.len;
+                    opt.push(s);
+                    Regex::code_atom(p, i, end, level);
+                    k += 1;
+                }
+                if rx_bad { return; }
+                for n in 0..opt.len {
+                    i64 s = opt[n];
+                    if lazy == 1 { rx_b[s] = rx_a[s]; rx_a[s] = rx_op.len; } else { rx_b[s] = rx_op.len; }
+                }
+            }
+            i = after;
+        }
+    }
+    // the program of the whole pattern; whole: a match must also be at the end of the text
+    static void compile(String p, bool whole) {
+        rx_op = arr(32);
+        rx_a = arr(32);
+        rx_b = arr(32);
+        rx_bad = false;
+        Regex::code_alt(p, 0, p.len, 0);
+        if whole { Regex::add(4, 0, 0); }
+        Regex::add(5, 0, 0);
+    }
+    // put the step pc (and what it leads to without a character) at the end of the list, the better way first
+    static void follow(i64[] list, i64[] from, i64[] seen, i64[] stack, i64 pc, i64 start, i64 pos, i64 len) {
+        stack.push(pc);
+        while stack.len > 0 {
+            i64 s = stack[stack.len - 1];
+            stack.pop();
+            if seen[s] == pos + 1 { continue; }
+            seen[s] = pos + 1;
+            i64 o = rx_op[s];
+            if o == 1 { stack.push(rx_b[s]); stack.push(rx_a[s]); }
+            else if o == 2 { stack.push(rx_a[s]); }
+            else if o == 3 { if pos == 0 { stack.push(s + 1); } }
+            else if o == 4 { if pos == len { stack.push(s + 1); } }
+            else { list.push(s); from.push(start); }
+        }
+    }
+    // the end of the best match that starts at ti (anywhere: at the first place from ti on that has one; rx_from says which), or -1
+    static i64 search(String p, String t, i64 ti, bool anywhere) {
+        if rx_bad || ti > t.len { return -1; }
+        i64 n = rx_op.len;
+        i64[] seen = arr(n);
+        for k in 0..n { seen.push(0); }
+        i64[] stack = arr(16);
+        i64[] now = arr(n);
+        i64[] now_from = arr(n);
+        i64[] nxt = arr(n);
+        i64[] nxt_from = arr(n);
+        i64 found = -1;
+        i64 pos = ti;
+        Regex::follow(now, now_from, seen, stack, 0, ti, ti, t.len);
+        while true {
+            i64 k = 0;
+            while k < now.len {
+                i64 s = now[k];
+                if rx_op[s] == 5 {
+                    found = pos;
+                    rx_from = now_from[k];
+                    break;                                  // the ways after this one are worse
+                }
+                if pos < t.len && Regex::item_matches(p, rx_a[s], rx_b[s], t[pos]) {
+                    Regex::follow(nxt, nxt_from, seen, stack, s + 1, now_from[k], pos + 1, t.len);
+                }
+                k += 1;
+            }
+            if pos >= t.len { break; }
+            pos += 1;
+            // a new start is the worst way of all, and only while nothing has matched
+            if anywhere && found < 0 { Regex::follow(nxt, nxt_from, seen, stack, 0, pos, pos, t.len); }
+            if nxt.len == 0 { break; }
+            i64[] swap = now;
+            now = nxt;
+            nxt = swap;
+            i64[] swap2 = now_from;
+            now_from = nxt_from;
+            nxt_from = swap2;
+            nxt.resize(0);
+            nxt_from.resize(0);
+        }
+        return found;
+    }
+    // the end of the match that starts exactly at ti, or -1
+    static i64 match_here(String p, String t, i64 ti) {
+        Regex::compile(p, false);
+        return Regex::search(p, t, ti, false);
     }
     // the position where the first match starts (-1: none)
     static i64 find(String p, String t) {
-        for s in 0..t.len + 1 {
-            i64 r = Regex::match_here(p, t, s);
-            if r >= 0 { return s; }
-        }
-        return -1;
+        Regex::compile(p, false);
+        i64 e = Regex::search(p, t, 0, true);
+        if e < 0 { return -1; }
+        return rx_from;
     }
     // the text of the first match ("" when there is none: use find to tell the difference)
     static String find_text(String p, String t) {
-        for s in 0..t.len + 1 {
-            i64 r = Regex::match_here(p, t, s);
-            if r >= 0 { return t.slice(s, r); }
-        }
-        return "";
+        Regex::compile(p, false);
+        i64 e = Regex::search(p, t, 0, true);
+        if e < 0 { return ""; }
+        return t.slice(rx_from, e);
     }
     // does the pattern match the whole text?
     static bool matches(String p, String t) {
-        String whole = "^(?:" + p + ")$";
-        return Regex::match_here(whole, t, 0) >= 0;
+        Regex::compile(p, true);
+        return Regex::search(p, t, 0, false) >= 0;
     }
     // every match, from left to right, none overlapping (an empty match is skipped)
     static String[] find_all(String p, String t) {
         String[] r = arr(4);
+        Regex::compile(p, false);
         i64 s = 0;
         while s <= t.len {
-            i64 e = Regex::match_here(p, t, s);
-            if e > s {
-                r.push(t.slice(s, e));
+            i64 e = Regex::search(p, t, s, true);
+            if e < 0 { break; }
+            if e > rx_from {
+                r.push(t.slice(rx_from, e));
                 s = e;
             } else {
-                s += 1;
+                s = rx_from + 1;
             }
         }
         return r;
@@ -639,32 +696,40 @@ struct Regex {
     // the text with every match replaced by `with`
     static String replace(String p, String t, String with) {
         String out = "";
+        Regex::compile(p, false);
         i64 s = 0;
         while s <= t.len {
-            i64 e = Regex::match_here(p, t, s);
-            if e > s {
-                out = out + with;
+            i64 e = Regex::search(p, t, s, true);
+            if e < 0 { break; }
+            i64 at = rx_from;
+            if e > at {
+                out += t.slice(s, at);
+                out += with;
                 s = e;
             } else {
-                if s < t.len { out.push(t[s]); }
-                s += 1;
+                out += t.slice(s, at);
+                if at < t.len { out.push(t[at]); }
+                s = at + 1;
             }
         }
+        if s < t.len { out += t.slice(s, t.len); }
         return out;
     }
     // the pieces of the text between the matches
     static String[] split(String p, String t) {
         String[] r = arr(4);
+        Regex::compile(p, false);
         i64 s = 0;
         i64 piece = 0;
         while s <= t.len {
-            i64 e = Regex::match_here(p, t, s);
-            if e > s {
-                r.push(t.slice(piece, s));
+            i64 e = Regex::search(p, t, s, true);
+            if e < 0 { break; }
+            if e > rx_from {
+                r.push(t.slice(piece, rx_from));
                 s = e;
                 piece = e;
             } else {
-                s += 1;
+                s = rx_from + 1;
             }
         }
         r.push(t.slice(piece, t.len));

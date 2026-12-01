@@ -5,7 +5,7 @@ This is a practical guide to what the compiler accepts **today**. The formal dec
 planned but not built are listed at the end.
 
 Files: `.jk` and `.jex` are programs (they have `main`; `jcmp hello.jex` makes the program `hello`); `.j` is a component that other files `import`
-(it may not define `main`). An `import "name"` finds `name.j`, `name.jk` or `name.jex`.
+(it may not define `main`). An `import "name"` finds `name.j`, `name.jex` or `name.jex`.
 
 ## Program shape
 
@@ -40,7 +40,7 @@ Statements end with `;`. Blocks use `{ }` and are always required. `//` and `/* 
 | `char`  | 8-bit **unsigned**: one byte (an ASCII letter, not a Unicode letter) |
 | `bool`  | `true` / `false` (1 byte)                |
 | `u8`, `u16`, `u32`, `u64` | unsigned integers (8 / 16 / 32 / 64 bit) |
-| `double`, `float` | floating point                      |
+| `double`, `float` | floating point (64 / 32 bit); `flt` is the short name of `float` |
 | `T^`    | pointer to `T`  (`void^` = pointer to anything) |
 
 Rules that catch bugs early:
@@ -99,6 +99,36 @@ with an unsigned value is an error (cast one side); unsigned types of different 
 unsigned one. `u8` is a number, `char` is a character (they print differently).
 Arithmetic runs at full register width and the value is cut to size when it is stored,
 so `a - b` on two `u32` shows a huge value until it is stored in a `u32`.
+
+## Lists and structs written in place
+
+```jk
+#import <stdlib>
+
+struct Point { int x; int y; }
+
+fnv main() {
+    int[] a = [1, 2, 3];                    // a new array with these values
+    String[] words = ["red", "green"];
+    a = [4, 5];                             // a new list for the same name
+    int[] empty = [];
+    Point p = {x: 1, y: 2};                 // the fields by name, in any order
+    int v[3] = [7, 8, 9];                   // a fixed array
+    double m[2][2] = {{1.0, 2.0}, {3.0, 4.0}};
+    empty.push(a[1]);
+    jout << a.len << " " << words[1] << " " << p.x + p.y << " " << v[2] << " " << m[1][0] << " " << empty[0] << "\n";
+    jout << fdiv(-7, 2) << " " << -7 / 2 << "\n";    // fdiv rounds down: -4; / cuts the fraction: -3
+}
+```
+
+Output:
+
+```
+2 green 3 9 3.000000 5
+-4 -3
+```
+
+A list stands after a type and a name, or at the start of a statement; it cannot yet be written inside a call or after `return`.
 
 ## Variables, constants, operators
 
@@ -253,7 +283,7 @@ Methods work the same way (`int bump(self, int d = 1)`). Named arguments are not
 
 ## Arrays and strings
 
-A function can have any number of array parameters (`int dot(int a[], int b[])`), anywhere in the list. `stg(x)` (older name `stg(x)`) makes a str from a number, a char, a bool or a String: `stg(42)`, `stg(2.5)`, `stg('x')`, `stg(true)`.
+A function can have any number of array parameters (`int dot(int a[], int b[])`), anywhere in the list. `stg(x)` (older name `str(x)`) makes a str from a number, a char, a bool or a String: `stg(42)`, `stg(2.5)`, `stg('x')`, `stg(true)`.
 
 ```jk
 fn sum(int a[]) {                  // an array parameter arrives with its length
@@ -1071,14 +1101,14 @@ Not allowed inside the body: `break`, `return`, and another `#multithread`.
 ## Modules
 
 ```jk
-#import "mylib"            // your own file: mylib.j (or mylib.jk) next to this file, then the -I folder; "dir.mylib" = dir/mylib.j
+#import "mylib"            // your own file: mylib.j (or mylib.jex) next to this file, then the -I folder; "dir.mylib" = dir/mylib.j
 #import <stdlib>           // a library: the standard library (built in)
 #import <cpu>              // a library: threads and locks (built in)
 #import <greet>            // a library found by name (see below)
 using stdlib::str         // call only the Str functions without the prefix (using stdlib: all modules)
 ```
 
-`#import <name>` looks for `name.j` (or `name.jk`, or `name/name.j`) in these places, in this order: the `-I` folder, the folders of the
+`#import <name>` looks for `name.j` (or `name.jex`, or `name/name.j`) in these places, in this order: the `-I` folder, the folders of the
 environment variable `J2K_PATH` (separated by `:`), `~/.j2k/lib`, and the `lib` folder next to the compiler. `<a.b>` means `a/b`.
 The library used to be called `std`; `import std` and `using std` still work with a warning. Write `#import` (with the `#`): a plain `import` and a bare `import stdlib` (without `< >`) also work, with a warning. `coutf` and `cinf` of older versions still work with a warning: `jout` and `jin` handle every type.
 
@@ -1127,7 +1157,7 @@ The raw `syscall(number, ...)` still works (it is what `Sys` is made of), but a 
 ## Messages
 
 ```
-test.jk:3:15: error: type mismatch: expected bool, got a number (use a comparison for a bool, or a cast)
+test.jex:3:15: error: type mismatch: expected bool, got a number (use a comparison for a bool, or a cast)
     bool b = n;
               ^
 ```
@@ -1142,7 +1172,7 @@ thread pools.
 
 ## Debug build
 
-`jcmp prog.jk -d -o prog` checks every array index (fixed arrays of any dimension, arrays
+`jcmp prog.jex -d -o prog` checks every array index (fixed arrays of any dimension, arrays
 in structs, array parameters). A bad index stops the program:
 
 ```
@@ -1338,7 +1368,7 @@ fn main() {
 
 ## Looking at the code, and keeping it short
 
-`jcmp program.jk -asm NAME` (also `-show NAME`) writes the assembler text that was made for the function `NAME`, and `jcmp program.jk -mc NAME` the machine code of it with the address and the word of each instruction (`-asm all` writes the whole program); the number of instructions of the function is written too. `#expect` in front of a
+`jcmp program.jex -asm NAME` (also `-show NAME`) writes the assembler text that was made for the function `NAME`, and `jcmp program.jex -mc NAME` the machine code of it with the address and the word of each instruction (`-asm all` writes the whole program); the number of instructions of the function is written too. `#expect` in front of a
 function makes the compiler stop when the function grows past a limit:
 
 ```jk
@@ -1478,7 +1508,7 @@ export int next() { counter = counter + 1; return counter; }
 ```
 
 ```
-jcmp mylib.jk -l -o libmy.so
+jcmp mylib.jex -l -o libmy.so
 ```
 
 * An `export` function follows the calling rules of the platform (AAPCS64 on ARM64): integers in `x0 ..`, a `double` in `d0 ..`, the result in `x0` or `d0`. The name of the entry is the name of the function.
