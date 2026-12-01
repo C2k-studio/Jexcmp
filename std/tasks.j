@@ -1,4 +1,4 @@
-// tasks 0.1.0 -- a function that runs on its own thread and gives a value (Task), and a queue between threads (Channel<T>).   #import <cpu>  #import <tasks>   (needs jcmp 1.2.1.0; license: MPL-2.0)
+// tasks 0.1.2 -- a function that runs on its own thread and gives a value (Task), and a queue between threads (Channel<T>).   #import <cpu>  #import <tasks>   (needs jexcmp 1.2.1.0; license: MPL-2.0)
 //   int square(void^ arg) { int n = (int)arg; return n * n; }
 //   Task t = Task::run(square, (void^)12);       // starts at once on a new thread
 //   ...other work...
@@ -8,6 +8,7 @@
 //   bool got; int w = c.try_receive(@got);       // never waits
 //   c.close();   c.is_closed();                  // after close(), send() is ignored and receive() drains what is left
 // A task must not throw out of its function (catch inside). A Channel is a handle: copies of it share the queue.
+#import <cpu>
 
 void task_main(void^ arg) {
     i64^ b = (i64^)arg;                                  // [0] function, [1] argument, [2] result, [3] done

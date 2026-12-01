@@ -21,16 +21,16 @@ MyApp/
   makej            the build file: a library [library.myapp] with -l
   manifest.toml    what the app is (name, id, version, render, orientation)
   README.md
-  src/main.jk      the app: which page shows, and what a touch does
+  src/main.jex      the app: which page shows, and what a touch does
   src/ui/          the small parts every page uses (button, title)
-  src/pages/       one file for each page (home.jk, about.jk, notes.jk)
+  src/pages/       one file for each page (home.jex, about.jex, notes.jex)
   assets/          pictures and sounds that go into the apk
   data/            what the app keeps
 ```
 
 The app is a shared library (`libgame.so`) that an Android activity calls. `<glapp>` gives it the
 surface, touches and keys; `<canvas2d>` draws; `<ui>` makes buttons and titles. The template's comment
-says to install the libraries with `jc lib install glapp canvas2d glcanvas opengl3`.
+says to install the libraries with `jex install glapp canvas2d glcanvas opengl3`.
 
 ## 2. `manifest.toml`
 
@@ -43,7 +43,7 @@ id = "com.example.myapp"
 version = "0.1.0"
 type = "app"
 render = "gl"
-main = "src/main.jk"
+main = "src/main.jex"
 orientation = "portrait"
 ```
 
@@ -53,7 +53,7 @@ orientation = "portrait"
 | `id` | the package name | required; it must contain a dot (`com.you.myapp`) |
 | `version` | the version name | required; `versionCode` = major * 10000 + minor * 100 + patch (`0.1.0` gives 100, checked) |
 | `render` | `"gl"`: the app draws with OpenGL ES itself | `"gl"` needs `main` (the game file) |
-| `main` | the file that is compiled into `libgame.so` | default `src/main.jk` |
+| `main` | the file that is compiled into `libgame.so` | default `src/main.jex` |
 | `orientation` | `portrait`, `landscape` ... | sets `android:screenOrientation` |
 
 `minSdkVersion` and `targetSdkVersion` are **not** in the manifest: `makej` writes them into the
@@ -111,14 +111,14 @@ apkj manifest manifest.toml AndroidManifest.xml            # only the manifest (
 `makej apk` uses `apkj` when `MAKEJ_APKJ=1` is set, or when Android tools are missing and the app has
 `render = "gl"` and no `icon.png`. Keep one way per app: an update must be signed with the same key.
 `apkj` is not installed on the author's phone (`command -v apkj` found nothing), so these lines are
-not run in this guide. The tutorial says it is installed with `jc install apkj`.
+not run in this guide. The tutorial says it is installed with `ex install apkj`.
 
 ## 5. Running the apk (not run here)
 
 The makej output suggests `cp _out/MyApp.apk /sdcard/` and opening it, or `pm install -r _out/MyApp.apk`.
 Neither was run: installing on the author's phone was not part of this check. A native library is loaded
 by the app's `System.loadLibrary`; the library's exported functions are the ones the template calls
-(`game_init`, `game_resize`, `game_frame`, `game_touch`, see `src/main.jk`).
+(`game_init`, `game_resize`, `game_frame`, `game_touch`, see `src/main.jex`).
 
 ## 6. `makej pack` and `makej dist` (not run here)
 

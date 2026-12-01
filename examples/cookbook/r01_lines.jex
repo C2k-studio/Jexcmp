@@ -3,7 +3,7 @@
 using stdlib;
 
 i64 main() {
-    String path = "r01_lines.jk";                       // this very file
+    String path = "r01_lines.jex";                       // this very file
     String[] lines = Fs::read_lines(path).take();       // take(): the value, or stop with a message when the file cannot be read
     i64 words = 0;
     String longest = "";

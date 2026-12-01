@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.41.12 (2026-12-01)
+* **Fixed (libraries):** `#import <png>`, `sprite`, `spritebatch`, `phys2d`, `draw2d`, `glcanvas`, `compute`, `canvas`, `quat`, `jobs`, `tasks` compile with their own import alone (each imports what it uses).
+* **Changed:** the source files of the project are `.jex` now (the compiler itself is `jcmp/jcmp.jex`; tests, tools, examples, documents). `.j` modules keep their name; `.jk` files are still read. An import by name looks for `.j`, `.jex`, `.jk` in this order. Hints name `.jex`.
+* **Changed:** the advice for a missing library is `jex install NAME` (`jex list` shows them).
+* **Changed: the name `jcmp` is gone from what you see.** Every message, the help text, the install script (the program is installed as `jexcmp`; an old `jcmp` becomes a link to it) and the documents say `jexcmp`. A release also holds the files `jexcmp` and `jexcmp.tar.gz` (the `jcmp*` files stay for old scripts). The library is looked for in `../Library/jexcmp` too.
+* **Fixed:** the message "the library was not found" showed a line of your program that has nothing to do with it; it now says what to do (`ex install jexcmp`).
+* **Speed:** loops over global arrays (above all arrays of structs) no longer add the distance of the array to the address at every access: it is part of the pointer of the loop. `particles`: about 8 % faster on a phone (ARM64). t693.
+
 ## 1.2.41.11 (2026-12-01)
 * **Fixed (a crash, in all releases):** a function that returned an array it had only been lent (a parameter, or a second name of an array) gave back the same array in a normal build: it was freed twice (`segmentation fault`) and changing one changed the other. The caller now gets a copy, as `-noast` always did. t692.
 * **Added:** arrays of arrays: `int[][]`, `String[][]` (spec 125): `push` copies the row, `push(move(row))` hands it over, `g[i]` is the row, `for row in g`; everything is freed. Not yet: struct rows, global or struct-field arrays of arrays, `insert` / `remove` / `clear` on the outer array. Such functions are compiled without the newest optimiser for now. t691.

@@ -1,13 +1,13 @@
 # Programs (english)
 
 ## Install and your first file
-**What it is.** Before you can write programs, you need the compiler, called jcmp. It turns your .jk text file into a program file that can run. A .jk file is a plain text file that you write yourself. You can use any text editor, but save the file as plain text.
+**What it is.** Before you can write programs, you need the compiler, called jcmp. It turns your .jex text file into a program file that can run. A .jex file is a plain text file that you write yourself. You can use any text editor, but save the file as plain text.
 **Why it matters.** Every later lesson uses the same loop: write a file, compile it, run it, and read the result. If this step does not work, you will only see error messages and you will not know what is wrong.
 **How to do it.**
 
 Install the compiler with the install command in the README of the project (use curl or wget, whichever you have). Then check it with jcmp -version.
-Create a file named hello.jk and write the code below.
-```jk
+Create a file named hello.jex and write the code below.
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -15,10 +15,10 @@ fnv main() {
     jout << "Hello, J2K!\n";
 } 
 ```
-Compile it with jcmp hello.jk -o hello and run it with ./hello. If you see Hello, J2K!, it works.
+Compile it with jcmp hello.jex -o hello and run it with ./hello. If you see Hello, J2K!, it works.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -35,12 +35,12 @@ Second line
 
 > **Watch out:** If you type jcmp and see command not found, the compiler is not on your path yet. This does not mean your code is wrong. Use the full path to the compiler file instead.
 **Exercises**
-- What is a .jk file?
-  - a) A plain text file with J2K code  b) A program that already runs  c) A picture of the code  — Answer: a. A .jk file is plain text that people can read. The compiler changes it into a program file.
-- You must compile the .jk file again after every change before you run it. — Answer: t. A program you run is the result of the last compile. If you do not compile again, you still run the old code.
+- What is a .jex file?
+  - a) A plain text file with J2K code  b) A program that already runs  c) A picture of the code  — Answer: a. A .jex file is plain text that people can read. The compiler changes it into a program file.
+- You must compile the .jex file again after every change before you run it. — Answer: t. A program you run is the result of the last compile. If you do not compile again, you still run the old code.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -51,7 +51,7 @@ jout << "B\n";
 ```
   Output: `A / B`. The program runs from top to bottom. The first line prints A and goes to a new line. Then it prints B.
 - The command that checks the compiler version is jcmp -___ — Answer: **version**. The option -version shows which version of the compiler you have.
-- The steps of your first program: make the file hello.jk → compile it with jcmp → run the file hello → read the printed result. The file must exist before you compile it, and the compile must work before you run it.
+- The steps of your first program: make the file hello.jex → compile it with jcmp → run the file hello → read the printed result. The file must exist before you compile it, and the compile must work before you run it.
 - Why do we write #import and using at the top?
   - a) To get jout and the basic functions of the standard library  b) To make the program faster  c) To write our name  — Answer: a. The stdlib library has jout and basic functions. Without the import, the program does not know these words.
 **Tasks**
@@ -64,7 +64,7 @@ jout << "B\n";
 **How to do it.**
 
 Write your statements inside the braces of main. Each statement ends with a semicolon ;. You can calculate inside jout without a variable first.
-```jk
+```jex
 fnv main() {
     jout << "total " << 6 * 7 << "\n";
 } 
@@ -72,7 +72,7 @@ fnv main() {
 This prints total 42.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -96,7 +96,7 @@ Two numbers: 3 and 4
 - \n in jout means one space. — Answer: f. \n means a new line, not a space. For a space, write a space inside the text.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -119,7 +119,7 @@ jout << "x=" << 2 + 3 << "\n";
 **How to do it.**
 
 Declare with the type, then the name, then the value, like int apples = 5; Change the value with = and do not write the type again. An int and a double cannot be mixed without a cast. A cast is the type in brackets, like (double)apples.
-```jk
+```jex
 int apples = 5;
 apples = apples + 2;
 double price = 2.5;
@@ -127,7 +127,7 @@ String name = "Ann";
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -158,7 +158,7 @@ JAnn
 - int x = 2.5; is correct code. — Answer: f. 2.5 is a decimal number, but int keeps only whole numbers. Use double, or convert the value first.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -175,7 +175,7 @@ jout << a / b << "\n";
   - a) The condition must be a bool  b) Because total is a number  c) It is not wrong  — Answer: a. An if needs true or false. To test a number, write a comparison such as total != 0.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -196,7 +196,7 @@ jout << (int)d << "\n";
 **How to do it.**
 
 Write the formula step by step, and use brackets when you are not sure.
-```jk
+```jex
 int a = 7;
 int b = 2;
 jout << (a + b) * 3 << "\n";
@@ -204,7 +204,7 @@ jout << (a >= 3 && b < 1) << "\n";
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -234,7 +234,7 @@ false
 - The comparison 5 > 3 gives a bool, and the value is true. — Answer: t. Comparisons always give a bool. 5 is greater than 3, so the value is true.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -249,7 +249,7 @@ jout << 17 % 5 << "\n";
   - a) It flips a bool  b) It adds one  c) It stores a value  — Answer: a. ! turns true into false and false into true.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -271,7 +271,7 @@ jout << (x != 10) << "\n";
 **How to do it.**
 
 Write the most specific condition first, because after an else if is true, the other ones are not checked.
-```jk
+```jex
 int score = 72;
 if score >= 90 {
     jout << "A\n";
@@ -283,7 +283,7 @@ if score >= 90 {
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -317,7 +317,7 @@ good pass
 - else must always follow an if. — Answer: f. else is optional. Use it when you need a path for the case where no other condition was true.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -339,7 +339,7 @@ if n > 0 {
   - a) Because the first true block runs. In the other order, 95 would give B  b) Because numbers must be sorted  c) It does not matter  — Answer: a. If >= 70 comes first, every score from 70 up gets B.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -363,7 +363,7 @@ if a > 1 {
 **How to do it.**
 
 Use for when you know how many turns you need. Use while when you do not know the number of turns yet.
-```jk
+```jex
 int sum = 0;
 for k in 1..11 { sum += k; }
 jout << sum << "\n";
@@ -373,7 +373,7 @@ jout << i << "\n";
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -404,7 +404,7 @@ fnv main() {
 - break stops the whole program. — Answer: f. break leaves the loop that it is in. The program continues with the code after the loop.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -422,7 +422,7 @@ for i in 0..5 {
   - a) Because its condition stays true  b) Because jout is slow  c) Because it needs break every time  — Answer: a. If the condition never becomes false, the loop keeps going.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -448,7 +448,7 @@ jout << steps << "\n";
 **How to do it.**
 
 The outer loop uses a row counter r. The inner loop uses a column counter c. Use two different names, so the counters do not clash.
-```jk
+```jex
 for r in 1..4 {
     for c in 1..4 {
         jout << r * c << " ";
@@ -458,7 +458,7 @@ for r in 1..4 {
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -492,7 +492,7 @@ fnv main() {
 - The inner loop cannot stop until the outer loop ends. — Answer: t. The inner loop must finish all its turns before the outer loop moves one step. This is why nested loops take more time.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -520,14 +520,14 @@ jout << count << "\n";
 **How to do it.**
 
 Declare the variables with the right type, then write jin >> name >> age; in the order a person will type them.
-```jk
+```jex
 char name[20];
 int age;
 ```
 You can test with a pipe, like echo "Ann 30" | ./program
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -551,7 +551,7 @@ Ann will be 31 next year
 - jin always reads a whole line, with spaces. — Answer: f. jin splits the input at spaces and new lines. To read a whole line, you need a different method.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -576,7 +576,7 @@ jout << "in " << a + b << "\n";
 **How to do it.**
 
 Write the return type, the name, and the parameters, then return the value.
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -591,7 +591,7 @@ fnv main() {
 When you pass a value into a function, the value is copied. A change to the parameter does not change the variable outside.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -622,7 +622,7 @@ fn square(int x) {
 - Changing a parameter inside a function changes the caller's variable. — Answer: f. The value is copied into the function, so the caller's variable does not change. A pointer is needed for that, which you learn later.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -650,7 +650,7 @@ return n * 2;
 **How to do it.**
 
 Declare the size, fill the places with a loop or one place at a time, then read them with a loop from 0 to len.
-```jk
+```jex
 int scores[5];
 for i in 0..5 { scores[i] = (i + 1) * 10; }
 int total = 0;
@@ -659,7 +659,7 @@ jout << total << "\n";
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -689,7 +689,7 @@ total 150
 - arr(4) makes an array with four zeros at once. — Answer: f. arr(4) makes an empty array that grows with push. If you want starting values, you must write them yourself.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -715,7 +715,7 @@ jout << a[1] + a[2] << "\n";
 **How to do it.**
 
 Count a letter by looking at each place with s[i] in a loop.
-```jk
+```jex
 String word = "banana";
 int count = 0;
 for i in 0..word.len {
@@ -725,7 +725,7 @@ jout << count << "\n";
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -755,7 +755,7 @@ same
 - 'a' in single quotes and "a" in double quotes are the same thing. — Answer: f. Single quotes give one char. Double quotes give a String. They are different types.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -781,7 +781,7 @@ jout << s << "\n";
 **How to do it.**
 
 Declare a variable in the block where you use it. Only put it outside all functions when many functions need it.
-```jk
+```jex
 int total = 100;
 fnv main() {
     if total > 3 {
@@ -791,7 +791,7 @@ fnv main() {
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -831,7 +831,7 @@ sq = 4
 - A global variable can be changed from any function. — Answer: t. A global is visible everywhere, so any function can change it. This makes the change hard to trace.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -859,7 +859,7 @@ for i in 0..2 {
 **How to do it.**
 
 Declare the struct with its fields and its methods, then make a value with braces that hold the values in order.
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -878,7 +878,7 @@ fnv main() {
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -916,7 +916,7 @@ fnv main() {
 - A method can change the fields of its object because it takes self. — Answer: t. self gives the method access to the object that was called, so it can change its fields.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -946,7 +946,7 @@ jout << p.x + p.y << "\n";
 **How to do it.**
 
 Declare the list, then write a case with the enum name and a double colon, like Light::Red.
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -966,7 +966,7 @@ fnv main() {
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1005,7 +1005,7 @@ three
 - An enum class Light is the numbers 0, 1 and 2 that you can calculate with. — Answer: f. An enum is not a number. This keeps you from mixing it up with numbers by accident.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1035,7 +1035,7 @@ switch d {
 **How to do it.**
 
 With a Result, use switch with the Ok and Err cases, or use ? to pass the error on.
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1052,7 +1052,7 @@ fnv main() {
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1095,7 +1095,7 @@ true
 - An empty Option is the same as the number zero. — Answer: f. An empty Option is not zero. It means there is no value, so you check it with is_none.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1123,7 +1123,7 @@ Read the first message. Go to the line it names and look where the ^ points. Fol
 A missing semicolon gives a message that says the statement is not finished. Add the semicolon at the end of the line.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1145,7 +1145,7 @@ count 5
 - The ^ sign in a message shows where the compiler found the problem. — Answer: t. The ^ is placed under the character that the compiler did not understand.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 

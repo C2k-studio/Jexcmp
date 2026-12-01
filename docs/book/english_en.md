@@ -8,7 +8,7 @@
 Read the file name and the line number first, then go to that line. Read the word after the place: error means the program is not made; warning means it is made, but something may be wrong. Read the rest of the message word by word, and only then change the code.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -23,14 +23,14 @@ Read the line number first
 
 > **Watch out:** Many learners read only the first word and stop. Read the place too: the line number tells you exactly where to look.
 **Exercises**
-- A message says main.jk:5:3: error. What does the word error tell you?
+- A message says main.jex:5:3: error. What does the word error tell you?
   - a) The file is wrong  b) The program is not made  c) The program is fast  — Answer: b. An error stops the build. A warning does not stop it, so it is the more serious word.
 - Which part of the message names the line of the problem?
-  - a) The word error  b) The number after the file name  c) The last word  — Answer: b. The file name is followed by the line number and then the column, so 5 in main.jk:5:3 is the line.
+  - a) The word error  b) The number after the file name  c) The last word  — Answer: b. The file name is followed by the line number and then the column, so 5 in main.jex:5:3 is the line.
 - A warning and an error both stop the compiler from making the program. — Answer: f. Only an error stops the build. A warning is a note that something may be wrong.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -39,7 +39,7 @@ jout << "error" << "\n";
 }
 ```
   Output: `error`. A text in double quotes is printed as it is. The quote marks are not printed.
-- In main.jk:5:3 the 3 is the ___. — Answer: **column**. The column is the place inside the line. The first character of the line is column 1.
+- In main.jex:5:3 the 3 is the ___. — Answer: **column**. The column is the place inside the line. The first character of the line is column 1.
 - Read a compiler message: find the file name and the line → read the word error or warning → go to that line → read the rest and change the code. You must know where the problem is and what kind it is before you change anything.
 **Tasks**
 - **Warning word** — Write a program that prints the word warning and a new line. Output: `warning`. Hint: Use jout with the word in double quotes, and end it with \n.
@@ -52,7 +52,7 @@ jout << "error" << "\n";
 Read a line from left to right. Find the verb first: jout prints, int stores a number, if compares, for repeats. Then find the value the verb works on. The example stores 3, prints it, and then repeats three times.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -79,7 +79,7 @@ repeat 2
 - The line for i in 0..3 runs the body 3 times, for i = 0, 1 and 2. — Answer: t. The range 0..3 starts at 0 and stops before 3.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -101,7 +101,7 @@ for i in 0..2 { jout << "go " << i << "\n"; }
 Read the declaration from left to right: the type comes first, then the name, then the value after the equal sign. The example has one name of type int with the value 4, and one list of three numbers.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -127,7 +127,7 @@ first 10
 - A name and a value are the same thing. — Answer: f. The name is the label of the box and the value is what is kept in it.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -150,7 +150,7 @@ jout << nums[1] << "\n";
 Read the condition as a question. For example, if count is less than 3 means: is the count less than 3? If yes, the block runs. Otherwise the else block runs.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -173,7 +173,7 @@ small
 - else runs its block when the if condition is true. — Answer: f. else runs when the if condition is false, not when it is true.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -196,7 +196,7 @@ if n == 1 { jout << "one\n"; } else { jout << "other\n"; }
 When you name a single value, use the singular, such as count or total. When you name a list, use the plural, such as scores or names. Then read the name in a sentence: the scores are ten and twenty.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -222,7 +222,7 @@ scores 20
 - The plural of list in an English name is a good name for a list that holds many values. — Answer: t. A plural name tells the reader that the variable holds more than one value.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -245,7 +245,7 @@ jout << scores[0] + scores[1] << "\n";
 Find the verb, the object and the condition in the sentence. Then write the condition after if, and the verb after it. The example turns the sentence If the value is less than ten, print it into code.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -268,7 +268,7 @@ fnv main() {
 - The equal sign = is used to ask a question about two values. — Answer: f. A single = gives a value to a name. To ask a question, use == instead.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -291,7 +291,7 @@ if v > 2 { jout << "more\n"; }
 Write a short comment above a hard line, and say why it is there, not what the code already says. The example has one comment that explains the purpose of the number.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -315,7 +315,7 @@ fnv main() {
 - The compiler reads the text in a comment and runs it. — Answer: f. The compiler skips a comment. It is only for the reader.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -338,7 +338,7 @@ jout << "shown\n";
 Choose a name that answers the question what is this for? Use a short English word or two, with an underscore between the words. Do not use a name that is only a letter, except for a loop index such as i.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -362,7 +362,7 @@ total 10
 - The underscore in first_name is a space that is not allowed. — Answer: t. A name cannot have a space, so the underscore joins the two words.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -386,7 +386,7 @@ jout << total_count << "\n";
 Turn the adjective into a comparison. Big means greater than, small means less than, and empty means the count is zero. The example checks a count that is zero and prints a message for the empty case.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -409,7 +409,7 @@ empty
 - The adjective big means greater than in a comparison. — Answer: t. Big is the word for a larger number, so it becomes the sign greater than.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -432,7 +432,7 @@ if n > 3 { jout << "big\n"; }
 For a list of size 4 the first index is 0 and the last index is 3. The example prints both, and half of 10 is 5.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -457,7 +457,7 @@ last 8
 - Half of 9 as a whole number is 4. — Answer: t. Integer division of 9 by 2 keeps only the whole part, which is 4.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -480,7 +480,7 @@ jout << a[0] << "\n";
 Find the question word first. Then decide what the answer must contain: a name, a choice, a reason or steps. The example answers a what question by printing the value.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -503,7 +503,7 @@ What is the width? 6
 - A how question asks for the steps of a method. — Answer: t. How asks you to describe the way something is done.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -526,7 +526,7 @@ jout << "x is " << x << "\n";
 For each condition, ask: which side is the true one? For each order, ask: which step runs first? The example prints the old value before the change and the new value after it.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -552,7 +552,7 @@ after 6
 - If the code prints after x = x + 5, the printed value is the old one. — Answer: f. After the change the value is the new one.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -576,7 +576,7 @@ jout << n << "\n";
 Look at the words around the word. In return 0; the word return sends back a value. In count = count + 1 the name is a number. The example uses the two words count and return in one function.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -603,7 +603,7 @@ count 8
 - The word value always means the printed text. — Answer: f. A value is the thing kept under a name, and it can be a number, a text or a struct.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -629,7 +629,7 @@ jout << twice(3) << "\n";
 Find the verb first. Then ask: what does the verb act on? The object is the answer. In total = total + n the verb is a change and the object is total.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -654,7 +654,7 @@ fnv main() {
 - In the line x = y, the value of y is changed. — Answer: f. The name on the left, x, is the one that is changed.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -679,7 +679,7 @@ jout << a << "\n";
 Read the word first, then go to the place the message names. For unknown, check the spelling and the import. For missing, look at the end of the line before. For cannot, read the types on each side. The example has no error but names a value that is defined.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -702,7 +702,7 @@ fnv main() {
 - Cannot in a compiler message means the operation is allowed but slow. — Answer: f. Cannot means the thing is not allowed, so you change the code.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -725,7 +725,7 @@ jout << value << "\n";
 Read the title, then the headings in order. Pick the heading that matches your question, read it, and only then the lines under it. Search for one word with the search tool when you know the name.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -748,7 +748,7 @@ printing is the first topic
 - A heading tells you nothing about the lines under it. — Answer: f. The heading is the topic of those lines, so it guides your reading.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 

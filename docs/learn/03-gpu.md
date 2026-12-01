@@ -9,11 +9,11 @@ You write a **kernel**: a small program for one element. The GPU runs it for a m
 The GPU has its own queue. Sending data to it and back takes time (on a phone the memory is shared, so it is cheaper than on a PC, but a copy is still a copy). So the GPU pays off when the job is big: on the Kirin 990 a 256 x 256 matrix product is 1.5 times faster on the GPU and a 512 x 512 one 2.4 times; below 128 the CPU wins.
 
 ## In J2K
-- `<opengl3>` and `<compute>`: a compute shader in GLSL, buffers that stay on the chip (`bench/gpu_matmul.jk`).
+- `<opengl3>` and `<compute>`: a compute shader in GLSL, buffers that stay on the chip (`bench/gpu_matmul.jex`).
 - `<vulkan>`: a device, a queue, buffers shared by the CPU and the GPU, and a compute pipeline from SPIR-V (`VkShaders::vector_add()` adds two arrays on the Mali).
 - `<neurongpu>`: `NeuronGpu::enable(16000000)` sends the big products of `<neuron>` to the GPU; the program does not change.
 
-```jk
+```jex
 #import <stdlib>
 #import <vulkan>
 int main() {
@@ -29,4 +29,4 @@ int main() {
 ## Questions
 1. A phone screen has 2 million pixels at 60 frames a second. How many kernel runs a second is that?
 2. Why is the GPU bad at `if x < 0 {...} else {...}` when half the threads take each side?
-3. Run `bench/gpu_matmul.jk` and find the size where the GPU starts to win on your phone.
+3. Run `bench/gpu_matmul.jex` and find the size where the GPU starts to win on your phone.

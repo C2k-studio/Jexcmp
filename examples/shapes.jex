@@ -1,7 +1,7 @@
 #import <stdlib>
 using stdlib;
 
-// shapes.jk -- structs, methods, enums, switch, floats
+// shapes.jex -- structs, methods, enums, switch, floats
 enum class Kind { Circle, Square, Triangle };
 
 struct Shape {

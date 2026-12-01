@@ -1,6 +1,10 @@
+// quat 0.9.188
 // quat: a rotation in 3D as four numbers (a quaternion x, y, z, w). #import <math>   using math::quat;
 //   quat q = quat::from_axis_angle(vec3::make(0.0, 1.0, 0.0), Math::pi() / 2.0);   (a quarter turn about the y axis)
 //   vec3 v = q.rotate(vec3::make(1.0, 0.0, 0.0));         q * r  turns by r first, then by q
+
+#import <math>
+using math::vector;
 struct quat {
     double x;
     double y;

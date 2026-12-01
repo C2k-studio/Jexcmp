@@ -2,7 +2,7 @@
 // bent by gravity. The disk of hot gas around the hole shows up twice (the light of its far side is bent
 // over the top), one side is brighter because the gas comes towards us there, and the stars are bent too.
 //   blackhole_ascii    runs until you press Ctrl-C (or Enter)
-//   blackhole_ascii 300   stops after 300 frames  (blackhole.jk is the colour version)
+//   blackhole_ascii 300   stops after 300 frames  (blackhole.jex is the colour version)
 // The terminal should be at least 100 x 37.
 #import <stdlib>
 #import <math>

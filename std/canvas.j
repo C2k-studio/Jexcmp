@@ -1,8 +1,12 @@
+// canvas 0.9.189
 // Canvas: a grid of characters to draw on, with a depth buffer (the nearest thing drawn in a place wins).
 //   #import <gfx>   using gfx::canvas;
 //   Canvas c = Canvas::make(100, 37);
 //   c.clear();   c.ball(p, 2.0, ".:-=+*#%@");   c.plot(q, 'E');   c.text(2, 1, "hello");   c.show();
 // Points are vec3: x to the right, y down, z away from the viewer; plot() looks at them in perspective.
+
+#import <math>
+using math::vector;
 struct Canvas {
     i64 w;
     i64 h;

@@ -1,5 +1,5 @@
 #import <stdlib>
-// NNAPI matrix product on a device: npu_nnapi DEVICE M K N  (device 0 = liteadaptor, the NPU; 1 = the reference CPU). Build: jcmp -dyn bench/npu_nnapi.jk -o npu
+// NNAPI matrix product on a device: npu_nnapi DEVICE M K N  (device 0 = liteadaptor, the NPU; 1 = the reference CPU). Build: jcmp -dyn bench/npu_nnapi.jex -o npu
 #import <native>
 // a matrix product on the NNAPI device (the NPU path of the phone): C (m x n) = A (m x k) * B (k x n), done as a FULLY_CONNECTED operation
 i64 lib;

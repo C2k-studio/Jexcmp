@@ -1118,7 +1118,7 @@ void sys_name(char^ dst) {
 void gen_sys_read() {
     char sn[64];
     sys_name(@sn);
-    if as_sysreg_code(@sn) < 0 { die_name("this is not a system register that jcmp knows (see docs/LANGUAGE.md; the general form is s3_0_c12_c0_0)", @sn); }
+    if as_sysreg_code(@sn) < 0 { die_name("this is not a system register that jexcmp knows (see docs/LANGUAGE.md; the general form is s3_0_c12_c0_0)", @sn); }
     str_copy(@nk_line, "mrs x0, ", 256);
     append_text(@nk_line, @sn);
     emit_line(@nk_line);
@@ -1132,7 +1132,7 @@ void parse_sys_assign() {
     char sn[64];
     sys_name(@sn);
     bool pstate = str_eq(@sn, "daifset") || str_eq(@sn, "daifclr");
-    if !pstate && as_sysreg_code(@sn) < 0 { die_name("this is not a system register that jcmp knows (see docs/LANGUAGE.md; the general form is s3_0_c12_c0_0)", @sn); }
+    if !pstate && as_sysreg_code(@sn) < 0 { die_name("this is not a system register that jexcmp knows (see docs/LANGUAGE.md; the general form is s3_0_c12_c0_0)", @sn); }
     expect("=");
     if pstate {
         if tok_kind != T_NUM { die("daifset and daifclr take a number 0 .. 15"); }

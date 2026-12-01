@@ -75,7 +75,7 @@ i64 fmt_main(i64 first) {
             files += 1;
             i64 r = fmt_file(a, mode);
             if r < 0 {
-                write_err("jcmp fmt: cannot read or write ");
+                write_err("jexcmp fmt: cannot read or write ");
                 write_err(a);
                 write_err("\n");
                 bad = 1;
@@ -87,7 +87,7 @@ i64 fmt_main(i64 first) {
         }
         ai += 1;
     }
-    if files == 0 { write_err("usage: jcmp fmt [-c | -p] FILE...\n"); return 2; }
+    if files == 0 { write_err("usage: jexcmp fmt [-c | -p] FILE...\n"); return 2; }
     if bad == 1 { return 2; }
     if mode == 1 && changed > 0 { return 1; }
     return 0;
@@ -161,7 +161,7 @@ i64 migrate_main(i64 first) {
         else {
             files += 1;
             i64 n = read_file(a, @fmt_in, 4194304);
-            if n < 0 { write_err("jcmp migrate: cannot read "); write_err(a); write_err("\n"); bad = 1; }
+            if n < 0 { write_err("jexcmp migrate: cannot read "); write_err(a); write_err("\n"); bad = 1; }
             else {
                 i64 m = mig_text(n);
                 bool same = m == n;
@@ -171,7 +171,7 @@ i64 migrate_main(i64 first) {
                     write_out(a);
                     if check { write_out(": would change\n"); }
                     else {
-                        if write_file(a, @fmt_out, m) < 0 { write_err("jcmp migrate: cannot write "); write_err(a); write_err("\n"); bad = 1; }
+                        if write_file(a, @fmt_out, m) < 0 { write_err("jexcmp migrate: cannot write "); write_err(a); write_err("\n"); bad = 1; }
                         else { write_out(": migrated\n"); }
                     }
                 }
@@ -179,7 +179,7 @@ i64 migrate_main(i64 first) {
         }
         ai += 1;
     }
-    if files == 0 { write_err("usage: jcmp migrate [-c] FILE...\n"); return 2; }
+    if files == 0 { write_err("usage: jexcmp migrate [-c] FILE...\n"); return 2; }
     if bad == 1 { return 2; }
     if check && changed > 0 { return 1; }
     return 0;

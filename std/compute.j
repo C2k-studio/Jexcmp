@@ -1,4 +1,4 @@
-// compute 0.1.0 -- GPU compute that is compiled once and run many times on numbers that stay on the chip.   #import <opengl3> <compute>   (needs jcmp -dyn; license: MPL-2.0)
+// compute 0.1.3 -- GPU compute that is compiled once and run many times on numbers that stay on the chip.   #import <opengl3> <compute>   (needs jexcmp -dyn; license: MPL-2.0)
 //   Gl gl = Gl::open(64, 64, 3, 1);
 //   Kernel k = Kernel::make(gl, glsl_source);           // "#version 310 es ... layout(std430, binding = 0) buffer A { float a[]; };  layout(std430, binding = 1) buffer B { float b[]; };"
 //   if !k.ok { jout << k.error << "\n"; return; }
@@ -7,6 +7,7 @@
 //   Floats out = a.read();                              // the numbers come back only when you ask
 //   a.write(more);                                      // send new numbers (same size) when the program changes them
 // A buffer keeps its number (binding) for the shader; use the bindings 0, 1, 2 ... for several buffers. Compile errors: k.error holds the log of the driver.
+#import <opengl3>
 
 struct GpuBuffer {
     Gl gl;

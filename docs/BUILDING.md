@@ -21,9 +21,9 @@
 
 ## Files and libraries
 
-* `#import "other"` reads `other.jex` (or `.j`, `.jk`) next to your file. A folder: `#import "game.map"` is `game/map.jex`.
+* `#import "other"` reads `other.jex` (or `.j`, `.jex`) next to your file. A folder: `#import "game.map"` is `game/map.jex`.
 * `#import <stdlib>` the standard library (`jout`, `jin`, `jerr` need none).
-* Other libraries: `jex lib install NAME`, then `#import <NAME>`; the list is in [LIBRARIES.md](LIBRARIES.md).
+* Other libraries: `jex install NAME`, then `#import <NAME>`; the list is in [LIBRARIES.md](LIBRARIES.md).
 
 ## A project with many files
 

@@ -1,7 +1,7 @@
 #import <stdlib>
 using stdlib;
 
-// hello.jk -- the smallest program
+// hello.jex -- the smallest program
 void main() {
     jout << "Hello from J2K!\n";
 }

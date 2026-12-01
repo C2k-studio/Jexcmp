@@ -22,14 +22,14 @@ A `jout << "hi"` goes down: the compiler turns it into calls of the runtime, the
 4. **IR:** a small, simple language of operations on virtual registers; the optimiser works here (it removes repeated loads and dead code, keeps floats in registers).
 5. **Assembly and machine code:** the IR is written as ARM64 and assembled into bytes.
 6. **ELF file:** the bytes with a header that the system can run.
-You can look at each step: `jcmp prog.jk -show f`, `-emit-asm`, `-irdbg 2097152` (the IR), `-irstat`.
+You can look at each step: `jcmp prog.jex -show f`, `-emit-asm`, `-irdbg 2097152` (the IR), `-irstat`.
 
 ## The layers of your own project
 A project that stays easy to read has the same shape as the stack above: the parts that talk to the outside at the edge, the rules in the middle, small pieces at the bottom.
 ```
 Jdesk/
   src/
-    main.jk        the start: which page shows
+    main.jex        the start: which page shows
     ui/            buttons, titles: the pieces every page uses
     pages/         one file for each screen
     notes/         one folder for each thing the app is about (the rules and its data)

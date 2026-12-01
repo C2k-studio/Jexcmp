@@ -1,4 +1,4 @@
-// profile 0.2.0 -- timers by name, for a frame or a function (a start and a stop cost about 0.2 to 0.4 us).   #import <profile>   (needs jcmp 1.2.1.0; license: MPL-2.0)
+// profile 0.2.1 -- timers by name, for a frame or a function (a start and a stop cost about 0.2 to 0.4 us).   #import <profile>   (needs jexcmp 1.2.1.0; license: MPL-2.0)
 //   Profile p = Profile::make();
 //   int t = p.start();   ...work...   p.stop("physics", t);      // adds the time of this run to the timer "physics"
 //   int id = p.timer("physics");  ...  p.stop_id(id, t);         // the same with no search by name (the fastest: for a function that runs a million times)

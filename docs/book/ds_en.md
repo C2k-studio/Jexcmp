@@ -6,7 +6,7 @@
 **How to do it.**
 
 Look at how many loops are nested, and how each loop depends on n. One loop that visits every item is O(n). Two loops that visit every pair are O(n^2). A loop that cuts the data in half each time is O(log n).
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -21,7 +21,7 @@ fnv main() {
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -54,7 +54,7 @@ n 4096 linear 4096 halving 12
 - O(log n) grows faster than O(n) when n is large. — Answer: f. O(log n) grows much more slowly, because each step cuts the data in half. O(n) grows directly with n.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -82,7 +82,7 @@ jout << steps << "\n";
 **How to do it.**
 
 Use int[] list = arr(n), then push to add at the end, pop to remove the last value, and list.len for the number of values.
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -96,7 +96,7 @@ fnv main() {
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -123,7 +123,7 @@ after pop 4
 - Inserting a value in the middle of an array does not move any other value. — Answer: f. All the values after the insert place must move one place to the right.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -150,7 +150,7 @@ jout << a.len << "\n";
 **How to do it.**
 
 Keep the stack in an array. push adds at the end, pop removes from the end. Check that the stack is not empty before you pop.
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -163,7 +163,7 @@ fnv main() {
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -198,7 +198,7 @@ fnv main() {
 - A stack gives values out in the order they went in, first in first out. — Answer: f. That is a queue. A stack is last in, first out.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -227,7 +227,7 @@ jout << st[st.len - 1] << "\n";
 **How to do it.**
 
 The place of the next free cell is (head + count) % cap. When you take a value out, head moves forward with % too.
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -240,7 +240,7 @@ fnv main() {
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -284,7 +284,7 @@ true true true true false
 - A ring buffer must move values every time a value is taken out. — Answer: f. A ring buffer moves the head position instead of moving the values.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -314,7 +314,7 @@ jout << buf[head] << "\n";
 **How to do it.**
 
 Use Map<String, int>, put to store, get to read, and has to check whether a key exists.
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -326,7 +326,7 @@ fnv main() {
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -352,7 +352,7 @@ zed not found
 - A put with the same key adds a second entry. — Answer: f. A Map keeps each key once. A put with the same key writes the new value over the old one.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -378,7 +378,7 @@ jout << m.get("x") << " " << m.len << "\n";
 **How to do it.**
 
 Set lo and hi as the ends, compute mid, and compare. Repeat until you find the value or the range is empty.
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -393,7 +393,7 @@ fnv main() {
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -426,7 +426,7 @@ fnv main() {
 - Binary search on one million items takes about 20 steps. — Answer: t. log2 of one million is about 20.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -454,7 +454,7 @@ jout << a[mid] << "\n";
 **How to do it.**
 
 Insertion sort: take out the value at i, move the bigger values one place to the right, then put the value in the empty place.
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -475,7 +475,7 @@ fnv main() {
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -514,7 +514,7 @@ fnv main() {
 - Merge sort takes O(n log n) steps in every case. — Answer: t. Splitting and merging makes the work n log n every time.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -548,7 +548,7 @@ jout << a[0] << a[1] << a[2] << "\n";
 **How to do it.**
 
 Store the nodes in arrays key, left and right, and use indexes as pointers. To insert, start at the root, go left if the key is smaller and right if it is larger, until you find an empty place.
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -562,7 +562,7 @@ fnv main() {
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -616,7 +616,7 @@ fnv main() {
 - An in-order walk (left, node, right) gives the keys in sorted order. — Answer: t. Left, node, right always gives the keys in increasing order.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -641,7 +641,7 @@ jout << a[0] + a[2] << "\n";
 **How to do it.**
 
 push adds the value at the end, then sift up: swap with the parent while it is smaller. pop takes the root out, moves the last value to the root, then sift down: swap with the smaller child until the order is right.
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -653,7 +653,7 @@ fnv main() {
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -706,7 +706,7 @@ fnv main() {
 - A heap keeps all the data sorted, like a sorted array. — Answer: f. A heap keeps only the parent and child rule. It does not keep everything sorted.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -731,7 +731,7 @@ jout << h[0] + h[1] + h[2] << "\n";
 **How to do it.**
 
 Store the graph as lists of neighbours. Start with the start node in a queue. Take nodes out one by one, and add each neighbour that has not been seen yet, with distance one more.
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -747,7 +747,7 @@ fnv main() {
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -789,7 +789,7 @@ fnv main() {
 - Without marks, BFS loops forever on a graph with a cycle. — Answer: t. Without a seen mark, a node in a cycle is added again and again.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -815,7 +815,7 @@ jout << d[1] << "\n";
 **How to do it.**
 
 Write a function that marks a node as seen and calls itself on each neighbour not yet seen. To count the reached nodes, add one each time a node is visited.
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -833,7 +833,7 @@ fnv main() {
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -875,7 +875,7 @@ reached 4
 - DFS and BFS always reach the same number of nodes from the start. — Answer: t. Both visit every node connected to the start. Only the order is different.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -907,7 +907,7 @@ jout << c << "\n";
 **How to do it.**
 
 Decide clearly what dp[i] means. Write the formula so that dp[i] uses smaller values, then loop from the start values up to the answer.
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -920,7 +920,7 @@ fnv main() {
 ```
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -953,7 +953,7 @@ fnv main() {
 - Plain recursive Fibonacci does not repeat any work. — Answer: f. The function calls the same smaller values again and again.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 

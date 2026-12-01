@@ -1,4 +1,4 @@
-// spritebatch 0.1.0 -- many sprites drawn in order: a texture atlas and a batch.   #import <deflate> <png> <gamej> <sprite> <spritebatch>   (needs jcmp 1.2.1.0; license: MPL-2.0)
+// spritebatch 0.1.2 -- many sprites drawn in order: a texture atlas and a batch.   #import <deflate> <png> <gamej> <sprite> <spritebatch>   (needs jexcmp 1.2.1.0; license: MPL-2.0)
 //   Atlas a = Atlas::make(256, 256);                 // one big picture; small sprites are packed into it row by row
 //   int hero = a.add(Sprites::load("hero.png", @ok)); int tree = a.add(tree_sprite);     // the number of the sprite, or -1 when the atlas is full
 //   SpriteBatch b = SpriteBatch::make(a);
@@ -7,6 +7,7 @@
 //   b.flush(game);                                   // draws everything, layer by layer (the same layer in the order of add), then empties the batch
 //   b.count (sprites waiting), b.drawn (sprites drawn by the last flush), b.flush_to(int[] dst, w, h) for any buffer, b.clear().
 // The atlas keeps the sprites in one Sprite (a.sheet), so a graphics chip can take it as ONE texture and the batch is one draw call.
+#import <sprite>
 
 struct Atlas {
     i64 w;

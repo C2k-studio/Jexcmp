@@ -37,7 +37,7 @@ runtime call). A program does not use these names.
 ## 3. Versioning
 
 * **Each library file has a version on its first line**: `// NAME VERSION -- what it is`, usually followed on the same
-  line by `#import <name>` and `(needs jcmp X.Y.Z.W; license ...)`. Examples in `std/`: `neuron 0.7.1`,
+  line by `#import <name>` and `(needs jexcmp X.Y.Z.W; license ...)`. Examples in `std/`: `neuron 0.7.1`,
   `opengl3 0.3.0`, `native 0.1.1` (`std/neuron.j`, `std/opengl3.j`, `std/native.j`). The rule for these numbers is
   written in [DEVELOPING.md](DEVELOPING.md) as "a library is `std/NAME.j` (the first line is a comment `NAME 0.1.0 -- ...`)".
   Whether a library's own numbers follow the compiler's four-part rule is **not documented**.
@@ -47,7 +47,7 @@ runtime call). A program does not use these names.
   1.x.x.x release keeps working programs working" ([CHANGELOG.md](../CHANGELOG.md), the 1.0.0.0 entry).
 * **Old names** are kept with a warning when a name changes. Example in `CHANGELOG.md`: `jout`, `jin` and `jerr` are the new
   names of `cout`, `cin` and `cerr`; the old names still work with a warning, and the entry says they will be removed
-  (a warning in 1.3, an error in 2.0). `jcmp migrate` renames them in a program.
+  (a warning in 1.3, an error in 2.0). `jexcmp migrate` renames them in a program.
 
 ## 4. What a change must keep
 

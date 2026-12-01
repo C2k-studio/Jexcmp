@@ -13,7 +13,7 @@ How to use each part of the standard library, with a program that compiles and r
 | [Data](#data) | Data: collections, `Json`, `Csv`, `Toml` |
 | [Hashes](#crypto) | Hashes: `Sha256`, `Hash` |
 | [Threads and atomics](#cpu) | Threads and atomics: `#import <cpu>` |
-| [More libraries](#utility) | Games and tools: installed with `jex lib install` |
+| [More libraries](#utility) | Games and tools: installed with `jex install` |
 | [Vectors and matrices](#mathlib) | Vectors and matrices: `#import <math>` |
 
 <a id="core"></a>
@@ -21,7 +21,7 @@ How to use each part of the standard library, with a program that compiles and r
 
 The core is what every other library stands on. **`Result<T, Error>`** is the answer of a call that can fail for outside reasons (a file that is not there, a number that is not a number): you either have the value or an `Error` with a `kind` and a `message`. You take it apart with `switch`, pass it on with `?`, or ask for the value with `unwrap()` (which stops the program on an error). **`Option<T>`** is a value that may be missing. **`Arena`** gives out memory from one block and takes it all back at once, the right tool for many small things that live and die together. **`Sys`** has a named function for each call to the operating system.
 
-```jk
+```jex
 #import <stdlib>
 
 fnv main() {
@@ -55,7 +55,7 @@ failed: cannot open /no/such/file: there is no file or folder with this name (er
 
 `Math` is the mathematics of `double`: `sqrt`, `pow`, `floor`, `ceil`, `abs`, `min`, `max`, `clamp`, `sin`, `cos`, `exp`, `log` and more, each a single call (many are one CPU instruction). `Num` turns text into numbers: `parse_int` and `parse_double` give a `Result`, because a text may not be a number.
 
-```jk
+```jex
 #import <stdlib>
 
 fnv main() {
@@ -86,7 +86,7 @@ true
 
 A `String` owns its bytes and frees them itself. It has the methods you expect: `trim`, `upper`, `lower`, `find`, `split`, `join`, `replace`, `slice`, `starts_with`, and `len` counts bytes while `count()` counts characters. `Fmt` writes numbers the way people read them (`fixed`, `pad_left`, `thousands`, `hex`, `percent`, `bytes`). `Regex` is a small regular-expression matcher (`matches`, `find`, `find_text`). `Hex` and `Base64` turn bytes into text and back.
 
-```jk
+```jex
 #import <stdlib>
 
 fnv main() {
@@ -124,7 +124,7 @@ true 42
 
 `Fs` reads and writes whole files (`read_text`, `read_lines`, `write_text`, `append_text`, `size`, `exists`, `remove`, `rename`), `Dir` makes, lists and removes folders, and `Path` builds and splits names (`join`, `name`, `parent`, `ext`, `stem`). Everything that can fail gives a `Result`.
 
-```jk
+```jex
 #import <stdlib>
 
 fnv main() {
@@ -157,7 +157,7 @@ false
 
 `Env::args()` is the list of arguments of the program and `Env::get(name)` an environment variable (an `Option`). `Proc::run` starts another program and gives its exit code, `Proc::output` gives what it wrote. `Term` knows the size of the terminal. `Log` writes messages to the standard error with a level. The keyboard has its own module, `read` (lesson 8 of the tutorial).
 
-```jk
+```jex
 #import <stdlib>
 
 fnv main() {
@@ -193,7 +193,7 @@ true
 
 `Time::now_ms()` is the wall clock, `Time::mono_ns()` a clock that only goes forward (use it to measure), `Time::sleep_ms` waits. `Random` gives numbers from a seed, so a run can be repeated. `Date` is a day and a time on the calendar (UTC), from and to seconds since 1970.
 
-```jk
+```jex
 #import <stdlib>
 
 fnv main() {
@@ -227,7 +227,7 @@ true true
 
 Lists are dynamic arrays (`T[]`, `String[]`), and `Map<K, V>` and `Set<T>` are hash tables. All of them free what they hold. `Json::parse` reads JSON into a document that you walk with node numbers; `Csv` splits and joins lines of comma separated values; `Toml` reads a configuration file.
 
-```jk
+```jex
 #import <stdlib>
 
 fnv main() {
@@ -258,7 +258,7 @@ Output:
 
 `Sha256::hex(text)` is the SHA-256 hash of a text and `Sha256::file(path)` of a file. `Hash` has the other hashes the library offers. For secrets (passwords, keys) use the `crypto` category (`#import <crypto>`), not a plain hash.
 
-```jk
+```jex
 #import <stdlib>
 
 fnv main() {
@@ -281,7 +281,7 @@ aGVsbG8= 68656c6c6f
 
 `Thread` runs a function at the same time as the others (`create`, `join`, `detach`). `Atomic::` operations (`add`, `cas`, `load`, `store`) change a shared number in one step that nobody can break; `Mem::barrier()` orders memory accesses. The CPU level has its own lessons in the tutorial (34 for threads and atomics, 42 to 46 for locks, queues and context switches).
 
-```jk
+```jex
 #import <stdlib>
 #import <cpu>
 using cpu::thread;
@@ -314,7 +314,7 @@ Output:
 
 `using math::vector;` gives `vec2`, `vec3`, `vec4` with the operators `+ - *`, and the parts can be picked with letters (`c.zyx`). `math::matrix` (`mat3`, `mat4`), `math::quat` (rotations), `math::complex` and `math::stats` come with the same import.
 
-```jk
+```jex
 #import <stdlib>
 #import <math>
 using math::vector;
@@ -340,7 +340,7 @@ Output:
 
 `#import <net>`. `Net::http.get(url)` fetches a page over HTTP or HTTPS (TLS 1.3, with the certificate checked) and gives the body as a `String`; `Net::http.try_get(url)` gives a `Result` instead of stopping. `Tcp::connect(ip, port)` opens a connection and `Net::dns` finds addresses. A program that talks to the network should always handle the `Result`: a network fails far more often than a disk.
 
-```jk-no
+```jex-no
 #import <net>
 
 void main() {
@@ -357,7 +357,7 @@ void main() {
 
 ## The graphics chip and the libraries of the phone: `<native>`, `<opengl3>`, `<vulkan>`, `<gpu>`, `<gamej>`
 
-These libraries come with `jc lib install NAME`. The first three talk to the real driver and need a program built with `jcmp -dyn` (a dynamic executable; it works in Termux and in the Jaric app, with no other app). Tutorial: lessons 61 to 66.
+These libraries come with `jex install NAME`. The first three talk to the real driver and need a program built with `jexcmp -dyn` (a dynamic executable; it works in Termux and in the Jaric app, with no other app). Tutorial: lessons 61 to 66.
 
 * **`<native>`** — `Native::open("libname.so")` (handle, 0 if none), `Native::sym(handle, "name")` (address of a function), `Native::call0 .. call8` (whole numbers and pointers), `Native::callf1 .. callf4` and `calli_f1 .. calli_f4` (float arguments), `Native::peek8 peek32 peek64`, `poke32 poke64`, `Native::text(address)`.
 * **`<opengl3>`** — OpenGL ES 3.1 (or 2.0) off screen: `Gl::open(w, h, 3, 1)`, `gl.clear_color`, `gl.program(vertex, fragment)`, `gl.use`, `gl.draw_triangles(Floats, n)`, `gl.read_pixels`, `gl.compute(source, Floats, gx, gy, gz)` (compute shaders), `gl.fn("glName")` for any other function; `Floats::make(n)`, `set`, `get`.
@@ -368,7 +368,7 @@ These libraries come with `jc lib install NAME`. The first three talk to the rea
 
 ## The screens of an app: `<ui>`, `<glapp>`, `<canvas2d>`
 
-An app made with `makej init -apk` is a shared library (`libgame.so`) that an Android activity calls: `<glapp>` gives it the surface, the touches and the keyboard, `<canvas2d>` draws (`rect tri line circle image`, `canvas_text`), `<ui>` makes the usual parts of a screen. All three come with `jc lib install NAME` (`jc lib install ui` brings the others).
+An app made with `makej init -apk` is a shared library (`libgame.so`) that an Android activity calls: `<glapp>` gives it the surface, the touches and the keyboard, `<canvas2d>` draws (`rect tri line circle image`, `canvas_text`), `<ui>` makes the usual parts of a screen. All three come with `jex install NAME` (`jex install ui` brings the others).
 
 * **`<glapp>`** — you define `game_init(w, h)`, `game_resize(w, h)`, `game_frame(ms)`, `game_touch(action, x, y, id)`; `glapp_canvas()`, `glapp_w()`, `glapp_h()`; text input with `glapp_on_key(f)` and `glapp_keyboard(true)`.
 * **`<canvas2d>`** — `Canvas2d^ c`: `begin clear rect tri line circle load image end`; `Color::rgb(r, g, b)`, `Color::rgba`; `canvas_text(c, x, y, "TEXT", scale, colour)` (a 3 x 5 font: capitals, digits, signs).
@@ -381,7 +381,7 @@ An app made with `makej init -apk` is a shared library (`libgame.so`) that an An
 A `str` is bytes: `"สวัสดี".len` is 18 although a reader sees 6 letters. `<utf8>` counts, reads, cuts and changes the case of a text by **characters**, and says how many
 columns it takes on a terminal (a Thai mark that is drawn on a letter takes 0, a Chinese character 2). A byte that is not valid UTF-8 is one character (U+FFFD); nothing fails.
 
-```jk
+```jex
 #import <stdlib>
 #import <utf8>
 
@@ -403,7 +403,7 @@ Case change covers ASCII, Latin-1, Greek and Cyrillic; other letters stay as the
 
 Boxes, circles, segments, rays and polygons: the questions that a game or a picker asks. Everything is plain numbers (doubles); `y` grows downwards; touching edges count as a hit.
 
-```jk
+```jex
 #import <stdlib>
 #import <geom>
 
@@ -437,7 +437,7 @@ i32 main() {
 
 `Random::` is one series for the whole program. `Rng` is a series of its own: the same seed gives the same numbers on every phone, which is what tests, replays and games need.
 
-```jk
+```jex
 #import <stdlib>
 #import <rng>
 
@@ -458,7 +458,7 @@ i32 main() {
 
 Ellipses, boxes with round corners, rings, arcs, Bezier curves, polygons, gradients and outlines, made of the triangles, lines and boxes of `Canvas2d`, so they work on every backend (OpenGL, memory, ...).
 
-```jk
+```jex
 #import <stdlib>
 #import <canvas2d>
 #import <softcanvas>
@@ -482,7 +482,7 @@ i32 main() {
 
 **`<deflate>`: compress, gzip and CRC-32.**
 
-```jk
+```jex
 #import <stdlib>
 #import <deflate>
 
@@ -502,7 +502,7 @@ i32 main() {
 
 **`<tilemap>`, `<phys2d>` and `<profile>`: a world of tiles, a body that falls in it, and the time of each part.**
 
-```jk
+```jex
 #import <stdlib>
 #import <tilemap>
 #import <phys2d>
@@ -531,7 +531,7 @@ i32 main() {
 
 ### `<deflate>`
 
-CRC-32, DEFLATE (inflate + a compressor) and gzip.   #import <deflate>   (needs jcmp 1.1.0.0; license: MPL-2.0)
+CRC-32, DEFLATE (inflate + a compressor) and gzip.   #import <deflate>   (needs jexcmp 1.1.0.0; license: MPL-2.0)
 
 ```text
   String z = Deflate::compress(data);   bool ok; String d = Deflate::decompress(z, ok);      // raw RFC 1951 bytes
@@ -678,7 +678,7 @@ What it offers:
 
 ### `<phys2d>`
 
-a body that falls and walks in a world of tiles, and a camera that follows it.   #import <tilemap>  #import <phys2d>   (needs jcmp 1.2.1.0; license: MPL-2.0)
+a body that falls and walks in a world of tiles, and a camera that follows it.   #import <tilemap>  #import <phys2d>   (needs jexcmp 1.2.1.0; license: MPL-2.0)
 
 ```text
   Body b = Body::make(50.0, 0.0, 8.0, 16.0);        // x, y, width, height in dots (the top left corner)
@@ -706,7 +706,7 @@ What it offers:
 
 ### `<profile>`
 
-timers by name, for a frame or a function (a start and a stop cost about 0.2 to 0.4 us).   #import <profile>   (needs jcmp 1.2.1.0; license: MPL-2.0)
+timers by name, for a frame or a function (a start and a stop cost about 0.2 to 0.4 us).   #import <profile>   (needs jexcmp 1.2.1.0; license: MPL-2.0)
 
 ```text
   Profile p = Profile::make();
@@ -790,7 +790,7 @@ What it offers:
 pictures for games: a Sprite is a picture with see-through dots; draw it, a part of it (a sprite sheet), turned, scaled.
 
 ```text
-  #import <deflate>  #import <png>  #import <gamej>  #import <sprite>   (needs jcmp 1.2.1.0; license: MPL-2.0)
+  #import <deflate>  #import <png>  #import <gamej>  #import <sprite>   (needs jexcmp 1.2.1.0; license: MPL-2.0)
   bool ok; Sprite hero = Sprites::load("hero.png", @ok);   hero.draw(g, 10, 20);   hero.draw_part(g, 16, 0, 16, 16, 40, 40, false);   // the second tile of a sheet
   Sprite tile = hero.cut(32, 0, 16, 16);   tile.draw_scaled(g, 0, 0, 3);
 The dots are numbers 0xAARRGGBB (alpha 255 = solid, 0 = see-through, between = mixed with what is on the screen). The drawing is clipped to the screen.
@@ -813,7 +813,7 @@ What it offers:
 
 ### `<spritebatch>`
 
-many sprites drawn in order: a texture atlas and a batch.   #import <deflate> <png> <gamej> <sprite> <spritebatch>   (needs jcmp 1.2.1.0; license: MPL-2.0)
+many sprites drawn in order: a texture atlas and a batch.   #import <deflate> <png> <gamej> <sprite> <spritebatch>   (needs jexcmp 1.2.1.0; license: MPL-2.0)
 
 ```text
   Atlas a = Atlas::make(256, 256);                 // one big picture; small sprites are packed into it row by row
@@ -843,7 +843,7 @@ What it offers:
 
 ### `<tilemap>`
 
-the world of a 2D game made of tiles (a Terraria or Stardew kind of world): layers, chunks, changes, saving.   #import <tilemap>   (needs jcmp 1.2.1.0; license: MPL-2.0)
+the world of a 2D game made of tiles (a Terraria or Stardew kind of world): layers, chunks, changes, saving.   #import <tilemap>   (needs jexcmp 1.2.1.0; license: MPL-2.0)
 
 ```text
   TileMap m = TileMap::make(2000, 600, 2);   m.set(0, 10, 20, 5);   int t = m.get(0, 10, 20);       // 2000 x 600 tiles, 2 layers (0 ground, 1 things on it); a tile is a number 0..65535
@@ -878,7 +878,7 @@ One library for a program with a `#target` line (a board, a kernel, or the emula
 | `Heap` | `alloc` and `free` of any size from the heap range of the target (first fit, free neighbours join) | `alloc(n)`, `free(p)`, `left()`, `init(start, bytes)` |
 | `Pool` | blocks in a row from a range you give, all given back at once | `init(start, bytes)`, `take(n)`, `reset()`, `left()` |
 
-```jk
+```jex
 #target virt {
     entry 0x40000000;
     ram 0x40100000 1M;
@@ -905,7 +905,7 @@ Call a part with its name (`Console::line("x")`) or write `using Console;` once 
 <a id="utility"></a>
 ## More libraries: games and tools
 
-These are not part of the compiler. Each is one file from the library repository: install it with `jex lib install NAME`, then `#import <NAME>`. How to use each, with examples: [utility-libs.md](https://github.com/J2k-studio/Jcmp-libs/blob/main/docs/utility-libs.md).
+These are not part of the compiler. Each is one file from the library repository: install it with `jex install NAME`, then `#import <NAME>`. How to use each, with examples: [utility-libs.md](https://github.com/J2k-studio/Jcmp-libs/blob/main/docs/utility-libs.md).
 
 | Library | What it is for |
 |---|---|

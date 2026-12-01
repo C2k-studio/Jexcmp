@@ -87,5 +87,5 @@ for f in os.listdir("Library"):
         os.remove(os.path.join("Library", f))
 open("Library/VERSION", "w").write(open("VERSION").read().strip() + "\n")
 import re as _re
-open("Library/ABI", "w").write(_re.search(r"#define JCMP_ABI (\d+)", open("jcmp/jcmp.jk").read()).group(1) + "\n")
+open("Library/ABI", "w").write(_re.search(r"#define JCMP_ABI (\d+)", open("jcmp/jcmp.jex").read()).group(1) + "\n")
 PY

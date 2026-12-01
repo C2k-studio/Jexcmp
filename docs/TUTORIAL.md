@@ -5,7 +5,7 @@ You need the compiler (see the README: `curl -fsSL https://raw.githubusercontent
 Type a program into a file such as `hello.jex`, then:
 
 ```bash
-jcmp hello.jex -o hello      # compile
+jexcmp hello.jex -o hello      # compile
 ./hello                     # run
 ```
 
@@ -190,7 +190,7 @@ For the complete list of features see [LANGUAGE.md](LANGUAGE.md); for the comman
 
 Every program starts at `main`. `jout <<` prints; `\n` is a new line. Save this as `hello.jex`.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -205,7 +205,7 @@ Output:
 Hello, Jex!
 ```
 
-Compile and run: `jcmp hello.jex -o hello` then `./hello`. If you made a typo, the compiler tells you the file, line and column
+Compile and run: `jexcmp hello.jex -o hello` then `./hello`. If you made a typo, the compiler tells you the file, line and column
 and shows the line with a `^` under the problem.
 **Try:** print your own name.
 
@@ -215,7 +215,7 @@ A variable has a type: `int` (whole number, 32 bit: up to about 2 thousand milli
 For bigger numbers use `i64` (64 bit). The small ones are `i8`, `i16` (8 and 16 bit) and the unsigned `u8`, `u16`, `u32`, `u64`: a number that does not fit is cut to the size of its type when it is stored (an `i16` that gets 35000 holds -30536).
 `jout` prints decimals too. Lines end with `;`.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -252,7 +252,7 @@ A `bool` is not a number: `if total` is an error, write `if total != 0`. Likewis
 
 `if`, `else if`, `else` choose what to run. Conditions use `== != < > <= >=` and `&&` (and), `||` (or), `!` (not). Braces are always needed.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -284,7 +284,7 @@ passed
 `while` repeats while a condition is true. `for i in a..b` counts from `a` up to `b - 1`. The C-style `for` is also there.
 `break` leaves a loop, `continue` skips to the next round.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -319,7 +319,7 @@ Output:
 A function has a result type, a name and parameters. `void` means no result. A function can be written below the place that uses it.
 Two short words start a function: `fn` means that it returns an `int` and `fnv` that it returns nothing (`fn add(int a, int b) { return a + b; }`, `fnv hello() { jout << "hi\n"; }`). The long forms `int add(...)` and `void hello()` work too. A `main` that has a result and no `return` ends with 0 and the compiler warns: write `return 0;`, or `fnv main()`.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -359,7 +359,7 @@ Hello, Ann!
 `int scores[5]` is five numbers, counted from 0. `scores.len` is its length. Text is an array of `char` that ends with a 0;
 `char word[] = "banana"` sizes it for you. Arrays can have up to three dimensions: `int grid[2][3]`.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -393,14 +393,14 @@ banana has 3 letter a
 5
 ```
 
-Build with `jcmp prog.jex -d -o prog` to stop with a message when an index is outside the array.
+Build with `jexcmp prog.jex -d -o prog` to stop with a message when an index is outside the array.
 
 ## Lesson 7. Reading input
 
 `jin >> a >> b;` reads words from the keyboard. The type of the variable decides what is read: a number for `int`,
 a word for a `char` array. `jin` reads decimals too. Words are separated by spaces or new lines.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -426,7 +426,7 @@ Run it and type `Ann 30` (or pipe it in: `echo "Ann 30" | ./input`). Bad input t
 
 `jin` reads words. When you want a whole line, a number from a line, or an answer to a question, the module `read` (`using Input;`) does it: `read.line()`, `read.number()`, `read.yes("question")`. `read.enter()` waits for Enter and `read.key()` waits for one key without Enter (see below).
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 using Input;
@@ -458,7 +458,7 @@ again? [y/n] ok
 
 A `struct` groups values. Functions inside it are methods; they receive the object as `self`. `Rect r = {3, 4};` fills the fields in order.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -499,7 +499,7 @@ called as `Rect::name(...)`.
 An `enum class` is a list of named values. `switch` picks the case that matches, with no fall-through; `_` is "anything else".
 An enum is not a number, so you cannot mix them up by accident.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -541,7 +541,7 @@ If a `switch` on an enum forgets a member, the compiler warns you (use `-st` to 
 `@x` is the address of `x`. `int^ p` is a pointer to an int; `p^` is the value it points to. A pointer lets a function change its caller's variable.
 `p[i]` reaches the i-th element (there is no `p + 1`).
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -574,7 +574,7 @@ Output:
 `int[] list = arr(4)` is a dynamic array: it starts empty and grows with `push`. `alloc(n)` gives raw memory. The compiler frees what a
 local variable made with `arr` or `alloc` at the end of the block, so you rarely call `free` yourself.
 
-```jk
+```jex
 #import <stdlib>
 
 using stdlib;
@@ -612,7 +612,7 @@ Handing memory to someone else: `return p;`, storing it in a field, or `move(p)`
 Methods: `push`, `append`, `pop`, `clear`, `find`, `slice(from, to)`, `c()` (the characters as a plain text). `jin >> s` reads one word.
 A `String` is freed at the end of its block, and `String b = a;` makes a separate copy.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -651,7 +651,7 @@ A String parameter only borrows the caller's String, so inside the function you 
 A function or struct can take a type as a parameter: write it in `<>` after the name. The compiler makes one copy for every type you use.
 A function finds the type from its arguments: `largest(3, 9)`; you can also write it, `largest<int>(3, 9)`. A struct always has it written: `Box<double>`.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -690,7 +690,7 @@ A generic must be written before the first place that uses it. `largest(1, 2.5)`
 A list is a dynamic array with more tools: `sort`, `insert`, `remove`, `contains`, `index_of`. `for x in list` visits every element.
 `Map<K,V>` stores values by key and `Set<T>` stores each value once. They free themselves at the end of the block.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -733,7 +733,7 @@ bob is 25
 A lambda is a small function written right where you need it: `int(int a, int b) { return a + b; }`. It can be passed to a function that takes a function
 pointer, or kept in a variable of type `int(int, int)^`. It cannot use the variables around it.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -761,7 +761,7 @@ The types are written out, so a lambda reads like a function. If the body needs 
 
 `throw "text"` stops what you are doing and jumps to the nearest `catch`. Without a `catch` the program stops and prints `uncaught exception: text`.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -791,7 +791,7 @@ error: cannot divide by zero
 
 `#import <stdlib>` brings the standard library and `using stdlib` lets you write `sqrt(x)` instead of `Math::sqrt(x)` (every program that prints needs both lines; the tutorial adds them at the top). If two modules have the same function name (`write` is in `Sys` and `File`), write the module: `File::write(...)`. Casts are explicit: `(int)x`, `(double)n`.
 
-```jk
+```jex
 #import <stdlib>
 
 using stdlib;
@@ -822,7 +822,7 @@ The library has `Sys` (system calls), `Mem` (memory), `Str` (text), `Math` and `
 
 `File::open(path, mode)` gives a number (negative if it failed). `read`, `write`, `read_line` and `close` use it.
 
-```jk
+```jex
 #import <stdlib>
 
 using stdlib;
@@ -848,12 +848,12 @@ Jex can write files
 
 ## Lesson 20. A program in several files
 
-A file that ends in `.jk` is a program (it has `main`). A file that ends in `.j` is a component that other files `import`; it must not have `main`.
+A file that ends in `.jex` is a program (it has `main`). A file that ends in `.j` is a component that other files `import`; it must not have `main`.
 `#import "mathx"` finds `mathx.j` next to the file; `#import "tools.mathx"` finds `tools/mathx.j`.
 
 `mathx.j`:
 
-```jk
+```jex
 // mathx.j -- a component: functions to import
 fn cube(int x) {
     return x * x * x;
@@ -862,7 +862,7 @@ fn cube(int x) {
 
 `multi.jex`:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -879,13 +879,13 @@ Output:
 27
 ```
 
-Compile only the main file: `jcmp multi.jex -o multi`; the imported file is read automatically (once).
+Compile only the main file: `jexcmp multi.jex -o multi`; the imported file is read automatically (once).
 
 ## Lesson 21. A small project: counting words
 
 Putting it together: read words until the input ends (reading past the end throws `end of input`) and report how many there were and the longest.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -930,7 +930,7 @@ Run: `echo "the quick brown fox jumps over the lazy dog" | ./wordcount`.
 
 An operation that can fail gives a `Result<T, Error>`; a value that may be missing is an `Option<T>`. You take a `Result` apart with `switch`, or you pass the failure on with `?`: `int x = parse(a)?;` returns the error to the caller at once and otherwise gives the value.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -974,7 +974,7 @@ true true
 
 `defer statement;` runs when the block is left, whichever way it is left: at the end, by `return`, `break` or `continue`, or when an error passes through. The last `defer` runs first. It is the place for `close`, `free`, `unlock`: you write it next to the thing it undoes and you cannot forget it on one of the paths.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1022,7 +1022,7 @@ first defer
 
 A struct can say which of its methods an operator calls: write `operator` in front of the method. `+` calls `add`, `-` calls `sub`, `*` calls `mul`, `/` calls `div`, `==` and `!=` call `eq`, `-v` calls `neg`. Then `a + b * 2` reads like arithmetic, and the vectors, matrices and complex numbers of the math libraries are made the same way.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1053,7 +1053,7 @@ Output:
 
 `Date` is a day and a time on the calendar (UTC): `set_unix(seconds)` fills it from the seconds since 1970, `text()` writes it, `add_days` moves it, `weekday()` is 0 for Sunday. `Time::mono_ns()` is a clock that only goes forward (for measuring) and `Time::sleep_ms` waits. `Random::seed` starts the random numbers; `Random::range(1, 7)` is 1 to 6.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1089,7 +1089,7 @@ One year after 1970-01-01 is 1971-01-01, a Friday (5). 2024 is a leap year, so F
 
 `Json::parse(text)` reads JSON into a document. You walk it with node numbers: `doc.root()` is the top, `doc.get(node, "name")` is a member of an object, `doc.at(node, i)` an element of an array, `doc.len(node)` how many, and `doc.text`, `doc.number`, `doc.boolean` read the value. `doc.dump(node)` writes a node back as JSON text, and `Json::quote` makes a safe string literal.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1121,7 +1121,7 @@ A node that is not there is -1 and gives an empty answer, so a wrong name does n
 
 `Csv::split_line` cuts one line of comma separated values into fields (a field in quotes may hold commas) and `Csv::join_line` does the opposite. `Fmt` writes numbers the way people read them: `fixed` (decimals), `pad_left`, `thousands`, `hex`, `bin`, `percent`, `bytes`.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1149,7 +1149,7 @@ The field `Lee, Jr` keeps its comma, and `join_line` puts the quotes back becaus
 
 `Regex` is a small pattern matcher: `matches` (the whole text), `find` (where the first match starts, or -1), `find_text` (the matching text). `Sha256::hex` is the SHA-256 hash of a text (and `Sha256::file` of a file), `Hex::encode` writes bytes as two hex digits each, and `Base64` is the text form that mails and web pages use for bytes.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1174,7 +1174,7 @@ The hash of `abc` is a well-known test value of SHA-256 (`ba7816bf...`). `Base64
 
 `Path::join` builds a path with the right separator. `Proc::output(program, args)` runs another program and gives what it wrote; `Proc::run` gives its exit code. `Env::args()` is the list of arguments of your own program (the first is its name). `Log` writes messages to the standard error with a level: `Log::set_level(2)` hides the `info` messages and keeps the errors.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1208,7 +1208,7 @@ hello from a child
 An `i64` is 64 bits (an `int` is 32). `>>` and `<<` shift the bits, `&` keeps bits, `xor` flips them. `Bit::` has the work that the CPU does in one instruction:
 `popcount` (how many bits are 1), `clz` / `ctz` (zero bits in front / after), `rotl` / `rotr` (turn the bits round), `bswap` (reverse the 8 bytes).
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1237,7 +1237,7 @@ Output:
 When 64 bits are not enough you keep a number in several words and add word by word. `Bit::add_carry(a, b, carry_in)` gives a struct with the sum and the carry out.
 `Bit::mul_wide` gives the whole 128-bit product, `Bit::div_rem` the quotient and the remainder together, `Bit::add_sat` an addition that stops at the largest number instead of wrapping.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1267,10 +1267,10 @@ The low words `-1 + 1` give 0 with a carry of 1; the carry goes into the high wo
 
 ## Lesson 32. Looking at the code the compiler made
 
-The compiler does not hide what it makes: `jcmp program.jex -show NAME` writes the machine code of the function `NAME` and how many instructions it has.
+The compiler does not hide what it makes: `jexcmp program.jex -show NAME` writes the machine code of the function `NAME` and how many instructions it has.
 Small functions are often put inside their callers, so a function that is called once can have no code of its own. Here `scale` is kept because `main` calls it in a loop.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1302,13 +1302,13 @@ ret
 // 3 instructions
 ```
 
-Run `jcmp showcode.jex -show scale` to see the lines above (they are the code of the ARM64 target). On another target the instructions are other ones.
+Run `jexcmp showcode.jex -show scale` to see the lines above (they are the code of the ARM64 target). On another target the instructions are other ones.
 
 ## Lesson 33. Keeping the code short: #expect
 
 A hot function should stay small. `#expect instructions <= N` in front of a function makes the compiler stop, with the real count, when the function grows past N: after a change of your program, or a new compiler.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1336,7 +1336,7 @@ Try `#expect instructions <= 2` and compile again: the compiler says how many in
 
 `Thread` runs a function at the same time as the others. Two threads that do `counter += 1` can lose counts, because the CPU reads, adds and writes in three steps. `Atomic::add` does the three steps as one that nobody can break.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1373,7 +1373,7 @@ Output:
 The CPU keeps the numbers it works on in registers, named `x0` ... `x30`. A `register { }` block lets you write instructions with those registers. `in x1 = a;` puts a value in a register before the block, `out x0 = r;` takes one out after it, and `clobber x4;` says that you use `x4` for your own work.
 Inside the block every statement is one instruction.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1409,7 +1409,7 @@ Output:
 A `naked` function has no prologue and no epilogue: the body is all there is, and the arguments are in `x0`, `x1`, ... The statement `svc(0);` asks the kernel for a service; the number of the service is in `x8`.
 Here is `write` (number 64) written by hand, with no library at all.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1439,7 +1439,7 @@ hello
 
 After an addition or a comparison the CPU keeps four flags: `n` (negative), `z` (zero), `c` (carry) and `v` (overflow). C hides them; here you can read them. `Cpu::inst("adds", ...)` is the instruction `adds`, which sets the flags, and `Flags::c` reads one of them as 0 or 1.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1472,7 +1472,7 @@ Output:
 
 At the bottom there is nothing but numbers. `raw<u32>[...]` puts a 32-bit machine word in the code, exactly as you wrote it. The instruction `add x1, x1, #2` of the ARM64 CPU is the number `0x91000821`; `nop` is `0xd503201f`.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1502,7 +1502,7 @@ Output:
 
 A variable lives at an address. `@x` is that address and a pointer holds it. A `char^` looks at memory one byte at a time, so you can see how an `int` is stored: the CPU is little-endian, the lowest byte comes first. Pointers into one array are as far apart as the size of the elements. `(int)q - (int)p` is the distance in bytes.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1534,7 +1534,7 @@ Output:
 
 A program does nothing alone: writing, memory and the process id all come from the kernel through system calls. `Sys::` is a thin layer over them: `Sys::write(file, buffer, bytes)`, `Sys::getpid()`, `Sys::mmap(bytes)` (a fresh block of memory from the system, the base of every allocator) and `Sys::munmap`. No library code sits in between, one call is one `svc` instruction.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1566,7 +1566,7 @@ true
 
 The fastest allocator is a pointer that only moves forward (a bump allocator): ask for a block, add its size to `top`, done. There is no `free` for one object; you give the whole block back at once. This is what an arena does, and it is why compilers and games use it. The block comes from `mmap`.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1601,7 +1601,7 @@ Both blocks sit side by side: `b` is 32 bytes after `a`, and `top` counts 8 `int
 
 Lesson 34 used `Atomic::add`. For a bigger piece of work (several statements that must not be mixed) you need a lock. A spinlock is one `int`: 0 is free, 1 is taken. `Atomic::cas(@lock, 0, 1)` changes it to 1 only if it was 0 and gives the old value, so exactly one thread wins. The others spin; `Cpu::pause()` tells the CPU it is a spin loop (it saves power and helps the other hyper-thread).
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1640,7 +1640,7 @@ Output:
 
 `Cpu::counter()` reads the system counter of the CPU (no system call, a few cycles) and `Cpu::frequency()` says how many ticks make a second. It is the most exact stopwatch you have. To time code: read, run, read, subtract. `Bit::popcount` is one instruction on the CPU, so a million of them are quick.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1665,7 +1665,7 @@ The sum is fixed, the time is not, so the program prints only whether the time w
 
 Graphics and physics work on groups of numbers. `vec3` is three `double`s with the operators `+ - *`, and its parts are picked by letter (`c.zyx` is the same three numbers in the reverse order). For many numbers at once the CPU has SIMD registers (NEON on ARM): the compiler turns loops over arrays into vector instructions by itself, and `#import <simd>` gives the lanes by name.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 #import <math>
@@ -1687,13 +1687,13 @@ Output:
 15.000000
 ```
 
-`a + b * 2.0` is `(1,2,3) + (8,10,12)`. Use `jcmp file.jex -show NAME` (lesson 32) on a loop over a `double` array to see the vector instructions.
+`a + b * 2.0` is `(1,2,3) + (8,10,12)`. Use `jexcmp file.jex -show NAME` (lesson 32) on a loop over a `double` array to see the vector instructions.
 
 ## Lesson 45. Two tasks, two stacks: a context switch
 
 A thread is the kernel's way to run two things at once. Without the kernel you can still make two tasks that take turns, if each has its own stack. All that a task is, is its registers: `x19` to `x30` and the stack pointer `sp`. `frame Context { x19..x30; sp; }` names that record of 13 words. `Context::save(x0)` writes the registers to the record at `x0`, `Context::restore(x1)` loads them from the record at `x1`. After a `restore`, the `ret` goes to wherever the saved `x30` points: into the other task.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1749,7 +1749,7 @@ The first time, there is no saved state, so `main` makes one: it saves its own r
 
 A spinlock makes threads wait for each other. A ring buffer with one writer and one reader needs no lock at all: the writer owns `head` (how many it has written), the reader owns `tail` (how many it has read), and each only reads the other's number. `Atomic::load` and `Atomic::store` are the loads and stores with the memory order that makes this correct: what the writer put in the ring before `Atomic::store(@head, ...)` is seen by the reader that sees the new `head`.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1802,7 +1802,7 @@ The sum of 1 to 1000 is 500500 every time; it was run 60 times in a row to be su
 
 In a `naked` function nothing is added by the compiler: you write the machine instructions, one statement for one instruction, with the registers `x0` to `x30` by name. `x2 = x2 + x3;` is `add x2, x2, x3`, `x3 = [x0 + 0];` is a load, `if x1 == 0 goto done;` compares and branches, `name:` is a label, `goto`, `ret`. The arguments come in `x0`, `x1`, ... and the result goes back in `x0`. This is the loop of `sum_words`, the same loop that a compiler makes for you, written by hand.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1840,7 +1840,7 @@ Output:
 
 `Cpu::inst("name", operands ...)` puts any instruction that the assembler knows, with registers as operands, so the CPU can do in one instruction what the language has no operator for: `umulh` is the high 64 bits of a 128-bit product, `rbit` reverses all 64 bits, `rev` reverses the 8 bytes.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1874,7 +1874,7 @@ Output:
 72057594037927936 578437695752307201
 ```
 
-`0x8000000000000000 * 6` is 3 times 2^64, so the high half is 3. `rbit(1)` puts the lowest bit at the top (the number shown is negative because bit 63 is the sign). `rev(1)` is 1 followed by 56 zero bits. The names come from the ARM64 manual; `jcmp file.jex -show NAME` shows what was made. A name the assembler does not know stops the compiler with a message, and `raw<u32>[...]` (lesson 38) writes the machine word itself.
+`0x8000000000000000 * 6` is 3 times 2^64, so the high half is 3. `rbit(1)` puts the lowest bit at the top (the number shown is negative because bit 63 is the sign). `rev(1)` is 1 followed by 56 zero bits. The names come from the ARM64 manual; `jexcmp file.jex -show NAME` shows what was made. A name the assembler does not know stops the compiler with a message, and `raw<u32>[...]` (lesson 38) writes the machine word itself.
 
 # Part 4: more of the language
 
@@ -1882,7 +1882,7 @@ Output:
 
 A library function has a name in three layers: `Fs::fs.write(...)` is the namespace `Fs`, the module `fs`, the function `write`. `using Fs;` takes the namespace away, so `fs.write(...)` is enough, and `using Str::str.len;` makes one function available by its short name. The long form always works, so a program can use both. Your own files are brought in with `#import "name"` (lesson 20) and the libraries with `#import <name>`.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 using Fs;
@@ -1910,7 +1910,7 @@ Short names make a program read like a script; the long names say where a functi
 
 A member of an `enum class` can hold values: `Circle(double r)`, `Rect(double w, double h)`, `Empty`. A value of the enum is one thing that is a different member at different times. `switch` takes it apart and gives names to the values (`_` ignores one). Methods go after the members, after a `;`, and `switch self^` looks at the object itself.
 
-```jk
+```jex
 #import <stdlib>
 
 using stdlib;
@@ -1959,7 +1959,7 @@ width 3.000000
 
 A `struct` groups values and can have methods; `self` is the object. Structs nest (`Line` holds two `Point`s, written `{{...}, {...}}`), they are copied when assigned, an array of them is indexed like any array, and `@p` is a pointer to one (`q^.x` reaches a member through it).
 
-```jk
+```jex
 #import <stdlib>
 
 using stdlib;
@@ -2007,7 +2007,7 @@ Output:
 
 A struct with a method `free(self)` frees what it holds at the end of the block of the variable. Because of that it is **moved**, not copied: `Buffer b = a;` empties `a` and `b` owns the memory. Passing it to a function by value moves it into the function, which frees it at its end. You write the `free` once and never call it.
 
-```jk
+```jex
 #import <stdlib>
 
 using stdlib;
@@ -2051,7 +2051,7 @@ end of main
 
 A function can be a value: `int(int)^ op = twice;` is a pointer to a function that takes an `int` and gives an `int`. It can be passed to another function (`apply`) and called like a function. A lambda is a function without a name, written where it is used: the result type, the parameters, the body.
 
-```jk
+```jex
 #import <stdlib>
 
 using stdlib;
@@ -2082,7 +2082,7 @@ This is how a sort takes the comparison, a thread takes its work, and a table of
 
 `int` is 64 bits, but a program for a file format or a machine needs other sizes: `u8`, `u16`, `u32`, `u64` (unsigned) and `i8`, `i16`, `i32`. They wrap round when they overflow, the way the hardware does. `sizeof(type)` gives the size in bytes and `(type)value` converts.
 
-```jk
+```jex
 #import <stdlib>
 
 using stdlib;
@@ -2119,7 +2119,7 @@ Output:
 
 `alloc[int^ p = n];` takes `n` ints from the heap; `p` owns them and they are freed at the end of the block (or at once with `free[p];`). `grow[p = m];` makes the block bigger and keeps the content. A **pool** is one big block cut into pieces: `alloc[pool[12] >> int^ a];` takes 12 ints of the pool for `a` (null when the pool has no room), `free[b];` gives one piece back, `free[pool];` frees everything.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 fnv main() {
@@ -2152,13 +2152,13 @@ Output:
 6 70
 ```
 
-A pool is the allocator of lesson 41 (a pointer that moves forward) with the freeing of single pieces added; `c` gets the room that `b` gave back. Use a pool for many small things that live and die together, and check for null when the pool may be too small. The debug build (`jcmp -d`) checks these blocks for writes past the end and for use after free.
+A pool is the allocator of lesson 41 (a pointer that moves forward) with the freeing of single pieces added; `c` gets the room that `b` gave back. Use a pool for many small things that live and die together, and check for null when the pool may be too small. The debug build (`jexcmp -d`) checks these blocks for writes past the end and for use after free.
 
 ## Lesson 56. Raw bytes and data that cannot change
 
 `raw<u32>[0x91008800];` puts a machine word in the code exactly as written (here `add x0, x0, #34`), next to ordinary statements of a naked function. `#pragma read` makes a global variable read-only: a write is an error at compile time, and through a pointer it stops the program, because the page is protected.
 
-```jk
+```jex
 #import <stdlib>
 
 using stdlib;
@@ -2195,7 +2195,7 @@ Output:
 
 A project with several files and programs is built by **makej** (install it with `curl -fsSL https://raw.githubusercontent.com/J2k-studio/Jextool/main/install.sh | sh -s -- makej`). The build file is a plain file called `makej` that you write by hand (`nano makej`, or `makej init` writes a start). Each `[program.NAME]` is a program to build from its `main` file (with the `flags` you give), each `[library.NAME]` a library (`-l`), and each `[step.NAME]` any shell command; `needs` lists what must be made first. This is the first program of the project, `src/hello.jex`:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -2247,13 +2247,13 @@ tool
 makej: done
 ```
 
-The first `makej` builds everything; the second finds nothing to do, because a program is built again only when a `.jk` or `.j` file in the folder of its main file (and below) is newer than the result. `makej NAME` makes one target and what it needs; `-v` shows the commands. Targets whose main files are in the same folder are built together when a file there changes. A wrong name gives `makej: there is no target 'nosuch'` and exit code 2.
+The first `makej` builds everything; the second finds nothing to do, because a program is built again only when a `.jex` or `.j` file in the folder of its main file (and below) is newer than the result. `makej NAME` makes one target and what it needs; `-v` shows the commands. Targets whose main files are in the same folder are built together when a file there changes. A wrong name gives `makej: there is no target 'nosuch'` and exit code 2.
 
 ## Lesson 58. Several cores, and the build file as a program
 
 `makej -j 4` builds 4 things at the same time (the default is the number of cores that are on, 8 on a phone like this one): a target starts as soon as what it needs is done, and if one fails the others that run finish, nothing new starts, and the exit code is 1. When a build needs a loop or a condition, write the build file as a Jex program instead, `makej.jex` (it wins over the plain file when both exist):
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -2270,7 +2270,7 @@ a build file is a program
 
 This is the `makej.jex` of a project that builds a program for each source file in a folder, with a loop:
 
-```jk-no
+```jex-no
 #import <stdlib>
 #import <makej>
 
@@ -2278,7 +2278,7 @@ int main() {
     Build b = Build::make();
     String[] files = Dir::list("tools").unwrap();
     for i in 0..files.len {
-        if files[i].ends_with(".jk") {
+        if files[i].ends_with(".jex") {
             b.program(Path::stem(files[i]), "tools/" + files[i], "");
         }
     }
@@ -2292,7 +2292,7 @@ int main() {
 
 A program is not the only thing the compiler can make. With `-l` it makes a **shared library** (`.so`) whose entry points are the functions marked `export`. This is how Jex code becomes the "brain" of an Android app or a helper of any other program. The file below is a normal program here, so that this lesson can run; the library code comes after it.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -2307,7 +2307,7 @@ Output:
 a library has no main; this lesson is a program so that it runs
 ```
 
-```jk-no
+```jex-no
 export int add(int a, int b) { return a + b; }
 export double half(double x) { return x / 2.0; }
 
@@ -2315,7 +2315,7 @@ int counter = 10;
 export int next() { counter = counter + 1; return counter; }
 ```
 
-Build it with  `jcmp mylib.jex -l -o libmy.so`  and any program can load it: a C program, an Android app (JNI, `System.loadLibrary`), or python:
+Build it with  `jexcmp mylib.jex -l -o libmy.so`  and any program can load it: a C program, an Android app (JNI, `System.loadLibrary`), or python:
 
 ```
 $ python3 -c "import ctypes; L = ctypes.CDLL('./libmy.so'); print(L.add(2, 3), L.next(), L.next())"
@@ -2328,36 +2328,36 @@ An `export` function follows the calling rules of the platform: integers in `x0 
 
 The commands of the shell are programs too. Here the lesson program stands for the program you will write on the phone; below it, a script.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
 fnv main() {
-    jout << "write it with coderin, build it with jcmp, run it\n";
+    jout << "write it with coderin, build it with jexcmp, run it\n";
 }
 ```
 
 Output:
 
 ```
-write it with coderin, build it with jcmp, run it
+write it with coderin, build it with jexcmp, run it
 ```
 
 `jsh`, the shell of Jaric, runs scripts. A script is a text file; `jsh script.sh a b` runs it (`$1` is `a`, `$2` is `b`). These are the pieces:
 
-```jk-no
+```jex-no
 name=world
 echo hello $name                        # variables, and comments
 if [ -f notes.txt ]; then echo found; else echo missing; fi
-for f in *.jk; do echo file $f; done    # globs
+for f in *.jex; do echo file $f; done    # globs
 n=0
 while [ $n -lt 3 ]; do n=$((n + 1)); done     # arithmetic
-count=$(dir *.jk | wc -l)               # the output of a command
+count=$(dir *.jex | wc -l)               # the output of a command
 hello() { echo hi $1; }                 # a function
 hello jao
 ```
 
-To write and build on the phone: `coderin hello.jex` (Ctrl-S saves, Ctrl-Q quits), then `jcmp hello.jex -o hello && ./hello`. In `makej` a build is a file too.
+To write and build on the phone: `coderin hello.jex` (Ctrl-S saves, Ctrl-Q quits), then `jexcmp hello.jex -o hello && ./hello`. In `makej` a build is a file too.
 
 ## Lesson 61. The libraries of the phone: `-dyn` and `<native>`
 
@@ -2365,19 +2365,19 @@ To write and build on the phone: `coderin hello.jex` (Ctrl-S saves, Ctrl-Q quits
 A normal Jex program is *static*: it is one file that talks to the kernel with system calls and needs nothing else. The graphics chip, however, is reached through the libraries of the phone (`libvulkan.so`, `libEGL.so`, `libGLESv3.so`, `libOpenCL.so`). To use them the program must be *dynamic*: the loader of Android starts it and gives it `libdl.so` and `libc.so`. You ask for that with one option:
 
 ```
-jcmp -dyn gpu.jex -o gpu       # a dynamic executable; it runs in Termux and in the Jaric app, without any other app
+jexcmp -dyn gpu.jex -o gpu       # a dynamic executable; it runs in Termux and in the Jaric app, without any other app
 ```
 
 The library `<native>` does the rest: `Native::open("libvulkan.so")` gives a *handle* (0 when the library is not there), `Native::sym(handle, "name")` gives the address of a function, and `Native::call1 .. call8` call it with whole numbers and pointers (the answer is the whole number the function returns). Memory that a C function fills is read with `Native::peek32`, `peek64`, `peek8`, and written with `poke32`, `poke64`; `Native::text(address)` makes a String from a C string.
 
-```jk
+```jex
 #import <stdlib>
 #import <native>
 
 fn main() {
     int lib = Native::open("libvulkan.so");
     if lib == 0 {
-        jout << "no libvulkan here, or the program was not built with jcmp -dyn\n";
+        jout << "no libvulkan here, or the program was not built with jexcmp -dyn\n";
         return 1;
     }
     int fn = Native::sym(lib, "vkEnumerateInstanceVersion");   // the function: VkResult vkEnumerateInstanceVersion(uint32_t* version)
@@ -2399,7 +2399,7 @@ How it works, in short: the library reads `/proc/self/maps`, finds where `libdl.
 
 `<opengl3>` makes an *off-screen* OpenGL ES context (a surface the size you ask, not shown on the screen) on the real driver, then every call is the same as in the OpenGL ES documentation, spelled the Jex way (`glClearColor` is `gl.clear_color`).
 
-```jk
+```jex
 #import <stdlib>
 #import <opengl3>
 
@@ -2426,7 +2426,7 @@ It prints `255 128 0` (the numbers of the orange). `read_pixels` returns the byt
 
 The chip runs small programs called *shaders*, written in GLSL (a language like C). A *vertex shader* places each corner of a triangle; a *fragment shader* gives each pixel its colour. `gl.program(vertex, fragment)` compiles both and links them; it gives 0 and fills `gl.log` when a shader has a mistake (the message of the driver tells the line).
 
-```jk
+```jex
 #import <stdlib>
 #import <opengl3>
 
@@ -2460,7 +2460,7 @@ It prints `255 0`: orange inside, black outside. `Floats` is a block of memory o
 
 OpenGL ES 3.1 can run a shader that draws nothing and only *computes*. You give it a block of numbers, tell how many groups of threads to start, and the chip runs the same small program on every number at once (hundreds at the same time). `gl.compute(source, data, groups_x, groups_y, groups_z)` does all the steps and gives the changed numbers back.
 
-```jk
+```jex
 #import <stdlib>
 #import <opengl3>
 
@@ -2486,7 +2486,7 @@ It prints `1.000000 11.000000 31.000000`. The chip is not faster for a single nu
 
 Vulkan is the modern interface: more to write, more control, less work for the driver. `<vulkan>` is the first step: it makes an *instance*, finds the chip and tells what it can do. The other steps (device, queue, buffers, pipelines) are built in the same way: a structure in memory, a function found by name, `Native::call`.
 
-```jk
+```jex
 #import <stdlib>
 #import <vulkan>
 
@@ -2500,14 +2500,14 @@ fn main() {
 }
 ```
 
-On the author's phone: `Mali-G76, Vulkan 1.1.97`, 7460 MB, one queue family that can compute. Build it with `jcmp -dyn`. A Vulkan structure is a block of bytes with the fields at fixed places (the specification gives the offsets): `Native::poke32(address + offset, value)` writes a field; look at the source of `<vulkan>` (`jcmp -showlib vulkan`) to see how `VkApplicationInfo` and `VkInstanceCreateInfo` are filled.
+On the author's phone: `Mali-G76, Vulkan 1.1.97`, 7460 MB, one queue family that can compute. Build it with `jexcmp -dyn`. A Vulkan structure is a block of bytes with the fields at fixed places (the specification gives the offsets): `Native::poke32(address + offset, value)` writes a field; look at the source of `<vulkan>` (`jexcmp -showlib vulkan`) to see how `VkApplicationInfo` and `VkInstanceCreateInfo` are filled.
 
 ## Lesson 66. Games: Jaric Engine
 
 
 `makej init -game` makes a project with a small game and five lessons (`makej play1` .. `play5`). The library `<gamej>` is the engine: the loop is yours (`while game.running()`), the engine gives the keys and touches, the time of a turn (`g.dt`), drawing (`clear rect circle line text art`), collision (`Game::overlap`) and sound. In a terminal it draws with half blocks; in the Jaric app it draws on a surface; `makej apk` makes it an Android app, `makej pack` a `.jc` package.
 
-```jk
+```jex
 #import <stdlib>
 #import <gamej>
 
@@ -2534,7 +2534,7 @@ For the chip itself use `<gpu>` in the app (triangles, pictures, tints: one batc
 
 Most services of the net speak HTTP. `#import <web>` is a client: one call, the answer has a **status** (200 is good, 404 not found ...), the **headers** and the **body**. A status of 400 or more is *not* an error of the program (the body usually explains it); only a connection that fails is an `Error`.
 
-```jk
+```jex
 #import <stdlib>
 #import <web>
 
@@ -2553,7 +2553,7 @@ fn main() {
 
 To send data: `Web::post_json(url, headers, json_text)`, `Web::post_form(url, headers, "a=1&b=2")`, or `Web::request("PUT", url, headers, body)`. Headers are lines separated by `\r\n`; `Web::url_encode(text)` makes a text safe for an address. Redirects are followed (5 at most), `https` works, one request uses one connection.
 
-```jk
+```jex
 #import <stdlib>
 #import <web>
 
@@ -2586,7 +2586,7 @@ fn main() {
 
 A bot is a program that has an account on a chat service. You make the bot in the service (Telegram: the chat with BotFather; Discord: the developer portal), you get a **token** (a long secret text: keep it out of your files and out of git; read it from an environment variable or a file that only you can read), and the program talks to the service with `<web>` underneath.
 
-```jk
+```jex
 #import <stdlib>
 #import <telegram>
 
@@ -2614,7 +2614,7 @@ fn main() {
 
 `<discord>` is the same idea. `Discord::bot(token)`, `bot.send(channel, "text")` and `bot.messages(channel, last_id, 20)` (the newest messages, oldest first; keep `ms.last` and give it next time). Numbers of Discord are huge, so channels and messages are **text**. Turn on "Message Content Intent" in the portal or the text of messages is empty.
 
-```jk
+```jex
 #import <stdlib>
 #import <discord>
 
@@ -2635,7 +2635,7 @@ Rules of good bots: answer only to people (`by_bot` of a Discord message tells),
 
 Asking again and again ("polling") wastes time. A **WebSocket** is a connection that stays open: the server sends a message the moment it has one. `<websocket>` makes one: `Ws::connect("wss://host/path", "")` gives a `WebSocket`; `send_text`, `recv` (waits for the next whole message) and `recv_wait(ms)` (waits at most `ms` milliseconds: kind 0 when nothing came).
 
-```jk
+```jex
 #import <stdlib>
 #import <websocket>
 
@@ -2661,7 +2661,7 @@ fn main() {
 
 The Gateway of Discord is a WebSocket with rules (hello, identify, a heartbeat every few seconds). `<discord>` does the rules for you: `Gw::connect(token, Gw::intents())` and then `gw.next(1000)` gives the events one by one (and sends the heartbeat inside, so call it often).
 
-```jk
+```jex
 #import <stdlib>
 #import <discord>
 
@@ -2690,7 +2690,7 @@ A neural network is a pile of multiplications whose numbers are adjusted until t
 
 The smallest learning program: find `w` and `b` so that `y = w x + b` fits points that lie on `y = 2x + 1`.
 
-```jk
+```jex
 #import <stdlib>
 #import <neuron>
 
@@ -2729,7 +2729,7 @@ The words: **loss** = how wrong the answers are (smaller is better); **learning 
 
 One neuron fits a line. To learn a curve or to tell classes apart you need layers with a bend between them. A **`Linear`** layer is `x @ w + b`; between layers put `tanh` (or `relu`) or the layers collapse into one line. The classic test is XOR, which no single line can do.
 
-```jk
+```jex
 #import <stdlib>
 #import <neuron>
 
@@ -2774,7 +2774,7 @@ For many examples use **mini-batches**: `shuffled(n, seed)` gives a mixed order 
 
 A language model reads text and learns which letter (or word) comes next. `Gpt` of `<neuron>` is a small GPT: embeddings, blocks with attention (every place looks at the places before it) and a layer that scores the next token. It works **byte by byte**, so Thai, English and code need no tokenizer.
 
-```jk
+```jex
 #import <stdlib>
 #import <neuron>
 
@@ -2808,7 +2808,7 @@ A model trained on a phone has thousands to a few million numbers and reads mega
 
 Big models are trained elsewhere and shared as **GGUF** files (the format of llama.cpp). `<gguf>` reads them (the header, the words, the tables of numbers) and `<llama>` runs the Llama family on the CPU: RMS norm, rotary positions, grouped-query attention, a gated feed-forward and a cache that remembers the earlier tokens. The weights are usually **quantised** (Q8_0, Q4_0: a byte or four bits per weight with a scale for every 32 weights): the file is 4-8 times smaller and, kept as bytes in memory, a product moves 4 times less memory (the phone's memory bandwidth is the limit, not its multiplications). The product uses the int8 dot product of the chip (`i8x16`, lesson 74).
 
-```jk
+```jex
 #import <stdlib>
 #import <llama>
 
@@ -2841,7 +2841,7 @@ Measure before you change. `bench/lang.jex` of the repository times the small co
 
 Three habits that always pay: **walk memory in order** (the inner loop over the index that is next to the other in memory), **work in blocks** that fit the cache (the matrix product of `<neuron>` takes four columns of two rows at a time), and **let the chip do many numbers at once**. `<simd>` has vectors of one register: `f32x4` (four floats), `i32x4`, `f64x2`, and `i8x16` (sixteen bytes).
 
-```jk
+```jex
 #import <stdlib>
 #import <simd>
 
@@ -2865,7 +2865,7 @@ fn main() {
 }
 ```
 
-`i8x16` has one more trick, `a.dot(b)`: the dot product of sixteen bytes by sixteen bytes into four 32-bit sums in **one instruction** (the SDOT of the Cortex-A76). It is what makes a quantised model fast: `i32x4 d = i8x16::load(w, i).dot(i8x16::load(x, i));`. Keep a function with vectors small, with no calls inside the loop, so that the compiler can keep every vector in a register (look with `jcmp -show NAME file.jex` and `jcmp -irstat file.jex`). A function can have at most 8 parameters. And compare with a plain C version when it matters: the aim of Jex is to be within a small factor of C, and the numbers of `bench/` say where it is now.
+`i8x16` has one more trick, `a.dot(b)`: the dot product of sixteen bytes by sixteen bytes into four 32-bit sums in **one instruction** (the SDOT of the Cortex-A76). It is what makes a quantised model fast: `i32x4 d = i8x16::load(w, i).dot(i8x16::load(x, i));`. Keep a function with vectors small, with no calls inside the loop, so that the compiler can keep every vector in a register (look with `jexcmp -show NAME file.jex` and `jexcmp -irstat file.jex`). A function can have at most 8 parameters. And compare with a plain C version when it matters: the aim of Jex is to be within a small factor of C, and the numbers of `bench/` say where it is now.
 
 ## Lesson 75. Programs and libraries from the net: `jc`
 
@@ -2873,16 +2873,16 @@ fn main() {
 `jc` brings things to the phone. Four kinds, one command each:
 
 ```text
-jc install NAME          a tool of Jextool (jsh, neuron, mulap, imgj ...), or a package (git, python, clang ...)
-jc tools                 the list of tools         jc update        every tool and package that has a newer version
-jc lib list              the libraries of Jex      jc lib install web telegram    a library for #import <name>
-jc pkg search git        look in the packages      jc pkg list | remove NAME
-jc install FILE.jc       a program of the Jaric store (it asks for the permissions it wants)
+ex install NAME          a tool of Jextool (jsh, neuron, mulap, imgj ...), or a package (git, python, clang ...)
+ex tools                 the list of tools         ex update        every tool and package that has a newer version
+jex list              the libraries of Jex      jex install web telegram    a library for #import <name>
+ex pkg search git        look in the packages      ex pkg list | remove NAME
+ex install FILE.jc       a program of the Jaric store (it asks for the permissions it wants)
 ```
 
-The tools are single programs written in Jex (`jc install neuron`). The **packages** are the programs of other people built for the prefix of the Jaric app (`jc install git`, `python`, `python-pip`, `clang`, `dropbear`): they are unpacked into the prefix and listed in `usr/var/lib/jcpkg/NAME.list` so that `jc pkg remove NAME` takes away exactly what was put there. The libraries are single files (`#import <name>`): `jc lib install NAME` puts the file where the compiler looks. Everything is checked with a SHA-256 before it is put in place; if a checksum is wrong nothing is installed.
+The tools are single programs written in Jex (`ex install neuron`). The **packages** are the programs of other people built for the prefix of the Jaric app (`ex install git`, `python`, `python-pip`, `clang`, `dropbear`): they are unpacked into the prefix and listed in `usr/var/lib/jcpkg/NAME.list` so that `ex pkg remove NAME` takes away exactly what was put there. The libraries are single files (`#import <name>`): `jex install NAME` puts the file where the compiler looks. Everything is checked with a SHA-256 before it is put in place; if a checksum is wrong nothing is installed.
 
-To share your own tool: a folder with the program, `build.sh`, `test.sh`, `README.md`, `CHANGELOG.md`, `VERSION`; test it, release it as the repository Jextool does, and a line in `tools.txt` makes `jc install` find it. Every tool and library must have a README that says what it is, how to install it and how to use it with an example that works: when you read a README that does not teach you, fix the README.
+To share your own tool: a folder with the program, `build.sh`, `test.sh`, `README.md`, `CHANGELOG.md`, `VERSION`; test it, release it as the repository Jextool does, and a line in `tools.txt` makes `ex install` find it. Every tool and library must have a README that says what it is, how to install it and how to use it with an example that works: when you read a README that does not teach you, fix the README.
 
 # Part 4: from the numbers to the machine
 
@@ -2891,7 +2891,7 @@ To share your own tool: a folder with the program, `build.sh`, `test.sh`, `READM
 
 A computer has only two digits, 0 and 1, because a wire is on or off. A number in **base 2** is written with them: `1011` means 1x8 + 0x4 + 1x2 + 1x1 = 11. Each place is worth twice the place on its right: 1, 2, 4, 8, 16, 32, 64, 128 ... A place is a **bit**; eight bits are a **byte** (0 to 255). **Base 16** (hex) has sixteen digits, `0-9` and `a-f`, and one hex digit is exactly four bits, which is why people read bytes in hex: `0xB0` is `1011 0000`.
 
-```jk
+```jex
 #import <stdlib>
 
 // the number n as `width` bits, the highest first
@@ -2938,7 +2938,7 @@ fn main() {
 
 How are negative numbers made of bits? The CPU uses **two's complement**: for 8 bits, the number -1 is `11111111`, -2 is `11111110`, ... -128 is `10000000`. The highest bit is the sign (1 = negative) and it is worth -128 instead of +128. The rule to negate: **flip every bit and add one**, so that `x + (-x)` is all zeros plus a carry that falls off the end. Then the same adder circuit adds positive and negative numbers, and subtraction needs no new part.
 
-```jk
+```jex
 #import <stdlib>
 
 String bits(int n, int width) {
@@ -2976,7 +2976,7 @@ An `int` of Jex has 64 bits, so its smallest number is -2^63 and its largest 2^6
 
 A `double` is 64 bits in three parts (**IEEE 754**): 1 bit of sign, 11 bits of exponent, 52 bits of fraction. The value is `(-1)^sign x 1.fraction x 2^(exponent - 1023)`. A `float` has 1 + 8 + 23 bits. So the numbers that a float can hold are not evenly spread: there are as many between 1 and 2 as between 1024 and 2048. And a number like 0.1 has no exact form in base 2 (as 1/3 has none in base 10), which is why `0.1 + 0.2` is not exactly `0.3`.
 
-```jk
+```jex
 #import <stdlib>
 
 String bits(int n, int width) {
@@ -3019,7 +3019,7 @@ Compare numbers that are measured with a small margin (`abs(a - b) < 0.000001`),
 
 A CPU is made of **gates**: AND, OR, XOR, NOT. With them you can add. Adding two bits `a + b` gives a sum bit and a carry bit: the sum is `a xor b` and the carry is `a and b` (a **half adder**). With a carry coming in too, it is a **full adder**, and eight of them in a row, each passing its carry to the next, add two bytes (a **ripple adder**). This is what the `add` instruction is, in silicon.
 
-```jk
+```jex
 #import <stdlib>
 
 // one full adder: three bits in (a, b and the carry from the right), two bits out
@@ -3079,7 +3079,7 @@ What does a processor do? It repeats three steps forever: **fetch** the next ins
 | 5 r | print register r |
 | 6 | stop |
 
-```jk
+```jex
 #import <stdlib>
 
 int[] mem;                                           // the program, as bytes
@@ -3128,7 +3128,7 @@ Every program is just numbers in memory; the CPU does not know which bytes are c
 
 Numbers are hard for people, so an **assembler** turns text like `add r0, r1` into the numbers (**machine code**). It reads a line, looks up the word (the **mnemonic**), reads the operands and writes the bytes. Labels (names of places) are resolved in a second pass because a jump may go forward. Here is a small one for the machine of lesson 80.
 
-```jk
+```jex
 #import <stdlib>
 
 // the register number of "r2": 2 (or -1)
@@ -3207,7 +3207,7 @@ Every instruction of the ARM64 CPU of the phone is exactly **32 bits**, cut into
 
 `Rm` = 2, `Rn` = 1, `Rd` = 1 gives `0x8B020021`. A program can build the word itself and compare it with the number that the assembler of the compiler made (lesson 38 shows how `raw<u32>[...]` puts a word in the code).
 
-```jk
+```jex
 #import <stdlib>
 
 String hex(i64 n, i64 width) {
@@ -3246,9 +3246,9 @@ i64 main() {
 }
 ```
 
-Look at the machine code that the compiler makes for your own function with `jcmp -show NAME file.jex`: the lines are the instructions in text, and `jcmp --emit-asm` keeps the whole text. Because every instruction has the same size, the CPU can find the next one at once (`pc + 4`) and decode many together; a CPU with instructions of different lengths (x86) needs more work to find where one ends. The registers `x0` to `x7` carry the arguments of a call and `x0` the result; `x29` is the frame, `x30` the return address, `sp` the stack: lessons 35 to 48 use them.
+Look at the machine code that the compiler makes for your own function with `jexcmp -show NAME file.jex`: the lines are the instructions in text, and `jexcmp --emit-asm` keeps the whole text. Because every instruction has the same size, the CPU can find the next one at once (`pc + 4`) and decode many together; a CPU with instructions of different lengths (x86) needs more work to find where one ends. The registers `x0` to `x7` carry the arguments of a call and `x0` the result; `x29` is the frame, `x30` the return address, `sp` the stack: lessons 35 to 48 use them.
 
-**Try:** encode `ldr x0, [x1]` (`0xF9400020` is `ldr x0, [x1, #0]`: find the fields); run `jcmp -show` on a function that adds two numbers and find the `add` in it, then decode its bits by hand.
+**Try:** encode `ldr x0, [x1]` (`0xF9400020` is `ldr x0, [x1, #0]`: find the fields); run `jexcmp -show` on a function that adds two numbers and find the `add` in it, then decode its bits by hand.
 
 ## Lesson 83. Laying out the output: columns, digits, hex
 
@@ -3265,7 +3265,7 @@ Look at the machine code that the compiler makes for your own function with `jcm
 
 The longer names are in `Fmt`: `Fmt::fixed`, `Fmt::thousands(1234567)` (`1,234,567`), `Fmt::percent(0.256, 1)` (`25.6%`), `Fmt::bytes(1536)` (`1.5 KB`), `Fmt::pad_left(s, w, '0')` (pad with any character). A text that is longer than the width is not cut.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -3298,7 +3298,7 @@ ratio 0.667   hex beef   bits 100101
 ## Lesson 84. The screens of an app: `<ui>`
 
 
-An Android app made with `makej init -apk` draws every frame itself with OpenGL ES. `<ui>` (install with `jc lib install ui`) gives it buttons, labels, switches and sliders. It works in *immediate mode*: each frame you call the widgets from the top down; a widget draws itself and **tells you what happened**, so there is nothing to keep in step with your data.
+An Android app made with `makej init -apk` draws every frame itself with OpenGL ES. `<ui>` (install with `jex install ui`) gives it buttons, labels, switches and sliders. It works in *immediate mode*: each frame you call the widgets from the top down; a widget draws itself and **tells you what happened**, so there is nothing to keep in step with your data.
 
 ```text
 Ui u;                              // one for the app
@@ -3329,7 +3329,7 @@ apkj key                                           # makes ~/.apkj.key once; kee
 apkj build manifest.toml MyApp.apk lib/arm64-v8a/libgame.so=_out/libgame.so assets/data/hello.txt=assets/hello.txt
 ```
 
-`makej apk` calls it for you when the Android tools are missing (or with `MAKEJ_APKJ=1`) for an app with `render = "gl"` and no `icon.png`. The check is made with the tools that already exist: `apksigner verify MyApp.apk` says `Verifies`, `aapt2 dump badging MyApp.apk` shows the name and the version, and `unzip -t` finds no error. If a tool is missing, `makej` says what to install (`jc install apkj` or the packages) instead of failing with a long message.
+`makej apk` calls it for you when the Android tools are missing (or with `MAKEJ_APKJ=1`) for an app with `render = "gl"` and no `icon.png`. The check is made with the tools that already exist: `apksigner verify MyApp.apk` says `Verifies`, `aapt2 dump badging MyApp.apk` shows the name and the version, and `unzip -t` finds no error. If a tool is missing, `makej` says what to install (`ex install apkj` or the packages) instead of failing with a long message.
 
 **Try:** make the manifest with `apkj manifest manifest.toml AndroidManifest.xml` and open the result with `aapt2 dump xmltree MyApp.apk --file AndroidManifest.xml` (after `apkj build`); change `version` in `manifest.toml` and watch `versionCode` follow (`major * 10000 + minor * 100 + patch`).
 
@@ -3337,7 +3337,7 @@ apkj build manifest.toml MyApp.apk lib/arm64-v8a/libgame.so=_out/libgame.so asse
 
 Sometimes a function should work on a part of an array: the middle, the last ten, one row of a table. Copying that part wastes time and memory. A **Span** is a view: it points into the array and remembers where it starts and how long it is. `a[2..6]` makes a Span of the elements 2, 3, 4 and 5 (the end is not included, like `for i in 2..6`). The Span does not copy anything: writing through it changes the array.
 
-```jk
+```jex
 #import <stdlib>
 
 using stdlib;
@@ -3382,7 +3382,7 @@ A Span has `len`, `get(i)`, `set(i, v)` and `sub(from, to)` (a view of a view). 
 
 A text is bytes. The letters of English take one byte each, but a Thai letter takes three (UTF-8), so a text of 9 letters can be 21 bytes long. A font library must read the bytes and build the number of every character (its code point) before it can ask the font for the shape. The program below does that by hand.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -3421,9 +3421,9 @@ U+  48 U+  69 U+  20 U+ e2a U+ e27 U+ e31 U+ e2a U+ e14 U+ e35
 letters: 9
 ```
 
-`<font>` (install with `jc lib install font`) does the rest: it opens a TrueType file (the phone has them in `/system/fonts`), finds the glyph of each code point in the table `cmap`, reads its outline from `glyf`, and fills the outline into pixels with smooth edges. The shape of a letter is made once and kept as a small picture, then drawn like any picture.
+`<font>` (install with `jex install font`) does the rest: it opens a TrueType file (the phone has them in `/system/fonts`), finds the glyph of each code point in the table `cmap`, reads its outline from `glyf`, and fills the outline into pixels with smooth edges. The shape of a letter is made once and kept as a small picture, then drawn like any picture.
 
-```jk-no
+```jex-no
 Font f;
 f.open("/system/fonts/Roboto-Regular.ttf");
 f.add("/system/fonts/NotoSansThai-Regular.ttf");   // for what the first font lacks
@@ -3439,7 +3439,7 @@ Thai needs a little more than letters in a row: the marks (a vowel or a tone mar
 
 A colour on the screen is `0xAARRGGBB`: alpha, red, green, blue, each 0 to 255. Drawing a colour with some alpha over another mixes them channel by channel: `result = top * alpha + under * (1 - alpha)`. A shadow, a glow and the smooth edge of a letter are all this one rule, repeated.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -3479,7 +3479,7 @@ eight layers of a faint white: ffa4a4a4
 
 `<ui>` 0.2.0 uses exactly this: a soft shadow is a few bigger and bigger rounded boxes with a little alpha; a glow is circles on top of each other; the light under your finger is a glow at the place of the touch. `<softcanvas>` is a canvas that draws into memory with the same rule, so you can run a screen without a screen and look at the picture (`save_ppm`) or test the pixels:
 
-```jk-no
+```jex-no
 SoftCanvas sc;  sc.make(400, 800);
 Ui u;  u.start();  u.theme(0);                // 0 midnight, 1 aurora, 2 sunset, 3 light, 4 neon
 u.begin(@sc, 400.0, 800.0);
@@ -3496,7 +3496,7 @@ The tab bar has a pill that slides to the chosen tab and stretches a little whil
 
 One secret can make as many keys as you need, one for each purpose, so that a leak of one key does not open the others. This is HKDF (RFC 5869): extract a strong key from the secret, then expand it with a label for each purpose.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -3535,9 +3535,9 @@ key for notes: 4b5db8cb...
 different: true
 ```
 
-The tool **jmaip** (`jc install jmaip`) is built on this. It keeps a vault locked by a passphrase, makes **passkeys** (P-256 keys that sign a challenge, like the keys of WebAuthn), and encrypts files with a key that comes from a passkey, so only the one who has the passkey can open them:
+The tool **jmaip** (`ex install jmaip`) is built on this. It keeps a vault locked by a passphrase, makes **passkeys** (P-256 keys that sign a challenge, like the keys of WebAuthn), and encrypts files with a key that comes from a passkey, so only the one who has the passkey can open them:
 
-```jk-no
+```jex-no
 jmaip init                                  # the vault (a passphrase)
 jmaip key new phone                         # a passkey; prints its public key
 jmaip key sign phone "login:7f3a"           # the signature of a challenge
@@ -3553,7 +3553,7 @@ The key for a file is `HKDF(signature of a fixed text by the passkey, random sal
 
 A loop that does the same thing to every element of an array can run four floats (or two doubles) at a time with NEON. The compiler does this by itself when it can see that the loop is simple. The matrix product in the **row form** is the classic case: the inner loop adds `av * b[bk + j]` to `c[ci + j]` for each `j`, and no turn depends on the one before.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -3603,7 +3603,7 @@ An array is one block of memory whose elements sit next to each other. The proce
 so one read brings the next several numbers with it. A loop that goes straight through the array in order uses every piece it reads.
 That is why this kind of loop is fast, and why much of the speed in this part comes from keeping data in order.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -3633,7 +3633,7 @@ To know how long code takes, read the clock before and after it. `Time::mono_ns(
 forward (it does not jump back when the time is set). The times change on every run, so this program prints only things that never change:
 a checksum of the result and a line that shows the clock went forward. Repeat the work several times and keep the best (smallest) time.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -3679,7 +3679,7 @@ This program does not print the time, so its output is the same every time you r
 twice as many numbers fit in each cache line, and four fit in one NEON register (one `f32x4`). Use `float` when its precision is enough
 (most graphics and neural network work); use `double` when a sum must be exact to many digits. Converting between them needs an explicit cast.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -3720,7 +3720,7 @@ many additions; that is why the choice of type is a real decision.
 `f32x4::load(p, i)` reads four floats starting at element `i` of the array that `p` points to, and `v.store(p, i)` writes them back.
 The index counts elements, not bytes. A loop of load, work and store handles four elements per turn.
 
-```jk
+```jex
 #import <stdlib>
 #import <simd>
 using stdlib;
@@ -3753,7 +3753,7 @@ The first four numbers of `c` are the last four of `a`, and the last four are th
 The operators `+ - * /` work on all four lanes at once: one instruction does four additions. A plain number on one side is
 used for every lane. `.sum()`, `.min()` and `.max()` give one number from the four lanes; they turn a vector result into a single answer.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -3789,7 +3789,7 @@ This is one of the most common loops in linear algebra and in training: `y = y +
 there is one multiply and one add. The number `a` is put in a vector with `{a, a, a, a}`, then `x` and `y` are read four at a time.
 In this simple form the length `n` must be a multiple of 4. Lesson 90 showed the row form of a matrix product; this is the same idea by itself.
 
-```jk
+```jex
 #import <stdlib>
 #import <simd>
 using stdlib;
@@ -3837,7 +3837,7 @@ Each element is `1 + 0.5 * i`, so the line is 1, 1.5, 2 ... 4.5.
 column `j` of B. The sum `s` is one dot product. It is easy to read and it is the form in most textbooks. The example is 4x4: `A[i][k] = i + k`
 and `B[k][j] = k - j`, each stored in one flat array with the index `i*n + k`.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -3888,7 +3888,7 @@ chain runs at the speed of one add after another. The fix is to **jam** the loop
 even terms and `s1` for the odd ones, and add them at the end. The answer is the same and the two chains run side by side.
 Adding floats in a different order can change the last digit, so this example uses whole numbers.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -3941,7 +3941,7 @@ Both lines print the same sum. Four chains (lesson 99) usually do better still, 
 Four chains `s0 .. s3` take the elements `i`, `i+1`, `i+2` and `i+3`. The loop steps by four; the elements left over (when `n` is not a
 multiple of 4) are added after it. This is the same trick as a vector with four lanes: four chains that run at once.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -3999,7 +3999,7 @@ Instead of one dot product at a time, a vector can hold four columns: `cv` holds
 is put in every lane (a broadcast, `{x, x, x, x}`), the row `B[k][0..3]` is loaded as one vector, and `cv = cv + av * bv`. The four lanes are four
 separate sums, so four chains run side by side, and the loads read memory in order. The example uses the same data as lesson 97.
 
-```jk
+```jex
 #import <stdlib>
 #import <simd>
 using stdlib;
@@ -4054,7 +4054,7 @@ eight `f32x4` values: two for each row (columns 0..3 and 4..7). Each `k` loads t
 broadcasts `A[i][k]` and adds into that row's two vectors. C is not written to memory until the end. The example uses K = 3 and small numbers,
 so you can check the output by hand.
 
-```jk
+```jex
 #import <stdlib>
 #import <simd>
 using stdlib;
@@ -4122,7 +4122,7 @@ Row 0 is `A[0][k]` times row `k` of B, added over `k = 0, 1, 2`. For column 0 th
 independent of the others, and the body may not use `break`, `return` or another `#multithread`. The loop ends when every part has finished,
 so the output is always the same.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -4151,12 +4151,12 @@ Every iteration writes only its own element, so the parts never touch the same m
 
 ## Lesson 103. Bounds checks and the -d switch
 
-`a[i]` is checked against the length only when you build with `-d`: `jcmp prog.jex -d -o prog`. A bad index then stops the program with
+`a[i]` is checked against the length only when you build with `-d`: `jexcmp prog.jex -d -o prog`. A bad index then stops the program with
 `runtime error: index out of bounds, array size is N` and exit code 134. A normal build does not check, so a wrong index reads other memory.
 Use `-d` while you test. The check costs a compare in each loop, so the release build leaves it out. A loop over `0..a.len` never goes out of
 range, and that is the form to write first.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -4176,7 +4176,7 @@ Output:
 total 135
 ```
 
-Build it with `-d` as well: `jcmp bounds.jex -d -o bounds`. The output is the same, because this program never goes out of range.
+Build it with `-d` as well: `jexcmp bounds.jex -d -o bounds`. The output is the same, because this program never goes out of range.
 
 **Try:** change the loop to `for i in 0..11` with `-d` and read the error message.
 
@@ -4187,7 +4187,7 @@ Four switches turn off one optimisation each, so you can find which one is wrong
 intermediate form). If the output changes when you add one of them, the fault is in that part. This program prints the same with every switch,
 because its numbers are exact.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -4211,7 +4211,7 @@ Output:
 sum 148.000000
 ```
 
-Try it yourself: `jcmp switches.jex -o fast` and `jcmp switches.jex -novec -noir -o plain`, run both and compare. Use one switch at a time
+Try it yourself: `jexcmp switches.jex -o fast` and `jexcmp switches.jex -novec -noir -o plain`, run both and compare. Use one switch at a time
 when you look for a bug.
 
 **Try:** add `-nofma` to the command and check that the output is still `sum 148.000000`.
@@ -4219,11 +4219,11 @@ when you look for a bug.
 ## Lesson 105. Reading the assembly of a loop
 
 `--emit-asm file` writes the assembler text the compiler made, so you can see what your loop turned into. Write the command with the
-file name you want: `jcmp total.jex -o total --emit-asm total.jasm`. `-show NAME` writes only one function and how many instructions it has
+file name you want: `jexcmp total.jex -o total --emit-asm total.jasm`. `-show NAME` writes only one function and how many instructions it has
 (ARM64), so it is good for a small function such as `total` below. Read the loop body only, not the whole file: the loop is the part
 that counts for speed.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -4250,7 +4250,7 @@ Output:
 
 The output is `240.000000`: twice the sum of 0 to 15.
 
-**Try:** run `jcmp total.jex -show total` and see how many instructions the function has. Then change `* 2.0` to `* 3.0` and count again.
+**Try:** run `jexcmp total.jex -show total` and see how many instructions the function has. Then change `* 2.0` to `* 3.0` and count again.
 
 ## Lesson 106. Integer sums with i32x4
 
@@ -4258,7 +4258,7 @@ Integers have the same shape: `i32[]` holds 32-bit numbers, and `i32x4` adds fou
 is a loop of loads and adds, as with floats, and the four lanes are added at the end with `.sum()`. An integer sum is exact, so the vector sum gives
 the same number as the plain sum whatever the order of the additions.
 
-```jk
+```jex
 #import <stdlib>
 #import <simd>
 using stdlib;
@@ -4297,7 +4297,7 @@ An `arr`, an `alloc` or a `String` built with `+` inside a loop asks the heap fo
 arithmetic around it, and a `String` built with `+` copies its text each time. Allocate once before the loop and reuse the memory.
 The program below makes its buffer once and writes into it a hundred thousand times.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -4330,7 +4330,7 @@ An array of structs (AoS) keeps `x` and `y` of one point next to each other. A s
 array and all the `y` values in another. A loop that uses only `x` reads far less memory with SoA, because the `y` values are never loaded.
 Both programs below give the same sum of `x`.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -4386,7 +4386,7 @@ down a column jumps `n` numbers each time. In `C = A * B` the order of the three
 i-k-j walks along rows of `B` and `C`; the order i-j-k walks down a column of `B`. Both programs below make the same matrix, so only the speed
 differs (on a matrix this small both fit in the cache, so the gap can be small; the order is the point).
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -4439,7 +4439,7 @@ To say that Jex is faster or slower than C, compare the same algorithm, the same
 turns (A, B, A, B ...) so that heat and other work hit both alike; keep the best of N runs; and check that both give the same answer before you
 compare any time. This program shows the shape of such a test: two versions of one kernel, run in turns, the answers compared, and no time printed.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -4514,7 +4514,7 @@ benchmark, next to the same kernel written in C with the same data, and say whic
 
 A neural network is many small units. Each unit is a weighted sum of its inputs, passed through a function. One unit, written by hand with doubles, is the whole idea: `out = relu(w1 * x1 + w2 * x2 + b)`.
 
-```jk
+```jex
 #import <stdlib>
 #import <math>
 using stdlib;
@@ -4553,7 +4553,7 @@ The weights `w1`, `w2` and the bias `b` are the numbers that training changes. H
 
 A `Tensor` is a table of numbers with `rows` and `cols`. The numbers are doubles, stored row by row in the field `d`. `Tensor::zeros(r, c)` makes a table filled with 0.0, and `set` and `get` write and read a place by its row and column.
 
-```jk
+```jex
 #import <stdlib>
 #import <neuron>
 using stdlib;
@@ -4591,7 +4591,7 @@ The place (r, c) is `d[r * cols + c]`. `set` changes the table in place. The ope
 
 In a matrix product, element (i, j) of the result is the sum over k of `A[i][k] * B[k][j]`. `a.matmul(b)` is the plain loop. `a.matmul_fast(b)` uses float32 and dot products, with four threads when the table is big. A small table takes the plain loop, so the two agree. The columns of A must equal the rows of B.
 
-```jk
+```jex
 #import <stdlib>
 #import <math>
 #import <neuron>
@@ -4644,7 +4644,7 @@ Row 0 of the result is row 0 of A times B: 1 * 0 + 2 * 2 + 3 * 0 = 4 for the fir
 
 A layer of neurons is `y = x @ w + b`: a row of inputs times the weight table, plus the bias. `Dense::make(inputs, outputs, seed)` makes the weights from a seed, so the same seed gives the same weights. `forward` also remembers its input, which training needs later.
 
-```jk
+```jex
 #import <stdlib>
 #import <math>
 #import <neuron>
@@ -4687,7 +4687,7 @@ A linear layer does nothing more than this: a weighted sum for each output, plus
 
 Without an activation function, a stack of layers is one layer, because a sum of sums is still a sum. The activation bends the output: `relu(x)` is max(0, x), `tanh` goes from -1 to 1, and `sigmoid` goes from 0 to 1. First by hand on doubles, then the same functions on a graph of `Tensor32` values with `g.relu`, `g.tanh` and `g.sigmoid`.
 
-```jk
+```jex
 #import <stdlib>
 #import <math>
 #import <neuron>
@@ -4737,7 +4737,7 @@ The graph computes the same curves in float32, so the last digits can differ a l
 
 The loss tells how wrong the output is. Mean squared error takes each error, squares it and averages. Squaring makes a big error count much more than a small one, and a negative error does not cancel a positive one.
 
-```jk
+```jex
 #import <stdlib>
 #import <neuron>
 using stdlib;
@@ -4780,7 +4780,7 @@ The graph's `mse(output, target)` returns a node; `g.value(node).d[0]` reads its
 
 Training needs the slope of the loss: how much it changes when one weight changes. For `f(w) = (2w - 6)^2` the slope is `2 * (2w - 6) * 2`. A numerical check moves `w` a tiny step each way and divides the change by the step. The graph's `backward` must give the same number.
 
-```jk
+```jex
 #import <stdlib>
 #import <math>
 #import <neuron>
@@ -4834,7 +4834,7 @@ At `w = 1` the loss is 16 and the slope is -16: making `w` bigger lowers the los
 
 Gradient descent moves the weight a little against its slope, again and again. The rate (0.05 here) sets how big each move is. The data is `y = 2x` at x = 1, 2, 3, so the right weight is 2.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 // fit one weight: y = 2x on x = 1, 2, 3. The loss is the mean of (w*x - y)^2.
@@ -4881,7 +4881,7 @@ Each step uses the slope from the data, so the weight moves towards 2 and the lo
 
 A line needs two weights: `y = w * x + b`. The same descent moves both, each by its own average slope over the data points. The data is `y = 3x + 1`, so the answer is w = 3 and b = 1.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 // the line y = 3x + 1 on five points: w is the slope, b the bias, both moved by their average slope
@@ -4931,7 +4931,7 @@ The loss goes to almost 0 because the data lies exactly on a line.
 
 XOR is 1 when exactly one of two inputs is 1. A single straight line cannot separate its answers, but a hidden layer of tanh units can. This is the classic small network. The seeds are fixed, so every run is the same, and the loss falls step by step.
 
-```jk
+```jex
 #import <stdlib>
 #import <neuron>
 using stdlib;
@@ -4986,7 +4986,7 @@ The outputs are rounded to 0 or 1; the exact value is shown too. If a seed does 
 
 Backpropagation is the chain rule run backwards over the graph. Each node knows its operation (`op`) and its parents (`pa`, `pb`). `backward(loss)` starts with gradient 1 at the loss and passes it to the parents. Here the graph is input, param, matmul, relu and mse, and the gradient of the weight is checked by hand.
 
-```jk
+```jex
 #import <stdlib>
 #import <neuron>
 using stdlib;
@@ -5041,7 +5041,7 @@ The chain rule gives the weight's gradient as `2 * (2.5 - 1.0) * x`, which is `(
 
 Training on all rows at once is slow for big data, so a mini-batch uses a few rows at a time. Shuffling the rows each epoch makes the batches differ. `shuffled(n, seed)` gives a random order of 0 to n-1 from a fixed seed, so the same seed always gives the same order. An epoch is one pass over all the rows.
 
-```jk
+```jex
 #import <stdlib>
 #import <neuron>
 using stdlib;
@@ -5098,7 +5098,7 @@ Each epoch the order is new, so the batches are new. The loss on all rows goes d
 
 For classification the output is one score per class. `softmax` turns each row of scores into probabilities that add up to 1. Cross-entropy is the loss for that: `-log(probability of the right class)`, averaged over the rows. It is small when the right class has a big probability.
 
-```jk
+```jex
 #import <stdlib>
 #import <math>
 #import <neuron>
@@ -5152,7 +5152,7 @@ cross-entropy by the library 0.503207
 
 The learning rate is the size of each step. Too small and training is slow. Too big and each step overshoots the bottom, so the weight swings wider and wider. Here the line `y = 2x` is trained with two rates: 0.2 converges, 0.22 diverges.
 
-```jk
+```jex
 #import <stdlib>
 #import <math>
 using stdlib;
@@ -5194,7 +5194,7 @@ For this data the rate must stay below about 0.214: the curvature of the loss is
 
 The starting weights matter. If they are all zero, every neuron learns the same thing. Random weights break that tie, but they must stay small: `Dense::make` draws each weight from -1 to 1 times `sqrt(2 / inputs)`, so a neuron with more inputs gets smaller weights. A seed makes the random numbers the same on every run.
 
-```jk
+```jex
 #import <stdlib>
 #import <math>
 #import <neuron>
@@ -5242,7 +5242,7 @@ Every weight of the layer is inside the limit. Two layers with the same seed are
 
 A word cannot go into a layer as text, so each word gets a number (an id), and the embedding table has one row for each id. `g.embed(table, ids)` copies the rows of the given ids: a sentence of three words gives a table of three rows. The rows are learned like any other weight. Here the vocabulary has six words.
 
-```jk
+```jex
 #import <stdlib>
 #import <neuron>
 using stdlib;
@@ -5291,7 +5291,7 @@ The sentence is the ids 3, 5, 1: the, dog, sat. The lookup copies the rows, and 
 
 A character model reads bytes. Given the last 8 bytes, it guesses the next byte at every place. `Gpt` in `<neuron>` is that model at a small size: an embedding, attention, a GELU layer, and AdamW for training. Here a short text that repeats teaches it the pattern, and the loss goes down.
 
-```jk
+```jex
 #import <stdlib>
 #import <neuron>
 using stdlib;
@@ -5330,7 +5330,7 @@ Each number shown is the mean loss of the batch, measured before that step's upd
 
 A trained network is useful only if it can be kept. `save(path)` writes the weights as text (the layer sizes and the numbers), and `Network::load(path)` reads them back. The loaded network gives the same answers as the one that was saved.
 
-```jk
+```jex
 #import <stdlib>
 #import <neuron>
 using stdlib;
@@ -5375,7 +5375,7 @@ The file is plain text, so you can read and copy it. The program removes its fil
 
 Inference is using a trained network: only the forward pass runs. `predict` does not learn, so the weights do not change, however many times it is called. This is what a finished program does with a loaded network.
 
-```jk
+```jex
 #import <stdlib>
 #import <neuron>
 using stdlib;
@@ -5422,7 +5422,7 @@ The answers are rounded to 0 or 1. The last check compares the text of all the w
 
 Most of the time of training goes into matrix products: every layer does three of them in a step (the forward pass, the gradient of the input, and the gradient of the weights). `matmul_fast` makes each product faster: the numbers are float32, each dot product uses four-wide vectors in two accumulators, and the rows are shared by four threads. This program checks the fast table against the plain one. It prints no timing, because timings change from phone to phone.
 
-```jk
+```jex
 #import <stdlib>
 #import <math>
 #import <neuron>
@@ -5465,11 +5465,11 @@ A micro-kernel is the innermost piece of a matrix product: a small block of resu
 
 ## Lesson 131. A program of several files
 
-A big program is split into files. Each file that ends in `.j` has one idea (a shape, a report, a parser) and no `main`; the file with `main` (`.jk`) imports them. A file is read once, even when two files import it. Here `report.j` uses `geometry.j`, and `main.jex` uses both.
+A big program is split into files. Each file that ends in `.j` has one idea (a shape, a report, a parser) and no `main`; the file with `main` (`.jex`) imports them. A file is read once, even when two files import it. Here `report.j` uses `geometry.j`, and `main.jex` uses both.
 
 `geometry.j`:
 
-```jk
+```jex
 // geometry.j -- a component: a point and the distance between two points. No main here.
 struct Point {
     int x;
@@ -5489,7 +5489,7 @@ fn manhattan(Point a, Point b) {
 
 `report.j`:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -5503,7 +5503,7 @@ fnv print_distance(Point a, Point b) {
 
 `ec_multi_files.jex`:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -5525,7 +5525,7 @@ distance 7
 same again: 7
 ```
 
-Compile only the main file: `jcmp main.jex -o main`. The compiler finds `report.j` and `geometry.j` next to it. Keep the names of the files the same as the names you import.
+Compile only the main file: `jexcmp main.jex -o main`. The compiler finds `report.j` and `geometry.j` next to it. Keep the names of the files the same as the names you import.
 
 **Try:** add a function `int chebyshev(Point a, Point b)` to `geometry.j` (the larger of the two differences) and print it from `main.jex`.
 
@@ -5533,7 +5533,7 @@ Compile only the main file: `jcmp main.jex -o main`. The compiler finds `report.
 
 A test checks one result: it calls your function with a known input and compares the answer with the answer you expect. Here is a tiny test runner in Jex: each check prints `PASS` or `FAIL`, and the last line counts them. You can keep the runner in its own `.j` file and use it in every program.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -5584,7 +5584,7 @@ Output of the test runner: a `FAIL` line tells you the name, what the function g
 
 Input can be wrong, and a wrong input is not a bug in the program. A function that can fail returns a `Result<int, Error>`: either `Ok` with the value or `Err` with a message. The program reads words from the input, prints the result of each one, and keeps going when one is bad. The input is `12 x -3 7y 40`.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -5658,7 +5658,7 @@ total 49, 2 wrong
 
 `Env::args()` gives the words that were typed after the program's name, as a list of Strings. Element 0 is the name of the program itself. A program that needs arguments checks how many it got and prints a usage line when they are missing.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -5691,7 +5691,7 @@ Run it as `./sum 20 22`: the output is `20 + 22 = 42`. Without the two numbers i
 
 `Fs::write_text` writes a file and `Fs::read_lines` gives its lines as a list of Strings. The program below writes a small file in the current folder, reads it back line by line, counts the words of each line, and removes the file. A word is a run of letters between spaces.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -5743,7 +5743,7 @@ The empty line between the two parts has 0 words. The file is in the current fol
 
 A CSV file is a table in text: one line per row, the fields separated by commas. `Csv::join_line` builds a line from the fields and puts quotes around a field that has a comma in it. The program makes a small sales report, writes it as CSV, reads it back, and prints it as a table with aligned columns.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -5806,7 +5806,7 @@ Everything in the table came from the file. `Csv::join_line` put quotes around `
 
 A program often gets JSON and answers with JSON. `Json::parse` reads the text into a document; you walk it with node numbers, add up what you need, and write the answer as JSON with `Json::quote` (a text) and `Json::num_text` (a number). The input here is a list of orders, and the answer is a JSON object with the total of the paid orders.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -5850,7 +5850,7 @@ read back: 6.500000
 
 A state machine is a program that is always in one state, and each event moves it to the next one. An `enum class` with data is a good way to write the states: `Paying(int cents)` remembers how much has been paid. This vending machine costs 25 cents. Coins are 5, 10, 20 and so on; the event 0 is "nothing put in".
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -5920,7 +5920,7 @@ Each state is a value of the enum, so it can be copied and passed around, and `s
 
 Before a program can understand `(12 + 3) * 4`, it cuts the text into tokens: numbers, operators and brackets. This is the tokenizer. It walks the text with an index, skips spaces, and builds one number from a run of digits. The tokens are an `enum class` with data, kept in a list.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -5994,7 +5994,7 @@ A recursive-descent parser has one function for each level of the grammar: `expr
 
 `tokens.j`:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -6037,7 +6037,7 @@ Token[] tokenize(String s) {
 
 `ec_calculator.jex`:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -6129,7 +6129,7 @@ Output:
 
 A heap is a tree stored in a list: the smallest value is always at index 0. `push` adds a value at the end and moves it up while it is smaller than its parent; `pop` takes index 0 and moves the last value up to its place and down again. Pushing numbers and popping them all gives them in order: that is heap sort.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -6200,7 +6200,7 @@ The heap is a struct with a method for each step, and the list it keeps is an or
 
 `Map<K, V>` is the hash table of the standard library: `put` stores a value under a key, `get` reads it, `has` asks whether a key is there. To count words, a Map gives the count of each word: a word that is not there yet starts at 1, and the others get one more. `keys_list()` gives the words, which are sorted to print them in a fixed order.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -6247,7 +6247,7 @@ distinct words: 5
 
 `sort_by<T>(list, less)` sorts with a comparison that you give: `less(x, y)` is true when `x` must come before `y`. The comparison can be a named function or a lambda (a function without a name, written where it is used). The sort is stable: items that compare equal keep their order.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -6292,7 +6292,7 @@ The second sort orders the numbers by their last digit: 30 (0) comes first, then
 
 A text adventure is a graph: each room has an exit to the north, east, south and west, and an exit leads to another room or nowhere. Here a room is a struct, the rooms are a list, and an exit is the index of the other room, with `-1` for a wall. A list of moves walks the player through the rooms.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -6369,7 +6369,7 @@ The rooms are data, and the walk is a loop: a new room or a new path needs no ne
 
 A game does the same thing again and again: update the world, then draw it. The update must not look at the clock, or the game plays differently on every machine. Instead it advances by a fixed step, `dt`, and the same number of steps always gives the same result. Here a ball falls and bounces once on the floor; the loop prints the height every 20 steps.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -6431,7 +6431,7 @@ Run the same program twice and you get the same numbers: nothing depends on the 
 
 A struct with methods keeps its data and the rules for changing it together. A bank account keeps the money in cents, a whole number: money as a `double` gets small rounding errors. Each method checks its input before it changes anything, and returns `true` or `false` so the caller knows what happened.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -6497,7 +6497,7 @@ Ann: 37.50
 
 A stack takes the last item put in first out (like a pile of plates). `Stack<T>` works for any type `T`: write `Stack<int>` for numbers or `Stack<String>` for text, and the compiler makes the code for each one. `init` runs when a variable of the struct is created, so the list is ready at once.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -6553,7 +6553,7 @@ Output:
 
 A function that makes a temporary file must remove it, even when something goes wrong half way. `defer` puts the removal right next to the creation, and it runs when the function ends: by `return`, or when an error (`throw`) leaves the function. The program below writes a file, fails on purpose, and the caller sees that the file was removed.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -6596,7 +6596,7 @@ The two `defer` lines run in the reverse order: first the message, then the remo
 
 **makej** builds a project from a build file, a plain text file named `makej` (lesson 57). It has sections in square brackets: `[program.NAME]` for a program with its `main` file, `[step.NAME]` for a shell command with `needs` (what must be built first). The file is only text, so a program can read it like any other file. The program below writes a small build file, reads it line by line, lists its sections, and removes it.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -6633,7 +6633,7 @@ target [step.run]
 
 The real `makej` reads this file itself. A line that starts with `#` is a comment, and a section name shows what kind of target it is. Run `makej init` in a folder to make a start, and `makej -v` to see the commands it runs (lesson 57). The program above only shows that the file is plain text, and it could check the same things that makej checks.
 
-```jk-no
+```jex-no
 [makej]
 out = "_out"
 
@@ -6647,7 +6647,7 @@ main = "src/hello.jex"
 
 When the compiler finds a problem it prints the place and the reason in one line: `file:line:col: error: message`, then the source line with a `^` under the spot. Read the first line first: the file, the line and the column tell you where to look. The message names the problem in words. The program below compiles; the message format is shown after it, from a real error.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -6676,7 +6676,7 @@ average 82
 
 Suppose the `}` at the end of the `for` line in `average` is missing. This is the real output of the compiler for that one change:
 
-```jk-no
+```jex-no
 ec_read_errors.jex:12:6: error: a variable cannot be void
  12 | void main() {
     |      ^
@@ -6693,7 +6693,7 @@ Read it in this order: (1) the file and the place, `12:6` is line 12, column 6; 
 
 A variable exists from the line that makes it to the closing brace of the block it was made in. A variable made outside every function (a global) is visible everywhere. Inside a loop a new variable is made for every turn.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -6737,7 +6737,7 @@ Use a name outside its block and the compiler says it does not know it. Prefer l
 
 A table with rows and columns can live in one array: the cell (row, col) is at `row * width + col`. This keeps all the numbers next to each other in memory, which is what the CPU likes.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -6775,7 +6775,7 @@ This is the same layout the matrix product lessons use. Go through a table row b
 
 When an array is sorted, you do not have to look at every item. Look at the middle: if the item is smaller, the answer is in the left half, otherwise in the right half. Each step throws half away, so 1,000,000 items take about 20 steps.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -6813,7 +6813,7 @@ The function gives back the place, or -1 when the number is not there. It only w
 
 The simplest debugger is a print: write the values that matter and compare them with what you expected. Start with small inputs whose answer you can work out by hand.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -6855,7 +6855,7 @@ Here the steps for 3 are 7 (3, 10, 5, 16, 8, 4, 2, 1). If the output differs fro
 
 How long a program takes depends on how many steps it makes, and the number of steps depends on the size of the data. We do not time it: we count the steps. This program counts the steps of two ways to search: look at everything (linear) or halve the range each time (binary, for sorted data).
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -6904,7 +6904,7 @@ When the data grows 16 times, linear search takes 16 times more steps (**O(n)**)
 
 A stack gives back the items in the opposite order: the last one in is the first one out (LIFO). It is how function calls work, how an undo button works, and the tool for checking brackets.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -6956,7 +6956,7 @@ Push each opening bracket; for each closing bracket, pop and check that it match
 
 A queue gives the items back in the order they came: first in, first out (FIFO). A ring buffer keeps it in a fixed array: the start moves forward and wraps around at the end, so no item is ever moved.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -7010,7 +7010,7 @@ The place of the next free cell is `(head + count) % cap`: the `%` makes the pos
 
 A binary search tree keeps every smaller key on the left and every larger one on the right of a node. Search and insert go down one branch at a time: about log n steps when the tree is balanced.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -7078,7 +7078,7 @@ Here the nodes are kept in three arrays (`key`, `left`, `right`) and a child is 
 
 A graph is nodes joined by edges: roads, friends, links, dependencies. Breadth-first search (BFS) visits the nodes in the order of their distance from the start, using a queue, so the first time it reaches a node is by a shortest path.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -7137,7 +7137,7 @@ The graph is stored as lists (`start[v]` to `start[v+1]` tell where the neighbou
 
 Some problems are made of smaller copies of themselves that repeat. Dynamic programming (DP) solves each small case once, writes the answer in a table, and builds the big answer from the table.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -7195,7 +7195,7 @@ Two classic cases: the longest common subsequence of two texts (a table of `len(
 
 A hash table finds a value from its key in about one step: a function turns the key into a place in an array. Two keys can want the same place (a collision); open addressing then tries the next place.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -7248,7 +7248,7 @@ Ten keys that are all 16 apart land on the same place, so each one walks past th
 
 Sorting is the standard place to see Big-O at work. Insertion sort moves each item back into place and takes about n x n / 4 comparisons; merge sort splits, sorts the halves and merges, and takes about n x log2(n).
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -7330,7 +7330,7 @@ For 1000 numbers: 242,690 comparisons against 8,670, the same sorted result. At 
 
 The CPU is much faster than the memory. To hide the wait it reads memory in blocks of 64 bytes (cache lines) and keeps the recent blocks close. A program that uses all the numbers of a block before the next one runs several times faster than one that jumps.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -7365,7 +7365,7 @@ The two sums give the same answer (and the same bits here, because every number 
 
 Time in a game is one number that grows. The minute of the day is that number; the hour, the part of the day and the new day are all read from it. Here one step is three hours.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -7421,7 +7421,7 @@ day 2 02:30 night
 
 A 2D map is a grid of tiles. Keep it in one list: the tile at column `x`, row `y` is at place `y * W + x`. `#define W 8` gives a name to a number so the formula reads the same everywhere.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -7483,7 +7483,7 @@ can stand at 9,1: 0
 
 A game loop reads a key, changes the numbers, draws, and repeats. To keep the output always the same, the keys are in a text here; a real game reads them one by one with `Input::key()` (see lesson 8).
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -7529,7 +7529,7 @@ The new place is made first (`nx`, `ny`) and only used if the walls allow it. `c
 
 Many facts about one thing belong in a struct; many things belong in a list. The function looks for the name first and only makes a new item when it is not there. The list is passed by reference, so `add` changes the caller's bag.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -7582,7 +7582,7 @@ Changing `bag[i].count` changes the item in the list itself.
 
 A save file can be plain text: one fact per line, `name=value`. Reading it back is `split` on `=` and a check of the key. Plain text can be opened and fixed by hand, which is a gift when a save is broken.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -7626,7 +7626,7 @@ Lan is on day 12 with 340 coins
 
 `Rand` from the library is fine for play. A generator you write yourself is a few lines and gives the same numbers on every machine for the same seed: a game can replay a day or share a world by the seed. This is a linear congruential generator.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -7668,7 +7668,7 @@ The `& 2147483647` keeps the number positive; the high part is used (`/ 65536`) 
 
 A tool is a program that reads its arguments with `Env::args()`, gives an answer, and returns an exit code: 0 is fine, other numbers say something went wrong. Your tools can be used in scripts that way.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -7709,7 +7709,7 @@ Try it: `./hello -n 2 Lan` prints the greeting twice; `./hello` alone prints the
 
 When the values are known as you write the program, write them where the variable is made. `[a, b, c]` makes a new array, and the type on the left says what it holds. `{x: 4, y: 2}` sets the fields of a struct by their names. `fdiv` divides whole numbers and rounds down (`-7 / 2` is `-3`, `fdiv(-7, 2)` is `-4`).
 
-```jk
+```jex
 #import <stdlib>
 
 struct Point { int x; int y; }
@@ -7743,7 +7743,7 @@ home 4,2
 
 A function that takes an array **borrows** it: after the call the array is still yours. `move(a)` **hands it over**: the new variable owns the memory and the old one is empty. Whoever owns the memory frees it at the end of its block; you do not write `free`.
 
-```jk
+```jex
 #import <stdlib>
 
 int total(int[] a) { int s = 0; for i in 0..a.len { s += a[i]; } return s; }

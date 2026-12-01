@@ -1,6 +1,6 @@
 # Writing fast J2K code
 
-This page is for people who write numeric J2K code: loops over arrays, matrix products, small vector types. It says how the compiler makes such loops fast, what shape of loop it accepts, which types to use, and how to measure. Every program below was compiled and run with `jcmp` before it went into this page.
+This page is for people who write numeric J2K code: loops over arrays, matrix products, small vector types. It says how the compiler makes such loops fast, what shape of loop it accepts, which types to use, and how to measure. Every program below was compiled and run with `jexcmp` before it went into this page.
 
 **Status (2026-12-01, Jexcmp 1.2.41.9).** The vectoriser is in the released compiler. The newest measured numbers are in section 5.0; the older
 sections keep the history of the measurements and say which version they belong to.
@@ -31,7 +31,7 @@ To see what the vectoriser does with a program, use these switches (section 6): 
 
 ## 2. The loop shape the vectoriser accepts
 
-From the summary and from the tests `test/t578_vec_heap.jk` (heap arrays, every length 0 to 69) and `test/t579_vec_rows.jk` (row offsets):
+From the summary and from the tests `test/t578_vec_heap.jex` (heap arrays, every length 0 to 69) and `test/t579_vec_rows.jex` (row offsets):
 
 - **A counted loop** over an index, for example `while j < n { ...; j += 1; }` or `for i in 0..n`.
 - **Arrays of `float`** (32 bits). Global arrays, local arrays and heap arrays (`float[] x = arr(n)`) are all accepted. Two different arrays are checked for overlap at run time; if they overlap the scalar loop runs.
@@ -45,7 +45,7 @@ When a loop does not match the list, check it with `-irdbg 4194304` before you r
 
 ### 2.1 A loop that compares neighbours (1.2.41.1)
 
-A loop over a row of `int` (32-bit) global arrays that **counts or selects with comparisons** is vector code too (four numbers at a time, `cmeq` / `cmgt` / `cmge`). The shape of the tile map (`tools/bench/tilemap.jk`) and the test `test/t656_vec_stencil.jk`:
+A loop over a row of `int` (32-bit) global arrays that **counts or selects with comparisons** is vector code too (four numbers at a time, `cmeq` / `cmgt` / `cmge`). The shape of the tile map (`tools/bench/tilemap.jex`) and the test `test/t656_vec_stencil.jex`:
 
 ```
 for y in 1..h - 1 {
@@ -81,15 +81,15 @@ The vector types are in `<simd>` (`std/simd.j`): `f64x2`, `i64x2`, `f32x4`, `i32
 
 ## 4. The matrix product in three forms
 
-All three forms compute `C = A * B` for `512 x 512` matrices of `float`. The first two are in `tools/bench/gemm/gemm.jk`. The program takes its form from the first argument: `./gemm 0` is the dot-product form (the default), `./gemm 1` is the row form. The third form is the 4x8 register block of section 4.3. Each program prints `c[12345]`. For the same inputs, forms 0, 1 and 4x8 print the same value (`1142.375000`); that was checked on this phone.
+All three forms compute `C = A * B` for `512 x 512` matrices of `float`. The first two are in `tools/bench/gemm/gemm.jex`. The program takes its form from the first argument: `./gemm 0` is the dot-product form (the default), `./gemm 1` is the row form. The third form is the 4x8 register block of section 4.3. Each program prints `c[12345]`. For the same inputs, forms 0, 1 and 4x8 print the same value (`1142.375000`); that was checked on this phone.
 
 ### 4.1 `ijk`: dot products
 
 Every `c[i][j]` is a dot product, accumulated in one local. The reduction is one dependent chain of additions. The vectoriser does not touch this loop.
 
-The whole file `tools/bench/gemm/gemm.jk` (forms 0 and 1 are the two loops):
+The whole file `tools/bench/gemm/gemm.jex` (forms 0 and 1 are the two loops):
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -139,9 +139,9 @@ The summary measured this form at about 1.9 times `clang -O2` after the vectoris
 
 This kernel keeps eight `f32x4` accumulators (4 rows of `C`, 8 columns) in registers. For every `k` it loads two vectors of `B` and four numbers of `A`, then does eight multiply-adds. The file header says: "C = A*B, 4x8 register block: 8 accumulators; per k: 2 loads of B (8 floats), 4 numbers of A, 8 multiply-adds".
 
-The whole file (`mk.jk`, the same `main` as `gemm.jk`):
+The whole file (`mk.jex`, the same `main` as `gemm.jex`):
 
-```jk
+```jex
 #import <stdlib>
 #import <simd>
 #import <time>
@@ -198,7 +198,7 @@ int main() {
 Limits of this code, as written:
 
 - It has no edge handling. The row loop steps by 4 and the column loop by 8, so `n` must be a multiple of 8.
-- The file is `~/.tmpj/mk/mk.jk`. The summary says the kernel is on branch `n4` (work in progress). It is not merged into `dev`, and it is not in the test suite. Its timing was not measured on a quiet phone.
+- The file is `~/.tmpj/mk/mk.jex`. The summary says the kernel is on branch `n4` (work in progress). It is not merged into `dev`, and it is not in the test suite. Its timing was not measured on a quiet phone.
 
 ## 5. Measured ratios to C
 
@@ -285,7 +285,7 @@ The rule stays: a new exception needs a measured reason in this table, and it en
 
 ## 6. Switches
 
-Each switch is read by `jcmp/jcmp.jk`. `-nofma` is listed in `jcmp -help`; the other three are accepted, and they are not in `-help`.
+Each switch is read by `jcmp/jcmp.jex`. `-nofma` is listed in `jexcmp -help`; the other three are accepted, and they are not in `-help`.
 
 | switch | effect | use it to |
 |---|---|---|
@@ -323,7 +323,7 @@ What is **not** in the target: beating C with `-O3 -march=native`, auto-parallel
 - **`#multithread`** before a `for i in a..b` loop shares the iterations among the cores (at most 16 parts). The body must not touch the same data from two iterations, or it must use a `Mutex`. It may not contain `break`, `return`, or another `#multithread`. The example is in `docs/LANGUAGE.md`.
 - **Threads by hand:** `create(fn, arg)` starts a thread and `join()` waits for it. `std/neuron.j` does this in `Tensor32::matmul` for big products: it makes up to four threads, each computes a range of rows (`create(mm_rows, (void^)t)`), and then it joins them.
 - The thresholds in `std/neuron.j` (read from the file): `Tensor32::matmul` runs on one thread below 2,500,000 multiply-adds (a 2-row kernel when `n` is a multiple of 4, else the plain loop). At or above that it packs the numbers and uses four threads, unless the product has fewer than 16 rows. `Tensor::matmul_fast` uses the plain loop below 32,768 multiply-adds.
-- The file comment says that the threads give about 3.5 times the one-core speed (`bench/dot.jk`). That is the file author's measurement; it is not measured on this page.
+- The file comment says that the threads give about 3.5 times the one-core speed (`bench/dot.jex`). That is the file author's measurement; it is not measured on this page.
 - Threads and vectors work together: the threaded kernels use the same `f32x4` code.
 
 ## Speed against C (1.2.22.0)

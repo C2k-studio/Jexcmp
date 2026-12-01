@@ -5,13 +5,13 @@
 > **A language that talks straight to the CPU. Written in itself, built on a phone.**
 
 **Jex** is a small systems language, designed from scratch and close to the machine.
-**Jexcmp** is its native compiler: it reads `.jk` / `.j` source and writes a Linux ARM64 executable
+**Jexcmp** is its native compiler: it reads `.jex` / `.j` source and writes a Linux ARM64 executable
 directly (its own assembler and ELF writer: no LLVM, no GCC, no `as`, no `ld`).
 It is **self-hosting**: the compiler is written in Jex and rebuilds itself, byte for byte.
 
 > **The names.** The language is **Jex** (it was called J2K until 1.2.37) and its compiler is **Jexcmp** (it was Jcmp). The programs of the language end in `.jex`
-> (`.jk` still works, and `.j` is a module). The compiler answers to three names, all the same program: `jexcmp`, `jexc` and the old `jcmp`.
-> `jex` manages libraries (`jex lib install NAME`), and `ex` is the shell side. `jout`, `jin` and `jerr` need no `#import`. Nothing you wrote breaks.
+> (`.jex` still works, and `.j` is a module). The compiler answers to three names, all the same program: `jexcmp`, `jexc` and the old `jexcmp`.
+> `jex` manages libraries (`jex install NAME`), and `ex` is the shell side. `jout`, `jin` and `jerr` need no `#import`. Nothing you wrote breaks.
 
 ## Why it exists
 
@@ -35,7 +35,7 @@ It is **self-hosting**: the compiler is written in Jex and rebuilds itself, byte
 3. **Languages that meet:** Jex libraries that Java, C and Python call; tools that build Android apps from Jex.
 4. **Jaric OS with a real screen:** phone mode (portrait) and desktop mode (landscape), apps for graphics, video and sound on the Jaric Engine.
 
-```jk
+```jex
 // hello.jex
 fnv main() {
     jout << "Hello from Jex!\n";
@@ -75,11 +75,11 @@ Release history: [CHANGELOG.md](CHANGELOG.md).
 
 ## Tools, games and the Jaric app
 
-Around the compiler there are tools written in Jex: [Jextool](https://github.com/J2k-studio/Jextool) (`jget`, `makej`, the shell `jsh`, `jbox`, the editor `coderin`, `zipj`, `tarj`, the player `mujic`, the task manager `jamanager`, the settings tool `jash`, the small AI tool `neuron` with the assistant `xr`, and Python 3.14 with `pip` and `yt-dlp` for Android; the compiler itself is `jc install jcmp`) and the **Jaric app** for Android, a terminal that is the first mode of Jaric OS.
+Around the compiler there are tools written in Jex: [Jextool](https://github.com/J2k-studio/Jextool) (`jget`, `makej`, the shell `jsh`, `jbox`, the editor `coderin`, `zipj`, `tarj`, the player `mujic`, the task manager `jamanager`, the settings tool `jash`, the small AI tool `neuron` with the assistant `xr`, and Python 3.14 with `pip` and `yt-dlp` for Android; the compiler itself is `ex install jexcmp`) and the **Jaric app** for Android, a terminal that is the first mode of Jaric OS.
 
 ```console
 $ makej init -pro mytool     # a project with the right structure: src/, tests/, docs/, manifest.toml ...
-$ makej init -game           # a game with Jaric Engine (jc lib install gamej) and five lessons
+$ makej init -game           # a game with Jaric Engine (jex install gamej) and five lessons
 $ makej apk                  # the game as an Android app;  makej pack = a .jc;  makej dist = every system
 ```
 
@@ -88,12 +88,12 @@ $ makej apk                  # the game as an Android app;  makej pack = a .jc; 
 ## Install
 
 You need a Linux **ARM64** machine (a phone with Termux works) and `curl` or `wget`
-(Termux: `pkg install curl wget`). The compiler `jcmp` and its library (the folder `Library`) are a pair and are published together as a
+(Termux: `pkg install curl wget`). The compiler `jexcmp` and its library (the folder `Library`) are a pair and are published together as a
 [release](https://github.com/J2k-studio/Jexcmp/releases).
 
 ### 1. `install.sh` (recommended)
 
-It downloads the latest release, checks its SHA-256 and puts `jcmp` and the library (`Library`, next to the program folder) in place.
+It downloads the latest release, checks its SHA-256 and puts `jexcmp` and the library (`Library`, next to the program folder) in place.
 
 ```
 curl -fsSL https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh
@@ -122,29 +122,29 @@ wget -qO- https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | 
 | `--version 0.9.158`  | a specific release instead of the latest |
 | `--with-assembler` | also install `j2k_asm`, the stand-alone assembler |
 
-Run it again to update (or run `jcmp -update`). To uninstall, delete the files.
+Run it again to update (or run `jexcmp -update`). To uninstall, delete the files.
 
 ### 2. One command with `tar` (keeps the executable bit)
 
 A plain file downloaded from a release is **not executable** (GitHub does not keep the permission bit; that is why a
-plain download needs `chmod +x`). The file `jcmp.tar.gz` of every release holds the program `jcmp`, already executable, and the folder `Library` that belongs to it (keep them side by side):
+plain download needs `chmod +x`). The file `jexcmp.tar.gz` of every release holds the program `jexcmp`, already executable, and the folder `Library` that belongs to it (keep them side by side):
 
 ```
 mkdir -p ../bin
 ```
 
 ```
-curl -fL https://github.com/J2k-studio/Jexcmp/releases/latest/download/jcmp.tar.gz | tar xz -C ../bin
+curl -fL https://github.com/J2k-studio/Jexcmp/releases/latest/download/jexcmp.tar.gz | tar xz -C ../bin
 ```
 
 Or with wget:
 
 ```
-wget -qO- https://github.com/J2k-studio/Jexcmp/releases/latest/download/jcmp.tar.gz | tar xz -C ../bin
+wget -qO- https://github.com/J2k-studio/Jexcmp/releases/latest/download/jexcmp.tar.gz | tar xz -C ../bin
 ```
 
 ```
-../bin/jcmp -version
+../bin/jexcmp -version
 ```
 
 ### 3. By hand, into `../bin`
@@ -158,7 +158,7 @@ mkdir -p ../bin && cd ../bin
 With curl:
 
 ```
-curl -fLO https://github.com/J2k-studio/Jexcmp/releases/latest/download/jcmp
+curl -fLO https://github.com/J2k-studio/Jexcmp/releases/latest/download/jexcmp
 ```
 
 ```
@@ -168,7 +168,7 @@ curl -fLO https://github.com/J2k-studio/Jexcmp/releases/latest/download/SHA256SU
 Or with wget:
 
 ```
-wget https://github.com/J2k-studio/Jexcmp/releases/latest/download/jcmp
+wget https://github.com/J2k-studio/Jexcmp/releases/latest/download/jexcmp
 ```
 
 ```
@@ -176,11 +176,11 @@ wget https://github.com/J2k-studio/Jexcmp/releases/latest/download/SHA256SUMS
 ```
 
 ```
-sha256sum -c --ignore-missing SHA256SUMS      # must print:  jcmp: OK
+sha256sum -c --ignore-missing SHA256SUMS      # must print:  jexcmp: OK
 ```
 
 ```
-chmod +x jcmp && rm SHA256SUMS
+chmod +x jexcmp && rm SHA256SUMS
 ```
 
 A specific version: replace `latest/download` with `download/v0.9.158` (also a good idea right after a new release, when the `latest` links can lag behind for a minute). The bundle
@@ -192,13 +192,13 @@ Put the folder on your `PATH` (once per shell, or add the line to `~/.bashrc`), 
 
 ```bash
 export PATH="$PWD:$PATH"            # inside the folder; or the full path of your folder
-jcmp -version                      # jexcmp 1.2.41.11 (Jex compiler, Linux ARM64) -- the program also answers to the new name jexc
+jexcmp -version                      # jexcmp 1.2.41.12 (Jex compiler, Linux ARM64)
 
 printf 'fnv main() { jout << "hi\\n"; }\n' > hi.jex
-jcmp hi.jex -o hi && ./hi            # hi
+jexcmp hi.jex -o hi && ./hi            # hi
 ```
 
-Without `PATH` you can call it by its path: `../bin/jcmp hi.jex -o hi`.
+Without `PATH` you can call it by its path: `../bin/jexcmp hi.jex -o hi`.
 
 ### From the source repository
 
@@ -222,7 +222,7 @@ More: [docs/BUILDING.md](docs/BUILDING.md) (every way to build: programs, `.so`,
 
 ## The language in one screen
 
-```jk
+```jex
 #import <stdlib>                      // the standard library: Sys, Mem, Str, Math, File (and jout, jin)
 using stdlib;                      // use its names without the prefix (jout needs both lines)
 
@@ -271,10 +271,10 @@ Jexcmp/
 ├── README.md, README.th.md, LICENSE, VERSION, CHANGELOG.md
 ├── install.sh            download + check + install the latest release
 ├── bin/                  the compiler and assembler binaries (built by themselves)
-│   ├── jcmp              the compiler (Jex -> ARM64 ELF)
+│   ├── jexcmp              the compiler (Jex -> ARM64 ELF)
 │   └── j2k_asm_j2k       the stand-alone assembler (.jasm -> ELF)
 ├── jcmp/                 the compiler's own source, in Jex
-│   ├── jcmp.jk             entry point (main, command line)
+│   ├── jcmp.jex             entry point (main, command line)
 │   ├── jc_base.j  jc_lex.j  jc_expr.j  jc_stmt.j   the four parts
 │   ├── jc_asm.j            the assembler (a library)
 │   └── jc_std.j            generated from std/ by gen_std.sh
@@ -283,7 +283,7 @@ Jexcmp/
 ├── docs/                 language specification and guides
 │   ├── syntax-design.md    the language specification (decisions are recorded here)
 │   └── TUTORIAL.md  TUTORIAL.th.md  LANGUAGE.md  USAGE.md
-├── j2k_asm.jk            command-line wrapper of the assembler
+├── j2k_asm.jex            command-line wrapper of the assembler
 ├── bootstrap.sh          rebuild the compiler with itself and compare
 ├── bootstrap-from-binary.sh   the short version of the same check
 └── gen_std.sh            std/*.j -> jcmp/jc_std.j
@@ -305,8 +305,8 @@ repository.
 
 This project is **source-available** under its own license (version 1.2):
 
-* **Programs you write in Jex and build with jcmp are yours.** You may distribute them, sell them and use them commercially, without asking and without paying; no credit line is needed.
-* **Every update of jcmp 1.x is free of charge.** A new release never needs a new payment.
+* **Programs you write in Jex and build with jexcmp are yours.** You may distribute them, sell them and use them commercially, without asking and without paying; no credit line is needed.
+* **Every update of jexcmp 1.x is free of charge.** A new release never needs a new payment.
 * You may read the compiler, run it, and study it. You may **not** modify it and redistribute it, redistribute the compiler or the library as such, or sell or offer the compiler itself as a product or a service. (A private copy may be changed for your own use if you never share it.)
 
 See [LICENSE](LICENSE) for the full terms (English + Thai summary).

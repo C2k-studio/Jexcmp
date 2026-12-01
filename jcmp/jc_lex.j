@@ -1,4 +1,4 @@
-// jc_lex.jk -- part 2 of the J2K compiler written in J2K: the tokenizer.
+// jc_lex.j -- part 2 of the J2K compiler written in J2K: the tokenizer.
 //
 // next() reads the next token into tok_kind / tok_text / tok_num / tok_str.
 // Words (identifiers and keywords alike) are T_IDENT; the parser compares
@@ -544,7 +544,7 @@ void begin_msg(char^ kind) {
         write_err(":");
         write_err_int(err_col);
     } else {
-        write_err("jcmp");                  // no source file yet (the file named on the command line cannot be read)
+        write_err("jexcmp");                  // no source file yet (the file named on the command line cannot be read)
     }
     write_err(": ");
     kind_color();
@@ -782,16 +782,16 @@ void die_name(char^ msg, char^ name) {
     } else if str_eq(msg, "unknown function") && (str_eq(name, "alloc") || str_eq(name, "free") || str_eq(name, "arr")) {
         write_err("  help: this is part of the standard library: write #import <stdlib> at the top of the file\n");
     }
-    if str_eq(msg, "this is not a system register that jcmp knows (see docs/LANGUAGE.md; the general form is s3_0_c12_c0_0)") {
+    if str_eq(msg, "this is not a system register that jexcmp knows (see docs/LANGUAGE.md; the general form is s3_0_c12_c0_0)") {
         write_err("  help: Sys:: is also the system layer of the library: write #import <stdlib> and using stdlib; (or using system;) to call Sys::name(...)\n");
     }
     if str_eq(msg, "library not found") {
-        write_err("  help: install it with:  ex lib install ");
+        write_err("  help: install it with:  jex install ");
         write_err(name);
         write_err("   (and run the same command again)\n");
     }
     if msg[0] == 'l' && msg[1] == 'i' && msg[2] == 'b' {
-        write_err("  help: looked in the -I folders, J2K_PATH, ~/.j2k/Library and the Library folder next to the compiler (ex lib install NAME fetches a library from the index; jex is a separate tool); built in: stdlib, core, number, text, files, system, time, data, crypto, math, gfx, cpu, simd\n");
+        write_err("  help: looked in the -I folders, J2K_PATH, ~/.j2k/Library and the Library folder next to the compiler (jex install NAME fetches a library from the index; jex list shows them); built in: stdlib, core, number, text, files, system, time, data, crypto, math, gfx, cpu, simd\n");
     }
     die_end();
 }
@@ -927,13 +927,14 @@ void sug_files(char^ path) {
         i64 reclen = (ents[off + 16] & 255) | ((ents[off + 17] & 255) << 8);
         char^ nm = @ents[off + 19];
         if nm[0] != '.' {
-            // the name with or without the ending .jk
+            // the name with or without its ending (.jex .jk .j)
             sug_try(@base, nm);
             i64 ln = str_len(nm);
-            if ln > 3 && nm[ln - 3] == '.' && nm[ln - 2] == 'j' && nm[ln - 1] == 'k' {
+            i64 el = source_ext_len(nm, ln);
+            if el > 0 {
                 char stem[128];
                 str_copy(@stem, nm, 128);
-                stem[ln - 3] = 0;
+                stem[ln - el] = 0;
                 sug_try(@base, @stem);
             }
         }
@@ -982,7 +983,7 @@ void die_file(char^ path) {
         if cl > 0 { write_err("'"); write_err(@cwd); write_err("'"); } else { write_err("(this one)"); }
         write_err("\n");
     } else if e == 21 {
-        write_err("  help: give the program file, for example main.jk\n");
+        write_err("  help: give the program file, for example main.jex\n");
     }
     die_end();
 }
@@ -1155,7 +1156,7 @@ void lex_init(char^ path) {
 // append one line of text to the current level's buffer
 // ---------------------------------------------------------------- the standard library: inside the compiler, or in files
 // The compiler and its library are one pair (docs/roadmap-1.0.md): the files of the library are the text that is inside the compiler,
-// and a folder `Library` with the file VERSION is used when it is found (JCMP_LIB, Library next to the compiler, ../Library/jcmp next to it).
+// and a folder `Library` with the file VERSION is used when it is found (JCMP_LIB, Library next to the compiler, ../Library/jexcmp next to it).
 // The version in lib/VERSION must be the version of the compiler; if not, the compiler stops and says what to do.
 i64 lib_external;                // 1: read the library from files in lib_dir, 0: from the text inside the compiler
 char lib_dir[256];
@@ -1187,7 +1188,10 @@ bool lib_find_dir() {
     append_text(@lib_dir, "/Library");
     if lib_has_version(@lib_dir) { return true; }
     str_copy(@lib_dir, @exe, 200);
-    append_text(@lib_dir, "/../Library/jcmp");
+    append_text(@lib_dir, "/../Library/jexcmp");
+    if lib_has_version(@lib_dir) { return true; }
+    str_copy(@lib_dir, @exe, 200);
+    append_text(@lib_dir, "/../Library/jcmp");             // where installs of the old name put it
     if lib_has_version(@lib_dir) { return true; }
     str_copy(@lib_dir, @exe, 200);
     append_text(@lib_dir, "/../Library");
@@ -1210,7 +1214,7 @@ void lib_init(char^ ver) {
         write_err("the folder of the library has no VERSION file: ");
         write_err(@lib_dir);
         end_msg();
-        write_err("  help: the folder named in JCMP_LIB (or Library next to the compiler) must be the lib folder of a release of jcmp\n");
+        write_err("  help: the folder named in JCMP_LIB (or Library next to the compiler) must be the lib folder of a release of jexcmp\n");
         err_count += 1;
         err_summary();
         syscall(93, 1);
@@ -1236,12 +1240,12 @@ void lib_init(char^ ver) {
         write_err(@lib_dir);
         write_err("' has ABI ");
         write_err(@ab);
-        write_err(", but this compiler (jcmp ");
+        write_err(", but this compiler (jexcmp ");
         write_err(ver);
         write_err(") needs ABI ");
         write_err(@mine);
         end_msg();
-        write_err("  help: the ABI is the number that the compiler and its library must agree on; install the library of this compiler (jcmp -update, or the install script)\n");
+        write_err("  help: the ABI is the number that the compiler and its library must agree on; install the library of this compiler (jexcmp -update, or the install script)\n");
         err_count += 1;
         err_summary();
         syscall(93, 1);
@@ -1250,12 +1254,12 @@ void lib_init(char^ ver) {
         begin_msg("error");
         write_err("the library in '");
         write_err(@lib_dir);
-        write_err("' is for jcmp ");
+        write_err("' is for jexcmp ");
         write_err(@vb);
-        write_err(", but this compiler is jcmp ");
+        write_err(", but this compiler is jexcmp ");
         write_err(ver);
         end_msg();
-        write_err("  help: a compiler and its library must be the same version; install them again together (jcmp -update, or the install script)\n");
+        write_err("  help: a compiler and its library must be the same version; install them again together (jexcmp -update, or the install script)\n");
         err_count += 1;
         err_summary();
         syscall(93, 1);
@@ -1263,16 +1267,16 @@ void lib_init(char^ ver) {
     lib_external = 1;
 }
 
-// jcmp -update [VERSION]: run the install script, which replaces the compiler and the library together (a pair).
+// jexcmp -update [VERSION]: run the install script, which replaces the compiler and the library together (a pair).
 // The script comes from JCMP_INSTALL_URL (a mirror, or a file: address for tests) or from the public repository.
 void self_update(char^ version) {
     char exe[256];
     i64 en = syscall(78, -100, "/proc/self/exe", @exe, 250);
-    if en <= 0 { write_err("jcmp: -update cannot find where the compiler is\n"); syscall(93, 1); }
+    if en <= 0 { write_err("jexcmp: -update cannot find where the compiler is\n"); syscall(93, 1); }
     exe[en] = 0;
     i64 cut = en;
     while cut > 0 && exe[cut - 1] != '/' { cut -= 1; }
-    if cut <= 1 { write_err("jcmp: -update cannot find the folder of the compiler\n"); syscall(93, 1); }
+    if cut <= 1 { write_err("jexcmp: -update cannot find the folder of the compiler\n"); syscall(93, 1); }
     exe[cut - 1] = 0;
     char^ url = env_get("JCMP_INSTALL_URL");
     if url == null || url[0] == 0 { url = "https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh"; }
@@ -1297,10 +1301,10 @@ void self_update(char^ version) {
     }
     i64 k = 0;
     while script[k] != 0 {
-        if script[k] == 10 { write_err("jcmp: -update: a name has a line break in it\n"); syscall(93, 1); }
+        if script[k] == 10 { write_err("jexcmp: -update: a name has a line break in it\n"); syscall(93, 1); }
         k += 1;
     }
-    write_err("jcmp: updating the compiler and its library together ...\n");
+    write_err("jexcmp: updating the compiler and its library together ...\n");
     char^ prefix = env_get("PREFIX");
     char shp[200];
     shp[0] = 0;
@@ -1330,17 +1334,16 @@ void self_update(char^ version) {
     }
     i64 status = 0;
     syscall(260, pid, @status, 0, 0);
-    if status != 0 { write_err("jcmp: -update failed; nothing was changed unless the lines above say so\n"); syscall(93, 1); }
+    if status != 0 { write_err("jexcmp: -update failed; nothing was changed unless the lines above say so\n"); syscall(93, 1); }
     syscall(93, 0);
 }
 
 // the text of the library file name.j is added to the library "file" that is being made (see the push_ functions)
 void lib_missing() {
-    begin_msg("error");
-    write_err("the library of jcmp was not found");
-    end_msg();
-    write_err("  help: the compiler and its library are installed together; the library is the folder Library next to the compiler (or ../Library/jcmp, or the folder named in JCMP_LIB)\n");
-    write_err("  help: install them again with  jcmp -update  or with the install script\n");
+    // no place in the source belongs to this: no file, line or text of the program is shown
+    write_err("jexcmp: error: the library of jexcmp (the folder Library) was not found\n");
+    write_err("  help: the compiler and its library are installed together; the library is the folder Library next to the compiler (or the folder named in JCMP_LIB)\n");
+    write_err("  help: in exshell:  ex install jexcmp   elsewhere:  jexcmp -update  or the install script\n");
     err_count += 1;
     err_summary();
     syscall(93, 1);
@@ -1360,7 +1363,7 @@ void ext_put(char^ name) {
         write_err("a file of the library cannot be read: ");
         write_err(@fp);
         end_msg();
-        write_err("  help: the library folder is damaged or incomplete; install the compiler and its library again (jcmp -update)\n");
+        write_err("  help: the library folder is damaged or incomplete; install the compiler and its library again (jexcmp -update)\n");
         err_count += 1;
         err_summary();
         syscall(93, 1);
@@ -1392,7 +1395,7 @@ void push_lib(char^ name) {
         str_copy(@m, "the library '", 20);
         append_text(@m, name);
         append_text(@m, "' is not installed");
-        die_help(@m, "install it with  ex lib install NAME  (or jex lib install NAME; the tools: https://github.com/J2k-studio/ex-pkg); the libraries that come with jcmp are in its folder Library");
+        die_help(@m, "install it with  jex install NAME  (jex list shows them; the tool jex: https://github.com/J2k-studio/ex-pkg); the libraries that come with jexcmp are in its folder Library");
     }
     if lx_depth >= 15 { die("imports nested too deeply"); }
     stk_pos[lx_depth] = cur_pos;
@@ -1425,19 +1428,19 @@ void put(char^ text) {
     cur_len += 1;
 }
 
-// p[0..n) is a path without its extension: try ".j", then ".jk", then ".jex"; the one that
-// exists is left in p (if neither exists p ends in ".j")
+// p[0..n) is a path without its extension: try ".j", then ".jex", then the old ".jk"; the one that
+// exists is left in p (if none exists p ends in ".j")
 bool try_ext(char^ p, i64 n) {
     p[n] = '.';
     p[n + 1] = 'j';
     p[n + 2] = 0;
     if file_exists(p) { return true; }
-    p[n + 2] = 'k';
-    p[n + 3] = 0;
-    if file_exists(p) { return true; }
     p[n + 2] = 'e';
     p[n + 3] = 'x';
     p[n + 4] = 0;
+    if file_exists(p) { return true; }
+    p[n + 2] = 'k';                 // the ending of old programs
+    p[n + 3] = 0;
     if file_exists(p) { return true; }
     p[n + 2] = 0;
     return false;
@@ -1472,7 +1475,7 @@ char^ env_get(char^ name) {
     return null;
 }
 
-// dir/rel.j or dir/rel.jk, or dir/rel/last.j(k) where last is the last part of rel (a package folder);
+// dir/rel.j or dir/rel.jex (.jk), or dir/rel/last.j(ex) where last is the last part of rel (a package folder);
 // the path that exists is left in out
 bool try_lib_dir(char^ dir, char^ rel, char^ out) {
     i64 n = str_len(dir);
@@ -1833,7 +1836,7 @@ void lex_import() {
         n += 1;
         i += 1;
     }
-    // name.j (a component file) first, then name.jk
+    // name.j (a component file) first, then name.jex (the old .jk last)
     bool found = try_ext(@path, n);
     if !found && inc_dir[0] != 0 && tok_str[0] != '.' {
         // not next to the importing file: look in the -I directory
@@ -1859,12 +1862,12 @@ void lex_import() {
         append_text(@nm, @tok_str);
         append_text(@nm, "' (looked for ");
         append_text(@nm, @path + name_n);
-        append_text(@nm, " and the same with .jk, next to this file and in the -I folder)");
+        append_text(@nm, " and the same with .jex, next to this file and in the -I folder)");
         i64 sl = str_len(@tok_str);
-        if (sl > 3 && tok_str[sl - 3] == '.' && tok_str[sl - 2] == 'j' && tok_str[sl - 1] == 'k') || (sl > 2 && tok_str[sl - 2] == '.' && tok_str[sl - 1] == 'j') {
+        if source_ext_len(@tok_str, sl) > 0 {
             die_help(@nm, "a name in quotes has no extension: write  #import \"name\"  (a dot in it means a folder)");
         }
-        die_help(@nm, "for a library of the standard set write  #import <name>;  for your own file  #import \"name\"  with name.j or name.jk next to this file");
+        die_help(@nm, "for a library of the standard set write  #import <name>;  for your own file  #import \"name\"  with name.j or name.jex next to this file");
     }
     import_file(@path);
 }

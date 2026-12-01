@@ -13,14 +13,14 @@ command. `needs` lists what must be built first.
 ```
 proj/
   makej
-  src/hello.jk
-  src/tool.jk
-  core/core.jk
+  src/hello.jex
+  src/tool.jex
+  core/core.jex
 ```
 
-`src/hello.jk`:
+`src/hello.jex`:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -29,9 +29,9 @@ void main() {
 }
 ```
 
-`src/tool.jk`:
+`src/tool.jex`:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -43,9 +43,9 @@ int main() {
 }
 ```
 
-`core/core.jk` (a library, no `main`):
+`core/core.jex` (a library, no `main`):
 
-```jk
+```jex
 export int twice(int x) { return x * 2; }
 ```
 
@@ -56,14 +56,14 @@ export int twice(int x) { return x * 2; }
 out = "_out"
 
 [program.hello]
-main = "src/hello.jk"
+main = "src/hello.jex"
 
 [program.tool]
-main = "src/tool.jk"
+main = "src/tool.jex"
 flags = "-d"
 
 [library.core]
-main = "core/core.jk"
+main = "core/core.jex"
 flags = "-l"
 
 [step.run]
@@ -104,21 +104,21 @@ What `makej` does:
 | `makej list` | list the targets (kind, main file, flags, needs) |
 | `makej nosuch` | `makej: there is no target 'nosuch'. The targets: ...` and exit code 2 |
 
-A program or library is built again only when a `.jk` or `.j` file in the folder of its main file
+A program or library is built again only when a `.jex` or `.j` file in the folder of its main file
 (and below it) is newer than the result.
 
 ## 2. A build file as a J2K program
 
-When a build needs a loop or a condition, write `makej.jk` instead (it wins over the plain file):
+When a build needs a loop or a condition, write `makej.jex` instead (it wins over the plain file):
 
-```jk
+```jex
 #import <stdlib>
 #import <makej>
 
 int main() {
     Build b = Build::make();
-    b.program("hello", "src/hello.jk", "");
-    b.program("tool", "src/tool.jk", "-d");
+    b.program("hello", "src/hello.jex", "");
+    b.program("tool", "src/tool.jex", "-d");
     b.step("run", "_out/hello && _out/tool");
     b.needs("run", "hello tool");
     return b.run();
@@ -126,8 +126,8 @@ int main() {
 ```
 
 Run it with `makej -j 2` or `makej run` (`makej` compiles this file with its own copy of the library
-`<makej>`; plain `jcmp` on this file reports `library not found 'makej'`). The functions used are `Build::make`, `program`, `library`
-(`b.library("core", "core/core.jk", "-l")`), `step`, `needs` and `run`. `makej doc NAME` prints the
+`<makej>`; plain `jexcmp` on this file reports `library not found 'makej'`). The functions used are `Build::make`, `program`, `library`
+(`b.library("core", "core/core.jex", "-l")`), `step`, `needs` and `run`. `makej doc NAME` prints the
 comment at the top of an installed library's file.
 
 ## 3. Where libraries are found
@@ -138,33 +138,33 @@ comment at the top of an installed library's file.
 |---|---|
 | `#import <stdlib>`, `<math>`, `<cpu>` ... | the `Library` folder of the compiler |
 | `#import <jobs>`, `<gpu>`, `<npu>` ... | the folders of `J2K_PATH` (separated by `:`) and `~/.j2k/Library` |
-| `#import "helper"` | `helper.j` or `helper.jk` next to the file that imports it, then the `-I` folders |
+| `#import "helper"` | `helper.j` or `helper.jex` next to the file that imports it, then the `-I` folders |
 
 The compiler looks for its own `Library` folder in this order: the folder named in `JCMP_LIB`, then
-`Library` next to `jcmp`, then `../Library/jcmp` and `../Library` next to it. If none fits, the
+`Library` next to `jexcmp`, then `../Library/jcmp` and `../Library` next to it. If none fits, the
 compiler stops and says so.
 
 Example (the repository's library folder and the built libraries of `build/libs`):
 
 ```
 export JCMP_LIB=$HOME/Jcmp-reg/Library J2K_PATH=$HOME/Jcmp-reg/build/libs
-jcmp prog.jk -o prog && ./prog
+jexcmp prog.jex -o prog && ./prog
 ```
 
 Your own folders: a file `helper.j` in `other/` is found with `-I`:
 
-```jk
-// main.jk
+```jex
+// main.jex
 #import <stdlib>
 #import "other/helper"
 int main() { jout << helper_twice(5) << "\n"; return 0; }
 ```
 
 ```
-jcmp -I . main.jk -o m && ./m        # -I . makes other/helper.j findable
+jexcmp -I . main.jex -o m && ./m        # -I . makes other/helper.j findable
 ```
 
-```jk
+```jex
 // other/helper.j
 int helper_twice(int x) { return x * 2; }
 ```
@@ -183,15 +183,15 @@ Output:
 to keep the phone unchanged):
 
 ```
-jc lib list               # the libraries of J2K that are installed (run: prints gamej, glapp, ... )
-jc lib install NAME       # a library of Jcmp-libs into ~/.j2k/Library (not run here)
-jc install NAME           # a tool of Jextool, for example makej or jget (not run here)
-jc tools                  # the tools
-jc update                 # jsh and the tools that have a newer release
+jex list               # the libraries of J2K that are installed (run: prints gamej, glapp, ... )
+jex install NAME       # a library of Jcmp-libs into ~/.j2k/Library (not run here)
+ex install NAME           # a tool of Jextool, for example makej or jget (not run here)
+ex tools                  # the tools
+ex update                 # jsh and the tools that have a newer release
 ```
 
 `jget` is the download tool of [Jextool](https://github.com/J2k-studio/Jextool); `Net::http.download`
-is the library function it uses. A library that `jc lib install NAME` puts in `~/.j2k/Library` is found
+is the library function it uses. A library that `jex install NAME` puts in `~/.j2k/Library` is found
 by `#import <NAME>`.
 
 Other programs (git, python, ssh ...) are planned as packages in `~/jcmp-pkg`: its README says
@@ -202,16 +202,16 @@ nothing is published yet (the index format is in `SPEC.md` there). This guide do
 | Where | What it says |
 |---|---|
 | `VERSION` (repository) | the version of the compiler, `1.2.13.0` |
-| `JCMP_VERSION` in `jcmp/jcmp.jk` | the same number, built into the compiler (`#define JCMP_VERSION`) |
+| `JCMP_VERSION` in `jcmp/jcmp.jex` | the same number, built into the compiler (`#define JCMP_VERSION`) |
 | `Library/VERSION` | must be the version of the compiler (else the compiler says to install them again) |
-| `jcmp -version` | prints `jcmp 1.2.13.0 (Jex compiler, Linux ARM64)` |
+| `jexcmp -version` | prints `jexcmp 1.2.13.0 (Jex compiler, Linux ARM64)` |
 | first line of a library file | `// jobs 0.1.0 -- run many small jobs ...` (name, version, what it does) |
 | `makej --version` | `makej 0.11.0` |
 
 A library declares its version in the first comment line, in the form `// NAME X.Y.Z -- text`.
 Example: `std/jobs.j` starts with `// jobs 0.1.0 -- ...`, `std/gpu.j` with `// gpu 0.2.0 -- ...`.
 
-`jcmp -update` replaces the compiler and its library together with the latest release (not run here:
+`jexcmp -update` replaces the compiler and its library together with the latest release (not run here:
 it would replace the compiler in use).
 
 ## 6. The compile cache
@@ -220,15 +220,15 @@ With `-cache DIR` the compiler keeps the final code of every function in `DIR` a
 functions that did not change. The output is the same, byte for byte (checked):
 
 ```
-$ jcmp l90.jk -o c1 -nocache
-$ jcmp l90.jk -o c2 -cache cachedir
-$ jcmp l90.jk -o c3 -cache cachedir
+$ jexcmp l90.jex -o c1 -nocache
+$ jexcmp l90.jex -o c2 -cache cachedir
+$ jexcmp l90.jex -o c3 -cache cachedir
 $ cmp c1 c2 && cmp c2 c3 && echo "cache: identical bytes"
 cache: identical bytes
 $ ls cachedir | wc -l
 41
-$ jcmp -clean cachedir
-jcmp: cache cachedir: 41 files deleted, 55 KB
+$ jexcmp -clean cachedir
+jexcmp: cache cachedir: 41 files deleted, 55 KB
 ```
 
 | Setting | Effect |
@@ -237,7 +237,7 @@ jcmp: cache cachedir: 41 files deleted, 55 KB
 | `J2K_CACHE=DIR` | the cache folder for the shell |
 | `J2K_CACHE=` (empty) or `-nocache` | no cache |
 | `J2K_CACHE_MAX_MB` | the size limit (default 512); the oldest files go first |
-| `jcmp -clean DIR` | empty the folder; deleting it by hand is also safe |
+| `jexcmp -clean DIR` | empty the folder; deleting it by hand is also safe |
 
 The key contains the compiler version and the options, so an old cache is never used by another
 compiler. The documentation says the cache saves about a third of the time for big programs (the

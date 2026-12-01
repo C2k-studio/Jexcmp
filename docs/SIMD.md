@@ -7,7 +7,7 @@ compiler's vectoriser use NEON for them. Everything here was compiled and run on
 
 ## 1. The four vector types
 
-```jk
+```jex
 #import <stdlib>
 #import <simd>
 using stdlib;
@@ -43,7 +43,7 @@ The lanes are named like the parts of `vec3`. Each value is 16 bytes, one NEON r
 `+ - *` and `/` (floats only) work lane by lane in one instruction. A number on one side is used for
 every lane. Both sides must have the same type. `i64x2` has no `*`.
 
-```jk
+```jex
 #import <stdlib>
 #import <simd>
 using stdlib;
@@ -71,7 +71,7 @@ Output:
 
 `T::load(array, i)` reads the lanes starting at element `i`; `v.store(array, i)` writes them back.
 
-```jk
+```jex
 #import <stdlib>
 #import <simd>
 using stdlib;
@@ -98,7 +98,7 @@ Inside a loop the vectors stay in NEON registers.
 `v.sum()`, `v.min()` and `v.max()` give the sum, the smallest and the largest lane. For four lanes
 `sum()` is `(x + y) + (z + w)`.
 
-```jk
+```jex
 #import <stdlib>
 #import <simd>
 using stdlib;
@@ -126,7 +126,7 @@ four and adds them: every 32-bit lane of the result is the sum of four products 
 12-15). That is sixteen multiply-adds in one instruction (`SDOT`, Cortex-A76 and newer; not on the
 ARM32 target).
 
-```jk
+```jex
 #import <stdlib>
 #import <simd>
 using stdlib;
@@ -176,7 +176,7 @@ Three habits help the compiler (from the tutorial, lesson 90): keep row offsets 
 variables, read an unchanging number into a local before the loop, and do not call a function in the
 loop. If two arrays might overlap, the compiler tests it at run time and uses the scalar loop.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -207,7 +207,7 @@ Output:
 10.000000 55.000000
 ```
 
-Run with `-novec` (`jcmp prog.jk -novec -o prog`): the same output (checked).
+Run with `-novec` (`jexcmp prog.jex -novec -o prog`): the same output (checked).
 
 ## 7. Fused multiply-add
 
@@ -223,8 +223,8 @@ and no `fmadd` in this test, so do not rely on the fusion in that shape.
 ## 8. Looking at the machine code
 
 ```
-jcmp prog.jk --emit-asm prog.jasm -o prog     # the whole assembler text
-jcmp prog.jk -show NAME                       # the code of one function, with its instruction count
+jexcmp prog.jex --emit-asm prog.jasm -o prog     # the whole assembler text
+jexcmp prog.jex -show NAME                       # the code of one function, with its instruction count
 ```
 
 `--emit-asm` gives the whole listing; each function starts with its name followed by `:`. `-show`

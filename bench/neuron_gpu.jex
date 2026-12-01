@@ -1,7 +1,7 @@
 #import <stdlib>
 #import <neuron>
 #import <neurongpu>
-// Tensor32.matmul on the CPU and on the GPU:   jcmp -dyn bench/neuron_gpu.jk -o ng && ./ng
+// Tensor32.matmul on the CPU and on the GPU:   jcmp -dyn bench/neuron_gpu.jex -o ng && ./ng
 i64 main() {
     if !NeuronGpu::enable(1000000) { jout << "no GPU\n"; return 1; }
     i64[] sizes = arr(4);

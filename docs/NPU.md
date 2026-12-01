@@ -11,7 +11,7 @@ the numbers are from one session and are not a benchmark suite.
 `#import <npu>` needs no `-dyn` flag: the library imports `<native>`, which makes the program a dynamic
 executable by itself.
 
-```jk
+```jex
 #import <stdlib>
 #import <npu>
 // one layer with fixed weights on the NPU, checked against the CPU
@@ -85,7 +85,7 @@ From the comments of `std/npu.j` (Kirin 990, the design notes in `docs/design/26
 A call costs about 3 ms, so for one row at a time (`m = 1`) the CPU wins; from 8 rows the NPU is level or
 faster. The file also says that making the model takes about 70 ms.
 
-Run again on 2026-11-05 with `bench/npu_layer.jk` (`npu_layer m k n`, one session, a few runs each):
+Run again on 2026-11-05 with `bench/npu_layer.jex` (`npu_layer m k n`, one session, a few runs each):
 
 | `m k n` | NPU per product | CPU per product | model |
 |---|---|---|---|
@@ -97,7 +97,7 @@ Run again on 2026-11-05 with `bench/npu_layer.jk` (`npu_layer m k n`, one sessio
 The CPU column is `Tensor32.matmul` of `<neuron>`, not the vectoriser of [SIMD.md](SIMD.md), and the phone
 changes speed with its load, so only the ratios count. The first run of the model is 1 to 5 ms.
 
-`bench/npu_nnapi.jk` calls NNAPI directly (`npu_nnapi DEVICE M K N`, the file says device 0 is the NPU and
+`bench/npu_nnapi.jex` calls NNAPI directly (`npu_nnapi DEVICE M K N`, the file says device 0 is the NPU and
 1 the reference CPU; the device names were not checked here). Run with `0 4 3 2` it printed a
 difference of 0.000000 from the CPU and 1.1 ms per product.
 
@@ -105,7 +105,7 @@ difference of 0.000000 from the CPU and 1.1 ms per product.
 
 ```
 export JCMP_LIB=... J2K_PATH=...        # the library folder and the built libraries (see BUILD.md)
-jcmp npu_demo.jk -o npu_demo && ./npu_demo
+jexcmp npu_demo.jex -o npu_demo && ./npu_demo
 ```
 
 On a computer without an NPU the program prints `no NPU here: the CPU does the layer`. The NPU is only

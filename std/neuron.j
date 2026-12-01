@@ -1,4 +1,4 @@
-// neuron 0.7.3 -- tensors and small neural networks that train on the phone.   #import <neuron>   (needs jcmp 1.1.0.0; license: MPL-2.0)
+// neuron 0.7.4 -- tensors and small neural networks that train on the phone.   #import <neuron>   (needs jexcmp 1.1.0.0; license: MPL-2.0)
 // 0.7.2: matmul_fast and Tensor32.matmul use the micro-kernel product nt_gemm (4 x 8 pieces, fmla, packed strips and panels; the order of the sums is fixed, see nt_gemm)
 // 0.2.0: Tensor::matmul_fast(o): float32 + NEON dot products + threads for big tables (see the fast way below)
 //   Gpt m = Gpt::make(256, 64, 64, 4, 2, 1);   m.step(data, starts, lr, decay, clip);   m.write(prompt, n, temp, topk, seed)      // 0.7.0: a GPT that trains on the phone (bottom of this file)
@@ -41,7 +41,7 @@ double nt_tanh(double x) {
 
 // ---- the fast way to multiply (neuron 0.2.0): the numbers are packed as float32 in rows of a multiple of 8, B is turned over so that every
 // result is a dot product of two rows (4 numbers at a time, no splat, two accumulators), and the rows of the result are shared among threads.
-// bench/dot.jk measured: 1.8-2.1 GFLOPS on one core (the plain loop: 0.4), and about 3.5 times more with 4 threads.
+// bench/dot.jex measured: 1.8-2.1 GFLOPS on one core (the plain loop: 0.4), and about 3.5 times more with 4 threads.
 // the GPU hook (see <neurongpu>): when nt_gpu_on is 1 and a product has at least nt_gpu_min multiply-adds, Tensor32.matmul asks nt_gpu_fn
 // (a, b, c, m, k, n; c is zero; it returns 1 when it wrote the product) before it uses the CPU
 i64 nt_gpu_on;
@@ -1445,7 +1445,7 @@ struct Sched {
 //   m.save("model.gpt");   Gpt n = Gpt::load("model.gpt");    // the weights (text) and the sizes (model.gpt.cfg)
 // The model: embeddings of tokens and positions, then `layers` blocks (RMS norm, causal multi-head attention, RMS norm, GELU feed-forward 4 times as wide, residual
 // connections), a last RMS norm and a linear layer to the vocabulary. The Graph above does the gradients; AdamW does the learning. The program that uses it
-// is the tool `neuron` (neuron gpt train FILE) and examples/train_gpt.jk.
+// is the tool `neuron` (neuron gpt train FILE) and examples/train_gpt.jex.
 // ============================================================================================================================
 
 struct Gpt {

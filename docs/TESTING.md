@@ -32,7 +32,7 @@ with the names. The files of a failed test are in `_test_out/`: `NAME.compile_er
 
 ## 2. What the runner does for one test
 
-For a test `NAME` (file `test/NAME.jk`):
+For a test `NAME` (file `test/NAME.jex`):
 
 1. The compiler writes `_test_out/NAME.jasm`. The extra options come from the variable `JCFLAGS`, for example
    `JCFLAGS="-d"` for the bounds checks.
@@ -44,7 +44,7 @@ For a test `NAME` (file `test/NAME.jk`):
 
 Three helpers cover the other cases:
 
-* `run_fail NAME`: the compiler must reject `test/NAME.jk` (a non-zero exit).
+* `run_fail NAME`: the compiler must reject `test/NAME.jex` (a non-zero exit).
 * `run_fail_msg NAME TEXT`: the compiler must reject it, and its message must contain `TEXT`.
 * `run_test` with an `ASM=...` or `JCFLAGS=...` prefix: one test with another assembler or other options.
 
@@ -74,8 +74,8 @@ Checks the runner does after the list (each prints PASS or FAIL):
 * **Documents**: `tools/doccheck.py` compiles every program with a `main` in `README.md`, `docs/LANGUAGE.md`,
   `docs/TUTORIAL.md`, `docs/COOKBOOK.md` and `docs/UI.md`. The summary line must say `0 bad`.
 * **API page**: `tools/make_api.sh --check` says whether `docs/API.md` is up to date.
-* **Interface file**: `jcmp -jh` drops the bodies and gives an interface hash that changes with a header and not with a
-  body; `jcmp -api net` shows a library without bodies.
+* **Interface file**: `jexcmp -jh` drops the bodies and gives an interface hash that changes with a header and not with a
+  body; `jexcmp -api net` shows a library without bodies.
 * **Encodings**: `tools/asm_check.py` checks the assembler's encodings against `llvm-mc`, when `llvm-mc` and `python3`
   are installed, for the lists `test/asm_check_*.txt`.
 * **Performance** (only with `PERF=1`): `tools/bench/perf_check.sh`.
@@ -110,8 +110,8 @@ writes a new baseline, on purpose only.
 
 ## 6. Documents
 
-* `python3 tools/doccheck.py FILE --jcmp bin/jcmp`: each block that starts with a line ` ```jk ` and has a `main`
-  is compiled; a block without `main` is a fragment and is only counted; a block marked ` ```jk-no ` is not looked at.
+* `python3 tools/doccheck.py FILE --jcmp bin/jcmp`: each block that starts with a line ` ```jex ` and has a `main`
+  is compiled; a block without `main` is a fragment and is only counted; a block marked ` ```jex-no ` is not looked at.
   The last line is `doccheck FILE: N compile, F fragments, B bad`. It exits with 1 when `B` is not 0.
 * `python3 tools/make_tutorial.py` writes `docs/TUTORIAL.md` and `docs/TUTORIAL.th.md`. It compiles and runs every
   program of the tutorial with `bin/jcmp` and puts the real output into the text. Run it after a change to a program
@@ -120,9 +120,9 @@ writes a new baseline, on purpose only.
 
 ## 7. Adding a case
 
-1. Write `test/tNNN_name.jk`. Use a number that is not used yet (`ls test/t*.jk` lists them).
+1. Write `test/tNNN_name.jex`. Use a number that is not used yet (`ls test/t*.jex` lists them).
 2. Write the exact output the program must print in `test/tNNN_name.out`. A program that reads input takes it from
-   `test/tNNN_name.in`. A program that must be rejected needs no `.out`; write its name as `tNNN_fail_name.jk` and
+   `test/tNNN_name.in`. A program that must be rejected needs no `.out`; write its name as `tNNN_fail_name.jex` and
    register it with `run_fail`.
 3. If the compiler's messages are part of the test, write them in `test/tNNN_name.warn`. The file must match the
    compiler's error output exactly.
@@ -138,7 +138,7 @@ writes a new baseline, on purpose only.
 **How the expected output is made:** not documented in the files of this repository. The `.out` files are compared
 byte for byte with the output of the program.
 
-Names with `_expect` (for example `t480_expect.jk` with `t480_expect.out`) are skipped by `diffcheck.sh`.
+Names with `_expect` (for example `t480_expect.jex` with `t480_expect.out`) are skipped by `diffcheck.sh`.
 
 ## 8. Current counts
 

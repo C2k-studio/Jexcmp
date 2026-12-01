@@ -1,14 +1,14 @@
 # Screens of an app with `<ui>`
 
-`<ui>` (jc lib install ui) draws buttons, labels, switches and sliders over `<canvas2d>`. It is *immediate mode*: you call the widgets
+`<ui>` (jex install ui) draws buttons, labels, switches and sliders over `<canvas2d>`. It is *immediate mode*: you call the widgets
 every frame, from the top down, in the order you want to see them; a widget draws itself and tells you what happened. There is no
 tree of objects to build and nothing to keep in step with your data.
 
 ## The smallest app
 
-`makej init -apk MyApp` makes the project; the screen code goes in `src/main.jk`:
+`makej init -apk MyApp` makes the project; the screen code goes in `src/main.jex`:
 
-```jk
+```jex
 #import <stdlib>
 #import <glapp>
 #import <ui>
@@ -65,7 +65,7 @@ with lower case letters and Thai is planned; the drawing goes through `u.text(x,
 
 A page is a function that calls widgets and returns the number of the page to go to (or -1 to stay):
 
-```jk
+```jex
 int page;
 int home(Ui^ u) {
     u^.title("HOME");
@@ -86,5 +86,5 @@ int about(Ui^ u) {
 
 ## Testing without a phone
 
-`Ui` draws on a `Canvas2d`, an interface; give it a pretend canvas that only counts what is drawn (see `test/t573_ui.jk`) and call
+`Ui` draws on a `Canvas2d`, an interface; give it a pretend canvas that only counts what is drawn (see `test/t573_ui.jex`) and call
 `u.touch(1, x, y)` then `u.touch(3, x, y)` between frames to tap. The test taps a button, a switch, a slider and two columns.

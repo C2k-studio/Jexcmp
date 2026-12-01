@@ -1,9 +1,9 @@
-// jc_asm.jk -- the J2K assembler as a library (every top-level name starts with as_).
-// Used by j2k_asm.jk (the stand-alone tool) and by jcmp (one command: .jk -> ELF).
+// jc_asm.j -- the J2K assembler as a library (every top-level name starts with as_).
+// Used by j2k_asm.jex (the stand-alone tool) and by jcmp (one command: .jex -> ELF).
 // Same job and the same output as j2k_asm_v1.s (ARM64 assembly): reads a
 // .jasm text file, writes an ELF64 executable.   usage: j2k_asm in.jasm out
 //
-// Compile it with the assembly compiler:  Jcmp j2k_asm.jk j2k_asm.jasm
+// Compile it with the assembly compiler:  Jcmp j2k_asm.jex j2k_asm.jasm
 // then assemble it with j2k_asm_v1 and compare its output to j2k_asm_v1's.
 
 char as_src[16777216];          // the .jasm text
@@ -64,10 +64,10 @@ void as_fail_internal() {
     while a > 0 && as_src[a - 1] != 10 { a -= 1; }
     i64 b = a;
     while b < as_src_len && as_src[b] != 10 && b - a < 200 { b += 1; }
-    char m1[96] = "internal error: the assembler could not read this line of the code written by jcmp:\n  ";
+    char m1[96] = "internal error: the assembler could not read this line of the code written by jexcmp:\n  ";
     syscall(64, 2, @m1, 86);
     syscall(64, 2, @as_src[a], b - a);
-    char m2[200] = "\nThis is a bug in jcmp, not in your program. Please report it with your source file (jcmp file.jk -o out -emit-asm file.s keeps the text).\n";
+    char m2[200] = "\nThis is a bug in jexcmp, not in your program. Please report it with your source file (jexcmp file.jex -o out -emit-asm file.s keeps the text).\n";
     syscall(64, 2, @m2, 139);
     syscall(93, 1);
 }

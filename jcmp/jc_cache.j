@@ -328,7 +328,7 @@ void cc_marker(char^ kind, i64 f) {
 }
 
 void cc_die(char^ why) {
-    write_err("jcmp: cache: ");
+    write_err("jexcmp: cache: ");
     write_err(why);
     write_err(" (run without -cache, or delete the folder of the cache)\n");
     syscall(93, 1);
@@ -568,7 +568,7 @@ void cc_stat(char^ dir) {
         f += 1;
     }
     syscall(34, -100, dir, 493);
-    if write_file(@path, @cc_fbuf, n) != 0 { write_err("jcmp: cannot write the cache list\n"); }
+    if write_file(@path, @cc_fbuf, n) != 0 { write_err("jexcmp: cannot write the cache list\n"); }
     write_err("cache: ");
     write_err_int(cc_n);
     write_err(" functions, ");
@@ -580,7 +580,7 @@ void cc_stat(char^ dir) {
 void cc_clean(char^ dir) {
     i64 fd = syscall(56, -100, dir, 16384, 0);
     if fd < 0 {
-        write_err("jcmp: -clean: there is no cache folder ");
+        write_err("jexcmp: -clean: there is no cache folder ");
         write_err(dir);
         write_err("\n");
         syscall(93, 1);
@@ -610,7 +610,7 @@ void cc_clean(char^ dir) {
         }
     }
     syscall(57, fd);
-    write_err("jcmp: cache ");
+    write_err("jexcmp: cache ");
     write_err(dir);
     write_err(": ");
     write_err_int(files);

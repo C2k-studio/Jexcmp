@@ -1,5 +1,5 @@
 #!/bin/sh
-# install.sh -- download the Jexcmp compiler (the program jcmp) from the latest GitHub release, check it and put it in a folder.
+# install.sh -- download the Jex compiler (the program jexcmp) from the latest GitHub release, check it and put it in a folder.
 #
 #   curl -fsSL https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh
 #   wget -qO- https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh
@@ -9,8 +9,8 @@
 #                      Example: ... | sh -s -- --dir ../bin
 #   --version X.Y.Z    a specific release (default: the latest)
 #   --with-assembler   also install j2k_asm, the stand-alone assembler
-#   --libdir DIR       the folder for the library files (implies --with-lib; default ../Library/jcmp next to the program)
-#   --with-lib         also install the library as files (../Library/jcmp next to the program); the compiler has it inside anyway
+#   --libdir DIR       the folder for the library files (implies --with-lib; default ../Library/jexcmp next to the program)
+#   --with-lib         also install the library as files (../Library/jexcmp next to the program); the compiler has it inside anyway
 # Environment: JCMP_VERSION (same as --version), JCMP_BASE=URL to download from another place (a mirror,
 # or file:///folder for a local copy).
 set -eu
@@ -63,8 +63,9 @@ mkdir -p "$BINDIR"
 BINDIR="$(cd "$BINDIR" && pwd)"
 echo "downloading from $BASE ..."
 fetch "$BASE/SHA256SUMS" "$TMP/SHA256SUMS"
-install_one() {   # install_one NAME OLD-NAME : releases before 0.2.2 called the files NAME-linux-arm64
+install_one() {   # install_one NAME OLD-NAME [INSTALLED-AS] : releases before 0.2.2 called the files NAME-linux-arm64
     GOT="$1"
+    AS="${3:-$1}"
     if ! fetch "$BASE/$1" "$TMP/$1" 2>/dev/null; then
         GOT="$2"
         fetch "$BASE/$2" "$TMP/$2"
@@ -72,23 +73,25 @@ install_one() {   # install_one NAME OLD-NAME : releases before 0.2.2 called the
     WANT="$(grep " $GOT\$" "$TMP/SHA256SUMS" | cut -d' ' -f1)"
     HAVE="$(sha256sum "$TMP/$GOT" | cut -d' ' -f1)"
     [ -n "$WANT" ] && [ "$WANT" = "$HAVE" ] || { echo "install: the checksum of $GOT does not match, nothing installed"; exit 1; }
-    cp "$TMP/$GOT" "$BINDIR/.$1.new"
-    chmod +x "$BINDIR/.$1.new"
-    mv -f "$BINDIR/.$1.new" "$BINDIR/$1"    # a rename also works while the old program is running (jcmp -update)
+    cp "$TMP/$GOT" "$BINDIR/.$AS.new"
+    chmod +x "$BINDIR/.$AS.new"
+    mv -f "$BINDIR/.$AS.new" "$BINDIR/$AS"    # a rename also works while the old program is running (jexcmp -update)
 }
-install_one jcmp jcmp-linux-arm64
+install_one jcmp jcmp-linux-arm64 jexcmp                   # the file of the release is called jcmp; the program is jexcmp
+# an install of the old name: the old program becomes a link, so that nothing runs an old compiler by accident
+if [ -e "$BINDIR/jcmp" ] || [ -L "$BINDIR/jcmp" ]; then rm -f "$BINDIR/jcmp" && ln -s jexcmp "$BINDIR/jcmp"; echo "the old name jcmp in $BINDIR now runs jexcmp (delete the link when nothing uses it)"; fi
 [ "$WITH_ASM" = 1 ] && install_one j2k_asm j2k_asm-linux-arm64
 if [ "$WITH_LIB" = 1 ]; then
     fetch "$BASE/jcmp-library.tar.gz" "$TMP/jcmp-library.tar.gz"
     WANT="$(grep " jcmp-library.tar.gz\$" "$TMP/SHA256SUMS" | cut -d' ' -f1)"
     HAVE="$(sha256sum "$TMP/jcmp-library.tar.gz" | cut -d' ' -f1)"
     [ -n "$WANT" ] && [ "$WANT" = "$HAVE" ] || { echo "install: the checksum of jcmp-library.tar.gz does not match, the library was not installed"; exit 1; }
-    [ -n "$LIBDIR" ] || LIBDIR="$BINDIR/../Library/jcmp"
+    [ -n "$LIBDIR" ] || LIBDIR="$BINDIR/../Library/jexcmp"
     mkdir -p "$LIBDIR"
     tar -xzf "$TMP/jcmp-library.tar.gz" -C "$TMP"
     cp "$TMP"/Library/* "$LIBDIR/"
-    echo "installed: $(cd "$LIBDIR" && pwd)  (the library of jcmp $(cat "$LIBDIR/VERSION"))"
+    echo "installed: $(cd "$LIBDIR" && pwd)  (the library of jexcmp $(cat "$LIBDIR/VERSION"))"
 fi
-echo "installed: $BINDIR/jcmp  ($("$BINDIR/jcmp" --version))"
+echo "installed: $BINDIR/jexcmp  ($("$BINDIR/jexcmp" --version))"
 [ "$WITH_ASM" = 1 ] && echo "installed: $BINDIR/j2k_asm"
 case ":$PATH:" in *":$BINDIR:"*) ;; *) echo "add the folder to your PATH:  export PATH=\"$BINDIR:\$PATH\"" ;; esac

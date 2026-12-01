@@ -6,7 +6,7 @@ the categories and how to import them are in [STDLIB.md](STDLIB.md). A name that
 
 ## core
 
-```jk
+```jex
 // Sys: the operating system, one named function for each call (Linux ARM64 today).
 //
 // The program asks Sys, Sys asks the kernel. Nobody writes the number of a system call: the numbers (and the numbers of flags) belong to one machine,
@@ -179,7 +179,7 @@ struct Arena {
 
 ## number
 
-```jk
+```jex
 // Math: numbers. The double functions use the CPU's own instructions.
 struct Math {
     static double abs(double x);
@@ -272,7 +272,7 @@ struct __Num {
 
 ## text
 
-```jk
+```jex
 // Str: functions on 0-terminated text (a char array, a string literal or a char^)
 struct Str {
     static i64 len(char^ s);
@@ -425,7 +425,7 @@ struct __Text {
 
 ## files
 
-```jk
+```jex
 enum class FileMode { Read, Write, Append, ReadWrite }
 
 struct File {
@@ -543,7 +543,7 @@ struct __Files {
 
 ## system
 
-```jk
+```jex
 // The system: Env (arguments and environment), Proc (run another program), Term (the terminal).
 struct Env {
     // the value of an environment variable
@@ -647,7 +647,7 @@ struct Log {
 
 ## time
 
-```jk
+```jex
 // Time and random numbers: Time (clock, sleep), Random (a generator).
 struct Time {
     // milliseconds since 1970 (the clock of the computer)
@@ -715,7 +715,7 @@ struct Date {
 
 ## data
 
-```jk
+```jex
 // Map<K,V> and Set<T>: hash tables (open addressing, linear probing). K and T can be int, char, double,
 // pointers or String. Both have a free(self) method, so a local one is freed at the end of its block.
 
@@ -961,7 +961,7 @@ struct __Data {
 
 ## crypto
 
-```jk
+```jex
 // SHA-256 (FIPS 180-4): a 256-bit fingerprint of data, as 64 hex digits.
 //   String h = Sha256::hex("abc");            // ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
 //   String f = Sha256::file("jcmp")?;         // the same for a file (any bytes)
@@ -989,7 +989,7 @@ struct Hash {
 }
 
 // Crypto: the hashes and the key derivation that TLS needs, on raw bytes (a pointer and a length; the answer goes to a buffer the caller gives).
-//   SHA-384 / SHA-512 (FIPS 180-4), HMAC (RFC 2104), HKDF (RFC 5869). Tested with the vectors of the RFCs (test/t456_crypto.jk).
+//   SHA-384 / SHA-512 (FIPS 180-4), HMAC (RFC 2104), HKDF (RFC 5869). Tested with the vectors of the RFCs (test/t456_crypto.jex).
 //   char out[48];   Crypto::sha384(data, n, @out);
 // Designed by the assistant (2026-10-17, the first pieces of TLS for jget: docs/design/17-tls.md), adjustable. Not constant time.
 struct Crypto {
@@ -1212,7 +1212,7 @@ struct Crypto {
 
 ## net
 
-```jk
+```jex
 // Net: TCP sockets (IPv4, addresses written as numbers: "127.0.0.1"; there is no name lookup).
 //   server:  int l = Net::tcp_listen(8080)?;   int c = Net::accept(l)?;   String req = Net::recv(c, 4096)?;   Net::send(c, "hi")?;
 //   client:  int s = Net::tcp_connect("127.0.0.1", 8080)?;   Net::send(s, "hello")?;   Net::close(s);
@@ -1354,12 +1354,12 @@ struct Listener {
 
 ## math
 
-```jk
+```jex
 ```
 
 ## cpu
 
-```jk
+```jex
 // cpu: threads and locks.   import cpu    using cpu::thread    using cpu::mutex
 //
 //   void work(void^ arg) { ... }
@@ -1401,7 +1401,7 @@ struct Thread {
 
 ## simd
 
-```jk
+```jex
 // simd: vectors of 2 or 4 numbers that live in one 128-bit register.   #import <simd>
 //
 //   f64x2 v = {1.0, 2.0};       v.x  v.y                      two doubles
@@ -1496,5 +1496,5 @@ struct i8x16 {
 
 ## gfx
 
-```jk
+```jex
 ```

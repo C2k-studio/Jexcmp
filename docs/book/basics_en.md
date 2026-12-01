@@ -8,7 +8,7 @@
 A computer works in three steps: it takes input, it processes the data, and it gives output. Think of a calculator. You press 2, then plus, then 3, then equals. The input is 2 plus 3. The processing is the addition. The output is the 5 on the screen. The program below does the same cycle in code. The text printed by jout is the output.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -31,7 +31,7 @@ result 5
 - A computer can do things that no instruction has told it to do, by itself. — Answer: f. Without an instruction the computer does not know what to do. However fast it is, it cannot do work that was never told to it.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -45,7 +45,7 @@ jout << x * 7 << "\n";
 - The order of one round of work of a computer: take in the input → process it with the instructions → send out the result → wait for the next input. You need the input before you can process it, and you must process it before there is a result to send out.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -66,7 +66,7 @@ jout << 10 - 4 * 2 << "\n";
 Check each part one by one. If you can hit it with a hammer, it is hardware. If you can delete it without breaking the machine, it is software. The program you write is software. The compiler is software. The file that the compiler makes is also software. All three run on the same CPU.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -89,7 +89,7 @@ distance 12 km
 - Software can run by itself, without any hardware. — Answer: f. Software is a set of instructions that the CPU must read and carry out. Without a machine it is only text on paper or on a disk.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -105,7 +105,7 @@ jout << "km " << speed * 4 << "\n";
   - a) Software, for example an endless loop in the code  b) Hardware, for example broken RAM  c) The electricity in the house  — Answer: a. A freeze is usually a software problem. Still, first check that other programs work, to be sure the hardware is fine.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -128,7 +128,7 @@ jout << n << "\n";
 The CPU works in a repeating cycle: it fetches an instruction from memory, decodes it (works out what it means), executes it, and then moves on to the next instruction. The instructions the CPU understands are numbers in its own format. The compiler turns the J2K text into those numbers.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -153,7 +153,7 @@ sum 10
 - A CPU can always run many instructions at the same time in one cycle. — Answer: f. Some CPUs can do several things at once in some cases, but the next instruction often needs the result of the one before. So not everything runs at the same time.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -180,7 +180,7 @@ jout << sum << "\n";
 When you declare a variable, the system reserves a cell in RAM for it. When you change the value, the old value is written over. In J2K an int is 8 bytes, so one int that stores one number uses 8 bytes of RAM.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -205,7 +205,7 @@ one int takes 8 bytes
 - RAM and the CPU are the same piece of hardware, so they are always equally fast. — Answer: f. The CPU is much faster than RAM. That is why CPUs have a small cache, a quick memory close to the CPU, for the data they use often.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -233,7 +233,7 @@ jout << x << "\n";
 Open the file with File::open and say the mode, Write or Read. Write with File::write and read with File::read_line. Close it with File::close every time. A file that is opened and never closed may not get all its data written to the disk.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -260,7 +260,7 @@ saved on disk
 - The data in a file is still there after you turn the computer off and on again. — Answer: t. The file was written to permanent storage. Keeping its data after power off is the main feature of permanent storage.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -292,7 +292,7 @@ jout << line << "\n";
 Think in three boxes: where does the data come in, who handles it, and where does the result go out. In J2K, a program reads from the keyboard with jin, and it sends text out with jout. You will learn both in the section Write programs.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -317,7 +317,7 @@ total 100
 - A touch screen is both an input device and an output device. — Answer: t. A touch screen receives your touch as input and shows the picture as output on the same surface.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -335,7 +335,7 @@ jout << "out " << a * b << "\n";
   - a) Output  b) Input  c) Both  — Answer: a. A speaker gets a signal from the computer and makes sound. It does not get anything from the person.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -356,7 +356,7 @@ jout << "a" << "b" << 3 << "\n";
 Look at each value the program keeps. Numbers and text that are stored are data. The instructions that work with them are the program. Text in double quotes is text, not a number, until you change it with to_int.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -380,7 +380,7 @@ fnv main() {
 - The meaning of data can change without changing the program. — Answer: f. The meaning of data depends on the program that reads it. If the program works differently, the result is different.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -407,7 +407,7 @@ jout << n * 6 << "\n";
 To change a number to binary, divide it by 2 again and again and keep the remainder each time, until you get 0. Then read the remainders from the bottom to the top. In J2K, the operator >> moves the bits to the right, and & keeps only the bits that you want to look at.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -437,7 +437,7 @@ fnv main() {
 - A bit that has the value 1 in the fourth place from the right is worth 8. — Answer: t. The places from the right are worth 1, 2, 4 and 8, so the fourth place is worth 8.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -450,7 +450,7 @@ jout << (6 & 3) << "\n";
 - Writing the number 5 in binary: divide by 2 and keep the remainder → repeat with the result until you get 0 → read the remainders from the bottom up → you get 101. The first remainder is always in the rightmost place, so you read the list from the end.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -473,7 +473,7 @@ jout << (1 << 3) << "\n";
 Use (int)'A' to see the code of a letter, and (char) with a number to get the letter back. A single letter goes in single quotes, and text goes in double quotes. The .len of a String counts bytes, not the letters that a person sees.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -500,7 +500,7 @@ fnv main() {
 - The text "ก" always has a length of one byte. — Answer: f. A Thai letter uses several bytes in UTF-8, so the length of ก is not 1.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -516,7 +516,7 @@ jout << (int)c << "\n";
   - a) It is not the value 1. It is the code 49  b) The number 1  c) The letter a  — Answer: a. The character '1' has the code 49. It is not the number 1. A programmer must keep these two apart.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -538,7 +538,7 @@ jout << w.len << "\n";
 When a program needs something from the machine, for example to read a file, it asks the operating system. It does not read the disk itself. In J2K, functions such as File::open and Env::get work by asking the operating system. The answer can be an Option, or a number that says the request failed.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -562,7 +562,7 @@ the program asked the system for it
 - A program should always touch the hardware directly, to be as fast as possible. — Answer: f. The operating system shares resources safely. If a program touches the hardware directly, it can break the system or other programs.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -588,7 +588,7 @@ jout << v.is_some() << "\n";
 A path that does not start with a slash is a relative path. It starts from the folder where the program is running. In a program, you write the path as text, for example "docs/plan.txt", and pass it to File::open.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -610,7 +610,7 @@ docs/plan.txt has 13 characters
 - A folder can hold files and smaller folders inside it. — Answer: t. Folders can be nested many levels deep, which helps you organise data.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -627,7 +627,7 @@ jout << p << "\n";
   - a) A wrong spelling of one letter in the name  b) A variable  c) A for loop  — Answer: a. One wrong letter means the system cannot find the file. You must check every letter in the path.
 **Tasks**
 - **Join a path** — Build the path notes/day1.txt from the variable dir (notes) and the variable name (day1.txt), and print it. Output: `notes/day1.txt`. Hint: Join with + and "/"
-- **Count the path** — Print the length of the path "src/main.jk". Output: `11`. Hint: Count every character, including the slash and the dot.
+- **Count the path** — Print the length of the path "src/main.jex". Output: `11`. Hint: Count every character, including the slash and the dot.
 
 ## Networks and the web
 **What it is.** A network connects computers to one another. The internet is a network of networks around the world. Data is cut into packets. Each packet has a destination address (an IP address) and is sent over many links until it reaches the destination. A website uses the HTTP or HTTPS protocol to send its messages.
@@ -637,7 +637,7 @@ jout << p << "\n";
 A URL such as http://example.com/a has three parts: the protocol (http), the host name (example.com) and the path on the server (/a). A program can split it: use find to get the place of :// and then use slice to cut the text.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -661,7 +661,7 @@ host and path example.com/a
 - Every URL must have :// after the protocol. — Answer: t. The protocol and the host are separated by :// in the standard URL format.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -687,7 +687,7 @@ jout << u.find("://") << "\n";
 The steps are: write the code, compile it with jcmp, and run the file that was made. If the compiler accepts the code but the program is still wrong, the problem is in the logic of the code, not in the translation.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -712,7 +712,7 @@ instruction 3 runs
 - The operating system loads the program file into RAM before it runs. — Answer: t. The CPU fetches its instructions from RAM, so the program must be there first.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -737,7 +737,7 @@ for i in 1..3 { jout << i << "\n"; }
 First write the steps in plain words. Then test the steps with a small example, whose answer you can work out in your head. A very common bug is off-by-one: a loop that runs one time too few or one time too many, so it misses the last item or counts one twice.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -763,7 +763,7 @@ largest 9
 - All bugs are caused by a broken computer. — Answer: f. Most bugs come from wrong steps or wrong code, not from the machine.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 

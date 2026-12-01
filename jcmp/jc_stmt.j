@@ -1,7 +1,7 @@
-// jc_stmt.jk -- part 4 of the J2K compiler written in J2K: statements,
+// jc_stmt.j -- part 4 of the J2K compiler written in J2K: statements,
 // functions, global declarations, the program's start stub and main().
 //
-// usage:  jcmp input.jk output.jasm
+// usage:  jexcmp input.jex -o output
 //
 // The language it understands (the subset S, enough to compile itself):
 //   top level   import "file"   TYPE name;   TYPE name = literal;

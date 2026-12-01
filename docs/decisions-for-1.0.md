@@ -39,10 +39,10 @@
 | 20 | การแสดงผลตัวเลือก B (`hex(x, 8)`, `ptr(p)`, `pad(x, 8, '0')`, `bytes(p, n)`) | **เอา** (ทำเป็นฟังก์ชันไลบรารี ไม่ต้องมี syntax ใหม่); ตัวเลือก D (`show`) รอหลัง 1.0 | printing |
 | 21 | `read` เพิ่ม: ปุ่มฟังก์ชัน/Home/End, `read.key_timeout(ms)`, `read.password()`, อ่าน `double` | **เอาทั้งหมด** (ชื่อตามนี้) | `read` |
 | 22 | ชิปแรก (หลัง back end จบ — ยังไม่ทำ) | **Raspberry Pi bare metal (ARM64/ARM32 ที่มีอยู่แล้ว ไม่ต้องมีชุดคำสั่งใหม่)** แล้วจึง RP2040 (Cortex-M0+ ต้องมี back end Thumb) ส่วน ESP32-C3 เป็น RISC-V ต้องมี back end ใหม่ทั้งตัว | โหมด `-bare` |
-| 23 | `makej` | ไฟล์ตั้งค่าเป็น **J2K** (`makej.jk`), เริ่ม **หลัง `-l`**, ชื่อ `makej` ใช้ได้ | repo เครื่องมือใหม่ |
+| 23 | `makej` | ไฟล์ตั้งค่าเป็น **J2K** (`makej.jex`), เริ่ม **หลัง `-l`**, ชื่อ `makej` ใช้ได้ | repo เครื่องมือใหม่ |
 | 24 | ถ้อยคำ LICENSE และประกาศ "อัปเดตฟรี" ใน `docs/release-1.0-draft.md` | **คุณตรวจ/แก้คำเอง** (ผมไม่แก้ข้อความทางกฎหมาย) | พาร์ท J |
 | 25 | เลขรุ่นสุดท้าย | **1.0.0.0** ตามที่ตกลง ตัดเมื่อแคมเปญ 3 รอบติดผ่านบน release candidate | พาร์ท J |
 
 กฎที่คุณสั่ง: **หลัง 1.0 ทำโปรเจกต์ทดสอบ (`jgrep`) ก่อนงานใหญ่อื่น** — อยู่ในแผนแล้ว (`docs/plan-parts.md` หัว "สรุปสถานะและขั้นตอนพัฒนา")
 
-* **Decision 18 answered (2026-10-22, "yep"): the export marker is `export`** (`export int add(int a, int b)`); `jni` is not used. To be built in 1.1.0.0 (`jcmp core.jk -o core -l`, the library of the Jaric Android app). Recorded in docs/syntax-design.md when it is implemented.
+* **Decision 18 answered (2026-10-22, "yep"): the export marker is `export`** (`export int add(int a, int b)`); `jni` is not used. To be built in 1.1.0.0 (`jcmp core.jex -o core -l`, the library of the Jaric Android app). Recorded in docs/syntax-design.md when it is implemented.

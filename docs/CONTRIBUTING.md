@@ -1,4 +1,4 @@
-# Contributing to J2K and the compiler `jcmp`
+# Contributing to J2K and the compiler `jexcmp`
 
 **Outside contributions are not accepted at this stage.** The project is developed by a single author
 ([README.md](../README.md)). The license ([LICENSE](../LICENSE)) says that a contribution sent to the licensor
@@ -70,6 +70,6 @@ J2K-only block of the test runner, and in the skip list of `bootstrap.sh`.
 
 ## 8. Not documented
 
-* The rules about formatting: the repository has a formatter (`jcmp fmt`, [USAGE.md](USAGE.md)), which changes white
+* The rules about formatting: the repository has a formatter (`jexcmp fmt`, [USAGE.md](USAGE.md)), which changes white
   space only. No rule about unrelated reformatting of existing code is written down in the files of the repository.
 * The review process. Nothing is written down about who reviews a change.

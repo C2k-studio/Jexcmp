@@ -1,6 +1,6 @@
 # Learn how a computer works, from the bit up to your program
 
-This is a path for a person who writes code and wants to understand what happens under it. Each chapter is short, has a program you can run, and ends with questions. You need a phone or a computer with `jcmp` (`jc install jcmp`).
+This is a path for a person who writes code and wants to understand what happens under it. Each chapter is short, has a program you can run, and ends with questions. You need a phone or a computer with `jcmp` (`ex install jcmp`).
 
 | # | chapter | the question it answers |
 |---|---|---|

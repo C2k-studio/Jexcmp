@@ -1,4 +1,4 @@
-// heap.jk -- std: Mem (alloc/free), Str, pointers
+// heap.jex -- std: Mem (alloc/free), Str, pointers
 #import <stdlib>
 using stdlib;
 using stdlib::mem;

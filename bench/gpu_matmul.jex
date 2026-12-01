@@ -2,7 +2,7 @@
 #import <opengl3>
 #import <compute>
 // the Mali-G76 against the CPU: n x n times n x n on the GPU (a compute shader, tiles of 16 x 16), the numbers stay on the chip between runs
-//   jcmp -dyn bench/gpu_matmul.jk -o gm && ./gm
+//   jcmp -dyn bench/gpu_matmul.jex -o gm && ./gm
 i64 main() {
     Gl gl = Gl::open(64, 64, 3, 1);
     if !gl.ok { jout << "no GL: " << gl.log << "\n"; return 1; }

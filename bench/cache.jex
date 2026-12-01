@@ -1,5 +1,5 @@
 #import <stdlib>
-// run: jcmp bench/cache.jk -o cache && ./cache   (on an idle phone; the program may run on any core: run it a few times)
+// run: jcmp bench/cache.jex -o cache && ./cache   (on an idle phone; the program may run on any core: run it a few times)
 // the latency of a read that has to wait for the one before (pointer chasing) for working sets from 4 KB to 64 MB: the steps show the caches
 i64 main() {
     i64 maxn = 8 * 1024 * 1024;                              // 64 MB of 8-byte entries

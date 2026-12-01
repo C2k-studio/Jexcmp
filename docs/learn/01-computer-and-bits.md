@@ -5,7 +5,7 @@
 ## Numbers
 Binary counts like decimal, with two digits. `1011` is 1 x 8 + 0 x 4 + 1 x 2 + 1 x 1 = 11. Hexadecimal (base 16) writes four bits as one digit: `0xB` is `1011`, `0xFF` is `11111111`, 255.
 
-```jk
+```jex
 #import <stdlib>
 int main() {
     int n = 11;

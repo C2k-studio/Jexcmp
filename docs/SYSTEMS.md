@@ -11,7 +11,7 @@ share the work. Every example here was compiled and run on the author's phone (A
 `T^` is a pointer to `T`, `@x` is the address of `x`, `p^` reads or writes what `p` points to, and
 `p[i]` counts in elements (there is no `p + 1`).
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -42,7 +42,7 @@ Pointers and numbers convert with casts: `(int)p` gives the address, `(char^)n` 
 the block, and the compiler frees it at every way out of the function. A function that returns the
 block hands the ownership to its caller.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -76,7 +76,7 @@ pointer to a function without `move` only lends it.
 
 `Mem::alloc(bytes)` and `Mem::free(p)` are the same heap called by name. The bracket forms are a shorter way to write `alloc` and `free`; `n` counts **elements**, not bytes.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -105,7 +105,7 @@ Output:
 `mmap`, `munmap`, `getpid`, `sleep_ms` and more). A call returns the kernel's answer, or a negative
 number for an error. `Error::reason(n)` says the error in words.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -133,7 +133,7 @@ true
 `Sys::mmap(n)` gives `n` bytes of fresh zeroed memory straight from the kernel (null on failure);
 `Sys::munmap(p, n)` gives it back. The address must be a multiple of 4096 (a page).
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -165,7 +165,7 @@ use a `Mutex` (`lock()`, `unlock()`; see the example in LANGUAGE.md "Threads and
 `#multithread` before a `for i in a..b` loop shares its iterations among the cores (at most 16
 parts). Each iteration must be independent; no `break`, `return` or nested `#multithread` inside.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -194,7 +194,7 @@ Output:
 the old value. `Atomic::cas(p, old, new)` changes it only if it is `old`, and returns the value it had.
 `Atomic::load` and `Atomic::store` are the acquire and release forms. This is a spin lock built from them:
 
-```jk
+```jex
 #import <stdlib>
 #import <cpu>
 using cpu::thread;
@@ -234,7 +234,7 @@ For a counter, `Atomic::add` is enough.
 fast jobs balance by themselves. `<tasks>` runs one function on its own thread and gives its value back,
 and `Channel<T>` is a queue between threads.
 
-```jk
+```jex
 #import <stdlib>
 #import <cpu>
 #import <jobs>
@@ -260,7 +260,7 @@ Output:
 50
 ```
 
-```jk
+```jex
 #import <stdlib>
 #import <cpu>
 #import <tasks>

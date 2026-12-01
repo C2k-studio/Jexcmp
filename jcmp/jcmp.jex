@@ -1,9 +1,9 @@
-// jcmp.jk -- the J2K compiler written in J2K: the four parts, joined.
-// Build:  bin/jcmp jcmp/jcmp.jk -o jcmp1        (see bootstrap.sh)
+// jcmp.jex -- the J2K compiler written in J2K: the four parts, joined.
+// Build:  bin/jcmp jcmp/jcmp.jex -o jcmp1        (see bootstrap.sh)
 // Use:    jcmp1 input.jk -o program
 // the version of the compiler (also in the file VERSION; release.sh checks that they agree)
 #allow syscall                         // the compiler is the layer under Sys: it calls the system by number on purpose
-#define JCMP_VERSION "1.2.41.11"
+#define JCMP_VERSION "1.2.41.12"
 #define JCMP_ABI 1                  // the number that the compiler and its Library folder must share (Library/ABI); raise it only when they stop fitting together
 
 #import "jc_base"
@@ -81,7 +81,7 @@ void tm_stage(char^ name) {
 
 void usage() {
     write_err("usage: jexcmp input.jex [-o output] [-d] [-st] [-I dir] [--emit-asm file.jasm]\n");
-    write_err("       jexcmp -help      (all options)      jexcmp -version      (the old name jcmp still works)\n");
+    write_err("       jexcmp -help      (all options)      jexcmp -version\n");
     syscall(93, 1);
 }
 
@@ -89,7 +89,7 @@ void usage() {
 void help() {
     write_out("jexcmp ");
     write_out(JCMP_VERSION);
-    write_out(" - the Jex compiler (Linux ARM64). The old name jcmp still runs the same program.\n\n");
+    write_out(" - the Jex compiler (Linux ARM64).\n\n");
     write_out("usage: jexcmp input.jex [-o output] [options]      (without -o the program is named like the source: test.jex -> test)\n\n");
     write_out("  -o file          write the program to file\n");
     write_out("  -d               debug build: array bounds checks, memory leak report\n");
@@ -199,7 +199,7 @@ void write_hex_addr(i64 a) {
 
 // -mc NAME: assemble the program and list the function NAME with its machine code:  ADDRESS  WORD  the line of the assembler text
 void machine_code_of(char^ name) {
-    if x_target == 32 { write_err("jcmp: -mc works for ARM64 only (the ARM32 back end has no listing yet)\n"); syscall(93, 1); }
+    if x_target == 32 { write_err("jexcmp: -mc works for ARM64 only (the ARM32 back end has no listing yet)\n"); syscall(93, 1); }
     i64 nl = str_len(name);
     i64 p = 0;
     i64 start = 0 - 1;
@@ -214,7 +214,7 @@ void machine_code_of(char^ name) {
         p = e + 1;
     }
     if start < 0 {
-        write_err("jcmp: -mc: there is no function ");
+        write_err("jexcmp: -mc: there is no function ");
         write_err(name);
         write_err(" in the program (a function that nobody calls is not made)\n");
         syscall(93, 1);
@@ -290,7 +290,7 @@ void show_function(char^ name) {
         p = e + 1;
     }
     if start < 0 {
-        write_err("jcmp: -show: there is no function ");
+        write_err("jexcmp: -show: there is no function ");
         write_err(name);
         write_err(" in the program (a function that nobody calls is not made; on ARM32 there is no text)\n");
         syscall(93, 1);
@@ -414,7 +414,7 @@ void check_expectations() {
                 while lk > 0 { lk -= 1; lb[ln] = rv[lk]; ln += 1; }
                 lb[ln] = 0;
                 write_err(@lb);
-                write_err(" at most\n  help: look at the code with  jcmp FILE -show NAME  (a function that is inlined into another one counts there)\n");
+                write_err(" at most\n  help: look at the code with  jexcmp FILE -show NAME  (a function that is inlined into another one counts there)\n");
                 err_count += 1;
             }
         }
@@ -477,9 +477,9 @@ void main() {
             self_update(upv);
         } else if str_eq(a, "-showlib") {
             ai += 1;
-            if ai >= argc() { write_err("jcmp: -showlib needs the name of a library (stdlib, core, number, text, files, system, time, data, crypto, net, math, gfx, cpu, simd, vector, matrix, quat, complex, stats, canvas, screen)\n"); syscall(93, 1); }
+            if ai >= argc() { write_err("jexcmp: -showlib needs the name of a library (stdlib, core, number, text, files, system, time, data, crypto, net, math, gfx, cpu, simd, vector, matrix, quat, complex, stats, canvas, screen)\n"); syscall(93, 1); }
             lib_init(JCMP_VERSION);
-            if !show_library(arg(ai)) { write_err("jcmp: there is no library inside the compiler with this name; the libraries inside are: stdlib, core, number, text, files, system, time, data, crypto, net, math, gfx, cpu, simd, vector, matrix, quat, complex, stats, canvas, screen\n"); syscall(93, 1); }
+            if !show_library(arg(ai)) { write_err("jexcmp: there is no library inside the compiler with this name; the libraries inside are: stdlib, core, number, text, files, system, time, data, crypto, net, math, gfx, cpu, simd, vector, matrix, quat, complex, stats, canvas, screen\n"); syscall(93, 1); }
             syscall(93, 0);
         } else if str_eq(a, "-dyn") {
             x_lib = 1;                      // a dynamic executable: the layout of a shared library with an interpreter, libdl.so and libc.so, and a main
@@ -504,7 +504,7 @@ void main() {
                 inl_off = 1;
                 x_nocache = 1;
             } else if !str_eq(arg(ai), "arm64") {
-                write_err("jcmp: -target takes arm64 (the default) or arm32\n");
+                write_err("jexcmp: -target takes arm64 (the default) or arm32\n");
                 syscall(93, 1);
             }
         } else if str_eq(a, "-xdirect") {
@@ -685,7 +685,7 @@ void main() {
         } else if str_eq(a, "-jh") {
             // jcmp -jh FILE [-o OUT] : the interface of a file (docs/syntax-design.md 80)
             ai += 1;
-            if ai >= argc() { write_err("jcmp: -jh needs a file\n"); syscall(93, 1); }
+            if ai >= argc() { write_err("jexcmp: -jh needs a file\n"); syscall(93, 1); }
             char^ jhfile = arg(ai);
             char^ jhout = null;
             if ai + 2 < argc() && str_eq(arg(ai + 1), "-o") { jhout = arg(ai + 2); }
@@ -694,15 +694,15 @@ void main() {
         } else if str_eq(a, "-api") {
             // jcmp -api NAME : the interface of a library (the one that comes with jcmp, or an installed one)
             ai += 1;
-            if ai >= argc() { write_err("jcmp: -api needs the name of a library\n"); syscall(93, 1); }
+            if ai >= argc() { write_err("jexcmp: -api needs the name of a library\n"); syscall(93, 1); }
             lib_init(JCMP_VERSION);
             char apath[300];
-            if !lib_resolve(arg(ai), @apath) { write_err("jcmp: -api: there is no such library, installed or coming with jcmp\n"); syscall(93, 1); }
+            if !lib_resolve(arg(ai), @apath) { write_err("jexcmp: -api: there is no such library, installed or coming with jexcmp\n"); syscall(93, 1); }
             jh_run(@apath, null);
             syscall(93, 0);
         } else if str_eq(a, "-clean") {
             ai += 1;
-            if ai >= argc() { write_err("jcmp: -clean needs the folder of the cache\n"); syscall(93, 1); }
+            if ai >= argc() { write_err("jexcmp: -clean needs the folder of the cache\n"); syscall(93, 1); }
             cc_clean(arg(ai));
             syscall(93, 0);
         } else if str_eq(a, "-nocache") {
@@ -752,7 +752,7 @@ void main() {
             opt_peep = 0;
         } else if str_eq(a, "-j") {
             ai += 1;
-            if ai >= argc() { write_err("jcmp: -j needs a number (the processes that share the work; 1 = one)\n"); syscall(93, 1); }
+            if ai >= argc() { write_err("jexcmp: -j needs a number (the processes that share the work; 1 = one)\n"); syscall(93, 1); }
             char^ jn = arg(ai);
             par_jobs = 0;
             i64 jd = 0;
@@ -760,7 +760,7 @@ void main() {
             if par_jobs < 1 { par_jobs = 1; }
         } else if str_eq(a, "-progress") {
             ai += 1;
-            if ai >= argc() { write_err("jcmp: -progress needs the name of a file (it gets the percent of the compile)\n"); syscall(93, 1); }
+            if ai >= argc() { write_err("jexcmp: -progress needs the name of a file (it gets the percent of the compile)\n"); syscall(93, 1); }
             char^ pg = arg(ai);
             i64 pgi = 0;
             while pg[pgi] != 0 && pgi < 500 { prog_path[pgi] = pg[pgi]; pgi += 1; }
@@ -787,9 +787,9 @@ void main() {
             if ai >= argc() { usage(); }
             out_asm = arg(ai);
         } else if a[0] == '-' {
-            write_err("jcmp: unknown option ");
+            write_err("jexcmp: unknown option ");
             write_err(a);
-            write_err("   (jcmp -help lists the options)\n");
+            write_err("   (jexcmp -help lists the options)\n");
             syscall(93, 1);
         } else if in_path == null {
             in_path = a;
@@ -808,7 +808,7 @@ void main() {
     }
     if in_path == null { usage(); }
     if x_target == 32 && opt_debug == 1 {
-        write_err("jcmp: -d (the checks of memory and bounds) is not available for -target arm32 yet; build the program with -d for ARM64\n");
+        write_err("jexcmp: -d (the checks of memory and bounds) is not available for -target arm32 yet; build the program with -d for ARM64\n");
         syscall(93, 1);
     }
     lib_init(JCMP_VERSION);
@@ -856,7 +856,7 @@ void main() {
     if out_elf == null && out_asm == null && x_show == null && x_mc == null {
         // no -o: the program is named like the source, in the current folder
         if bn == 0 {
-            write_err("jcmp: the source file has no .jex, .jk or .j name, so say where the program goes: -o name\n");
+            write_err("jexcmp: the source file has no .jex, .jk or .j name, so say where the program goes: -o name\n");
             syscall(93, 1);
         }
         out_elf = @base;
@@ -870,7 +870,7 @@ void main() {
         }
         if is_dir {
             if bn == 0 {
-                write_err("jcmp: the source file has no .jex, .jk or .j name, so give the program a name: -o folder/name\n");
+                write_err("jexcmp: the source file has no .jex, .jk or .j name, so give the program a name: -o folder/name\n");
                 syscall(93, 1);
             }
             str_copy(@derived, out_elf, 250);
@@ -979,7 +979,7 @@ void main() {
     }
     if out_asm != null {
         if write_file(out_asm, @out_buf, out_len) != 0 {
-            write_err("jcmp: cannot write the output file\n");
+            write_err("jexcmp: cannot write the output file\n");
             syscall(93, 1);
         }
     }

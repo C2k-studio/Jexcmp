@@ -1,5 +1,5 @@
 // jc_a32.j: the ARM32 back end, first step (docs/design/15-arm32.md, docs/design/18-symbolic-ir.md).
-// `jcmp -target arm32 x.jk -o x` writes an ELF32 file (EABI 5, ARM mode) from the IR of the functions, with no register allocation:
+// `jcmp -target arm32 x.jex -o x` writes an ELF32 file (EABI 5, ARM mode) from the IR of the functions, with no register allocation:
 // every virtual register has an 8 byte cell in the frame (a 64-bit whole number: low word, high word), every instruction loads its
 // operands into r0..r3, works, and stores the result. Slow and simple; it is the base that the tests of the language run on first.
 // Our own calling rules: every argument takes 8 bytes at [sp + 8 * k] of the caller, the result is in r0 (low) and r1 (high).
@@ -2591,7 +2591,7 @@ void a32_finish(char^ path) {
                 i64 g = a32_find(@a32_cname + c * 64);
                 if g < 0 && str_eq(@a32_cname + c * 64, "j2k_fntab") { g = main_fn; }          // the table of names for the trace: a zero word is made below
                 if g < 0 {
-                    write_err("jcmp: the ARM32 back end: the function '");
+                    write_err("jexcmp: the ARM32 back end: the function '");
                     write_err(@a32_cname + c * 64);
                     write_err("' is called but not made (the runtime of the ARM32 target is not written yet)\n");
                     syscall(93, 1);
@@ -2607,7 +2607,7 @@ void a32_finish(char^ path) {
     f = 0;
     while f < a32_nf {
         if reach[f] == 1 && a32_fok[f] == 0 {
-            write_err("jcmp: the ARM32 back end cannot make the function '");
+            write_err("jexcmp: the ARM32 back end cannot make the function '");
             write_err(@a32_fname + f * 64);
             write_err("': ");
             write_err(@a32_fwhy + f * 128);
@@ -2831,7 +2831,7 @@ void a32_finish(char^ path) {
     a32_hput(80, 4, 4096);
     i64 out = syscall(56, -100, path, 577, 493);
     if out < 0 {
-        write_err("jcmp: cannot write the program file\n");
+        write_err("jexcmp: cannot write the program file\n");
         syscall(93, 1);
     }
     syscall(64, out, @a32_hdr, 116);

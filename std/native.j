@@ -1,8 +1,8 @@
-// native 0.1.2 -- call the libraries of the system (Vulkan, OpenGL ES, OpenCL, libc ...) from J2K.   #import <native>   (needs jcmp 1.1.1 or newer; license: MPL-2.0)
+// native 0.1.3 -- call the libraries of the system (Vulkan, OpenGL ES, OpenCL, libc ...) from J2K.   #import <native>   (needs jexcmp 1.1.1 or newer; license: MPL-2.0)
 //   i64 lib = Native::open("libvulkan.so");              // 0 when it is not there (a handle or an address needs i64: int has 32 bits)
 //   i64 fn = Native::sym(lib, "vkEnumerateInstanceVersion");
 //   i64 rc = Native::call1(fn, (i64)@version);                     // call1 .. call9: integer and pointer arguments, the result in x0
-// It works in a program built with  jcmp -dyn  (a dynamic executable: the loader of Android gives it libdl.so and libc.so) and in a
+// It works in a program built with  jexcmp -dyn  (a dynamic executable: the loader of Android gives it libdl.so and libc.so) and in a
 // shared library (-l) that Android loads. A static program (the default) has no libdl: Native::open gives 0 there.
 // How: the memory of libdl.so is read (the maps of the process and its ELF tables) to find dlopen and dlsym, then they are called
 // through function pointers. Floating point arguments: callf1 .. callf4 (float arguments), callfd (double). Memory: peek / poke.
@@ -185,7 +185,7 @@ i64 native_fbits(float x) {
 }
 
 struct Native {
-    // the handle of a library (0: not found, or this program cannot load libraries: build it with jcmp -dyn)
+    // the handle of a library (0: not found, or this program cannot load libraries: build it with jexcmp -dyn)
     static i64 open(String lib) {
         if !native_start() { return 0; }
         i64(i64, i64)^ f = (i64(i64, i64)^)native_dlopen;

@@ -1,4 +1,4 @@
-// deflate 0.1.0 -- CRC-32, DEFLATE (inflate + a compressor) and gzip.   #import <deflate>   (needs jcmp 1.1.0.0; license: MPL-2.0)
+// deflate 0.1.1 -- CRC-32, DEFLATE (inflate + a compressor) and gzip.   #import <deflate>   (needs jexcmp 1.1.0.0; license: MPL-2.0)
 //   String z = Deflate::compress(data);   bool ok; String d = Deflate::decompress(z, ok);      // raw RFC 1951 bytes
 //   String g = Gzip::pack(data);   String d2 = Gzip::unpack(g, ok);                             // .gz (RFC 1952), CRC checked
 //   int c = Crc32::of(data);

@@ -2139,7 +2139,7 @@ void op_walk(i64 kind) {
     if kind == 0 {
         b = 0;
         while b < nb0 {
-            if op_po[b] >= 0 && !vn_emit(b) { write_err("jcmp: internal error in the optimiser (no room for the stores of "); write_err(@ir_fname); write_err("); compile with -noir and report it\n"); syscall(93, 1); }
+            if op_po[b] >= 0 && !vn_emit(b) { write_err("jexcmp: internal error in the optimiser (no room for the stores of "); write_err(@ir_fname); write_err("); compile with -noir and report it\n"); syscall(93, 1); }
             b += 1;
         }
     }
@@ -8804,6 +8804,136 @@ void ss_block(i64 b, i64 islot) {
     }
 }
 
+// A load or a store holds a number added to its address, but only up to 4095 (a byte) or 16380 (4 bytes) or 32760 (8 bytes); a larger one
+// costs an instruction at every access (`add x17, x21, #6, lsl #12`). The fields of a global array are that far from the start of the
+// global area. When every use of the addresses of a key is such an access, the smallest number moves into the pointer.
+i64 ss_adj[256];                 // the accesses of these addresses
+i64 ss_nadj;
+i64 ss_lo;
+i64 ss_hi;
+
+// does the instruction j read the register v
+bool ss_reads(i64 j, i64 v) {
+    i64 op = ir_op[j];
+    if op == IR_NOP { return false; }
+    if ir_a[j] == v { return true; }
+    if ir_uses_b(op) && ir_bi[j] == 0 && ir_b[j] == v { return true; }
+    if op == IR_CALL || op == IR_CALLIND || op == IR_SYSCALL || op == IR_ATOMIC {
+        i64 a = 0;
+        while a < ir_ac[j] { if ir_args[ir_as[j] + a] == v { return true; } a += 1; }
+    }
+    return false;
+}
+
+// is the register v still read after the end of the block b (before it is made again)
+i64 ss_seen[IR_MAXB];
+i64 ss_seen_id;
+i64 ss_work[IR_MAXB];
+
+bool ss_live_after(i64 b, i64 v) {
+    ss_seen_id += 1;
+    i64 n = 0;
+    i64 cur = b;
+    while true {
+        i64 t = ir_be[cur] - 1;
+        i64 op = ir_op[t];
+        if op == IR_JMP || op == IR_BR || op == IR_FBR {
+            i64 e = 0;
+            while e < 2 {
+                i64 to = ir_t1[t];
+                if e == 1 { to = ir_t2[t]; }
+                if (e == 0 || op != IR_JMP) && to >= 0 && to < ir_nb && ss_seen[to] != ss_seen_id {
+                    ss_seen[to] = ss_seen_id;
+                    ss_work[n] = to;
+                    n += 1;
+                }
+                e += 1;
+            }
+        } else if op != IR_RET && op != IR_TRAP {
+            return true;
+        }
+        // the next block that does not make v
+        bool more = false;
+        while n > 0 && !more {
+            n -= 1;
+            cur = ss_work[n];
+            bool made = false;
+            i64 j = ir_bs[cur];
+            while j < ir_be[cur] && !made {
+                if ss_reads(j, v) { return true; }
+                if ir_op[j] != IR_NOP && ir_d[j] == v { made = true; }
+                j += 1;
+            }
+            if !made { more = true; }
+        }
+        if !more { return false; }
+    }
+    return true;
+}
+
+// every use of the address that the instruction p makes is an access (directly, through a copy, or through a frame cell that is written
+// once): the accesses are collected
+bool ss_addr_only(i64 p, i64 depth) {
+    if depth > 3 { return false; }
+    i64 v = ir_d[p];
+    i64 b = 0;
+    while b < ir_nb && !(ir_bs[b] <= p && p < ir_be[b]) { b += 1; }
+    if b >= ir_nb { return true; }              // an instruction that is in no block any more
+    if v <= 0 { return false; }
+    i64 j = p + 1;
+    while j < ir_be[b] {
+        i64 op = ir_op[j];
+        if op == IR_NOP { j += 1; continue; }
+        if ss_reads(j, v) {
+            if (op == IR_LOAD || op == IR_STORE) && ir_a[j] == v && !(op == IR_STORE && ir_bi[j] == 0 && ir_b[j] == v) {
+                if ir_k[j] < 0 { return false; }
+                i64 k = 0;
+                while k < ss_nadj && ss_adj[k] != j { k += 1; }
+                if k == ss_nadj {
+                    if ss_nadj >= 256 { return false; }
+                    ss_adj[ss_nadj] = j;
+                    ss_nadj += 1;
+                }
+                if ir_k[j] < ss_lo { ss_lo = ir_k[j]; }
+                if ir_k[j] > ss_hi { ss_hi = ir_k[j]; }
+            } else if op == IR_COPY {
+                if !ss_addr_only(j, depth + 1) { return false; }
+            } else if op == IR_STORE && ir_a[j] == 30 && ir_k[j] < 0 && ir_w[j] == 8 && ir_bi[j] == 0 && ir_b[j] == v {
+                // kept in a frame cell: the cell is written here only, and its loads are the same address
+                i64 c = 0;
+                while c < ir_n {
+                    if c != j && ir_op[c] != IR_NOP && ir_a[c] == 30 && ir_k[c] == ir_k[j] {
+                        if ir_op[c] == IR_STORE { return false; }
+                        if ir_op[c] == IR_LOAD && !ss_addr_only(c, depth + 1) { return false; }
+                    }
+                    c += 1;
+                }
+            } else {
+                return false;
+            }
+        }
+        if ir_d[j] == v { return true; }
+        j += 1;
+    }
+    return !ss_live_after(b, v);
+}
+
+void ss_near(i64 u) {
+    ss_nadj = 0;
+    ss_lo = 1 << 40;
+    ss_hi = 0 - 1;
+    i64 p = 0;
+    while p < ss_np {
+        if ss_pk[p] == u && !ss_addr_only(ss_pj[p], 0) { return; }
+        p += 1;
+    }
+    if ss_hi < 4096 || ss_lo < 16 { return; }
+    i64 shift = ss_lo - ss_lo % 16;
+    i64 k = 0;
+    while k < ss_nadj { ir_k[ss_adj[k]] -= shift; k += 1; }
+    ss_koff[u] += shift;
+}
+
 bool ss_loop(i64 q) {
     i64 h = cl_head[q];
     i64 l = cl_lidx[q];
@@ -8917,6 +9047,12 @@ bool ss_loop(i64 q) {
     while u < ss_nk {
         ss_kcell[u] = cellbase - 8 * u;
         ss_kcell2[u] = cellbase - 8 * (ss_nk + u);
+        u += 1;
+    }
+    // large numbers in the accesses move into the pointers
+    u = 0;
+    while u < ss_nk {
+        if ss_kk[u] == 0 { ss_near(u); }
         u += 1;
     }
     // the instructions become loads of the pointers

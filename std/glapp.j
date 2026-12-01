@@ -1,5 +1,5 @@
-// glapp 0.2.0 -- a game that is a shared library inside an Android app: the app (a GLSurfaceView) owns the screen and the OpenGL ES context
-// and calls the game on its GL thread.   #import <glapp>   build: jcmp game.jk -l -o libgame.so   (makej with  render = "gl"  in manifest.toml does it all)   (license: MPL-2.0)
+// glapp 0.2.1 -- a game that is a shared library inside an Android app: the app (a GLSurfaceView) owns the screen and the OpenGL ES context
+// and calls the game on its GL thread.   #import <glapp>   build: jexcmp game.jex -l -o libgame.so   (makej with  render = "gl"  in manifest.toml does it all)   (license: MPL-2.0)
 // The game defines four functions (glapp calls them; they are found by name):
 //   void game_init(int w, int h)                   // the surface exists (w x h dots): load pictures, make things
 //   void game_resize(int w, int h)                 // the surface changed (the phone turned)

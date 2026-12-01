@@ -15,7 +15,7 @@ The Kirin 990 of the example phone has 8 cores: two big and two medium ones (fas
 The CPU starts the next instructions before the first one is done (a pipeline), and guesses which way an `if` goes. A wrong guess costs about 15 cycles. That is why a loop that does the same thing every time is fast and a loop with an unpredictable `if` is slow.
 
 ## Seeing it
-```jk
+```jex
 #import <stdlib>
 int sum_to(int n) {
     int s = 0;
@@ -24,7 +24,7 @@ int sum_to(int n) {
 }
 int main() { jout << sum_to(100) << "\n"; return 0; }
 ```
-Run `jcmp prog.jk -show sum_to` and read the instructions: the loop is a few lines, `s` and `i` live in registers, `add` and `cmp` and a branch. Chapter 4 explains each one.
+Run `jcmp prog.jex -show sum_to` and read the instructions: the loop is a few lines, `s` and `i` live in registers, `add` and `cmp` and a branch. Chapter 4 explains each one.
 
 ## Questions
 1. Why is summing an array of 1 million numbers about 5 times faster in a row than with random indexes?

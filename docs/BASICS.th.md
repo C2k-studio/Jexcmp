@@ -18,14 +18,14 @@ curl -fsSL https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh |
 
 ถ้าใช้ `wget` แทน: `wget -qO- https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh`
 ถ้าไม่มีคำสั่งใดคำสั่งหนึ่ง ให้รัน `pkg install curl wget` ก่อน บน Termux คอมไพเลอร์จะอยู่ใน
-`$PREFIX/bin` ซึ่งอยู่ใน path อยู่แล้ว ตรวจด้วย `jcmp -version`
+`$PREFIX/bin` ซึ่งอยู่ใน path อยู่แล้ว ตรวจด้วย `jexcmp -version`
 
-สำหรับแอป Jaric ไฟล์ของโครงการบอกเพียงว่าคอมไพเลอร์ติดตั้งด้วย `jc install jcmp`
+สำหรับแอป Jaric ไฟล์ของโครงการบอกเพียงว่าคอมไพเลอร์ติดตั้งด้วย `ex install jexcmp`
 (ในรายการเครื่องมือ) ไม่ได้อธิบายขั้นตอนเพิ่มเติมสำหรับแอป
 
-บันทึกโค้ดนี้เป็นไฟล์ `hello.jk`:
+บันทึกโค้ดนี้เป็นไฟล์ `hello.jex`:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -37,7 +37,7 @@ fnv main() {
 คอมไพล์และรัน:
 
 ```console
-jcmp hello.jk -o hello
+jexcmp hello.jex -o hello
 ./hello
 ```
 
@@ -49,8 +49,8 @@ Hello, J2K!
 
 **Try:** เปลี่ยนข้อความในเครื่องหมายคำพูด แล้วคอมไพล์ใหม่
 
-**If it does not work:** ข้อความ `jcmp: command not found` หมายความว่าหา `jcmp` ไม่เจอใน path
-ให้เรียกด้วยที่อยู่โฟลเดอร์แทน เช่น `../bin/jcmp hello.jk -o hello`
+**If it does not work:** ข้อความ `jexcmp: command not found` หมายความว่าหา `jexcmp` ไม่เจอใน path
+ให้เรียกด้วยที่อยู่โฟลเดอร์แทน เช่น `../bin/jcmp hello.jex -o hello`
 
 ---
 
@@ -61,7 +61,7 @@ Hello, J2K!
 ตัวเลขพิมพ์ออกมาตามที่เขียน จะพิมพ์หลายค่าในบรรทัดเดียวก็ใส่ `<<` เพิ่มได้ ทุกบรรทัดจบด้วย `;`
 สองบรรทัดแรก (`#import` และ `using`) ทำให้ใช้ `jout` ได้ ให้วางไว้ด้านบนเสมอ
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -86,10 +86,10 @@ Two numbers: 3 and 4
 
 **Try:** พิมพ์ชื่อของคุณบรรทัดหนึ่ง และอายุบรรทัดถัดไป
 
-**If it does not work:** บรรทัดที่ไม่มี `;` ทำให้เกิดข้อความนี้ (ไฟล์ `broken.jk`):
+**If it does not work:** บรรทัดที่ไม่มี `;` ทำให้เกิดข้อความนี้ (ไฟล์ `broken.jex`):
 
 ```text
-broken.jk:5:26: error: expected ';' at the end of line 5: the statement is not finished
+broken.jex:5:26: error: expected ';' at the end of line 5: the statement is not finished
  5 |     jout << "Next line\n"
    |                          ^
 1 error generated.
@@ -104,7 +104,7 @@ broken.jk:5:26: error: expected ';' at the end of line 5: the statement is not f
 `char` คือตัวอักษรหนึ่งตัว (ใส่เครื่องหมายคำพูดเดี่ยว) และ `String` คือข้อความ (ใส่เครื่องหมายคำพูดคู่)
 ประกาศตัวแปรโดยเขียนชนิดนำหน้า ให้ค่าด้วย และเปลี่ยนค่าทีหลังด้วย `=`
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -135,15 +135,15 @@ Ann
 
 **Try:** ให้ `price` เป็น 4.0 แล้วพิมพ์ จากนั้นเก็บชื่อของคุณไว้ใน `name`
 
-**If it does not work:** เอาข้อความไปเก็บใน `int` (ไฟล์ `broken.jk`) จะได้สองข้อความ
+**If it does not work:** เอาข้อความไปเก็บใน `int` (ไฟล์ `broken.jex`) จะได้สองข้อความ
 ข้อความที่สองเป็นผลจากข้อแรก:
 
 ```text
-broken.jk:5:24: error: a text cannot be stored in an int
+broken.jex:5:24: error: a text cannot be stored in an int
  5 |     int apples = "five";
    |                        ^
   help: declare the variable as char^ or String
-broken.jk:6:20: error: unknown name 'apples'
+broken.jex:6:20: error: unknown name 'apples'
  6 |     jout << apples << "\n";
    |                    ^
 2 errors generated.
@@ -157,7 +157,7 @@ broken.jk:6:20: error: unknown name 'apples'
 `7 / 2` ได้ `3` (จำนวนเต็ม) และ `7.0 / 2.0` ได้ `3.5` การเปรียบเทียบ (`== != < > <= >=`) ให้ผลเป็น `bool`;
 `&&` คือ "และ" `||` คือ "หรือ" และ `!` กลับค่า `bool`
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -190,14 +190,14 @@ true
 false
 ```
 
-**If it does not work:** `bool` ต้องเป็นค่าจริงหรือเท็จ ดังนั้น `bool ok = 5;` (ไฟล์ `broken.jk`)
+**If it does not work:** `bool` ต้องเป็นค่าจริงหรือเท็จ ดังนั้น `bool ok = 5;` (ไฟล์ `broken.jex`)
 ให้ผลดังนี้:
 
 ```text
-broken.jk:5:16: error: type mismatch: expected bool, got a number (use a comparison for a bool, or a cast)
+broken.jex:5:16: error: type mismatch: expected bool, got a number (use a comparison for a bool, or a cast)
  5 |     bool ok = 5;
    |                ^
-broken.jk:6:16: error: unknown name 'ok'
+broken.jex:6:16: error: unknown name 'ok'
  6 |     jout << ok << "\n";
    |                ^
 2 errors generated.
@@ -211,7 +211,7 @@ broken.jk:6:16: error: unknown name 'ok'
 และ `else` ทำงานเมื่อไม่มีเงื่อนไขด้านบนเป็นจริง ต้องมีวงเล็บปีกกา `{ }` เสมอ
 เงื่อนไขคือผลลัพธ์ `bool` จากบทที่ 3 และใส่ `if` ไว้ในอีก `if` ได้
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -244,10 +244,10 @@ good pass
 **Try:** เปลี่ยน `score` เป็น 95 แล้วเป็น 40 ทายผลก่อนรันทุกครั้ง
 
 **If it does not work:** เงื่อนไขต้องเป็น `bool` ไม่ใช่ตัวเลข ถ้าเขียน `int n = 3;` แล้ว `if n {`
-(ไฟล์ `broken.jk`) คอมไพเลอร์จะบอกว่า:
+(ไฟล์ `broken.jex`) คอมไพเลอร์จะบอกว่า:
 
 ```text
-broken.jk:6:10: error: a bool is required here
+broken.jex:6:10: error: a bool is required here
  6 |     if n {
    |          ^
   help: write a comparison, e.g. x != 0
@@ -261,7 +261,7 @@ broken.jk:6:10: error: a bool is required here
 `while` จะทำซ้ำตราบที่เงื่อนไขยังเป็น `true` `for i in a..b` นับ `i` ตั้งแต่ `a` ถึง `b - 1`
 ภายในลูป `break` ออกจากลูปก่อนกำหนด และ `continue` ข้ามไปรอบถัดไป ลูปหนึ่งวางอยู่ในอีกลูปได้
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -296,14 +296,14 @@ sum 1..10 = 55
 
 **Try:** พิมพ์ตารางคูณของ 7 ด้วย `for`
 
-**If it does not work:** บรรทัด `while` ต้องมี `{` หลังเงื่อนไข ถ้าไม่มีวงเล็บ (ไฟล์ `broken.jk`)
+**If it does not work:** บรรทัด `while` ต้องมี `{` หลังเงื่อนไข ถ้าไม่มีวงเล็บ (ไฟล์ `broken.jex`)
 คอมไพเลอร์จะบอกว่า:
 
 ```text
-broken.jk:7:9: error: expected '{', but found 'cout'
+broken.jex:7:9: error: expected '{', but found 'cout'
  7 |         jout << i << " ";
    |         ^
-broken.jk:10:1: error: a type was expected, but found '}'
+broken.jex:10:1: error: a type was expected, but found '}'
  10 | }
     | ^
   help: a type is int, char, bool, double, float, String, a struct name, or one of these followed by ^ or []
@@ -317,7 +317,7 @@ broken.jk:10:1: error: a type was expected, but found '}'
 `jin >>` อ่านจากแป้นพิมพ์ คำแต่ละคำคั่นด้วยช่องว่างหรือขึ้นบรรทัดใหม่ ชนิดของตัวแปรเป็นตัวกำหนดว่าจะอ่านอะไร:
 ตัวเลขสำหรับ `int` หรือคำสำหรับอาร์เรย์ `char` นอกจากนี้ยังป้อนข้อมูลให้โปรแกรมผ่านท่อ (pipe) ได้ด้วย: `echo "..." | ./name`
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -332,7 +332,7 @@ fnv main() {
 รันพร้อมข้อมูลจาก pipe:
 
 ```console
-jcmp input.jk -o input
+jexcmp input.jex -o input
 echo "Ann 30" | ./input
 ```
 
@@ -368,7 +368,7 @@ uncaught exception: invalid input: a whole number was expected, but found 't'
 `return` ส่งค่ากลับไปให้ผู้เรียก ฟังก์ชันเรียกฟังก์ชันอื่นได้ และเรียกตัวเองได้ (recursion)
 ถ้าหยุดได้ที่ใดที่หนึ่ง ฟังก์ชันจะเขียนไว้ต่ำกว่าจุดที่เรียกใช้ก็ได้
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -404,10 +404,10 @@ ready
 **Try:** เขียน `int square(int x) { return x * x; }` แล้วพิมพ์ `square(7)`
 
 **If it does not work:** ค่าที่ส่งเข้าไปต้องมีชนิดตรงกับพารามิเตอร์ ส่งข้อความให้พารามิเตอร์ที่เป็น `int`
-(ไฟล์ `broken.jk`) จะได้:
+(ไฟล์ `broken.jex`) จะได้:
 
 ```text
-broken.jk:9:22: error: argument 1 of 'twice': a text was given, but the parameter is a number
+broken.jex:9:22: error: argument 1 of 'twice': a text was given, but the parameter is a number
  9 |     jout << twice("a") << "\n";
    |                      ^
   help: declare the parameter as char^ or String, or give a number
@@ -422,7 +422,7 @@ broken.jk:9:22: error: argument 1 of 'twice': a text was given, but the paramete
 `scores[0]` คือตัวแรก `scores.len` คือความยาว อาร์เรย์แบบยืดได้ `int[] list = arr(4);` เริ่มว่าง
 และโตขึ้นด้วย `push`: `list.push(v)` เพิ่มค่าต่อท้าย วนดูทุกค่าด้วย `for i in 0..scores.len`
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -456,10 +456,10 @@ max 50
 **Try:** เพิ่ม `scores[2] = 99;` ก่อนลูป แล้วทายผล `total`
 
 **กฎขอบเขต (bounds rule):** ดัชนีต้องอยู่ในช่วง `0` ถึง `len - 1` ให้คอมไพล์ด้วย `-d` เพื่อตรวจระหว่างรัน
-เช่น `int small[3];` แล้วดัชนีที่รู้ค่าตอนรันเป็น 5 (ไฟล์ `broken.jk`):
+เช่น `int small[3];` แล้วดัชนีที่รู้ค่าตอนรันเป็น 5 (ไฟล์ `broken.jex`):
 
 ```console
-jcmp broken.jk -d -o broken
+jexcmp broken.jex -d -o broken
 ./broken
 ```
 
@@ -477,7 +477,7 @@ runtime error: index out of bounds, array size is 3
 `title[0]` คือตัวแรก และ `==` เปรียบเทียบสองข้อความ `"{n}"` ใส่ค่าของ `n` ลงในข้อความ
 `to_int()` แปลง `String` เป็น `int` เมธอดใช้กับตัวแปรได้ (`s.to_int()`) และใช้กับข้อความที่เขียนในโปรแกรมโดยตรงได้ด้วย (`"42".to_int()` ได้ 42)
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -503,7 +503,7 @@ same
 
 **Try:** ให้ `text` เป็น `"7"` แล้วพิมพ์ `n * 6`
 
-**If it does not work:** ข้อความที่ไม่ใช่ตัวเลขจะทำให้โปรแกรมหยุด (ไฟล์ `broken.jk`):
+**If it does not work:** ข้อความที่ไม่ใช่ตัวเลขจะทำให้โปรแกรมหยุด (ไฟล์ `broken.jex`):
 
 ```text
 uncaught exception: not a number

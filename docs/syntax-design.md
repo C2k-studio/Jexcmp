@@ -2533,3 +2533,8 @@ goes on being usable and separate. `grid.push(move(row))` **hands the row over**
 for now: designed by AI, adjustable). `move` is the
 word the language already has for giving memory away (section on ownership), so no new word is added.
 
+
+## 126. Source files are `.jex`; a module file stays `.j` (owner's decision, 2026-12-01)
+"ที่เป็น jk ให้มาเป็น .jex ให้หมด หรือ .j ก็เป็น .j เดิม". Every source file of the project, its libraries' examples, the tools, the tests
+and the documents (fences ```` ```jex ````) use `.jex`; `.j` files (modules) keep their name. The compiler still reads `.jk` (old programs);
+an import by name looks for `name.j`, then `name.jex`, then `name.jk` (designed by AI: `.jex` before `.jk`, adjustable).

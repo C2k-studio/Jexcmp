@@ -1,7 +1,8 @@
-// png 0.1.0 -- reads PNG pictures.   #import <deflate>   #import <png>   (needs jcmp 1.2.1.0; license: MPL-2.0)
+// png 0.1.2 -- reads PNG pictures.   #import <deflate>   #import <png>   (needs jexcmp 1.2.1.0; license: MPL-2.0)
 //   bool ok; Image im = Png::decode(Fs::read_bytes("hero.png").unwrap(), @ok);   im.w, im.h, im.px (4 bytes for each dot: red, green, blue, alpha)
 // All the kinds of PNG without interlacing: grey, grey + alpha, red green blue, with alpha, and palettes (also tRNS), 1 to 16 bits for each part (16 bits are cut to 8).
 // A picture with Adam7 interlacing gives ok = false (it comes later). The bytes live in a String (a byte is s[i] & 255).
+#import <deflate>
 
 struct Image {
     i64 w;

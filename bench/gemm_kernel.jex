@@ -3,7 +3,7 @@
 #import <neuron>
 #import <time>
 // GFLOPS of nt_gemm (the 4 x 8 micro-kernel product of <neuron>) for a 512 x 512 float32 product, one thread and four threads. Best of 5 runs.
-// Compare with bench/dot.jk (dot products, the old way) and tools/bench/gemm/gemm.c (clang -O2). Needs the cores to be free: run it alone.
+// Compare with bench/dot.jex (dot products, the old way) and tools/bench/gemm/gemm.c (clang -O2). Needs the cores to be free: run it alone.
 i64 main() {
     i64 n = 512;
     float^ a = (float^)Mem::alloc(n * n * 4);

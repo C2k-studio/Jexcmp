@@ -5,7 +5,7 @@ One standard for every library, old and new. `tools/libcheck.py` checks it; `rel
 
 ## 1. The file
 * **Name:** one word in lower case (`utf8`, `geom`, `draw2d`); one topic per library; when it grows over about 1,500 lines, split it (`draw2d` / `canvas`).
-* **First line:** `// NAME X.Y.Z -- what it is, in one line.   #import <NAME>   (license: MPL-2.0)`; add `needs jcmp X.Y.Z` when it uses a newer feature.
+* **First line:** `// NAME X.Y.Z -- what it is, in one line.   #import <NAME>   (license: MPL-2.0)`; add `needs jexcmp X.Y.Z` when it uses a newer feature.
 * **Then 3 to 8 lines of examples** (comment lines): the calls a newcomer needs first, each with the answer in a comment. These lines are the start of the chapter (`tools/libdoc.py` copies them).
 * **Then a line about the limits** (what it does not do, what is not constant time, what is slow).
 * **A struct named like the library** (`Utf8`, `Geom`) holds the functions as `static`; a thing that has a state is a struct with `make()` and methods (`Profile`, `Game`).
@@ -21,7 +21,7 @@ One standard for every library, old and new. `tools/libcheck.py` checks it; `rel
 * **Layers:** base -> text -> files -> data -> math -> crypto -> net -> media -> graphics -> game. A library may import only a layer below it (and `<stdlib>`).
 
 ## 3. The proof (all four, or the library is not finished)
-1. **A test** `test/tNNN_NAME.jk` with its `.out`: every public function at least once, the edges (empty, one, the biggest), and a wrong input; it is registered in `run_all_tests.sh`.
+1. **A test** `test/tNNN_NAME.jex` with its `.out`: every public function at least once, the edges (empty, one, the biggest), and a wrong input; it is registered in `run_all_tests.sh`.
 2. **A chapter** in `docs/LIBRARIES.md` (`## Title: #import <NAME>`) with one example that runs (the doc check compiles it).
 3. **Speed** (a library of numbers, text or data): a program in `tools/bench` or a line in the chapter that compares it with the C way, and the cost of the big operations written in words (O(n log n), a copy, an allocation).
 4. **A version** `0.x.0` while the names may change, `1.0.0` when they are frozen; a name that goes away warns for two releases (`[-Wdeprecated]`) as the old words of the language do.

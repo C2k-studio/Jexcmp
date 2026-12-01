@@ -1,14 +1,14 @@
 # Jcmp (english)
 
 ## What jcmp does
-**What it is.** jcmp is the compiler of J2K. It reads a source file that ends in .jk, checks every line, and writes a program that the computer can run. If the check fails, it prints a message with the file, the line and the column, and it writes no program.
+**What it is.** jcmp is the compiler of J2K. It reads a source file that ends in .jex, checks every line, and writes a program that the computer can run. If the check fails, it prints a message with the file, the line and the column, and it writes no program.
 **Why it matters.** Every J2K program goes through jcmp. You will use it each time you change a line, so it is worth knowing what it does with your file and what its messages mean.
 **How to do it.**
 
-Write the file, then compile it with the name of the output after -o, and run the output. The steps are: write hello.jk, run jcmp hello.jk -o hello, then run ./hello. The example below is the whole program.
+Write the file, then compile it with the name of the output after -o, and run the output. The steps are: write hello.jex, run jcmp hello.jex -o hello, then run ./hello. The example below is the whole program.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -23,14 +23,14 @@ compiled and running
 
 > **Watch out:** Running the old program after a failed compile is a common mistake. If jcmp shows an error, no new program was written, so the old file still runs and hides the problem.
 **Exercises**
-- What does jcmp do with the source file hello.jk?
+- What does jcmp do with the source file hello.jex?
   - a) It runs the program in the file  b) It checks the file and writes a program  c) It deletes the file  — Answer: b. jcmp checks every line, then writes a program. Running is a separate step.
 - Which option gives the output program the name hello?
   - a) -name hello  b) -o hello  c) -out=hello  — Answer: b. The option -o names the output file. Without it the name depends on the source name.
 - If jcmp finds an error, it still writes a new program file. — Answer: f. With an error no new program is written, so an old file of that name may still exist.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -40,20 +40,20 @@ jout << "b";
 }
 ```
   Output: `a / b`. Each jout prints its text. The first ends with a new line, and the second prints b with no new line after it.
-- The option that names the output file is -___. — Answer: **o**. jcmp hello.jk -o hello writes the program called hello.
-- Make and run a first program: write hello.jk → run jcmp hello.jk -o hello → run ./hello → read the printed result. The file must exist first, and the compile must succeed before you run it.
+- The option that names the output file is -___. — Answer: **o**. jcmp hello.jex -o hello writes the program called hello.
+- Make and run a first program: write hello.jex → run jcmp hello.jex -o hello → run ./hello → read the printed result. The file must exist first, and the compile must succeed before you run it.
 **Tasks**
 - **Two words** — Write a program that prints hello and then world, each on its own line. Output: `hello / world`. Hint: Use one jout for each word, and end each one with \n.
 
 ## Programs and components
-**What it is.** J2K has two kinds of file. A file that ends in .jk is a program, and it must have a main function, which is where the program starts. A file that ends in .j is a component. Other files import it with #import. A component may not have main.
+**What it is.** J2K has two kinds of file. A file that ends in .jex is a program, and it must have a main function, which is where the program starts. A file that ends in .j is a component. Other files import it with #import. A component may not have main.
 **Why it matters.** A large project is split into many files. Components hold the code that many programs share, and programs hold main. Knowing which is which stops the compiler message that says main is missing.
 **How to do it.**
 
-Put main in a .jk file. Put shared functions in a .j file and import them where you need them. The example is a complete program that only uses the library.
+Put main in a .jex file. Put shared functions in a .j file and import them where you need them. The example is a complete program that only uses the library.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -66,16 +66,16 @@ fnv main() {
 main is the start
 ```
 
-> **Watch out:** Putting main in a .j file is a mistake. Rename the file to .jk, or move main to a program file that imports the component.
+> **Watch out:** Putting main in a .j file is a mistake. Rename the file to .jex, or move main to a program file that imports the component.
 **Exercises**
 - Which file must contain main?
-  - a) a .j file  b) a .jk file  c) a file with no name  — Answer: b. A program is a .jk file. Components (.j) cannot define main.
+  - a) a .j file  b) a .jex file  c) a file with no name  — Answer: b. A program is a .jex file. Components (.j) cannot define main.
 - Which line brings a library into a file?
   - a) using stdlib;  b) #import <stdlib>  c) jout << x;  — Answer: b. #import loads the library. using stdlib makes its names usable without the prefix.
 - A component (.j file) is a program that runs by itself. — Answer: f. A component is imported by other files and does not run by itself.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -84,8 +84,8 @@ jout << "start\n";
 }
 ```
   Output: `start`. The program starts in main and prints the text once.
-- The file name ending for a program is .___. — Answer: **jk**. A program ends in .jk and a component ends in .j.
-- Split code into two files: write shared functions in a .j file → put main in a .jk file → import the .j file in the .jk file → compile the .jk file. The component is written first, so the program can import it.
+- The file name ending for a program is .___. — Answer: **jk**. A program ends in .jex and a component ends in .j.
+- Split code into two files: write shared functions in a .j file → put main in a .jex file → import the .j file in the .jex file → compile the .jex file. The component is written first, so the program can import it.
 **Tasks**
 - **Start message** — Write a program that prints the words main runs first. Output: `main runs first`. Hint: Use jout with the text and end it with \n.
 
@@ -97,7 +97,7 @@ jout << "start\n";
 Choose the type by the size of the value. When you store a value in a small type, the value is cut to that size. Addition is done at full width, but the value is cut when it is stored. The example shows this with i8.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -125,7 +125,7 @@ fnv main() {
 - An i8 can hold negative numbers. — Answer: t. All the signed types hold negative values as well as positive ones.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -149,7 +149,7 @@ jout << y << "\n";
 Use an unsigned type when the value can never be negative. Compare, divide and shift it as an unsigned number. Cast between signed and unsigned with (u32)n or (int)x when you mean it. The example adds to a u8 and shows the cut.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -173,7 +173,7 @@ fnv main() {
 - b += 10 on a u8 holding 250 gives 260 in the variable. — Answer: f. 260 is cut to 8 bits when stored, so the variable holds 4.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -197,7 +197,7 @@ jout << b << "\n";
 Write a decimal number like 2.5 and it becomes a double. To divide two int values as decimals, cast one of them with (double). The example casts n before the division, so the result has a decimal part.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -221,7 +221,7 @@ fnv main() {
 - A double and an int can be added together without any cast. — Answer: f. int and float do not mix in one expression without a cast. Cast one side with (double).
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -244,7 +244,7 @@ jout << (double)a / 2.0 << "\n";
 Put the type in brackets before the value. The cast applies to the value right after it, so (double)n / 2.0 casts n first and then divides. The example shows a cast from a float to an int, which cuts the decimal part.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -268,7 +268,7 @@ fnv main() {
 - A cast is needed to mix a signed and an unsigned value in one expression. — Answer: t. Mixing signed and unsigned values is an error until one side is cast.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -292,7 +292,7 @@ jout << back << "\n";
 Write \n at the end of a line of text, or write nl after a value. The example shows both ways in one program.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -316,7 +316,7 @@ second
 - A single value in jout << x; gets its new line by itself. — Answer: t. jout prints one value with a new line at the end, so you do not need \n for a single value.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -339,7 +339,7 @@ jout << "b" << "\n";
 Go to the line first. Read the message and find the word that names the problem, such as unknown name or type. Change one thing, then compile again. Do not change many things at once, or you will not know which change helped.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -355,14 +355,14 @@ fnv main() {
 
 > **Watch out:** Do not fix the second error first. One early error often causes the messages that come after it. Fix the first message and compile again.
 **Exercises**
-- In main.jk:4:9: error: unknown name, what is the place of the problem?
-  - a) file main.jk, line 4, column 9  b) line 9  c) the word error  — Answer: a. The place is file:line:col, so the problem is at line 4, column 9 of main.jk.
+- In main.jex:4:9: error: unknown name, what is the place of the problem?
+  - a) file main.jex, line 4, column 9  b) line 9  c) the word error  — Answer: a. The place is file:line:col, so the problem is at line 4, column 9 of main.jex.
 - Which error should you fix first when there are many?
   - a) The last one  b) The first one  c) A random one  — Answer: b. The first error often causes the later ones, so fix it and compile again.
 - A warning in the message means the program was not made. — Answer: f. A warning does not stop the build. It says that something may be wrong.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -385,7 +385,7 @@ jout << count << "\n";
 Store the answer of a comparison in a bool, or write the comparison directly after if. The example stores a comparison in a bool and then uses if with it. Then it checks an int against zero with != to ask the question.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -411,7 +411,7 @@ zero
 - A number can be used directly as the condition of if in J2K. — Answer: f. bool is not a number. Compare the number first, so the condition is a bool.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -434,7 +434,7 @@ if b { jout << "same\n"; }
 Write a character in single quotes. Use char for a single character and a string for text. The example adds 1 to a char to get the next letter, then stores it in a char again.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -458,7 +458,7 @@ A B
 - 'A' and "A" are the same type. — Answer: f. Single quotes give a char and double quotes give a string.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -481,7 +481,7 @@ jout << c << "\n";
 Use / to find how many times one number fits into another, and % to find what is left. The example prints both for 17 and 5.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -504,7 +504,7 @@ fnv main() {
 - A number is even when n % 2 is 0. — Answer: t. An even number divides by 2 with no remainder, so the remainder is 0.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -526,7 +526,7 @@ jout << 10 % 4 << "\n";
 Write the operator between two values. The example uses 6 and shows each operator. 6 is 110 in binary, so 6 and 3 is 010, which is 2.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -549,7 +549,7 @@ fnv main() {
 - xor is written with the sign ^ in J2K. — Answer: f. ^ means pointer in J2K, so xor is written as a word.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -572,7 +572,7 @@ jout << (y >> 2) << "\n";
 Declare the array with its size and optional values in braces. Use a for loop with the index from 0 to sizes.len to read each value. The example adds all the values and prints the last one.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -597,7 +597,7 @@ sum 20 last 8
 - The index 4 is valid in an array of size 4. — Answer: f. With size 4 the valid indexes are 0, 1, 2 and 3.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -620,7 +620,7 @@ jout << a.len << "\n";
 Declare the fields with their types. Write methods that read self.x and self.y. Create a value with braces, then call the method with the dot. The example has one struct with a method that adds the two fields.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -652,7 +652,7 @@ fnv main() {
 - A struct groups values that belong together under one name. — Answer: t. A struct is a group of named fields, such as x and y, kept as one value.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -683,7 +683,7 @@ jout << b.area() << "\n";
 Declare the enum with its names. Write a function that takes the enum and uses switch with one case for each name. The example prints a message for each light.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -714,7 +714,7 @@ down
 - A switch without a case for every enum member gives a warning. — Answer: t. The compiler warns when a member is missing, so you do not forget a state.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -742,7 +742,7 @@ switch l {
 Write #define NAME value after the imports and before main. Use the name where the value is needed. The example sums the numbers from 0 to 4, using MAX for the end of the range.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -768,7 +768,7 @@ fnv main() {
 - A #define value can be changed later in the program. — Answer: f. #define is not a variable, so the value stays the same.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 

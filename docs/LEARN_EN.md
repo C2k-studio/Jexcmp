@@ -8,13 +8,13 @@ This page answers "I have never programmed: where do I start and where do I go n
 
 | Step | Learn | Read | Do |
 |---|---|---|---|
-| 0 | Install and run the first file | [BASICS chapter 0](BASICS.md) | Write Hello and run `jcmp hello.jk -o hello && ./hello` |
+| 0 | Install and run the first file | [BASICS chapter 0](BASICS.md) | Write Hello and run `jexcmp hello.jex -o hello && ./hello` |
 | 1 | What a computer is and how it works | [book: Computers, the basics](book/basics_en.md) | The exercises at the end, a five-line summary |
 | 2 | Programming: variables, conditions, loops, functions | [BASICS 1-9](BASICS.md), [book: Write programs](book/programs_en.md), [TUTORIAL lessons 1-23](TUTORIAL.md) | Every task at the end of a chapter |
 | 3 | Data structures and algorithms | [book: Data structures](book/ds_en.md), TUTORIAL 141-143, 153-162 | Write a stack, a queue, a heap, a hash table yourself |
 | 4 | The machine, memory and speed | [book: The machine and speed](book/machine_en.md), TUTORIAL 30-48, 91-110, 163 | Time a loop along rows against one down columns |
 | 5 | English for programmers | [book: English](book/english_en.md) | Read error messages and documentation in English |
-| 6 | The J2K language in depth | [book: jcmp](book/jcmp_en.md), [LANGUAGE](LANGUAGE.md), [COOKBOOK](COOKBOOK.md) | Build one small project |
+| 6 | The J2K language in depth | [book: jexcmp](book/jcmp_en.md), [LANGUAGE](LANGUAGE.md), [COOKBOOK](COOKBOOK.md) | Build one small project |
 | 7 | Deep subjects | [PERFORMANCE](PERFORMANCE.md), [TRAIN_AI](TRAIN_AI.md), [SIMD](SIMD.md), [GPU](GPU.md), [SYSTEMS](SYSTEMS.md), [INTEROP](INTEROP.md), [APP_PACKAGING](APP_PACKAGING.md) | Pick the one you like |
 
 The map of all the computer science subjects, 0 to 100, is [CS_PATH](CS_PATH.md).
@@ -38,4 +38,4 @@ Every day: read one short topic · write a five-line summary in your own words �
 **Do not:** jump to SIMD or GEMM before memory · read several topics at once without a summary · learn words by heart without explaining them in your own words.
 
 ## If you like a game
-The program `learnj` (`jc install learnj`) uses the same content as questions and exams in the terminal (you do not need it if you prefer to read).
+The program `learnj` (`ex install learnj`) uses the same content as questions and exams in the terminal (you do not need it if you prefer to read).

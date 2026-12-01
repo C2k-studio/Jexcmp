@@ -1,10 +1,10 @@
 #allow syscall                         // the stand-alone assembler calls the system by number on purpose
-// j2k_asm.jk -- the J2K assembler written in J2K (roadmap Phase 2a).
+// j2k_asm.jex -- the J2K assembler written in J2K (roadmap Phase 2a).
 // Same job and the same output as j2k_asm_v1.s (ARM64 assembly): reads a
 // .jasm text file, writes an ELF64 executable.   usage: j2k_asm in.jasm out
-// The assembler itself is the library jcmp/jc_asm.jk (also used inside jcmp).
+// The assembler itself is the library jcmp/jc_asm.jex (also used inside jcmp).
 //
-// Build:  jcmp j2k_asm.jk j2k_asm.jasm && j2k_asm_v1 j2k_asm.jasm j2k_asm_j2k
+// Build:  jcmp j2k_asm.jex j2k_asm.jasm && j2k_asm_v1 j2k_asm.jasm j2k_asm_j2k
 #import "jcmp.jc_asm"
 
 void main() {

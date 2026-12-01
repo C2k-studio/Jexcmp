@@ -7,7 +7,7 @@ The reasons: arrays of `int` take half the memory and cache, SIMD takes twice as
 A program that was written for 64-bit `int` keeps its meaning if every type word `int` is written `i64`. The tool does it for you (not in comments or text):
 
 ```
-python3 tools/int2i64.py program.jk other.j        # rewrites the files in place
+python3 tools/int2i64.py program.jex other.j        # rewrites the files in place
 ```
 
 Then, file by file, you can write `int` again where 32 bits are enough (loop counters, small numbers, array elements).

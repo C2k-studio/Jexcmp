@@ -1,22 +1,22 @@
 # J2K cookbook
 
-Short programs that do one useful thing each. Every program here was compiled and run (jcmp 1.2.11); the text under it is what it printed. Copy one into a file, then:
+Short programs that do one useful thing each. Every program here was compiled and run (jexcmp 1.2.11); the text under it is what it printed. Copy one into a file, then:
 
 ```
-jcmp name.jk -o name && ./name
+jexcmp name.jex -o name && ./name
 ```
 
 The same files are in `examples/cookbook/`.
 
 ## Read a file line by line
 
-```jk
+```jex
 // Read a file line by line, count the lines and the words, show the longest line.
 #import <stdlib>
 using stdlib;
 
 fn main() {
-    String path = "r01_lines.jk";                       // this very file
+    String path = "r01_lines.jex";                       // this very file
     String[] lines = Fs::read_lines(path).take();       // take(): the value, or stop with a message when the file cannot be read
     int words = 0;
     String longest = "";
@@ -39,7 +39,7 @@ longest: 129 characters
 
 ## Errors as values: Result
 
-```jk
+```jex
 // Errors as values: Result<T, Error>. switch looks at both cases; take() is for "this cannot fail here".
 #import <stdlib>
 using stdlib;
@@ -69,7 +69,7 @@ wrote 6 bytes
 
 ## Lay out numbers and text
 
-```jk
+```jex
 // Lay out numbers and text: fmt (digits), tohex, tobin, pad (left aligned), padl (right aligned), and the long names in Fmt.
 #import <stdlib>
 using stdlib;
@@ -98,7 +98,7 @@ ff 1010 1,234,567 25.6% 1.5 KB
 
 ## A struct with methods, and sorting
 
-```jk
+```jex
 // A struct with methods, an array of them, and sorting by a field.
 #import <stdlib>
 using stdlib;
@@ -146,7 +146,7 @@ Somchai: 2
 
 ## An enum that carries values
 
-```jk
+```jex
 // An enum that carries values, and switch over it.
 #import <stdlib>
 using stdlib;
@@ -180,7 +180,7 @@ Output:
 
 ## Count with a Map, and a Set
 
-```jk
+```jex
 // Count words with a Map, then list them in order.
 #import <stdlib>
 using stdlib;
@@ -224,7 +224,7 @@ the   3
 
 ## Read JSON
 
-```jk
+```jex
 // Read JSON, look inside, write it back.
 #import <stdlib>
 using stdlib;
@@ -251,7 +251,7 @@ tag small
 
 ## Measure time and wait
 
-```jk
+```jex
 // Measure time, wait, and print dates.
 #import <stdlib>
 using stdlib;
@@ -280,7 +280,7 @@ slept
 
 ## Run another program, arguments, environment
 
-```jk
+```jex
 // Run another program and keep what it prints; read the command line and the environment.
 #import <stdlib>
 using stdlib;
@@ -310,7 +310,7 @@ HOME is set
 
 ## Threads: Task and Channel
 
-```jk
+```jex
 // Work on several threads: a Task gives a value, a Channel carries values between threads.
 #import <stdlib>
 #import <cpu>
@@ -350,7 +350,7 @@ Output:
 
 ## An interface (itf)
 
-```jk
+```jex
 // An interface (itf): different structs answer the same call.
 #import <stdlib>
 using stdlib;
@@ -390,7 +390,7 @@ tweet on 2 legs
 
 ## Text
 
-```jk
+```jex
 // Text: pieces, search, change, build.
 #import <stdlib>
 using stdlib;
@@ -424,7 +424,7 @@ Jiasfl
 
 ## A generic struct and a lambda
 
-```jk
+```jex
 // A generic struct and a lambda.
 #import <stdlib>
 using stdlib;
@@ -455,7 +455,7 @@ age=31
 
 ## try / catch and defer
 
-```jk
+```jex
 // try / catch for errors that are thrown, defer for cleanup on every way out.
 #import <stdlib>
 using stdlib;
@@ -491,7 +491,7 @@ done with 1
 
 ## Bits and bytes
 
-```jk
+```jex
 // Bits and bytes.
 #import <stdlib>
 using stdlib;

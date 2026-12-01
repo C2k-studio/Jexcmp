@@ -3,7 +3,7 @@
 Short is good when a person can still see what it does. These are the habits of the language (the options for more are in `design/30-less-to-write.md`). Every example compiles.
 
 ## 1. Say a value in the text: `{ }` inside a string
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -21,7 +21,7 @@ n=3, the next is 4, tea has 3 letters
 Not: `jout << "n=" << n << ", the next is " << n + 1 << ...`. (`{{` and `}}` write a brace.)
 
 ## 2. A default for a missing value: `.or(default)`
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -39,7 +39,7 @@ Output:
 Not an eight line `switch` to read an `Option`.
 
 ## 3. The smaller, the larger, the absolute value: `min` `max` `abs` `clamp`
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -58,7 +58,7 @@ Not `int m = w; if h < w { m = h; }`.
 
 ## 4. Pass an array where a pointer is wanted without a cast
 `@buf` already becomes the `char^` (or `int^`) that a function asks for when the element type is the same. A cast is only for changing the element type.
-```jk-no
+```jex-no
 char out[32];
 Crypto::sha256(text.c(), text.len, @out);        // not (char^)@out
 ```

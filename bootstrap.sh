@@ -1,9 +1,9 @@
 # bootstrap.sh -- the three-stage bootstrap of the J2K compiler written in J2K
 # (and, when the assembly seed is present, a comparison with it on the test programs).
 #
-#   stage 0  bin/jcmp (the committed binary)  compiles jcmp/jcmp.jk  -> jcmp1
-#   stage 1  jcmp1                            compiles jcmp/jcmp.jk  -> jcmp2
-#   stage 2  jcmp2                            compiles jcmp/jcmp.jk  -> jcmp3
+#   stage 0  bin/jcmp (the committed binary)  compiles jcmp/jcmp.jex  -> jcmp1
+#   stage 1  jcmp1                            compiles jcmp/jcmp.jex  -> jcmp2
+#   stage 2  jcmp2                            compiles jcmp/jcmp.jex  -> jcmp3
 # success = jcmp2.jasm and jcmp3.jasm (and the binaries) are identical.
 # (The first compiler, written in assembly, cannot read the .j sources any more. If its
 # files are in seed/ the script also compares the two compilers on the tests.)
@@ -19,10 +19,10 @@ if [ -f seed/Jcmp-v1.s ]; then
 fi
 
 # stage 0 uses its own library (bin/Library, found next to it; the compilers before 0.9.181 have it inside); the others use the library of the sources
-JCMP_LIB= bin/jcmp jcmp/jcmp.jk -o $O/jcmp1 --emit-asm $O/jcmp1.jasm  || { echo "stage 0 FAILED"; exit 1; }
+JCMP_LIB= bin/jcmp jcmp/jcmp.jex -o $O/jcmp1 --emit-asm $O/jcmp1.jasm  || { echo "stage 0 FAILED"; exit 1; }
 export JCMP_LIB=$PWD/Library
-$O/jcmp1 jcmp/jcmp.jk -o $O/jcmp2 --emit-asm $O/jcmp2.jasm  || { echo "stage 1 FAILED"; exit 1; }
-$O/jcmp2 jcmp/jcmp.jk -o $O/jcmp3 --emit-asm $O/jcmp3.jasm  || { echo "stage 2 FAILED"; exit 1; }
+$O/jcmp1 jcmp/jcmp.jex -o $O/jcmp2 --emit-asm $O/jcmp2.jasm  || { echo "stage 1 FAILED"; exit 1; }
+$O/jcmp2 jcmp/jcmp.jex -o $O/jcmp3 --emit-asm $O/jcmp3.jasm  || { echo "stage 2 FAILED"; exit 1; }
 chmod +x $O/jcmp1 $O/jcmp2 $O/jcmp3
 if cmp -s $O/jcmp2.jasm $O/jcmp3.jasm && cmp -s $O/jcmp2 $O/jcmp3; then
     echo "BOOTSTRAP OK: jcmp2 and jcmp3 are identical ($(wc -c < $O/jcmp3.jasm) bytes of .jasm)"
@@ -37,12 +37,12 @@ if [ ! -x build/Jcmp ]; then echo "(no assembly seed here: comparison with it sk
 # (the std library contains float code: assemble with the J2K assembler, which knows it)
 ASM=bin/j2k_asm_j2k
 same=0; diff=0; skip=0
-for jk in test/t*.jk; do
-    n=$(basename $jk .jk)
+for jk in test/t*.jex; do
+    n=$(basename $jk .jex)
     $O/jcmp3 $jk $O/$n.new.jasm 2>/dev/null; ra=$?
-    sed 's/^#import/import/' $jk > test/.seed_$n.jk       # the frozen seed knows only the old spelling `import`
-    build/Jcmp test/.seed_$n.jk $O/$n.old.jasm 2>/dev/null; rb=$?
-    rm -f test/.seed_$n.jk
+    sed 's/^#import/import/' $jk > test/.seed_$n.jex       # the frozen seed knows only the old spelling `import`
+    build/Jcmp test/.seed_$n.jex $O/$n.old.jasm 2>/dev/null; rb=$?
+    rm -f test/.seed_$n.jex
     case $n in t97_*) skip=$((skip+1)); continue;; esac   # cout of a bool: jcmp writes true / false, the frozen asm compiler 1 / 0
     case $n in t57_*|t64_*|t65_*) skip=$((skip+1)); continue;; esac   # i8 arithmetic: jcmp uses int width like C, the frozen asm compiler wraps
     case $n in t13[0-9]_*|t14[0-9]_*|t15[0-9]_*|t16[0-9]_*|t17[0-9]_*|t18[0-9]_*|t19[0-9]_*|t2[0-9][0-9]_*|t3[0-9][0-9]_*|t4[0-9][0-9]_*|t5[0-9][0-9]_*|t5[0-9][0-9][a-z]_*|t6[0-9][0-9]_*) skip=$((skip+1)); continue;; esac   # rules only jcmp has (the asm compiler is a frozen seed)

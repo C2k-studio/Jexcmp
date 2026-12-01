@@ -1,7 +1,7 @@
 # Jex และ Jexcmp
 
 **Jex** คือภาษาโปรแกรมระดับระบบที่ออกแบบเองตั้งแต่ศูนย์ ใกล้ฮาร์ดแวร์
-**Jexcmp** คือคอมไพเลอร์ของมัน อ่านซอร์ส `.jk` / `.j` แล้วเขียนไฟล์รันบน Linux ARM64 ตรงๆ
+**Jexcmp** คือคอมไพเลอร์ของมัน อ่านซอร์ส `.jex` / `.j` แล้วเขียนไฟล์รันบน Linux ARM64 ตรงๆ
 (มี assembler และตัวเขียน ELF ในตัว ไม่ใช้ LLVM, GCC, `as` หรือ `ld`)
 
 คอมไพเลอร์เขียนด้วย Jex เอง และคอมไพล์ตัวเองได้ (self-hosting) พัฒนาทั้งหมดบนมือถือ (ARM64, Termux)
@@ -78,10 +78,10 @@ chmod +x jcmp && rm SHA256SUMS
 ```bash
 export PATH="$PWD:$PATH"                      # รันในโฟลเดอร์ที่ลง jcmp
 jcmp -version
-printf '#import <stdlib>\nusing stdlib\nvoid main() { jout << "hi\\n"; }\n' > hi.jk
-jcmp hi.jk -o hi && ./hi
+printf '#import <stdlib>\nusing stdlib\nvoid main() { jout << "hi\\n"; }\n' > hi.jex
+jcmp hi.jex -o hi && ./hi
 ```
-ไม่ตั้ง `PATH` ก็เรียกด้วยที่อยู่เต็มได้ เช่น `../bin/jcmp hi.jk -o hi`
+ไม่ตั้ง `PATH` ก็เรียกด้วยที่อยู่เต็มได้ เช่น `../bin/jcmp hi.jex -o hi`
 ถ้าอยากอ่าน/สร้างคอมไพเลอร์เอง: `git clone https://github.com/J2k-studio/Jexcmp.git` (มี `bin/jcmp` พร้อมใช้)
 
 ## สถานะ

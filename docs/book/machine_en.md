@@ -8,7 +8,7 @@
 Count what the loop does in one turn, then multiply by the number of turns. The example below adds the numbers 1 to 1000. That takes 1000 turns, and the total is 500500.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -30,7 +30,7 @@ sum 500500
 - A CPU can only calculate. It has nothing to do with storing data. — Answer: f. A CPU must read and write memory to keep values, such as variables.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -57,7 +57,7 @@ jout << sum << "\n";
 Use sizeof(type) to see the size in bytes. Work out the size of an array by multiplying the number of items by the size of one item.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -82,7 +82,7 @@ array of 100 floats: 400 bytes
 - A double uses more memory than a float. — Answer: t. A double uses eight bytes and a float uses four bytes.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -107,7 +107,7 @@ jout << sizeof(float) * 10 << "\n";
 Declare a pointer with the type and ^, then set its address with @. Write through the pointer with p^ = value.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -135,7 +135,7 @@ a[1] through the pointer: 7
 - p^ = 5 changes the value that the pointer p points to. — Answer: t. Writing through ^ changes the value at the address the pointer holds.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -163,7 +163,7 @@ jout << v << "\n";
 When you read a two-dimensional table, put the loop over columns inside the loop over rows, because the values in a row sit next to each other in memory. The example adds the table in two orders and gets the same answer.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -192,7 +192,7 @@ same true
 - The row sum and the column sum must always be equal. — Answer: t. Both add every value once. Only the order is different.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -221,7 +221,7 @@ jout << s << "\n";
 Try a jump index (i * 3) % n over an array of size n, and compare the sum with the sum from reading in order.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -248,7 +248,7 @@ walk 56 jump 56
 - A jump over boxes always gives a different sum from walking in order. — Answer: f. If every box is read once, the sum is the same. Only the speed is different.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -277,7 +277,7 @@ jout << s << "\n";
 Keep the condition in a loop simple. If you can arrange the data so that the results come in groups, do it. The answer stays the same.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -304,7 +304,7 @@ count 5
 - A pipeline means the CPU runs one instruction completely before it fetches the next one. — Answer: f. A pipeline overlaps several steps of different instructions at the same time.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -333,7 +333,7 @@ jout << count << "\n";
 Make an f32x4 value with braces, then use + or the method sum, which works on all the lanes at once.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 #import <simd>
 using stdlib;
@@ -358,7 +358,7 @@ fnv main() {
 - SIMD can be faster because it works on several values in one instruction. — Answer: t. This is the main idea of SIMD.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 #import <simd>
 using stdlib;
@@ -385,7 +385,7 @@ jout << (a + a).sum() << "\n";
 Keep the cells in global `int` arrays, read the neighbours with an index of the form `row * width + x`, `+ 1` or `- 1`, count with `if cell == 1 { c += 1; }`, and write the result with one store at the end. Do not call a function inside the loop. Keep the counter `c` as a local of the loop body: it is made again for every cell and nobody reads it after the loop.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -433,7 +433,7 @@ fnv main() {
 Check the difference with a small limit you accept, instead of using ==. The example below shows both.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -460,7 +460,7 @@ close enough
 - In the machine, 0.1 + 0.2 == 0.3 is always true. — Answer: f. Some decimal values cannot be stored exactly, so the sum has a tiny error.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -486,7 +486,7 @@ jout << (a == 0.75) << "\n";
 Write the formula in the normal way, a * b + c. The compiler chooses the combined instruction when it can.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -512,7 +512,7 @@ true
 - FMA always rounds twice. — Answer: f. FMA rounds once, after the multiply and the add.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -538,7 +538,7 @@ jout << x << "\n";
 Create a thread with create, giving the function name and an argument. Use join to wait until it is done. Use Atomic::add on a shared variable.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 #import <cpu>
 using stdlib;
@@ -572,7 +572,7 @@ fnv main() {
 - Atomic::add protects the adding from being interrupted. — Answer: t. It does the read, the add and the write as one step that cannot be divided.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -600,7 +600,7 @@ jout << n << "\n";
 Start with C set to zero, then add the products into each cell of C.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -634,7 +634,7 @@ fnv main() {
 - For A * B, the number of columns of A must equal the number of rows of B. — Answer: t. Otherwise the two matrices cannot be multiplied.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -661,7 +661,7 @@ jout << a * b + a << "\n";
 Move the loop over k into the middle. The inner loop over j then walks along rows of C and B.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -698,7 +698,7 @@ same true
 - Different loop orders always give different answers for the matrix product. — Answer: f. The answer is the same, because the same products are added, only in a different order.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -727,7 +727,7 @@ jout << s << "\n";
 Loop over the blocks on the outside with the block size bs, then multiply only the part of each block with the inner loops.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -774,7 +774,7 @@ plain total 339
 - Blocking changes the answer of the matrix product. — Answer: f. Every product is still added, only in a different order.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -803,7 +803,7 @@ jout << total << "\n";
 Save the start time, do the work, save the end time, subtract. Repeat the work several times, and check that the answer is the same every time you measure.
 **Example.**
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -841,7 +841,7 @@ checksum: 13500
 - The measured time is the same every time you run the program. — Answer: f. The time changes because the system does other work at the same time.
 - Predict the output:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 

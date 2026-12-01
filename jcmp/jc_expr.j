@@ -1,7 +1,7 @@
-// jc_expr.jk -- part 3 of the J2K compiler written in J2K: symbols,
+// jc_expr.j -- part 3 of the J2K compiler written in J2K: symbols,
 // variables and expressions.
 //
-// Code model (see jc_base.jk): a value is a 64-bit integer, an expression
+// Code model (see jc_base.j): a value is a 64-bit integer, an expression
 // leaves its result in x0, operands waiting for the other side are pushed on
 // the stack, locals live at [x29 + offset], globals at [x28 + offset].
 // Scalars take 8 bytes (a char is wrapped to 0..255 when it is stored).
@@ -12,7 +12,7 @@
 // Rule for this file (the first compiler has no block scope): a local
 // variable name is used only once per function.
 
-// the type last read by parse_type (jc_stmt.jk); width codes: 1 i8, 2 char,
+// the type last read by parse_type (jc_stmt.j); width codes: 1 i8, 2 char,
 // 3 bool, 4 i32, 8 int
 i64 ty_elem;                 // code for one array element of this type
 i64 ty_width;                // code for a scalar of this type

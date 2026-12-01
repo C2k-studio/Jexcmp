@@ -20,7 +20,7 @@ None of the depths 1 - 6 needs a marker at the top of the file: the low-level wo
 
 ## 2. A first program
 
-```jk
+```jex
 #target virt {
     entry 0x40000000;
     ram 0x40100000 1M;
@@ -39,7 +39,7 @@ fn main() {
 }
 ```
 
-Compile it as any program: `jcmp prog.jk -o prog.elf`. The file is an ELF file that a loader reads (the emulator of Jaric: `jemu --system prog.elf`). With `format bin;` in the `#target` block the file is the bytes of the code only (a flash image for a board).
+Compile it as any program: `jexcmp prog.jex -o prog.elf`. The file is an ELF file that a loader reads (the emulator of Jaric: `jemu --system prog.elf`). With `format bin;` in the `#target` block the file is the bytes of the code only (a flash image for a board).
 
 The compiler writes the start code: it sets the base of the global variables and the stack, makes the global area zero, stores the start values of the globals, calls `main`, and writes the result of `main` to the exit device. Then the CPU waits (`wfi`).
 
@@ -76,7 +76,7 @@ The block gives the program these names: `TARGET_ENTRY`, `TARGET_RAM`, `TARGET_R
 
 ## 4. `#start NAME`: where the program starts
 
-```jk
+```jex
 #target virt { entry 0x40000000; ram 0x40100000 1M; stack 64K; console 0x09000000; exit 0x09100000; }
 #start kernel_main
 
@@ -89,7 +89,7 @@ fnv kernel_main() {
 
 ## 5. Variables at an address: the registers of the hardware
 
-```jk
+```jex
 #target virt { entry 0x40000000; ram 0x40100000 1M; console 0x09000000; exit 0x09100000; }
 int status @ 0x09200000;           // a 32-bit register of a device
 char data @ TARGET_CONSOLE;        // a byte register
@@ -114,7 +114,7 @@ fn main() {
 
 ## 7. Depth 4 to 6: choosing the registers yourself
 
-```jk
+```jex
 #target virt { entry 0x40000000; ram 0x40100000 1M; stack 64K; console 0x09000000; exit 0x09100000; }
 #start kernel_main
 
@@ -134,7 +134,7 @@ A `naked` function has no frame and no start or end that the compiler writes: yo
 
 ## 7b. `asm { }`: the lines of assembly as they are
 
-```jk
+```jex
 #target virt { entry 0x40000000; ram 0x40100000 1M; stack 64K; console 0x09000000; exit 0x09100000; }
 #start kernel_main
 
@@ -158,7 +158,7 @@ fnv kernel_main() {
 
 Every line (or every part between `;`) of the block goes to the assembler as it is written; `//` starts a comment; labels are written `name:`; braces inside a line (`{v0.4s}`) are counted. The block can be inside a function (best a `naked` one: the compiler has no register of its own in it) or between functions (a table of vectors: `asm { .align 11  ... }`). A file that is only an `asm { }` block is a complete program with no runtime at all:
 
-```jk
+```jex
 #!library
 asm {
     mov x0, 7
@@ -173,7 +173,7 @@ In an ordinary function use only `x0` .. `x15` and do not touch `sp`, `x28` or `
 
 A `#target` program is an ordinary program: **`jout`, `jin`, `alloc` / `free` / `alloc<int n>(50)`, dynamic arrays (`arr`, `push`), `String` and `Arena` work** as on Linux, and the same source runs on both. Under them is a lower layer of five calls that the runtime makes: *get a block of memory*, *write bytes*, *read bytes*, *give a block back* and *end*. `#target` gives each call a default (the heap line, the `console` register, the `input` register, nothing, the `exit` register). **You may write the lower layer yourself**: a function of the program with one of these names takes the place of the default:
 
-```jk
+```jex
 #target virt { entry 0x40000000; ram 0x40100000 1M; stack 64K; heap 64K; exit 0x09100000; }
 char uart @ 0x09000000;
 
@@ -201,7 +201,7 @@ The functions must not use `jout`, `jin`, `alloc` or `arr` themselves (they are 
 
 **`#import <os>` is the layer above**: services that you may use instead of `jout` and `alloc`, with nothing under them: `Console` (`put`, `print`, `line`, `num`, `hex` to the console register), `Heap` (`alloc` / `free` from a range of your own) and `Pool` (blocks in a row, all given back at once). Call a part by its name (`Console::line("x")`) or write `using Console;` and call it without the name (`line("x")`).
 
-```jk
+```jex
 #target virt { entry 0x40000000; ram 0x40100000 1M; stack 64K; heap 64K; console 0x09000000; exit 0x09100000; }
 #import <os>
 using Console;

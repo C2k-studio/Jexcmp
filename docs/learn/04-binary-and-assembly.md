@@ -3,13 +3,13 @@
 The CPU only understands **machine code**: instructions as numbers. **Assembly** is the same instructions with names that a person can read. `jcmp` turns your J2K into assembly, then into machine code, and writes the executable.
 
 ## One line, three views
-```jk
+```jex
 #import <stdlib>
 int add3(int a, int b, int c) { return a + b + c; }
 int main() { jout << add3(1, 2, 3) << "\n"; return 0; }
 ```
 1. **Source:** `return a + b + c;`
-2. **Assembly** (`jcmp prog.jk -show add3`, ARM64):
+2. **Assembly** (`jcmp prog.jex -show add3`, ARM64):
 ```
 add x0, x0, x1        // x0 = a + b      (arguments come in x0, x1, x2)
 add x0, x0, x2        // x0 = x0 + c     (the result goes back in x0)
@@ -34,8 +34,8 @@ A function that calls another keeps its things in its **frame** on the stack: a 
 
 ## See it yourself
 ```
-jcmp prog.jk -show add3          # the code of one function and how many instructions it has
-jcmp prog.jk -o prog -emit-asm prog.s   # the whole program as assembly text
+jcmp prog.jex -show add3          # the code of one function and how many instructions it has
+jcmp prog.jex -o prog -emit-asm prog.s   # the whole program as assembly text
 ```
 Try a loop (`while i < n { s += i; i += 1; }`) and find the compare, the branch back and the registers. Then change `int` to `double` and see `fadd` instead of `add`.
 

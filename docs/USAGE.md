@@ -13,13 +13,13 @@ and the ELF writer are inside the compiler.
 ### Command line
 
 ```
-jcmp input.jex [-o output] [-l] [-d] [-st] [-I dir] [--emit-asm file.jasm]
-jcmp input.jex output                    (the second name is the program; if it ends in .jasm only the assembler text is written)
+jexcmp input.jex [-o output] [-l] [-d] [-st] [-I dir] [--emit-asm file.jasm]
+jexcmp input.jex output                    (the second name is the program; if it ends in .jasm only the assembler text is written)
 ```
 
 | Option | Meaning |
 |--------|---------|
-| `-o file`          | write the ARM64 executable; without `-o` it is named like the source without `.jk` / `.j`, in the current folder (`jcmp test.jex` makes `test`). `-o folder/` (or an existing folder) puts it there with that name: `jcmp sub/test.jex -o sub/` makes `sub/test` |
+| `-o file`          | write the ARM64 executable; without `-o` it is named like the source without `.jex` / `.j`, in the current folder (`jexcmp test.jex` makes `test`). `-o folder/` (or an existing folder) puts it there with that name: `jexcmp sub/test.jex -o sub/` makes `sub/test` |
 | `--emit-asm file`  | also (or only) write the assembler text, to read what the compiler generated |
 | `-color` / `-nocolor` | coloured messages (errors red, warnings yellow); the default is on when the messages go to a terminal |
 | `-st`              | strict: every warning becomes an error |
@@ -39,13 +39,13 @@ jcmp input.jex output                    (the second name is the program; if it 
 | `-target arm32`    | write a 32-bit ARM program (ELF32) instead of an ARM64 one; `-target arm64` is the default. See "32-bit ARM" below |
 | `-d`               | debug build: array index checks. A bad index prints `runtime error: index out of bounds, array size is N` and the program exits with code 134 |
 
-Exit code of `jcmp`: 0 = success (warnings may have been printed), 1 = error.
+Exit code of `jexcmp`: 0 = success (warnings may have been printed), 1 = error.
 The generated programs exit with the value returned by `main` (or `Sys::exit(n)`).
 
 ### 32-bit ARM (`-target arm32`)
 
 ```bash
-jcmp -target arm32 hello.jex -o hello32
+jexcmp -target arm32 hello.jex -o hello32
 ./hello32          # runs on a 64-bit ARM Linux that runs 32-bit programs (an Android phone does)
 ```
 
@@ -60,7 +60,7 @@ floating-point result can differ. The tests of the repository run with it (`tool
 ### Assembler on its own
 
 `bin/j2k_asm_j2k text.jasm output` turns assembler text into an executable
-(the same assembler that is inside `jcmp`).
+(the same assembler that is inside `jexcmp`).
 
 ## Rebuild the compiler with itself
 
@@ -68,7 +68,7 @@ floating-point result can differ. The tests of the repository run with it (`tool
 ./bootstrap.sh
 ```
 
-Stage 0 is the committed `bin/jcmp`; it compiles `jcmp/jcmp.jk` into `jcmp1`, `jcmp1`
+Stage 0 is the committed `bin/jcmp`; it compiles `jcmp/jcmp.jex` into `jcmp1`, `jcmp1`
 compiles it into `jcmp2`, `jcmp2` into `jcmp3`. Success means `jcmp2` and `jcmp3` are
 byte-for-byte identical. The script then builds every test program with `jcmp3` and with the
 old assembly compiler and checks that they behave the same.
@@ -79,7 +79,7 @@ cp _test_out/boot/jcmp3 bin/jcmp    # after a change that you want to keep as th
 ```
 
 After editing `std/*.j` run `./gen_std.sh` first (it regenerates `jcmp/jc_std.j`).
-The assembler binary is rebuilt with `bin/jcmp j2k_asm.jk -o bin/j2k_asm_j2k`.
+The assembler binary is rebuilt with `bin/jcmp j2k_asm.jex -o bin/j2k_asm_j2k`.
 
 The compiler is always rebuilt from the committed binary `bin/jcmp` (the very first compiler, written
 in assembly, is not part of this repository).
@@ -96,23 +96,23 @@ for e in hello fib shapes heap; do bin/jcmp examples/$e.jex -o /tmp/$e && /tmp/$
 (or only one module: `using stdlib::mem`, `str`, `sys`, `math`, `fs`). `jout` and `jin` need `#import <stdlib>` and `using stdlib`. Its source is `std/*.j`.
 See [LANGUAGE.md](LANGUAGE.md).
 
-### Where the library lives, and `jcmp -update`
-The library is not inside the `jcmp` file: it is the folder `Library/` (one file for each part: `net.j`, `text.j` ...; `jcmp -showlib net` writes one), published and
-installed together with the compiler. The compiler looks for it in the folder named in `JCMP_LIB`, then `Library` next to `jcmp`, then `../Library/jcmp` and `../Library` next to it. The compiler and its library are a **pair**:
+### Where the library lives, and `jexcmp -update`
+The library is not inside the `jexcmp` file: it is the folder `Library/` (one file for each part: `net.j`, `text.j` ...; `jexcmp -showlib net` writes one), published and
+installed together with the compiler. The compiler looks for it in the folder named in `JCMP_LIB`, then `Library` next to `jexcmp`, then `../Library/jexcmp` (or the old `../Library/jcmp`) and `../Library` next to it. The compiler and its library are a **pair**:
 `Library/VERSION` must be the version of the compiler, or the compiler stops and tells you to install them again; when the folder is missing the compiler says so. `#import <net>` is a library of the language;
-`#import "dir/file.jk"` is your own file.
-`jcmp -update` replaces the compiler and its library together with the latest release (`jcmp -update 0.9.176` for a given one);
+`#import "dir/file.jex"` is your own file.
+`jexcmp -update` replaces the compiler and its library together with the latest release (`jexcmp -update 0.9.176` for a given one);
 `install.sh` installs the library files with the compiler.
 
-### Libraries that come with jcmp, and libraries you download
+### Libraries that come with jexcmp, and libraries you download
 `Library/` has what comes with the compiler: the standard library (`stdlib`), `math` (`vector`, `matrix`), `cpu`. `simd`, `quat`, `complex`, `stats`, `canvas` and `screen` (so `gfx`) are separate libraries in
-[Jcmp-libs](https://github.com/J2k-studio/Jcmp-libs): `jc lib install simd` puts one in `~/.j2k/Library`; the compiler says so when a program imports one that is missing.
+[Jcmp-libs](https://github.com/J2k-studio/Jcmp-libs): `jex install simd` puts one in `~/.j2k/Library`; the compiler says so when a program imports one that is missing.
 
 ### `jget`: a separate tool
 `jget` downloads files (with a progress bar) and installs libraries for Jex. It is one of the tools of [Jextool](https://github.com/J2k-studio/Jextool) (a repository of its own, because the tools are
 useful without the compiler too); install it with
 `curl -fsSL https://raw.githubusercontent.com/J2k-studio/Jextool/main/install-jget.sh | sh`
-(or `install.sh` of that repository, which can install several tools and asks which). A library that `jc lib install NAME` puts in `~/.j2k/Library/NAME.j` is found by `#import <NAME>`.
+(or `install.sh` of that repository, which can install several tools and asks which). A library that `jex install NAME` puts in `~/.j2k/Library/NAME.j` is found by `#import <NAME>`.
 The part of its work that is done by the library of the compiler is `Net::http.download(url, file, 1)` (HTTP over TCP, DNS by name) and `Net::dns.lookup(name)`.
 
 ### https
@@ -122,7 +122,7 @@ offered are ChaCha20-Poly1305 and AES-128-GCM with X25519; servers that only kno
 
 ### `-cache DIR` (experimental)
 The cache is **on by default** for a program that is big enough to gain: the folder is `~/.j2k/cache` (it stays under `J2K_CACHE_MAX_MB`, default 512; the files that were not used for the longest time are deleted first). `J2K_CACHE=` (empty) or `-nocache` turns it off.
-`J2K_CACHE=build/cache` in your shell (or `-cache build/cache` for one build; `-nocache` to refuse it; `jcmp -clean build/cache` to empty it). `jcmp prog.jex -cache build/cache` keeps the final code of every function in the folder `build/cache` and uses it the next time for the functions that did not change
+`J2K_CACHE=build/cache` in your shell (or `-cache build/cache` for one build; `-nocache` to refuse it; `jexcmp -clean build/cache` to empty it). `jexcmp prog.jex -cache build/cache` keeps the final code of every function in the folder `build/cache` and uses it the next time for the functions that did not change
 (and for everything that they call); only the changed functions go through the optimiser and the register pass again. The program is the same, byte for byte, as without
 `-cache`. The key of a function includes the version of the compiler and the options, so an old cache is never used by another compiler or other options. The folder can
 be deleted at any time. This saves about a third of the time for big programs (the compiler itself: 11.7 s to 7.9 s); small programs do not need it.
@@ -150,10 +150,10 @@ Markdown files are shown nicely by GitHub, and `README.md` is the front page. A 
 A program that reaches a limit gets a clear `error: too many ...` message.
 
 
-## The formatter: `jcmp fmt`
+## The formatter: `jexcmp fmt`
 
-    jcmp fmt prog.jex lib.j        write the files back, formatted (a file that is formatted is not touched)
-    jcmp fmt -c prog.jex           only check: says "would change" and stops with 1 (for a test or a hook before a commit)
-    jcmp fmt -p prog.jex           print the formatted text
+    jexcmp fmt prog.jex lib.j        write the files back, formatted (a file that is formatted is not touched)
+    jexcmp fmt -c prog.jex           only check: says "would change" and stops with 1 (for a test or a hook before a commit)
+    jexcmp fmt -p prog.jex           print the formatted text
 
 It changes **white space only**, never the meaning: line ends are `\n`, no space or tab at the end of a line, a tab at the start of a line is four spaces, at most one empty line in a row and none at the start of the file, one `\n` at the end. Doing it twice changes nothing. Re-indenting by the braces and breaking long lines come in later versions (they need decisions about the style).

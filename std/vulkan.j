@@ -1,4 +1,4 @@
-// vulkan 0.3.2 -- the first step of Vulkan from J2K, on the real driver (no app needed).   #import <vulkan>   (needs  jcmp -dyn  and the library native)
+// vulkan 0.3.3 -- the first step of Vulkan from J2K, on the real driver (no app needed).   #import <vulkan>   (needs  jexcmp -dyn  and the library native)
 //   Vk vk = Vk::open();                              // makes an instance and looks at the first graphics chip
 //   if !vk.ok { jout << vk.log << "\n"; return; }
 //   jout << vk.device_name << " " << vk.api_text() << " memory " << vk.memory_mb << " MB compute " << vk.has_compute << "\n";
@@ -363,7 +363,7 @@ struct Vk {
         vk.log = "";
         vk.device_name = "";
         vk.lib = Native::open("libvulkan.so");
-        if vk.lib == 0 { vk.log = "libvulkan.so not found (build the program with jcmp -dyn)"; return vk; }
+        if vk.lib == 0 { vk.log = "libvulkan.so not found (build the program with jexcmp -dyn)"; return vk; }
         // VkApplicationInfo: sType 0, pNext 8, pApplicationName 16, applicationVersion 24, pEngineName 32, engineVersion 40, apiVersion 44 (48 bytes)
         i64 app = (i64)Mem::alloc(64);
         for i in 0..8 { Native::poke64(app + i * 8, 0); }

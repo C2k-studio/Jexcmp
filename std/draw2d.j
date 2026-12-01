@@ -1,4 +1,4 @@
-// draw2d 0.1.0 -- more shapes over any Canvas2d (OpenGL, memory, terminal ...): ellipses, rounded boxes, rings, arcs, curves, polygons, gradients, outlines.
+// draw2d 0.1.1 -- more shapes over any Canvas2d (OpenGL, memory, terminal ...): ellipses, rounded boxes, rings, arcs, curves, polygons, gradients, outlines.
 //   #import <canvas2d>  #import <draw2d>        (license: MPL-2.0)
 //   draw_ellipse(c, cx, cy, rx, ry, colour);            draw_rrect(c, x, y, w, h, radius, colour);        draw_ring(c, cx, cy, r_in, r_out, colour);
 //   draw_arc(c, cx, cy, r, from_rad, to_rad, width, colour);   draw_bezier(c, x0, y0, x1, y1, x2, y2, x3, y3, width, colour);
@@ -6,6 +6,7 @@
 //   draw_gradient_radial(c, cx, cy, r, centre_colour, edge_colour);   draw_rect_stroke(c, x, y, w, h, line_width, colour);   draw_mix(from, to, t)
 // Everything is made of the triangles, lines and boxes of Canvas2d, so it works on every backend. Colours are 0xAARRGGBB. An opaque colour has no seams;
 // a see-through colour may show faint lines where two triangles meet (the gradients are made for opaque colours).
+#import <canvas2d>
 
 double draw_pi() { return 3.141592653589793; }
 

@@ -1,6 +1,6 @@
 # J2K against C and C++ (same programs, 2026-10-30)
 
-    jcmp b.jk -o bj;  clang -O2 b.c -o bc;  clang++ -O2 b.cpp -o bcpp;  ./bj N   (N = 0 .. 5)
+    jcmp b.jex -o bj;  clang -O2 b.c -o bc;  clang++ -O2 b.cpp -o bcpp;  ./bj N   (N = 0 .. 5)
 
 Kirin 990, one run each, the best of 7, **on a busy phone (load about 46)**: the numbers show the order of things, not exact times. Clang 21 at -O2; C++ uses `std::vector`. All three print the same results.
 

@@ -1,8 +1,8 @@
 # J2K cheat sheet
 
-One page of the things you use every day. Every line of the program below compiles and runs (`jcmp cheat.jk -o cheat && ./cheat`).
+One page of the things you use every day. Every line of the program below compiles and runs (`jexcmp cheat.jex -o cheat && ./cheat`).
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -57,12 +57,12 @@ three
 
 | What | Command |
 |---|---|
-| Build and run | `jcmp prog.jk -o prog && ./prog` |
-| Read the code that was made | `jcmp prog.jk --emit-asm prog.jasm` |
-| Index checks while testing | `jcmp -d prog.jk -o prog` |
+| Build and run | `jexcmp prog.jex -o prog && ./prog` |
+| Read the code that was made | `jexcmp prog.jex --emit-asm prog.jasm` |
+| Index checks while testing | `jexcmp -d prog.jex -o prog` |
 | Turn off an optimisation to look for a fault | `-novec`, `-nofma`, `-nopeep`, `-noir` |
-| Format the source | `jcmp fmt prog.jk` |
-| Install a library or tool | `jc install NAME` |
+| Format the source | `jexcmp fmt prog.jex` |
+| Install a library or tool | `ex install NAME` |
 
 ## Where to read more
 

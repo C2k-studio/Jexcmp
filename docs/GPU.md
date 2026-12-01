@@ -15,7 +15,7 @@ the block says `jk-no`, which means it needs the Jaric app or a screen and was n
 
 `Gpu::open(w, h)` opens a picture of `w x h` dots that the Jaric app shows. Outside the app it is not ok:
 
-```jk
+```jex
 #import <stdlib>
 #import <gpu>
 void main() {
@@ -34,7 +34,7 @@ no graphics chip here
 
 A program for the app has a frame loop like this (`jk-no`: it needs the app and a picture file):
 
-```jk-no
+```jex-no
 #import <gpu>
 void main() {
     Gpu g = Gpu::open(320, 180);     // a picture of 320 x 180 logical pixels, scaled to the screen
@@ -62,7 +62,7 @@ the chip does the work and the program does little.
 against it once. `GlCanvas` (from `<glcanvas>`) is the backend on OpenGL ES; the Jaric app's backend is
 `AppCanvas` (`<gpu>`). Coordinates are dots, `(0, 0)` at the top left.
 
-```jk
+```jex
 #import <stdlib>
 #import <opengl3>
 #import <canvas2d>
@@ -113,7 +113,7 @@ Inside an app, `Gl::attach(w, h)` uses the context the app made. A program that 
 built as a dynamic executable by itself (no `-dyn` flag needed). This is a triangle, then a compute
 shader that doubles and adds one (from the repository test `t513`):
 
-```jk
+```jex
 #import <stdlib>
 #import <opengl3>
 int main() {
@@ -182,7 +182,7 @@ ES calls are all in `std/opengl3.j`.
 a buffer the CPU and the GPU both see (`upload`, `download`), and `make_compute(spirv, n)` a compute
 pipeline whose `n` storage buffers are bound with `bind(i, buffer)` and run with `run(gx, gy, gz)`.
 
-```jk
+```jex
 #import <stdlib>
 #import <vulkan>
 int main() {

@@ -5,7 +5,7 @@ A Jex file with `export` functions and no `main` becomes a shared library (`.so`
 
 ## 1. Write the library
 
-```jk
+```jex
 // mylib: functions that C, Java and Python can call
 export int add(int a, int b) { return a + b; }
 export i64 add64(i64 a, i64 b) { return a + b; }
@@ -142,7 +142,7 @@ The output is the same as the C program's, with `scaled 2.0 5.0 8.0`.
 The name of the exported function is the JNI name of the Java method: `Java_<package>_<class>_<method>`, with the dots of the package
 written as `_`. JNI passes the environment and the class first (two 64-bit values: `i64`).
 
-```jk
+```jex
 export int Java_com_jaric_app_Core_add(i64 env, i64 cls, int a, int b) { return a + b; }
 ```
 

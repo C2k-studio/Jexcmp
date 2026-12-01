@@ -4,12 +4,12 @@ This is a practical guide to what the compiler accepts **today**. The formal dec
 (and the reasons for them) are in [syntax-design.md](syntax-design.md); things that are
 planned but not built are listed at the end.
 
-Files: `.jk` and `.jex` are programs (they have `main`; `jcmp hello.jex` makes the program `hello`); `.j` is a component that other files `import`
+Files: `.jex` and `.jex` are programs (they have `main`; `jexcmp hello.jex` makes the program `hello`); `.j` is a component that other files `import`
 (it may not define `main`). An `import "name"` finds `name.j`, `name.jex` or `name.jex`.
 
 ## Program shape
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -20,7 +20,7 @@ fnv main() {
 
 `jout` and `jin` need no import and no `using`: they are always there (the other modules of the standard library still need
 `#import <stdlib>`; `using stdlib` makes their names usable without the prefix).
-The standard error stream is `jerr`. The older names `cout`, `cin` and `cerr` still work for now; `jcmp migrate FILE...` rewrites a program to the new names, and `jcmp migrate -c FILE` only checks.
+The standard error stream is `jerr`. The older names `cout`, `cin` and `cerr` still work for now; `jexcmp migrate FILE...` rewrites a program to the new names, and `jexcmp migrate -c FILE` only checks.
 `using stdlib` makes the names of all the std modules usable without the prefix; if two modules have the same name (`write` is in `Sys` and
 `File`) the compiler reports it and you write `File::write(...)`. `float` is the 32-bit and `double` the 64-bit decimal type (they were
 called `f32` and `f64`; the old names still work with a warning).
@@ -50,7 +50,7 @@ Rules that catch bugs early:
 * Arithmetic is done at full register width (`i8 + i8` is an `int`); the value is cut to size
   when it is **stored** or **cast**.
 
-```jk
+```jex
 fnv main() {
     i8 a = 100;
     i8 b = 100;
@@ -65,7 +65,7 @@ fnv main() {
 
 `i16` and `u16` are 16-bit whole numbers. A value read from memory is already extended to a full number; it is cut to 16 bits when stored (`i16` wraps at 32767, `u16` at 65535). `u16` takes part in arithmetic as a 32-bit unsigned number, so mixing it with an `int` needs a cast, as for `u8` and `u32`.
 
-```jk
+```jex
 fn main() {
     i16 a = 30000;
     a += 5000;                   // 35000 does not fit: -30536
@@ -80,7 +80,7 @@ fn main() {
 
 ### Unsigned numbers
 
-```jk
+```jex
 fnv main() {
     u32 h = 2166136261;              // does not fit an i32, fits a u32
     u8 b = 250;
@@ -102,7 +102,7 @@ so `a - b` on two `u32` shows a huge value until it is stored in a `u32`.
 
 ## Lists and structs written in place
 
-```jk
+```jex
 #import <stdlib>
 
 struct Point { int x; int y; }
@@ -132,7 +132,7 @@ A list stands after a type and a name, or at the start of a statement; it cannot
 
 ## Variables, constants, operators
 
-```jk
+```jex
 int x = 5;
 x += 2;  x++;  x xor= 1;
 bool ok = x > 3 && x < 100;
@@ -151,7 +151,7 @@ Constants: `#define MAX 100` (text substitution; defined before use). When the t
 
 A condition has no parentheses: `if a > b { ... }`, `while n < 3 { ... }`, `for i in 0..5 { ... }`. The `{` ends the condition: an expression never continues with `{` (the only place where `{ ... }` is a value is the right side of a declaration, `Point p = {1, 2};`, and there the `{` comes straight after the `=`), so no ambiguity is possible.
 
-```jk
+```jex
 fnv main() {
     int n = 0;
     while n < 3 { n++; }
@@ -170,7 +170,7 @@ fnv main() {
 
 ### switch
 
-```jk
+```jex
 enum class Kind { Num, Plus, Minus };
 
 fn apply(Kind k, int a, int b) {
@@ -192,7 +192,7 @@ without `_` that misses a member gives a warning (`-Wswitch`).
 
 ## Functions
 
-```jk
+```jex
 fn add(int a, int b) { return a + b; }
 fnv main() { jout << add(2, 3) << "\n"; }       // functions may be used before they are written
 ```
@@ -201,7 +201,7 @@ fnv main() { jout << add(2, 3) << "\n"; }       // functions may be used before 
 
 The type is written once and belongs to every name: `int a = 1, b = 2, c;`. It works in the head of a `for` too, which is how the end of a loop is worked out once: `for int i = 0, n = 5; i < n; i++ { ... }`. A pointer type applies to every name (`int^ p, q;` makes two pointers). A statement that has a `<` anywhere (`Result<A, B>`, a comparison) is not read as a list: write those declarations one to a line.
 
-```jk
+```jex
 fn main() {
     int a = 1, b = 2, c;
     c = a + b;
@@ -217,7 +217,7 @@ A name without a value takes the value of the next name that has one, so one val
 from C, where only the last one gets it): `int a, b = 5;` makes both 5, and `double x, y = 2.5;` both 2.5. Names with no value after them
 (`int c;`) are left as they are.
 
-```jk
+```jex
 fn main() {
     int a, b = 5;
     double x, y = 2.5;
@@ -235,7 +235,7 @@ fn main() {
 `int sq(int a) => a * a;` is the same as `int sq(int a) { return a * a; }`. It works for functions, methods and `static` functions that give a value; the expression ends at the `;`.
 (A function that gives nothing keeps its braces, and so does a lambda.)
 
-```jk
+```jex
 fn sq(int a) => a * a;
 bool is_flag(str s) => s.len > 1 && s[0] == '-';
 struct Box {
@@ -257,7 +257,7 @@ fn main() {
 `fn` at the start of a function means that it returns an `int`; `fnv` means that it returns nothing (`void`). The long forms keep working; use whichever reads better.
 A `main` that gives a value and has no `return` ends with 0 and the compiler warns (`[-Wmain-return]`): write `return 0;`, or `fnv main()` when there is no result.
 
-```jk
+```jex
 fn add(int a, int b) { return a + b; }
 fnv hello(str who) { jout << "hello " << who << "\n"; }
 fn main() {
@@ -274,7 +274,7 @@ their length (see below). Structs are passed by value (copied); use `T^` to shar
 
 The last parameters may have a default value: a constant (a whole number, a bool, a char, `null`, an enum member). A call may leave those parameters out; the compiler puts the value in. A parameter without a default cannot come after one with a default.
 
-```jk
+```jex
 fn add(int a, int b = 10, int c = 100) { return a + b + c; }
 fnv main() { jout << add(1) << " " << add(1, 2) << " " << add(1, 2, 3) << "\n"; }     // 111 103 6
 ```
@@ -285,7 +285,7 @@ Methods work the same way (`int bump(self, int d = 1)`). Named arguments are not
 
 A function can have any number of array parameters (`int dot(int a[], int b[])`), anywhere in the list. `stg(x)` (older name `str(x)`) makes a str from a number, a char, a bool or a String: `stg(42)`, `stg(2.5)`, `stg('x')`, `stg(true)`.
 
-```jk
+```jex
 fn sum(int a[]) {                  // an array parameter arrives with its length
     int s = 0;
     for i in 0..a.len { s += a[i]; }
@@ -313,7 +313,7 @@ Strings are `char` arrays ending in 0. Escapes: `\n \t \r \0 \\ \" \'`.
 
 ## Dynamic arrays
 
-```jk
+```jex
 fn sum(int[] a) {                      // passed by reference: the callee sees the same array
     int s = 0;
     for i in 0..a.len { s += a[i]; }
@@ -345,7 +345,7 @@ The compiler knows a few constants before it reads your program; they are ordina
 (so the part that is left out can even hold code that would not compile on this machine). A condition is a constant, a comparison (`==`, `!=`, `<`, `>`), `!`, `&&` and `||`;
 `#if` nests, and `#define NAME value` makes more constants.
 
-```jk
+```jex
 #define FAST 1
 
 #if ARCH == "arm64"
@@ -375,7 +375,7 @@ Use it for what differs between machines or between a debug and a normal build; 
 `str` (long form `String`) is text that can grow. It lives on the heap and is freed at the end of its block, like a dynamic array.
 Below, `String` and `str` are the same type; `stg(x)` makes text from a value (`stg(x)` still works).
 
-```jk
+```jex
 String a = "abc";            // a copy of the text
 String b = a;                // a separate copy
 b.push('d');                 // a stays "abc"
@@ -388,7 +388,7 @@ jin >> a;                    // one word
 
 * **Text with values inside** (owner's design, section 99 of the syntax notes): `{expression}` in a text is the value of the expression as text, so `"x = {x}, y = {y + 1}"` means `"x = " + stg(x) + ", y = " + stg(y + 1)`. The expression is a number, a char, a bool or a String (what `str` takes). `{{` and `}}` are a `{` and a `}`. A `{` that is not followed by a letter or `(` stays as it is (`"{ text }"`, `"{}"`).
 
-```jk
+```jex
 int x = 5;
 String name = "Jao";
 jout << "x = {x}, next = {x + 1}, hi {name}! {{braces}}\n";    // x = 5, next = 6, hi Jao! {braces}
@@ -407,7 +407,7 @@ jout << "x = {x}, next = {x + 1}, hi {name}! {{braces}}\n";    // x = 5, next = 
 
 A function or struct takes types as parameters, written in `<>` after the name; the compiler makes one copy of it for every combination you use.
 
-```jk
+```jex
 T largest<T>(T a, T b) { if a > b { return a; } return b; }
 struct Pair<A, B> { A first; B second; }
 
@@ -428,7 +428,7 @@ Pair<int, double> p = {1, 2.5};          // a struct always has its types writte
 
 A list is a dynamic array: `T[]` (numbers, pointers) or `String[]` (the array owns its Strings and copies what you push).
 
-```jk
+```jex
 int[] xs = arr(4);
 xs.push(5); xs.push(-2); xs.push(9);
 xs.sort();                    // ascending: -2 5 9
@@ -447,7 +447,7 @@ after the loop). `x` is a copy of the element (a String element is only borrowed
 
 `Map<K,V>` and `Set<T>` are hash tables in the standard library (`#import <stdlib>`). Keys can be whole numbers, chars, floats, pointers or Strings.
 
-```jk
+```jex
 Map<String, int> ages;
 ages.put("ann", 31);
 ages.put("bob", 25);
@@ -467,7 +467,7 @@ if seen.add(3) { jout << "new\n"; }     // add says whether it was new
 
 `int[][]` and `String[][]` hold arrays. The outer array owns its rows and frees them with itself.
 
-```jk
+```jex
 #import <stdlib>
 
 fnv main() {
@@ -496,7 +496,7 @@ of arrays, and `insert`, `remove`, `clear` on the outer array.
 
 ## Heap memory that frees itself
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -534,7 +534,7 @@ A `-d` build reports at the end of `main` how many blocks were never freed (and 
 
 `alloc<type name>(count)` declares the pointer `name` and allocates `count` elements; `free<name>;` gives the block back. It is the same as `alloc[type^ name = count]` and `free[name]` (both keep working).
 
-```jk
+```jex
 fn main() {
     alloc<int n>(50);                      // int^ n, 50 ints; n owns them
     for i in 0..50 { n[i] = i * i; }
@@ -548,7 +548,7 @@ fn main() {
 
 A shorter way to write the same things (the forms with parentheses, `alloc(bytes)`, `free(p)`, `arr(n)`, stay). `n` is a number of **elements**:
 
-```jk
+```jex
 alloc[int^ p = 32];            // int^ p, 32 ints (not cleared); p owns them, the compiler frees them at the end of the block
 alloc0[int^ z = 32];           // the same, every byte 0
 int[] x = arr[n];              // a dynamic array that can hold n (same as arr(n))
@@ -565,7 +565,7 @@ If a variable is called `alloc`, `alloc0`, `free`, `grow` or `arr`, a `[` after 
 
 ### `frame`, `interrupt`, `align(N)`, `@no_reorder` (0.9.82)
 
-```jk
+```jex
 frame Context { x19..x30; sp; }                  // a record of registers: 13 words in the order of the list
 
 naked fnv ctx_switch(int^ from, int^ to) {      // a coroutine switch in two lines
@@ -586,7 +586,7 @@ align(128) interrupt fnv on_irq() { ... }       // starts at an address that is 
 
 ### Registers of your own: `#reserve`, `register { }`, pinned variables (0.9.81)
 
-```jk
+```jex
 #reserve x18, x19                       // the compiler never gives these to a variable (x18 and x19 .. x25 can be reserved)
 
 fn work(int n) {
@@ -603,7 +603,7 @@ fn work(int n) {
 ```
 Inside a `register { }` block, lines at its start can carry values in and out (0.9.108):
 
-```jk
+```jex
 register {
     in x1 = a;                  // x1 = the value of the expression a, made before the instructions (several `in`, at most 8)
     in x2 = b * 2;
@@ -617,7 +617,7 @@ register {
 
 `_.` is the short name of the same block, and it can have a name (0.9.112):
 
-```jk
+```jex
 _.addone {                      // a block with a name: a function without parameters, made of low-level statements
     x0 += 1;                    // (`ret` is added at the end)
 }
@@ -639,7 +639,7 @@ A pinned variable (`int n @ x19`) is a whole number, pointer, bool, char or enum
 
 ### `local`: a name that only its own file may use (1.2.37)
 
-```jk
+```jex
 local fn hidden_twice(int a) { return a * 2; }     // another file that imports this one cannot call it
 local int count = 40;                               // nor read or write this variable
 fn visible_sum(int a) { count += 1; return hidden_twice(a) + count; }
@@ -648,7 +648,7 @@ A file that uses a `local` name of another file gets an error that names it (`th
 
 ### `device`: hardware registers as data, and `Sys::` (0.9.80)
 
-```jk
+```jex
 device Uart @ 0x0900_0000 {
     data:  u32 @ 0x00;
     flags: u32 @ 0x18 { txfull: 5; rxempty: 4; mode: 8..10; }     // names for a bit (a number) or a field of bits (high..low)
@@ -668,7 +668,7 @@ Registers are `u8 u16 u32 u64`; every access is made where it is written, as oft
 
 ### `abi`: your own calling convention for system calls (0.9.79)
 
-```jk
+```jex
 abi Syscall { number: x8; args: x0..x5; result: x0; via: svc 0; }
 
 fn write(int fd, char^ buf, int n) { return Syscall::call(64, fd, buf, n); }     // mov x8, 64 / svc 0
@@ -681,7 +681,7 @@ fn write(int fd, char^ buf, int n) { return Syscall::call(64, fd, buf, n); }    
 
 Each is one instruction (or a short loop) where the call is, no call is made; they work in every function.
 
-```jk
+```jex
 Cpu::wait();                       // wfi       Cpu::event();  Cpu::send_event();  Cpu::pause();  Cpu::nop();  Cpu::isb();
 int t = Cpu::counter();            // the system counter (ticks since boot, no system call);  Cpu::frequency() = ticks per second;  Cpu::id() = the core
 
@@ -697,7 +697,7 @@ Cache::clean(p);  Cache::invalidate(p);  Cache::clean_invalidate(p);  Cache::zer
 
 A `naked` function has no prologue, no epilogue and no saves: its body is all there is, written with register statements, one statement for one instruction. Nothing is added by the compiler and the optimiser does not touch it.
 
-```jk
+```jex
 naked fn sys_write(int fd, char^ buf, int n) {     // the arguments are in x0, x1, x2 as for any function
     Reg::x8 = 64;                                    // write
     svc(0);
@@ -725,7 +725,7 @@ Registers are written `Reg::x0` .. `Reg::x30`, `Reg::sp`, `Reg::lr`, `Reg::fp`, 
 
 The work on the bits of a whole number is done by one instruction of the CPU each (the compiler puts the instruction at the call):
 
-```jk
+```jex
 Bit::clz(x)          // bits 0 in front of the first bit 1 (64 for 0):   Bit::clz(1000) = 54
 Bit::ctz(x)          // bits 0 after the last bit 1 (64 for 0)
 Bit::popcount(x)     // how many bits are 1
@@ -735,7 +735,7 @@ Bit::bswap(x)        // the 8 bytes in the other order
 
 ## Pointers
 
-```jk
+```jex
 fnv main() {
     int x = 10;
     int^ p = @x;          // @ = address of, ^ after a type = pointer to
@@ -754,7 +754,7 @@ pointer before use: `(char^)p`. Pointers and integers convert with casts: `(int)
 
 ## Function pointers
 
-```jk
+```jex
 fn add(int a, int b) { return a + b; }
 fn mul(int a, int b) { return a * b; }
 
@@ -779,7 +779,7 @@ Methods (with `self`) and functions with array parameters cannot be used as valu
 
 A member of an `enum class` can hold values. A value of such an enum is one thing that is a different member at different times:
 
-```jk
+```jex
 enum class Shape { Circle(double r), Rect(double w, double h), Empty;      // the ; ends the members; methods may follow
     double area(self) {
         switch self^ {
@@ -811,7 +811,7 @@ switch s {
 These are in the standard library. Names are Strings (a text written in the program works). Things that can fail for outside reasons give a
 `Result<T, Error>` (use `switch`, `?` or `.unwrap()`).
 
-```jk
+```jex
 Result<String, Error> t = Fs::read_text("notes.txt");          // the whole file
 Result<String[], Error> lines = Fs::read_lines("notes.txt");   // without the line ends (CR LF too)
 Fs::write_text("out.txt", "hello\n");   Fs::append_text("out.txt", "more");    // Ok(bytes written)
@@ -835,7 +835,7 @@ An `Error` from these has a `kind` (`NotFound`, `Denied`, `Invalid`, `Io`, ...) 
 A value that may be missing is an `Option<T>` (`Some(value)` or `None`). An operation that may fail is a `Result<T, E>` (`Ok(value)` or
 `Err(error)`); `Error` is the usual error: a `kind` (`ErrorKind::NotFound`, `Parse`, `Invalid`, ...) and a `message`.
 
-```jk
+```jex
 Result<int, Error> parse(String s) {
     if s.len == 0 { return Result<int, Error>::Err(Error::make(ErrorKind::Invalid, "empty text")); }
     return Result<int, Error>::Ok(s.to_int());
@@ -860,7 +860,7 @@ switch add("20", "22") { ... }       // or  Result<int, Error> r = add(...);  sw
 `defer statement;` or `defer { ... }` runs when the block is left: at its end, by `return`, `break` or `continue`, or when a `throw` passes through. The last
 `defer` runs first, and it sees the variables as they are at that moment.
 
-```jk
+```jex
 fn work(int n) {
     File f = open(path);
     defer f.close();                  // whatever happens below, the file is closed
@@ -885,7 +885,7 @@ In a `switch`, the name of a member that frees itself is a pointer to it (used l
 
 A lambda is a function without a name, written where you use it. It looks like a function declaration without the name (the result type first, then the parameters):
 
-```jk
+```jex
 fn apply(int(int, int)^ f, int x, int y) { return f(x, y); }
 
 jout << apply(int(int a, int b) { return a + b; }, 3, 4) << "\n";      // 7
@@ -895,7 +895,7 @@ void()^ hello = void() { jout << "hi\n"; };
 
 The words `fn` and `fnv` start a lambda too (`fn` gives an `int`, `fnv` gives nothing); a variable or a function that is called `fn` is still a call.
 
-```jk
+```jex
 fn main() {
     int(int, int)^ add = fn(int a, int b) { return a + b; };
     void()^ hello = fnv() { jout << "hi\n"; };
@@ -910,7 +910,7 @@ globals and its parameters. A lambda inside a lambda is fine.
 
 ## Structs and methods
 
-```jk
+```jex
 struct Counter {
     int n;
     fnv init(self) { self.n = 0; }          // init runs when a variable is created
@@ -938,7 +938,7 @@ A struct can have one base: `struct Dog : Animal { ... }`. The fields of the bas
 A method marked `virtual` is chosen when the program runs; a derived struct changes it with `override`. A struct with virtual methods needs its own
 `void init(self) { }` (call it once on every object: it sets the pointer to the table of the methods). Call a method through a pointer with `p^.name()`.
 
-```jk
+```jex
 struct Animal {
     int legs;
     fnv init(self) { self.legs = 4; }
@@ -958,7 +958,7 @@ fnv main() {
 An **interface** is written with `itf`: only the methods, no bodies, no fields. A struct says `impl Name` and writes every method (no `override` needed;
 a missing one is a compile error). A pointer to the interface takes any struct that implements it:
 
-```jk
+```jex
 itf Shape {
     double area(self);
     fnv grow(self, double k);
@@ -989,7 +989,7 @@ method may also be written without a body in a plain struct (`virtual int value(
 
 ## Floats
 
-```jk
+```jex
 fnv main() {
     double r = 2.5;
     float half = 0.5;
@@ -1004,7 +1004,7 @@ Comparisons treat NaN correctly. `%` does not work on floats.
 
 ## Errors: try / catch / throw
 
-```jk
+```jex
 fn divide(int a, int b) {
     if b == 0 { throw "division by zero"; }
     return a / b;
@@ -1034,7 +1034,7 @@ with `free(self)`), innermost first. Nothing leaks.
 
 ## sizeof
 
-```jk
+```jex
 struct Node { int value; Node^ next; }
 
 fnv main() {
@@ -1048,7 +1048,7 @@ fnv main() {
 
 ## Input: jin
 
-```jk
+```jex
 fnv main() {
     int age;
     char name[16];
@@ -1065,7 +1065,7 @@ against the range of the type), one character for `char`, a word for a `char` ar
 warning goes to stderr), a decimal number for `float`/`double`. Anything else is a compile error.
 Bad input throws text you can catch: `invalid input`, `number out of range`, `end of input`.
 
-```jk
+```jex
 fnv main() {
     int n;
     try { jin >> n; } catch (e) { jout << "not a number: " << e << "\n"; }
@@ -1074,7 +1074,7 @@ fnv main() {
 
 ## Threads and locks
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 #import <cpu>
@@ -1111,7 +1111,7 @@ protected by a lock). An exception that no `catch` of the thread handles ends th
 
 ### `#multithread` loops
 
-```jk
+```jex
 int squares[1000];
 
 fnv main() {
@@ -1131,7 +1131,7 @@ Not allowed inside the body: `break`, `return`, and another `#multithread`.
 
 ## Modules
 
-```jk
+```jex
 #import "mylib"            // your own file: mylib.j (or mylib.jex) next to this file, then the -I folder; "dir.mylib" = dir/mylib.j
 #import <stdlib>           // a library: the standard library (built in)
 #import <cpu>              // a library: threads and locks (built in)
@@ -1153,7 +1153,7 @@ Standard library (`stdlib`, source in `std/`):
 | `Math` | floats: `abs min max sqrt floor ceil trunc round sign clamp lerp fmod hypot cbrt`, `pow(x, y)`, `powi(x, n)`, `exp log log2 log10`, `sin cos tan asin acos atan atan2 sinh cosh tanh`, `radians degrees`, `pi() tau() e() inf() nan() is_nan() is_inf()`; ints: `iabs imin imax ipow` |
 | `File` | `File::open(path, FileMode::Read)` `read` `write` `read_line` `close` |
 
-```jk
+```jex
 #import <stdlib>
 using stdlib::str;
 
@@ -1171,7 +1171,7 @@ A program talks to the operating system through `Sys`, which has a named functio
 They return what the kernel returns (a number, or a negative error: `Error::reason(n)` says it in words) and refuse arguments that would make the kernel touch a wrong place (a null buffer, a negative size, a signal to a whole group of processes)
 without calling it. The numbers of the system calls are in `Sys` only, so a port to another machine changes one file.
 
-```jk
+```jex
 #import <stdlib>
 
 fnv main() {
@@ -1203,7 +1203,7 @@ thread pools.
 
 ## Debug build
 
-`jcmp prog.jex -d -o prog` checks every array index (fixed arrays of any dimension, arrays
+`jexcmp prog.jex -d -o prog` checks every array index (fixed arrays of any dimension, arrays
 in structs, array parameters). A bad index stops the program:
 
 ```
@@ -1218,7 +1218,7 @@ A struct can say which of its methods an operator calls: write the word `operato
 `+` calls `add`, `-` calls `sub`, `*` calls `mul`, `/` calls `div`, `==` and `!=` call `eq`, a minus in front (`-v`) calls `neg`.
 `a += b` (and `-= *= /=`) means `a = a.add(b)`. A method without the word `operator` is never called by an operator.
 
-```jk
+```jex
 struct Money {
     int cents;
     operator Money add(self, Money o) { Money r = {self.cents + o.cents}; return r; }
@@ -1239,7 +1239,7 @@ buffer) or `using gfx::screen;` (colour dots). The standard library has `Term::c
 
 ## The standard library at a glance
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -1287,7 +1287,7 @@ A machine without an operating system (a board, a kernel, the emulator `jemu --s
 
 The line `#!using asm` says that the file uses the low-level words (`Reg::`, `Cpu::`, `raw`, `naked`, `register { }`). They are open in every file today, so the line changes nothing yet; it tells the reader (and a later release, which will close those words in a file without the line) what the file does. Any other word after `#!using` is an error.
 
-```jk
+```jex
 #!using asm
 fn main() {
     Cpu::nop();
@@ -1304,7 +1304,7 @@ without FMA or from the same program with `-nofma`, which keeps the two rounding
 
 ## `a[lo..hi]`: a view of a part of an array (0.9.114)
 
-```jk
+```jex
 int[] a = arr(8);   // 10 20 30 40 50 60
 Span<int> s = a[1..5];          // 20 30 40 50: no copy, `s.get(i)`, `s.set(i, x)`, `s.len`, `s.sub(lo, hi)`, `s.to_array()`
 fn total(Span<int> v) { ... }
@@ -1318,7 +1318,7 @@ can be expressions. A view does not own the memory and is checked when it is use
 
 In a naked function, a register block or a `_.name { }` block:
 
-```jk
+```jex
 raw<u32>[0xd503201f];                    // one instruction word (nop)
 raw<u8>[0x1f, 0x20, 0x03, 0xd5];         // the same four bytes (little endian)
 raw<u16>[0x201f, 0xd503];                // the same, as half words
@@ -1329,7 +1329,7 @@ the last word is padded with zeros. A function with a raw word is opaque to the 
 
 ## `#pragma read`: data that must not change (0.9.116)
 
-```jk
+```jex
 #pragma read                    // the next global variable only
 int limit = 100;
 
@@ -1344,16 +1344,16 @@ int scale = 3;
   segmentation fault message (`... or a write to read-only data`). The cost is 8 KB of address space for each read-only variable.
 * Locals cannot be read-only (a local with the pragma is not special); in a `#!library` file there is no start code, so only the compile time check works.
 
-## Libraries that come with jcmp, and libraries you download
+## Libraries that come with jexcmp, and libraries you download
 
-The folder `Library` of jcmp holds the libraries that come with it: the standard library (`core number text files system time data crypto net`, all of `#import <stdlib>`), `math` (with `vector`
+The folder `Library` of jexcmp holds the libraries that come with it: the standard library (`core number text files system time data crypto net`, all of `#import <stdlib>`), `math` (with `vector`
 and `matrix`) and `cpu`. The others are **downloaded when you need them** with [jget](https://github.com/J2k-studio/Jextool): `simd` (`#import <simd>`), `quat`, `complex`, `stats`
-(`using math::quat;` ...) and `canvas`, `screen` (`#import <gfx>`, `using gfx::canvas;`): `jc lib install simd`, `jc lib install gfx`. A program that imports a library that is not installed gets the message
+(`using math::quat;` ...) and `canvas`, `screen` (`#import <gfx>`, `using gfx::canvas;`): `jex install simd`, `jex install gfx`. A program that imports a library that is not installed gets the message
 `the library 'simd' is not installed` with that command. They are put in `~/.j2k/Library`, where the compiler looks (and in the folders of `J2K_PATH`).
 
 ## `#import <simd>`: vector types, step S1 (0.9.117)
 
-```jk
+```jex
 #import <simd>
 f64x2 a = {1.5, 2.5};                 // two doubles:            a.x  a.y
 i64x2 n = {7, 8};                     // two 64-bit numbers:     n.x  n.y
@@ -1364,14 +1364,14 @@ The types are 16 bytes (the size of a 128-bit NEON register); the lanes are name
 `docs/syntax-design.md` 59.
 
 The operators `+ - * /` (and `+= -= *= /=`) are one NEON instruction on the whole value (0.9.118):
-```jk
+```jex
 f64x2 c = a + b * 2.0;          // a number on the right (or on the left of *) is used for every lane
 i32x4 k = m * m + m;
 ```
 `/` needs a float type; `i64x2` has no `*`; both sides must be the same type (or a number).
 
 Loads and stores of arrays (0.9.120): one 16-byte access at the element `i`:
-```jk
+```jex
 double a[8] = {1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0};
 f64x2 v = f64x2::load(@a[0], 2);        // a[2], a[3]
 v.store(@a[0], 4);                        // a[4] = v.x, a[5] = v.y
@@ -1382,7 +1382,7 @@ v.store(@a[0], 4);                        // a[4] = v.x, a[5] = v.y
 ### `i8x16` and the dot product (1.2.6.0)
 
 `i8x16` is sixteen bytes in one register (`i8` lanes), made for quantised numbers (neural networks, sound). `i8x16::load(i8^ p, i)` and `v.store(p, i)` move 16 bytes (the index counts bytes), `+` and `-` work lane by lane (wrapping round), and `a.dot(b)` is the **int8 dot product** of the CPU (`SDOT`, the Cortex-A76 and newer): every 32-bit lane of the `i32x4` result is the sum of four products of bytes (lanes 0-3, 4-7, 8-11, 12-15), 16 multiply-adds in one instruction. Not on the ARM32 target (the compiler says so).
-```jk
+```jex
 #import <simd>
 fn main() {
     i8[] a = arr(16);
@@ -1399,10 +1399,10 @@ fn main() {
 
 ## Looking at the code, and keeping it short
 
-`jcmp program.jex -asm NAME` (also `-show NAME`) writes the assembler text that was made for the function `NAME`, and `jcmp program.jex -mc NAME` the machine code of it with the address and the word of each instruction (`-asm all` writes the whole program); the number of instructions of the function is written too. `#expect` in front of a
+`jexcmp program.jex -asm NAME` (also `-show NAME`) writes the assembler text that was made for the function `NAME`, and `jexcmp program.jex -mc NAME` the machine code of it with the address and the word of each instruction (`-asm all` writes the whole program); the number of instructions of the function is written too. `#expect` in front of a
 function makes the compiler stop when the function grows past a limit:
 
-```jk
+```jex
 #expect instructions <= 12
 fn twice(int x) {
     return x + x;
@@ -1420,7 +1420,7 @@ The count is for ARM64 (the function is counted after the optimizer, and a funct
 
 `Bit` has the steps of arithmetic on numbers that are wider than 64 bits. A function gives one struct (there is no tuple):
 
-```jk
+```jex
 fnv main() {
     // 128-bit addition of (a_hi, a_lo) + (b_hi, b_lo), word by word
     int a_lo = -1;
@@ -1443,7 +1443,7 @@ On ARM64 a `register { }` block can read the flags that an instruction left: `x4
 `jerr << ...;` prints like `jout`, but to the standard error. When a program runs as `program > result.txt` the results go to the file and the messages
 of `jerr` still appear on the screen. (`jerr` is part of the standard library, like `jout`: `#import <stdlib>`.)
 
-```jk
+```jex
 fnv main() {
     jout << "result: " << 42 << "\n";
     jerr << "warning: the input was empty\n";
@@ -1454,7 +1454,7 @@ fnv main() {
 
 A `bool` prints as `true` or `false`. A pointer prints as `0x` and its address in hex (`null` as `0x0`); write `(int)p` to print it as a number.
 
-```jk
+```jex
 fn main() {
     bool ok = 3 > 2;
     int^ p = null;
@@ -1469,7 +1469,7 @@ Output: `true 0x0`.
 
 `jin` reads words. For a whole line, one key, or a yes / no question the library has the module `read` (`using Input;`):
 
-```jk
+```jex
 #import <stdlib>
 using Input;
 
@@ -1488,7 +1488,7 @@ fnv main() {
 
 `reg<int x20> total = 0;` keeps the variable `total` in the register `x20` for the whole function (x18 and x19 .. x25 are allowed; the compiler does not use `x18` itself). It is the same as the older form `int total @ x20 = 0;`. Only whole numbers, pointers, `bool`, `char` and enums can live in a register.
 
-```jk
+```jex
 i64 sq(i64 v) { return v * v; }
 
 i64 main() {
@@ -1507,7 +1507,7 @@ The program prints `30`.
 
 The CRC32 instructions are an extension that not every ARMv8 CPU has, so a program says that it needs them: `#require cpu "crc32"` at the top of the file. Then `Cpu::crc32(crc, data)` (8 bytes at once), `Cpu::crc32_u8(crc, byte)` and the `crc32c` forms (the Castagnoli polynomial) work. Start with `crc = 0xFFFFFFFF` and flip the bits at the end. Without the directive a call is a compile error; on `-target arm32` the directive is an error (ARMv7 has no such instruction).
 
-```jk
+```jex
 #require cpu "crc32"
 #import <stdlib>
 using stdlib;
@@ -1524,13 +1524,13 @@ The program prints `3421780262` (the same number as zlib's `crc32`).
 
 ### OpenGL, Vulkan and the libraries of the system: no flag
 
-A program that says `#import <native>` (and so `#import <opengl3>` or `#import <vulkan>`, which import it) is built by jcmp as a dynamic executable by itself: it gets `libc.so` and `libdl.so` from the loader of Android and can call the C functions of the phone (`jcmp -dyn` before; it still works). A shared library built with `-l` needs no flag either: it uses the libraries of the process that loads it. In a game that is an Android app, the app (a `GLSurfaceView`) owns the OpenGL ES context and calls the exported functions of the game on its GL thread; the game then says `Gl gl = Gl::attach(w, h);` and draws on that context.
+A program that says `#import <native>` (and so `#import <opengl3>` or `#import <vulkan>`, which import it) is built by jexcmp as a dynamic executable by itself: it gets `libc.so` and `libdl.so` from the loader of Android and can call the C functions of the phone (`jexcmp -dyn` before; it still works). A shared library built with `-l` needs no flag either: it uses the libraries of the process that loads it. In a game that is an Android app, the app (a `GLSurfaceView`) owns the OpenGL ES context and calls the exported functions of the game on its GL thread; the game then says `Gl gl = Gl::attach(w, h);` and draws on that context.
 
 ## Shared libraries: `export` and `-l`
 
 A file that has no `main` and whose functions are marked `export` can be built as a **shared library** that a C program, an Android app (through JNI, `System.loadLibrary`) or python (`ctypes`) loads:
 
-```jk-no
+```jex-no
 export int add(int a, int b) { return a + b; }
 export double half(double x) { return x / 2.0; }
 
@@ -1539,7 +1539,7 @@ export int next() { counter = counter + 1; return counter; }
 ```
 
 ```
-jcmp mylib.jex -l -o libmy.so
+jexcmp mylib.jex -l -o libmy.so
 ```
 
 * An `export` function follows the calling rules of the platform (AAPCS64 on ARM64): integers in `x0 ..`, a `double` in `d0 ..`, the result in `x0` or `d0`. The name of the entry is the name of the function.
@@ -1552,7 +1552,7 @@ jcmp mylib.jex -l -o libmy.so
 
 
 ## A root like an OS (JARIC_ROOT)
-A phone does not let an app make `/bin` or `/etc`. A program made by jcmp can still see them: set the environment variable `JARIC_ROOT` to a folder (the Jaric app sets it to its files folder) and the paths that begin with `/` are read inside that folder when their first name is a folder there:
+A phone does not let an app make `/bin` or `/etc`. A program made by jexcmp can still see them: set the environment variable `JARIC_ROOT` to a folder (the Jaric app sets it to its files folder) and the paths that begin with `/` are read inside that folder when their first name is a folder there:
 ```
 JARIC_ROOT=/data/data/com.jaric.app/files
 Fs::read_text("/etc/motd")       // files/etc/motd

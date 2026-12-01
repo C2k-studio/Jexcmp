@@ -1,10 +1,10 @@
-// jc_base.jk -- part 1 of the J2K compiler written in J2K (roadmap Phase 2b).
+// jc_base.j -- part 1 of the J2K compiler written in J2K (roadmap Phase 2b).
 //
 // The compiler is split into four files, joined with import:
-//   jc_base.jk  buffers, text/number helpers, the output writer, errors, files
-//   jc_lex.jk   the tokenizer (comments, numbers, strings, imports)
-//   jc_expr.jk  symbols, types, expressions and their code
-//   jc_stmt.jk  statements, functions, globals, the start stub, main()
+//   jc_base.j  buffers, text/number helpers, the output writer, errors, files
+//   jc_lex.j   the tokenizer (comments, numbers, strings, imports)
+//   jc_expr.j  symbols, types, expressions and their code
+//   jc_stmt.j  statements, functions, globals, the start stub, main()
 //
 // It is written in a SMALL SUBSET of J2K -- ints, chars, bool, arrays,
 // pointers, functions, if/while, string literals, syscall -- so that it can
@@ -135,7 +135,7 @@ i64 hex_value(i64 c) {
 
 // ------------------------------------------------------------------- errors
 
-// where the lexer is (set by jc_lex.jk); used in messages
+// where the lexer is (set by jc_lex.j); used in messages
 char err_file[128];
 i64 err_line;
 i64 err_col;
@@ -194,7 +194,7 @@ void write_err_int(i64 v) {
     write_err(@buf);
 }
 
-// command-line options (set by main in jc_stmt.jk)
+// command-line options (set by main in jc_stmt.j)
 i64 opt_debug;               // -d : a debug build
 i64 opt_strict;              // -st : warnings are errors
 i64 opt_novec = 0;           // -novec: no loop is made into NEON vector code (for a machine that has no NEON, such as the emulator of Jaric OS)

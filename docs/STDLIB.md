@@ -3,7 +3,7 @@
 `#import <stdlib>` reads everything below (unused functions are left out of the program). A category reads only its own part
 and what that part needs, so a small program is compiled with less text:
 
-```jk
+```jex
 #import <text>
 #import <data>          // Map, Set, Queue ... (also reads core, number and text)
 ```
@@ -29,18 +29,18 @@ Every function of every library, with its comment, is in [API.md](API.md) (made 
 
 ## Examples
 
-```jk
+```jex
 #import <text>
 jout << Fmt::fixed(3.14159, 2) << " " << Fmt::thousands(1234567) << " " << Fmt::percent(0.256, 1) << "\n";   // 3.14 1,234,567 25.6%
 jout << Regex::find_text("[0-9]+", "room 42, floor 7") << "\n";                                           // 42
 ```
 
-```jk
+```jex
 #import <time>
 Date d;  d.set_unix(1709211909);  jout << d.text() << " " << d.weekday() << "\n";    // 2024-02-29 13:05:09 4  (4 = Thursday)
 ```
 
-```jk
+```jex
 #import <data>
 String cfg = "[server]\nport = 8080\n";
 jout << Toml::get_int(cfg, "server.port").unwrap() << "\n";                 // 8080
@@ -50,7 +50,7 @@ jout << Toml::get_int(cfg, "server.port").unwrap() << "\n";                 // 8
 
 Every function can be written with the name of its module. The full name has three layers, `using` takes layers away:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 using Fs;                                  // opens the modules of Fs: fs and dir

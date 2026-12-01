@@ -10,7 +10,7 @@
 
 **Does the result change with `-novec` or `-nofma`?** The vector loops give the same numbers as the scalar loops. A fused multiply-add (`fmla`, `fmadd`) rounds once instead of twice, so the last digit can differ from a program built with `-nofma`.
 
-**Where do I put a program that needs a library?** `#import <name>` at the top; libraries that are not part of the compiler come with `jc install NAME` and are found through `J2K_PATH`. See [BUILD.md](BUILD.md).
+**Where do I put a program that needs a library?** `#import <name>` at the top; libraries that are not part of the compiler come with `ex install NAME` and are found through `J2K_PATH`. See [BUILD.md](BUILD.md).
 
 **How do I call J2K from C, Java or Python?** Make a shared library with `export` and `-l`; see [INTEROP.md](INTEROP.md). C links with `dlopen`.
 

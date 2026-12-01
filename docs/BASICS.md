@@ -19,14 +19,14 @@ curl -fsSL https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh |
 
 With `wget` instead: `wget -qO- https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh`.
 If one of them is missing, run `pkg install curl wget` first. On Termux the compiler goes to
-`$PREFIX/bin`, which is already on your path. Check it with `jcmp -version`.
+`$PREFIX/bin`, which is already on your path. Check it with `jexcmp -version`.
 
-In the Jaric app, the files only say that the compiler is installed with `jc install jcmp`
+In the Jaric app, the files only say that the compiler is installed with `ex install jexcmp`
 (in the list of tools). They do not describe more steps for the app.
 
-Save this as `hello.jk`:
+Save this as `hello.jex`:
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -38,7 +38,7 @@ fnv main() {
 Compile it and run it:
 
 ```console
-jcmp hello.jk -o hello
+jexcmp hello.jex -o hello
 ./hello
 ```
 
@@ -50,8 +50,8 @@ Hello, J2K!
 
 **Try:** change the text between the quotes and compile again.
 
-**If it does not work:** `jcmp: command not found` means the compiler is not on your path. Call it by
-its folder instead, for example `../bin/jcmp hello.jk -o hello`.
+**If it does not work:** `jexcmp: command not found` means the compiler is not on your path. Call it by
+its folder instead, for example `../bin/jcmp hello.jex -o hello`.
 
 ---
 
@@ -62,7 +62,7 @@ Every program starts at `main`. The lines between its braces `{ }` run from top 
 number is printed as it is. Put several things in one line with more `<<`. Each line ends with `;`.
 The first two lines (`#import` and `using`) give you `jout`: keep them at the top.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -87,10 +87,10 @@ Two numbers: 3 and 4
 
 **Try:** print your name on one line and your age on the next.
 
-**If it does not work:** a line without its `;` gives this error (file `broken.jk`):
+**If it does not work:** a line without its `;` gives this error (file `broken.jex`):
 
 ```text
-broken.jk:5:26: error: expected ';' at the end of line 5: the statement is not finished
+broken.jex:5:26: error: expected ';' at the end of line 5: the statement is not finished
  5 |     jout << "Next line\n"
    |                          ^
 1 error generated.
@@ -105,7 +105,7 @@ A variable is a named box that holds one value. Its type says what kind of value
 `char` is one character (in single quotes), and `String` is text (in double quotes).
 You declare a variable with its type, give it a value, and change the value later with `=`.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -136,15 +136,15 @@ Ann
 
 **Try:** make `price` 4.0 and print it. Then store your own name in `name`.
 
-**If it does not work:** a text stored in an `int` (file `broken.jk`) gives two messages. The second
+**If it does not work:** a text stored in an `int` (file `broken.jex`) gives two messages. The second
 is only a result of the first:
 
 ```text
-broken.jk:5:24: error: a text cannot be stored in an int
+broken.jex:5:24: error: a text cannot be stored in an int
  5 |     int apples = "five";
    |                        ^
   help: declare the variable as char^ or String
-broken.jk:6:20: error: unknown name 'apples'
+broken.jex:6:20: error: unknown name 'apples'
  6 |     jout << apples << "\n";
    |                    ^
 2 errors generated.
@@ -158,7 +158,7 @@ broken.jk:6:20: error: unknown name 'apples'
 `7 / 2` is `3` (whole numbers), `7.0 / 2.0` is `3.5`. A comparison (`== != < > <= >=`) gives a `bool`;
 `&&` is "and", `||` is "or", `!` flips a `bool`.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -191,14 +191,14 @@ true
 false
 ```
 
-**If it does not work:** a `bool` needs a true or false value, so `bool ok = 5;` (file `broken.jk`)
+**If it does not work:** a `bool` needs a true or false value, so `bool ok = 5;` (file `broken.jex`)
 gives:
 
 ```text
-broken.jk:5:16: error: type mismatch: expected bool, got a number (use a comparison for a bool, or a cast)
+broken.jex:5:16: error: type mismatch: expected bool, got a number (use a comparison for a bool, or a cast)
  5 |     bool ok = 5;
    |                ^
-broken.jk:6:16: error: unknown name 'ok'
+broken.jex:6:16: error: unknown name 'ok'
  6 |     jout << ok << "\n";
    |                ^
 2 errors generated.
@@ -212,7 +212,7 @@ broken.jk:6:16: error: unknown name 'ok'
 and `else` runs when nothing above was true. The braces `{ }` are always needed.
 Conditions are the `bool` results from chapter 3, and you can put an `if` inside another `if`.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -245,10 +245,10 @@ good pass
 **Try:** change `score` to 95 and then to 40, and predict the output each time.
 
 **If it does not work:** the condition must be a `bool`, not a number. With `int n = 3;` and
-`if n {` (file `broken.jk`) the compiler says:
+`if n {` (file `broken.jex`) the compiler says:
 
 ```text
-broken.jk:6:10: error: a bool is required here
+broken.jex:6:10: error: a bool is required here
  6 |     if n {
    |          ^
   help: write a comparison, e.g. x != 0
@@ -263,7 +263,7 @@ A `while` loop repeats while its condition is `true`. `for i in a..b` counts `i`
 `b - 1`. Inside a loop, `break` leaves it early and `continue` skips to the next round. A loop can
 be inside another loop.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -299,13 +299,13 @@ sum 1..10 = 55
 **Try:** print the multiplication table of 7 with `for`.
 
 **If it does not work:** a `while` line needs `{` after its condition. With the braces missing
-(file `broken.jk`) the compiler says:
+(file `broken.jex`) the compiler says:
 
 ```text
-broken.jk:7:9: error: expected '{', but found 'cout'
+broken.jex:7:9: error: expected '{', but found 'cout'
  7 |         jout << i << " ";
    |         ^
-broken.jk:10:1: error: a type was expected, but found '}'
+broken.jex:10:1: error: a type was expected, but found '}'
  10 | }
     | ^
   help: a type is int, char, bool, double, float, String, a struct name, or one of these followed by ^ or []
@@ -320,7 +320,7 @@ broken.jk:10:1: error: a type was expected, but found '}'
 variable decides what is read: a number for `int`, a word for a `char` array. You can also
 type the input into the program with a pipe: `echo "..." | ./name`.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -335,7 +335,7 @@ fnv main() {
 Run it with input from a pipe:
 
 ```console
-jcmp input.jk -o input
+jexcmp input.jex -o input
 echo "Ann 30" | ./input
 ```
 
@@ -373,7 +373,7 @@ A function has a result type, a name and parameters in brackets. `void` means it
 call itself (recursion), as long as it stops somewhere. A function can be written below
 the place that uses it.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -409,10 +409,10 @@ ready
 **Try:** write `int square(int x) { return x * x; }` and print `square(7)`.
 
 **If it does not work:** the argument must have the type of the parameter. Passing a text to an
-`int` parameter (file `broken.jk`) gives:
+`int` parameter (file `broken.jex`) gives:
 
 ```text
-broken.jk:9:22: error: argument 1 of 'twice': a text was given, but the parameter is a number
+broken.jex:9:22: error: argument 1 of 'twice': a text was given, but the parameter is a number
  9 |     jout << twice("a") << "\n";
    |                      ^
   help: declare the parameter as char^ or String, or give a number
@@ -428,7 +428,7 @@ numbers, counted from 0: `scores[0]` is the first one. `scores.len` is the lengt
 dynamic array `int[] list = arr(4);` starts empty and grows with `push`: `list.push(v)` adds at the end.
 Loop over an array with `for i in 0..scores.len`.
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -463,10 +463,10 @@ max 50
 
 **The bounds rule:** the index must be from `0` to `len - 1`. Build with `-d` to check
 it while the program runs. With `int small[3];` and an index of 5 that is read only at run time
-(file `broken.jk`):
+(file `broken.jex`):
 
 ```console
-jcmp broken.jk -d -o broken
+jexcmp broken.jex -d -o broken
 ./broken
 ```
 
@@ -486,7 +486,7 @@ A `String` is text that can grow. Join texts with `+`. `title.len` is the number
 `to_int()` turns a `String` into an `int`. Methods work on a variable (`s.to_int()`) and also on a text
 written in the program (`"42".to_int()` is 42).
 
-```jk
+```jex
 #import <stdlib>
 using stdlib;
 
@@ -512,7 +512,7 @@ same
 
 **Try:** make `text` be `"7"` and print `n * 6`.
 
-**If it does not work:** a text that is not a number stops the program (file `broken.jk`):
+**If it does not work:** a text that is not a number stops the program (file `broken.jex`):
 
 ```text
 uncaught exception: not a number
