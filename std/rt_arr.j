@@ -193,6 +193,23 @@ struct __Arr {
         }
         __Arr::free(hv);
     }
+    // an array of arrays: the new row (its header) is put at the end
+    static void push_row(void^ hv, void^ row) {
+        i64^ place = (i64^)__Arr::slot(hv);
+        place[0] = (i64)row;
+    }
+    // an array of arrays of numbers: every row, then the array (null is ignored)
+    static void free_rows(void^ hv) {
+        i64^ h = (i64^)hv;
+        if (i64)h == 0 { return; }
+        i64^ d = (i64^)h[2];
+        i64 i = 0;
+        while i < h[0] {
+            __Arr::free((void^)d[i]);
+            i += 1;
+        }
+        __Arr::free(hv);
+    }
     // give the elements and the header back (null is ignored)
     static void free(void^ hv) {
         i64^ h = (i64^)hv;

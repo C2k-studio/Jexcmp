@@ -1,15 +1,16 @@
-# Calling J2K from other languages (shared libraries)
+# Calling Jex from other languages (shared libraries, `.so`)
 
-A J2K file with `export` functions and no `main` becomes a shared library (`.so`) that a C program,
-a Java program (JNI) or Python (`ctypes`) can load. Everything in this guide was built and run on the
-author's phone (Termux, ARM64, Linux, 2026-11-05). Where a step was not run, the text says so.
+A Jex file with `export` functions and no `main` becomes a shared library (`.so`) that a C program, a Java program (JNI) or Python
+(`ctypes`) can load. Everything on this page was built and run on a phone (Linux ARM64) with Jexcmp 1.2.41.10 on 2026-12-01.
 
 ## 1. Write the library
 
 ```jk
 // mylib: functions that C, Java and Python can call
 export int add(int a, int b) { return a + b; }
+export i64 add64(i64 a, i64 b) { return a + b; }
 export double half(double x) { return x / 2.0; }
+export float third(float x) { return x / 3.0; }
 export int count_char(char^ s, char c) {
     int n = 0;
     int i = 0;
@@ -33,33 +34,31 @@ export int fill_squares(int^ out, int n) {
 }
 ```
 
-Build it with `-l`:
+Build it with `-l` (the name of a library usually starts with `lib`):
 
 ```
-jcmp mylib.jk -l -o libmy.so
+jexcmp mylib.jex -l -o libmy.so
 ```
 
 ## 2. What crosses the border
 
-| J2K type | C type | Python (ctypes) | Notes |
+| Jex type | C type | Python (ctypes) | Java (JNI) |
 |---|---|---|---|
-| `int` | `int64_t` (`long long`) | `c_longlong` | **`int` is 64 bits.** A C `int` (32 bits) gives wrong answers for arrays. |
-| `double` | `double` | `c_double` | |
-| `float` | `float` | `c_float` | tested in the repository (`fhalf`), not in this guide |
+| `int` (32 bits) | `int32_t` | `c_int32` | `int` |
+| `i64` | `int64_t` | `c_int64` | `long` |
+| `double` | `double` | `c_double` | `double` |
+| `float` / `flt` | `float` | `c_float` | `float` |
 | `char` | `char` | `c_char` | |
-| `int^`, `double^`, `char^` | pointers | `POINTER(...)`, `c_char_p` | the caller owns the buffer |
-| `String`, arrays, structs | not yet | not yet | the compiler says so when you use them |
+| `int^`, `double^`, `char^` | pointers | `POINTER(...)`, `c_char_p` | arrays need the JNI environment calls |
+| `String`, arrays, structs | not yet | not yet | |
 
-* At most 8 parameters per exported function.
-* The library has its own globals and its own heap. Only numbers and pointers cross the border.
-* The functions without `export` stay inside the library.
-* The docs say `jout` inside a library is "not yet"; the repository test `t502` prints from one. Avoid it.
+* The caller owns the buffers it passes; the library has its own globals and its own heap.
+* At most 8 parameters for an exported function. Only the functions marked `export` are seen from outside.
 
 ## 3. From C: `dlopen`
 
-Linking with `-lmy` does **not** work yet: the linker finds no symbols in the file
-(`ld.lld: error: undefined symbol: add`). The file's section table has no `.dynsym` (only the string table
-and the dynamic section), so use `dlopen`, which reads the dynamic segment:
+Linking with `-lmy` does **not** work: the file has no symbol table for the linker (`ld.lld: error: undefined symbol: add`). Load it while
+the program runs, with `dlopen`, which reads the part the loader uses:
 
 ```c
 #include <stdio.h>
@@ -68,36 +67,42 @@ and the dynamic section), so use `dlopen`, which reads the dynamic segment:
 int main(void) {
     void *h = dlopen("./libmy.so", RTLD_NOW);
     if (!h) { printf("dlopen: %s\n", dlerror()); return 1; }
-    int64_t (*add)(int64_t, int64_t) = dlsym(h, "add");
+    int32_t (*add)(int32_t, int32_t) = dlsym(h, "add");
+    int64_t (*add64)(int64_t, int64_t) = dlsym(h, "add64");
     double (*half)(double) = dlsym(h, "half");
-    int64_t (*count_char)(const char *, int64_t) = dlsym(h, "count_char");
-    int64_t (*sum_ints)(int64_t *, int64_t) = dlsym(h, "sum_ints");
-    void (*scale_doubles)(double *, int64_t, double) = dlsym(h, "scale_doubles");
-    int64_t (*fill_squares)(int64_t *, int64_t) = dlsym(h, "fill_squares");
-    int64_t nums[5] = {1, 2, 3, 4, 5};
+    float (*third)(float) = dlsym(h, "third");
+    int32_t (*count_char)(const char *, char) = dlsym(h, "count_char");
+    int32_t (*sum_ints)(int32_t *, int32_t) = dlsym(h, "sum_ints");
+    void (*scale_doubles)(double *, int32_t, double) = dlsym(h, "scale_doubles");
+    int32_t (*fill_squares)(int32_t *, int32_t) = dlsym(h, "fill_squares");
+    int32_t nums[5] = {1, 2, 3, 4, 5};
     double ds[3] = {1.0, 2.5, 4.0};
-    int64_t sq[6] = {0};
-    printf("add %lld\n", (long long)add(2, 3));
+    int32_t sq[6] = {0};
+    printf("add %d\n", add(2, -7));
+    printf("add64 %lld\n", (long long)add64(5000000000LL, 1));
     printf("half %g\n", half(5.0));
-    printf("count %lld\n", (long long)count_char("banana", 'a'));
-    printf("sum %lld\n", (long long)sum_ints(nums, 5));
+    printf("third %.3f\n", third(1.0f));
+    printf("count %d\n", count_char("banana", 'a'));
+    printf("sum %d\n", sum_ints(nums, 5));
     scale_doubles(ds, 3, 2.0);
     printf("scaled %g %g %g\n", ds[0], ds[1], ds[2]);
     fill_squares(sq, 6);
-    printf("squares %lld %lld %lld\n", (long long)sq[0], (long long)sq[3], (long long)sq[5]);
+    printf("squares %d %d %d\n", sq[0], sq[3], sq[5]);
     return 0;
 }
 ```
 
 ```
-clang main_dl.c -o main_dl -ldl && LD_LIBRARY_PATH=. ./main_dl
+clang main_dl.c -o main_dl -ldl && ./main_dl
 ```
 
 Output:
 
 ```
-add 5
+add -5
+add64 5000000001
 half 2.5
+third 0.333
 count 3
 sum 15
 scaled 2 5 8
@@ -108,91 +113,64 @@ squares 0 9 25
 
 ```python
 import ctypes
+from ctypes import c_int32 as i32, c_int64 as i64, c_double, c_float, c_char, c_char_p, POINTER
 lib = ctypes.CDLL("./libmy.so")
-ll = ctypes.c_longlong                      # a J2K int is 64 bits: use c_longlong, not c_int
-lib.add.argtypes = [ll, ll]; lib.add.restype = ll
-lib.half.argtypes = [ctypes.c_double]; lib.half.restype = ctypes.c_double
-lib.count_char.argtypes = [ctypes.c_char_p, ctypes.c_char]; lib.count_char.restype = ll
-lib.sum_ints.argtypes = [ctypes.POINTER(ll), ll]; lib.sum_ints.restype = ll
-lib.scale_doubles.argtypes = [ctypes.POINTER(ctypes.c_double), ll, ctypes.c_double]
-lib.fill_squares.argtypes = [ctypes.POINTER(ll), ll]; lib.fill_squares.restype = ll
-
-print("add", lib.add(2, 3))
-print("half", lib.half(5.0))
-print("count", lib.count_char(b"banana", b"a"))
-nums = (ll * 5)(1, 2, 3, 4, 5)
-print("sum", lib.sum_ints(nums, 5))
-ds = (ctypes.c_double * 3)(1.0, 2.5, 4.0)
-lib.scale_doubles(ds, 3, 2.0)
-print("scaled", ds[0], ds[1], ds[2])
-sq = (ll * 6)()
-lib.fill_squares(sq, 6)
-print("squares", sq[0], sq[3], sq[5])
+def f(name, res, *args):
+    fn = getattr(lib, name); fn.restype = res; fn.argtypes = list(args); return fn
+add = f("add", i32, i32, i32); add64 = f("add64", i64, i64, i64)
+half = f("half", c_double, c_double); third = f("third", c_float, c_float)
+count_char = f("count_char", i32, c_char_p, c_char)
+sum_ints = f("sum_ints", i32, POINTER(i32), i32)
+scale = f("scale_doubles", None, POINTER(c_double), i32, c_double)
+squares = f("fill_squares", i32, POINTER(i32), i32)
+print("add", add(2, -7)); print("add64", add64(5000000000, 1))
+print("half", half(5.0)); print("third", round(third(1.0), 3))
+print("count", count_char(b"banana", b"a"))
+nums = (i32 * 5)(1, 2, 3, 4, 5); print("sum", sum_ints(nums, 5))
+ds = (c_double * 3)(1.0, 2.5, 4.0); scale(ds, 3, 2.0); print("scaled", ds[0], ds[1], ds[2])
+sq = (i32 * 6)(); squares(sq, 6); print("squares", sq[0], sq[3], sq[5])
 ```
 
 ```
 python3 -I lib_ctypes.py
 ```
 
-Output:
-
-```
-add 5
-half 2.5
-count 3
-sum 15
-scaled 2.0 5.0 8.0
-squares 0 9 25
-```
-
+The output is the same as the C program's, with `scaled 2.0 5.0 8.0`.
 
 ## 5. From Java: JNI
 
-The name of the exported function is the JNI name of the Java method: `Java_<package>_<class>_<method>`,
-with the dots of the package written as `_`. JNI passes the environment and the class first, so the
-J2K function takes two extra `int` parameters.
+The name of the exported function is the JNI name of the Java method: `Java_<package>_<class>_<method>`, with the dots of the package
+written as `_`. JNI passes the environment and the class first (two 64-bit values: `i64`).
 
 ```jk
-// JNI entry: Java's `static native int add(int a, int b)` of com.jaric.app.Core
-export int Java_com_jaric_app_Core_add(int env, int cls, int a, int b) { return a + b; }
+export int Java_com_jaric_app_Core_add(i64 env, i64 cls, int a, int b) { return a + b; }
 ```
 
 ```java
 package com.jaric.app;
 public class Core {
-    static { System.loadLibrary("jnimy"); }      // loads libjnimy.so from java.library.path
+    static { System.loadLibrary("jnimy"); }
     public static native int add(int a, int b);
-    public static void main(String[] args) {
-        System.out.println("add " + add(2, 3));
-    }
+    public static void main(String[] args) { System.out.println("add " + add(2, 3)); }
 }
 ```
 
 ```
-jcmp jnimy.jk -l -o libjnimy.so
+jexcmp jnimy.jex -l -o libjnimy.so
 javac com/jaric/app/Core.java
-java -Djava.library.path=$PWD -cp . com.jaric.app.Core
+java -Djava.library.path=$PWD -cp . com.jaric.app.Core          # prints: add 5
 ```
 
-Output:
-
-```
-add 5
-```
-
-This was run on the phone with the Termux Java. The Android app path (an `apk` that loads the library
-through `System.loadLibrary`) is in [APP_PACKAGING.md](APP_PACKAGING.md); it was not run here.
+For an Android app that loads the library with `System.loadLibrary`, see [APP_PACKAGING.md](APP_PACKAGING.md).
 
 ## 6. Pitfalls
 
-* **Sizes.** A J2K `int` is 64 bits. With C `int` arrays the values come out wrong (we saw `sum 29`
-  instead of `15` and zeros in the output array). Use `int64_t`, `long long` or `c_longlong`.
-* **Strings.** Pass a `char^` (a C string, `b"banana"` in Python). Do not expect `String` to cross.
-* **Memory.** The library's own heap is not the caller's. The test `t502` allocates a block with
-  `Mem::alloc` and frees it with `Mem::free` before it returns; a caller never frees library memory.
+* **Sizes:** `int` is 32 bits, `i64` is 64 bits (until 1.2.30.0 `int` was 64 bits: an old example that uses `c_longlong` for `int` is wrong).
+* **Strings:** pass a `char^` (a C string, `b"banana"` in Python). A `String` does not cross.
+* **Memory:** never free in the caller what the library allocated, nor the other way round.
 
 ## See also
 
-* [LANGUAGE.md](LANGUAGE.md) "Shared libraries: `export` and `-l`" (the rules in short)
-* [SYSTEMS.md](SYSTEMS.md) for pointers and the heap
-* [GUIDES.md](GUIDES.md) for the other guides
+* [BUILDING.md](BUILDING.md) every way to build a program
+* [LANGUAGE.md](LANGUAGE.md) "Shared libraries: `export` and `-l`"
+* [SYSTEMS.md](SYSTEMS.md) pointers and the heap

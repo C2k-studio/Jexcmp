@@ -1986,6 +1986,10 @@ void own_add(i64 off, i64 kind, i64 aux) {
         str_copy(@fn, @sname + aux * 64, 64);
         append_text(@fn, "__free");
         mode = 1;
+    } else if kind == 11 {
+        str_copy(@fn, "__Arr__free_rows", 128);
+    } else if kind == 12 {
+        str_copy(@fn, "__Str__free_rows", 128);
     } else if kind == 10 {
         // an array of structs that free themselves: every element is freed, then the array (see free_thunk)
         free_thunk_name(@fn, aux);
@@ -2043,6 +2047,10 @@ void emit_owner_free(i64 i) {
         rt_call(@tn);
     } else if own_kind[i] == 3 || own_kind[i] == 9 {
         rt_call("__Str__free_all");
+    } else if own_kind[i] == 11 {
+        rt_call("__Arr__free_rows");
+    } else if own_kind[i] == 12 {
+        rt_call("__Str__free_rows");
     } else if own_kind[i] >= 1 {
         rt_call("__Arr__free");
     } else {
@@ -2610,6 +2618,7 @@ i64 lv_st1;
 i64 lv_st2;
 i64 lv_cnt;
 i64 lv_dyn;
+i64 lv_row;                  // 1: the value is a row of an array of arrays (it may be changed, not replaced)
 i64 lv_base_off;             // frame offset / local-ness of the variable the chain began with
 i64 lv_base_local;
 i64 lv_self;                 // the variable is `self`
@@ -4166,6 +4175,28 @@ bool is_str_dyn(i64 info) {
     return info != 0 && dyn_code(info) == 2 && dyn_tid(info) == 70;
 }
 
+// T[][] and String[][] (spec 125): a dynamic array whose elements are arrays (8 bytes each, the header of the row); the array owns its rows.
+// The type of a row is kept in a table; the element type id of the outer array is 200000 + its place there.
+i64 nest_row[256];
+i64 nest_n;
+
+i64 nest_of(i64 row) {
+    for k in 0..nest_n { if nest_row[k] == row { return 200000 + k; } }
+    if nest_n >= 256 { die("too many different arrays of arrays in one program"); }
+    nest_row[nest_n] = row;
+    nest_n += 1;
+    return 200000 + nest_n - 1;
+}
+
+bool is_nest_dyn(i64 info) {
+    return info != 0 && dyn_code(info) == 8 && dyn_ptr(info) == 0 && dyn_tid(info) >= 200000;
+}
+
+// the type of a row of an array of arrays
+i64 nest_row_of(i64 info) {
+    return nest_row[dyn_tid(info) - 200000];
+}
+
 // String[]: a dynamic array whose elements are Strings (8 bytes each); the array owns them
 bool is_strarr_dyn(i64 info) {
     return info != 0 && dyn_code(info) == 8 && dyn_ptr(info) == 0 && dyn_tid(info) == 71;
@@ -4528,6 +4559,41 @@ bool str_member(char^ dm) {
 }
 
 // the members of a String[] (x0 = the address of the variable); true if dm was one of them
+// the members of an array of arrays: push copies the row (push(move(row)) hands it over; a new array is taken as it is)
+bool nest_member(char^ dm) {
+    if str_eq(dm, "push") {
+        i64 outer = lv_dyn;
+        i64 row = nest_row_of(outer);
+        expect("(");
+        load_through(8);
+        push_x0();
+        bool moved = tok_is("move") && lc_after_space_lex() == '(' && find_func("move") < 0;
+        last_call_owning = 0;
+        arr_esize = size_of(dyn_code(row));           // g.push(arr(n)) : a new row of this type
+        ex_dyn = 0;                                   // arr(n) does not say what it holds
+        parse_expr();
+        arr_esize = 0;
+        expect(")");
+        if ex_ty == 99 && ex_dyn == 0 { ex_dyn = row; }
+        if ex_ty != 99 || ex_dyn != row { die_help("push of an array of arrays takes a row of the same kind", "int[][] g = arr(4); int[] row = [1, 2]; g.push(row);   or  g.push(move(row));"); }
+        if !moved && last_call_owning != 1 {
+            if is_strarr_dyn(row) { rt_call("__Str__aclone"); } else { rt_call("__Arr__clone"); }
+        }
+        last_call_owning = 0;
+        emit_line("mov x1, x0");
+        emit_line("ldr x0, [sp, #0]");
+        emit_line("add sp, sp, #16");
+        rt_call("__Arr__push_row");
+        ex_ty = 0;
+        lv_done = 1;
+        return true;
+    }
+    if str_eq(dm, "free") || str_eq(dm, "clear") || str_eq(dm, "pop") || str_eq(dm, "insert") || str_eq(dm, "remove") || str_eq(dm, "resize") || str_eq(dm, "clone") || str_eq(dm, "sort") || str_eq(dm, "contains") || str_eq(dm, "index_of") {
+        die_help("an array of arrays has push, len, cap and [ ] for now", "work on a row instead:  g[i].clear()");
+    }
+    return false;
+}
+
 bool strarr_member(char^ dm) {
     if str_eq(dm, "push") {
         expect("(");
@@ -4801,6 +4867,16 @@ void dyn_index() {
     lv_kind = 0;
     lv_dyn = 0;
     lv_fresh = 0;
+    lv_row = 0;
+    if is_nest_dyn(info) {
+        // an element of an array of arrays is the row: an array variable (grid[i].push(x), grid[i][j])
+        lv_code = 8;
+        lv_ptr = 0;
+        lv_tid = 99;
+        lv_kind = 3;
+        lv_dyn = nest_row_of(info);
+        lv_row = 1;
+    }
     if is_strarr_dyn(info) {
         // an element of a String[] is a String variable
         lv_code = 8;
@@ -4827,6 +4903,7 @@ void dyn_member() {
     ex_w = 8;
     ex_ty = 0;
     if is_str_dyn(info) && str_member(@dm) { return; }
+    if is_nest_dyn(info) && nest_member(@dm) { return; }
     if is_strarr_dyn(info) && strarr_member(@dm) { return; }
     if str_eq(@dm, "clone") && !is_str_dyn(info) {
         // a copy of an array (a String[] copies its Strings): a new array that the receiver owns

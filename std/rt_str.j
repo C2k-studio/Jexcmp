@@ -665,6 +665,18 @@ struct __Str {
 
     // ---- String[] : an array whose elements are String headers owned by the array
     // a deep copy of a String[] (every String is copied)
+    // an array of arrays of Strings: every row with its Strings, then the array
+    static void free_rows(void^ hv) {
+        i64^ h = (i64^)hv;
+        if (i64)h == 0 { return; }
+        i64^ d = (i64^)h[2];
+        i64 i = 0;
+        while i < h[0] {
+            __Str::free_all((void^)d[i]);
+            i += 1;
+        }
+        __Arr::free(hv);
+    }
     static void^ aclone(void^ hv) {
         __Str::aprep(hv);
         i64^ h = (i64^)hv;

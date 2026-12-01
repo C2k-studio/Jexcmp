@@ -5662,6 +5662,13 @@ void gl_stmt(i64 n) {
                 gl_call(rd);
             } else {
                 gl_pload(rd);
+                // an array that is only lent (a parameter, a second name) does not give its memory away: the caller gets a copy, as
+                // the text path does. Until 1.2.41.11 the tree gave the same array, and it was freed twice (a crash).
+                if at_kind[rd] == AK_VAR && !(go_peek() == 4 && ow_b[go_pos] == 1 && ow_a[go_pos] == gl_off[at_val[rd]]) {
+                    i64 rb = at_ty[rd] % 65536;
+                    if rb == 4008 { gl_rt2("__Str__aclone", 1); }
+                    else if !(rb >= 3016 && rb < 3016 + scount && struct_has_free(rb - 3016)) { gl_rt2("__Arr__clone", 1); }
+                }
             }
         } else if at_a[n] == 0 && gl_ismain == 1 {
             gl_ensure();

@@ -289,6 +289,7 @@ i64 ast_tryq_ty(i64 call) {
 i64 ast_dyn_base(i64 info) {
     if info == 0 { return 0; }
     if is_strarr_dyn(info) { return 4008; }
+    if is_nest_dyn(info) { ast_fail("an array of arrays"); return 59999; }          // the tree does not know it yet: the function goes the other way
     i64 code = dyn_code(info);
     i64 ptr = dyn_ptr(info);
     i64 tid = dyn_tid(info);

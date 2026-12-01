@@ -1,7 +1,8 @@
-# Jexcmp 1.2.41.10
+# Jexcmp 1.2.41.11
 
 Jexcmp is a self-hosting compiler for the Jex language that writes Linux ARM64 executables directly.
 
+**1.2.41.11:** please update: a function that returned an array it had only been lent crashed a normal build (all earlier releases; the array was freed twice). New: arrays of arrays `int[][]` and `String[][]` (`push` copies, `push(move(row))` hands over). New guide to every way of building (`docs/BUILDING.md`), `docs/INTEROP.md` rewritten.
 **1.2.41.10:** a memory leak is fixed: `T[] b = move(a);` and `int^ q = move(p);` now free the memory with the new name. New tutorial lessons 171-172 and the speed page with the numbers of today.
 **1.2.41.9:** please update: a silent bug is fixed that could empty a String pushed to an array after an `if` / `else` that sets a number (also in 1.2.41.4 - 1.2.41.8), and counting loops are faster. lists and structs can be written in place (`int[] a = [1, 2, 3];`, `Point p = {x: 1, y: 2};`), `fdiv(a, b)` rounds down, an ARM32 build is quiet again. `flt` is the short name of `float`. a silent bug of the register pass is fixed: a repeated element load whose index register had changed in between was dropped, so a program could read the wrong element (found writing SHA-1). `Regex` is new inside: `^` and `$` work anywhere and no pattern can crash a program. 19 small libraries were added to Jcmp-libs (`ease`, `tween`, `astar`, `noise`, `savedata`, `keymap`, `dialog`, `ansi`, `args`, `url`, `table`, `timer`, `glob`, `digest`, `lists`, `ini`, `template`, `bigint`, `ring`, `uuid`).
 **1.2.41.8:** `fnf` (a function that returns float) and `fnd` (double); the errors of a bad `for` head say how a good one looks.

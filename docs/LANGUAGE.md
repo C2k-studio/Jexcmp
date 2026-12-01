@@ -463,6 +463,37 @@ if seen.add(3) { jout << "new\n"; }     // add says whether it was new
   how `Map` and `Set` clean up. Such a struct starts zeroed, and cannot be copied, passed or returned by value (use a pointer).
 * `keys_list()`, `values_list()` and `items_list()` return a new list (the caller owns it).
 
+## Arrays of arrays
+
+`int[][]` and `String[][]` hold arrays. The outer array owns its rows and frees them with itself.
+
+```jk
+#import <stdlib>
+
+fnv main() {
+    int[][] grid = arr(3);
+    int[] row = [1, 2];
+    grid.push(row);                 // a copy: row stays ours
+    row.push(3);
+    grid.push(move(row));           // handed over: row is empty now, nothing is copied
+    grid.push(arr(0));              // a new array is taken as it is
+    grid[2].push(9);                // grid[i] is the row itself
+    grid[0][0] = 7;
+    int sum = 0;
+    for r in grid { for x in r { sum += x; } }
+    jout << grid.len << " " << grid[0].len << " " << grid[1].len << " " << sum << "\n";
+}
+```
+
+Output:
+
+```
+3 2 3 24
+```
+
+A row can be changed but not replaced (`grid[i] = other` is an error). Not built yet: rows of structs, a global or a struct field that is an array
+of arrays, and `insert`, `remove`, `clear` on the outer array.
+
 ## Heap memory that frees itself
 
 ```jk

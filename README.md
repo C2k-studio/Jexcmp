@@ -192,7 +192,7 @@ Put the folder on your `PATH` (once per shell, or add the line to `~/.bashrc`), 
 
 ```bash
 export PATH="$PWD:$PATH"            # inside the folder; or the full path of your folder
-jcmp -version                      # jexcmp 1.2.41.10 (Jex compiler, Linux ARM64) -- the program also answers to the new name jexc
+jcmp -version                      # jexcmp 1.2.41.11 (Jex compiler, Linux ARM64) -- the program also answers to the new name jexc
 
 printf 'fnv main() { jout << "hi\\n"; }\n' > hi.jex
 jcmp hi.jex -o hi && ./hi            # hi
@@ -215,7 +215,7 @@ If the repository or its releases are private, `curl`/`wget` need a token
 (`curl -fL -H "Authorization: Bearer $TOKEN" ...`) or use `gh release download`.
 
 New to Jex? Start with the tutorial: [docs/TUTORIAL.md](docs/TUTORIAL.md).
-More: [docs/USAGE.md](docs/USAGE.md) (command line, building, testing) and
+More: [docs/BUILDING.md](docs/BUILDING.md) (every way to build: programs, `.so`, ARM32), [docs/USAGE.md](docs/USAGE.md) (command line, building, testing) and
 [docs/LANGUAGE.md](docs/LANGUAGE.md) (a tour of the language), [docs/LIBRARIES.md](docs/LIBRARIES.md) (how to use each part of the library, by category), [docs/LIMITS.md](docs/LIMITS.md) (what it does not do yet) and [docs/API.md](docs/API.md) (every library function).
 
 ---

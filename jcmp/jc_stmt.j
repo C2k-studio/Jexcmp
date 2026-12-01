@@ -167,6 +167,16 @@ void check_io_std() {
     io_warned = 1;
 }
 
+// the second [] of a type: T[][] and String[][] (ty_dyn holds the type of the row)
+void nest_suffix() {
+    next();
+    if tok_kind == T_NUM { die_help("the size of a fixed array comes after the name, not after the type", "write  int a[3][4];  (int[][] without sizes is a dynamic array of arrays)"); }
+    expect("]");
+    i64 row = ty_dyn;
+    ty_dyn = dyn_pack(8, 0, nest_of(row));
+    if tok_is("[") { die("at most two [] for now (an array of arrays)"); }
+}
+
 // is the value of a declaration move(x)? The variable that is declared then owns what x owned (until 1.2.41.9 nothing freed it)
 bool decl_moves() {
     return tok_is("move") && lc_after_space_lex() == '(' && find_func("move") < 0;
@@ -194,6 +204,7 @@ void parse_type() {
             next();
             expect("]");
             ty_dyn = dyn_pack(8, 0, 71);
+            if tok_is("[") { nest_suffix(); }
         }
         ty_tid = 99;
         ty_elem = 8;
@@ -328,6 +339,10 @@ void parse_type() {
         ty_elem = 8;
         ty_width = 8;
         ty_ptr = 0;
+        if tok_is("[") {
+            if de_ptr != 0 || (de_code >= 16 && de_code < 400) { die_help("an array of arrays holds numbers, characters, bools or Strings for now", "use a struct with an array field:  struct Row { Point[] v; }"); }
+            nest_suffix();
+        }
     }
 }
 
@@ -400,6 +415,9 @@ void parse_assign_core(char^ target) {
     i64 a_wcode = fl32_code(a_code);       // the width to read and write the target with (a float local: its whole 8-byte slot)
     i64 a_kind = lv_kind;
     i64 lv_dyn_saved = lv_dyn;
+    bool a_row = lv_row == 1 && lv_kind == 3 && !tok_is("[");
+    lv_row = 0;
+    if a_row { die_help("a row of an array of arrays cannot be replaced", "change its places (g[i][j] = x) or add to it (g[i].push(x))"); }
     i64 a_tid = lv_tid;
     i64 a_ptr = lv_ptr;
     i64 a_fresh = lv_fresh;              // the target is a plain variable (no [ ] . ^ in front of the =)
@@ -870,7 +888,11 @@ void parse_for_each(char^ f_name, i64 lstart, i64 lbody, i64 lstep, i64 lend, i6
     ty_tid = etid;
     if eptr != 0 { ty_tid = 0; }
     i64 v_code = code;
-    if elem_str == 1 {
+    if is_nest_dyn(info) {
+        ty_tid = 99;
+        ty_dyn = nest_row_of(info);
+        add_local(f_name, 3, 8, 8, 0);
+    } else if elem_str == 1 {
         ty_tid = 99;
         ty_dyn = dyn_pack(2, 0, 70);
         add_local(f_name, 3, 8, 8, 0);
@@ -2434,6 +2456,7 @@ void parse_local_decl_core() {
             i64 dk = 1;
             i64 dax = 0;
             if is_strarr_dyn(d_dyn) { dk = 3; }
+            if is_nest_dyn(d_dyn) { dk = 11; if is_strarr_dyn(nest_row_of(d_dyn)) { dk = 12; } }
             if dyn_code(d_dyn) >= 16 && dyn_code(d_dyn) < 400 && dyn_ptr(d_dyn) == 0 && struct_has_free(dyn_code(d_dyn) - 16) {
                 dk = 10;                        // the elements free themselves: they are freed first
                 dax = dyn_code(d_dyn) - 16;
@@ -3369,6 +3392,7 @@ void parse_global(char^ name) {
     i64 g_ptr = ty_ptr;
     i64 g_tid = ty_tid;
     i64 g_dyn = ty_dyn;
+    if is_nest_dyn(g_dyn) { die_help("a global array of arrays is not built yet", "make it in main and give it to the functions"); }
     if tok_is("@") {
         // int reg @ 0x40020014;   a variable at a fixed address of the machine (a register of the hardware): no place is given to it in the global area,
         // and every read and every write in the text is one access that is not joined, moved, repeated or left out
@@ -3744,6 +3768,7 @@ void parse_struct() {
             fldst1[fx] = f_s1;
             fldst2[fx] = f_s2;
             fldcnt[fx] = f_count;
+            if is_nest_dyn(f_dynf) { die_help("a field that is an array of arrays is not built yet", "use  struct Row { int[] v; }  and a Row[] field"); }
             flddyn[fx] = f_dynf;
             if f_dynf != 0 {
                 fldkind[fx] = 3;

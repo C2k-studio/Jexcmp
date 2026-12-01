@@ -12,7 +12,8 @@ subject each. Every program in them was compiled and run; the text says where so
 | [STYLE.md](STYLE.md) | writing J2K short and clear |
 | [PERFORMANCE.md](PERFORMANCE.md) | speed (written by another worker; may not exist yet) |
 | [TRAIN_AI.md](TRAIN_AI.md) | training AI models (written by another worker; may not exist yet) |
-| [INTEROP.md](INTEROP.md) | a J2K shared library called from C, Python and Java |
+| [BUILDING.md](BUILDING.md) | every way to build: a program, a shared library, ARM32, dynamic, bare |
+| [INTEROP.md](INTEROP.md) | a Jex shared library (`.so`) called from C, Python and Java |
 | [BUILD.md](BUILD.md) | `makej`, libraries, `jc`, versions, the compile cache |
 | [SYSTEMS.md](SYSTEMS.md) | pointers, memory, `Sys::`, threads, atomics, ownership |
 | [SIMD.md](SIMD.md) | vector types, the vectoriser, fused multiply-add, the machine code |

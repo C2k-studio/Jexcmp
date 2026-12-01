@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.41.11 (2026-12-01)
+* **Fixed (a crash, in all releases):** a function that returned an array it had only been lent (a parameter, or a second name of an array) gave back the same array in a normal build: it was freed twice (`segmentation fault`) and changing one changed the other. The caller now gets a copy, as `-noast` always did. t692.
+* **Added:** arrays of arrays: `int[][]`, `String[][]` (spec 125): `push` copies the row, `push(move(row))` hands it over, `g[i]` is the row, `for row in g`; everything is freed. Not yet: struct rows, global or struct-field arrays of arrays, `insert` / `remove` / `clear` on the outer array. Such functions are compiled without the newest optimiser for now. t691.
+* **Docs:** new `docs/BUILDING.md` (every way to build); `docs/INTEROP.md` rewritten and run again (`int` is 32 bits: the old examples used 64-bit types), C by `dlopen`, Python and Java.
+
 ## 1.2.41.10 (2026-12-01)
 * **Docs:** tutorial lessons 171 (lists and structs in place) and 172 (lending and handing over); PERFORMANCE.md has the numbers of 2026-12-01 (honest: the start time of a program taken off; ARM64 and ARM32); LANGUAGE says that `move` can start a new variable.
 * **Added (tools of the developer):** `tools/fuzz_own.py` (random programs of Strings and arrays in blocks, `if`, loops, `move`; default against `-noir` and `-d`; it finds the fault of 1.2.41.8) and `tools/round.sh` (one round of all the fault finders, the measure toward 1.0).
