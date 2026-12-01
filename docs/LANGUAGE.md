@@ -644,7 +644,7 @@ local fn hidden_twice(int a) { return a * 2; }     // another file that imports 
 local int count = 40;                               // nor read or write this variable
 fn visible_sum(int a) { count += 1; return hidden_twice(a) + count; }
 ```
-A file that uses a `local` name of another file gets an error that names it (`this function is local to another file`). `local` hides a name in the language; it does not hide the code (a library built without its source does that).
+The word stays free for everyone else: another file (or the program) may declare its own `count`, and two files may each have a hidden one. A file that uses a `local` name of another file without declaring its own gets an error that names it (`this function is local to another file`). `local` hides a name in the language; it does not hide the code (a library built without its source does that).
 
 ### `device`: hardware registers as data, and `Sys::` (0.9.80)
 

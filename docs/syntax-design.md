@@ -2538,3 +2538,10 @@ word the language already has for giving memory away (section on ownership), so 
 "ที่เป็น jk ให้มาเป็น .jex ให้หมด หรือ .j ก็เป็น .j เดิม". Every source file of the project, its libraries' examples, the tools, the tests
 and the documents (fences ```` ```jex ````) use `.jex`; `.j` files (modules) keep their name. The compiler still reads `.jk` (old programs);
 an import by name looks for `name.j`, then `name.jex`, then `name.jk` (designed by AI: `.jex` before `.jk`, adjustable).
+
+## 127. A `local` name belongs to its file (completes section 112's `local`, 2026-12-01)
+The owner decided in 2026-11-26 that `local` hides a name; he asked on 2026-12-01 to fix the limitation that the word stayed taken in the whole
+program. Now a `local` function or global is its file's own: another file (or the program) may use the same word for its own thing, and two files may
+each have a hidden `count`. Using a hidden name from outside, without declaring one's own, is still the error "... is local to another file".
+Members after `.` / `::` and the fields and methods of a struct keep their names. `local struct` is not part of the language. (How: designed by AI —
+the name is written with a mark when the file is read.)

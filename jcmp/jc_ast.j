@@ -2867,9 +2867,11 @@ i64 aq_ptl; i64 aq_pel; i64 aq_pec; i64 aq_peb; i64 aq_pels;
 i64 aq_eline; i64 aq_ecol; i64 aq_ebase; i64 aq_els;
 i64 aq_mt; i64 aq_ro_next; i64 aq_ro_block; i64 aq_ro_file;
 char aq_text[256];
+i64 aq_grow;
 char aq_str[1024];
 
 void ast_save() {
+    aq_grow = grow_count[lx_depth];
     aq_pos = cur_pos; aq_line = cur_line; aq_ls = cur_line_start; aq_base = cur_base; aq_len = cur_len; aq_depth = lx_depth;
     aq_kind = tok_kind; aq_num = tok_num; aq_float = tok_float; aq_mant = tok_mant; aq_exp = tok_exp; aq_char = tok_char;
     aq_strlen = tok_str_len; aq_seq = tok_seq;
@@ -2886,6 +2888,7 @@ void ast_restore() {
     bool same_level = lx_depth == aq_depth && cur_base == aq_base;
     cur_pos = aq_pos; cur_line = aq_line; cur_line_start = aq_ls; cur_base = aq_base; cur_len = aq_len; lx_depth = aq_depth;
     if same_level { cur_len = len_now; }
+    else if grow_count[aq_depth] != aq_grow { cur_len = grow_len[aq_depth]; }     // the look ahead made the text longer and went past the end of the file: it stays longer
     tok_kind = aq_kind; tok_num = aq_num; tok_float = aq_float; tok_mant = aq_mant; tok_exp = aq_exp; tok_char = aq_char;
     tok_str_len = aq_strlen; tok_seq = aq_seq;
     prev_tok_line = aq_ptl; prev_end_line = aq_pel; prev_end_col = aq_pec; prev_end_base = aq_peb; prev_end_ls = aq_pels;

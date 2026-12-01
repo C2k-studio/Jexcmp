@@ -122,7 +122,7 @@ wget -qO- https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | 
 | `--version 0.9.158`  | a specific release instead of the latest |
 | `--with-assembler` | also install `j2k_asm`, the stand-alone assembler |
 
-Run it again to update (or run `jexcmp -update`). To uninstall, delete the files.
+Run it again to update (or run `jexcmp -update`; it uses `curl`, `wget` or `jurl`). In exshell use `ex install jexcmp` and `ex update`. To uninstall, delete the files.
 
 ### 2. One command with `tar` (keeps the executable bit)
 
@@ -192,7 +192,7 @@ Put the folder on your `PATH` (once per shell, or add the line to `~/.bashrc`), 
 
 ```bash
 export PATH="$PWD:$PATH"            # inside the folder; or the full path of your folder
-jexcmp -version                      # jexcmp 1.2.41.12 (Jex compiler, Linux ARM64)
+jexcmp -version                      # jexcmp 1.2.41.13 (Jex compiler, Linux ARM64)
 
 printf 'fnv main() { jout << "hi\\n"; }\n' > hi.jex
 jexcmp hi.jex -o hi && ./hi            # hi

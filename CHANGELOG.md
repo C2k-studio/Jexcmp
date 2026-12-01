@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.41.13 (2026-12-01)
+* **Fixed:** a `local` function or global took its name for the whole program: another file could not use the same word (the program's own `count` silently meant the hidden one, or "defined twice"). It now belongs to its file only. t694, t695.
+* **Fixed (all releases):** an imported file with a value in a text (`"{x}"`) near its end did not compile ("unknown name 'fnv'" in the program that imported it). t696.
+* **Fixed:** `jexcmp -update` and `install.sh` work where there is no `curl` or `wget` (exshell): they use `jurl`. A script that cannot be fetched is reported as a failure.
+
 ## 1.2.41.12 (2026-12-01)
 * **Fixed (libraries):** `#import <png>`, `sprite`, `spritebatch`, `phys2d`, `draw2d`, `glcanvas`, `compute`, `canvas`, `quat`, `jobs`, `tasks` compile with their own import alone (each imports what it uses).
 * **Changed:** the source files of the project are `.jex` now (the compiler itself is `jcmp/jcmp.jex`; tests, tools, examples, documents). `.j` modules keep their name; `.jk` files are still read. An import by name looks for `.j`, `.jex`, `.jk` in this order. Hints name `.jex`.

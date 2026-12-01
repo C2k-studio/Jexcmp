@@ -3982,7 +3982,7 @@ void gen_identifier() {
             emit_line("mov x1, 0");
             if sx_ty == 95 { emit_line("mov x1, 1"); }
             rt_call("__Str__from_int");
-        } else {
+        } else if pass_no >= 3 {                         // before that a name that is not known has no type yet
             die_help("stg(x) works on numbers, characters, bools and Strings", "write stg(n) for a number, stg(c) for a char, str(s) for a String");
         }
         str_temp();

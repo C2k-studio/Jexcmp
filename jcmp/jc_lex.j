@@ -747,6 +747,11 @@ void sug_try(char^ name, char^ cand) {
 // die with a name in the message:  error: msg 'name'
 i64 in_lambda;               // 1 while the function being compiled is a lambda
 void die_name(char^ msg, char^ name) {
+    if str_eq(msg, "unknown name") || str_eq(msg, "unknown function") {
+        i64 hidden = lcl_hidden(name);
+        if hidden == 1 { die_help("this function is local to another file", "it is marked `local` where it is declared: only that file may call it; remove `local` there if it should be public"); }
+        if hidden == 0 { die_help("this variable is local to another file", "it is marked `local` where it is declared: only that file may use it; remove `local` there if it should be public"); }
+    }
     begin_msg("error");
     bool as_type = false;
     if str_eq(msg, "unknown name") && cur_pos < cur_len {
@@ -1034,6 +1039,270 @@ void alias_i64(char^ b, i64 n) {
     }
 }
 
+// ---------------------------------------------------------------- `local` (docs/syntax-design.md 127)
+// A name that is hidden in its file is that file's own: when a file is read, its `local` functions and global variables are written with a mark
+// that no program can use by chance (name__lclN), in that file only. So another file may use the same word for its own thing, and two files
+// may each have a hidden `count`. A member after `.` or `::` and the fields and methods of a struct keep their names.
+char lcl_names[16384];         // the hidden names of the file that is read now (256 of 64)
+i64 lcl_n;
+char lcl_files[32768];         // the files that have hidden names (256 of 128): the number in the mark
+i64 lcl_nfiles;
+char lcl_all[65536];           // every hidden name of the program (1024 of 64), for the message when another file uses one
+i64 lcl_all_fn[1024];
+i64 lcl_nall;
+char lcl_out[524288];
+i64 lcl_o;
+
+bool lcl_char(i64 c) { return is_letter(c) || is_digit(c); }
+
+// after a comment, a text or a character that starts at p: the place after it (p itself when none starts here)
+i64 lcl_skip(i64 p, i64 n) {
+    i64 c = src_bufs[cur_base + p];
+    if c == '/' && p + 1 < n && src_bufs[cur_base + p + 1] == '/' {
+        while p < n && src_bufs[cur_base + p] != 10 { p += 1; }
+        return p;
+    }
+    if c == '/' && p + 1 < n && src_bufs[cur_base + p + 1] == '*' {
+        p += 2;
+        while p + 1 < n && !(src_bufs[cur_base + p] == '*' && src_bufs[cur_base + p + 1] == '/') { p += 1; }
+        return p + 2;
+    }
+    if c == '"' || c == 39 {
+        i64 q = p + 1;
+        while q < n && src_bufs[cur_base + q] != c && src_bufs[cur_base + q] != 10 {
+            if src_bufs[cur_base + q] == 92 { q += 1; }
+            q += 1;
+        }
+        return q + 1;
+    }
+    return p;
+}
+
+// the next place at or after p that is not a blank or a comment
+i64 lcl_peek(i64 p, i64 n) {
+    while p < n {
+        i64 c = src_bufs[cur_base + p];
+        if c == ' ' || c == 9 || c == 10 || c == 13 { p += 1; continue; }
+        if c == '/' && p + 1 < n && (src_bufs[cur_base + p + 1] == '/' || src_bufs[cur_base + p + 1] == '*') { p = lcl_skip(p, n); continue; }
+        return p;
+    }
+    return n;
+}
+
+// the word at p..q is the text w
+bool lcl_is(i64 p, i64 q, char^ w) {
+    i64 k = 0;
+    while p + k < q {
+        if w[k] != src_bufs[cur_base + p + k] { return false; }
+        k += 1;
+    }
+    return w[k] == 0;
+}
+
+void lcl_add(i64 p, i64 q, i64 is_fn) {
+    if p < 0 || q - p >= 60 || lcl_n >= 256 { return; }
+    char^ d = @lcl_names + lcl_n * 64;
+    for k in 0..(q - p) { d[k] = src_bufs[cur_base + p + k]; }
+    d[q - p] = 0;
+    lcl_n += 1;
+    for k in 0..lcl_nall { if str_eq(@lcl_all + k * 64, d) { return; } }
+    if lcl_nall < 1024 { str_copy(@lcl_all + lcl_nall * 64, d, 64); lcl_all_fn[lcl_nall] = is_fn; lcl_nall += 1; }
+}
+
+// 1: a hidden function of some file has this name, 0: a hidden variable, -1: no
+i64 lcl_hidden(char^ name) {
+    for k in 0..lcl_nall { if str_eq(@lcl_all + k * 64, name) { return lcl_all_fn[k]; } }
+    return 0 - 1;
+}
+
+// after the word local at p: the names that the declaration makes
+void lcl_declaration(i64 p, i64 n) {
+    i64 angle = 0;
+    i64 ws = 0 - 1;
+    i64 we = 0 - 1;
+    i64 r = lcl_peek(p, n);
+    while r < n {
+        i64 c = src_bufs[cur_base + r];
+        if is_letter(c) {
+            i64 q = r;
+            while q < n && lcl_char(src_bufs[cur_base + q]) { q += 1; }
+            if angle == 0 { ws = r; we = q; }
+            r = lcl_peek(q, n);
+            continue;
+        }
+        if c == '<' { angle += 1; r = lcl_peek(r + 1, n); continue; }
+        if c == '>' { angle -= 1; r = lcl_peek(r + 1, n); continue; }
+        if angle == 0 && c == '(' { lcl_add(ws, we, 1); return; }
+        if angle == 0 && c == '[' {
+            i64 t = lcl_peek(r + 1, n);
+            if t < n && src_bufs[cur_base + t] == ']' { r = lcl_peek(t + 1, n); continue; }          // int[] : part of the type
+        }
+        if angle == 0 && (c == '[' || c == ';' || c == '=' || c == ',' || c == '@') {
+            lcl_add(ws, we, 0);
+            // the rest of this name (a size, a start value, an address), up to , or ;
+            i64 depth = 0;
+            while r < n {
+                i64 s = lcl_skip(r, n);
+                if s != r { r = s; continue; }
+                i64 e = src_bufs[cur_base + r];
+                if e == '(' || e == '[' || e == '{' { depth += 1; }
+                if e == ')' || e == ']' || e == '}' { depth -= 1; }
+                if depth <= 0 && (e == ';' || e == ',') { break; }
+                r += 1;
+            }
+            if r >= n || src_bufs[cur_base + r] == ';' { return; }
+            r = lcl_peek(r + 1, n);
+            continue;
+        }
+        r = lcl_peek(r + 1, n);
+    }
+}
+
+void lcl_put(i64 c) {
+    if lcl_o >= 524280 { die("a file with local names is too big"); }
+    lcl_out[lcl_o] = (char)c;
+    lcl_o += 1;
+}
+
+// the word p..q goes to the new text; with the mark of the file when it is one of the hidden names
+void lcl_word(i64 p, i64 q, i64 file, bool keep) {
+    for k in p..q { lcl_put(src_bufs[cur_base + k]); }
+    if keep { return; }
+    for i in 0..lcl_n {
+        if lcl_is(p, q, @lcl_names + i * 64) {
+            char mark[32];
+            mark[0] = 0;
+            append_text(@mark, "__lcl");
+            append_int(@mark, file);
+            i64 m = 0;
+            while mark[m] != 0 { lcl_put(mark[m]); m += 1; }
+            return;
+        }
+    }
+}
+
+// the file just read (n bytes at cur_base) when it has hidden names: the new length
+i64 lcl_rewrite(i64 n) {
+    lcl_n = 0;
+    i64 p = 0;
+    i64 depth = 0;
+    i64 round = 0;
+    while p < n {
+        i64 s = lcl_skip(p, n);
+        if s != p { p = s; continue; }
+        i64 c = src_bufs[cur_base + p];
+        if c == '{' { depth += 1; }
+        if c == '}' { depth -= 1; }
+        if c == '(' { round += 1; }
+        if c == ')' { round -= 1; }
+        if lcl_char(c) {
+            i64 q = p;
+            while q < n && lcl_char(src_bufs[cur_base + q]) { q += 1; }
+            if depth == 0 && round == 0 && lcl_is(p, q, "local") {
+                // the word of a declaration is followed by another word (a type or a modifier); a name that is spelled local is not
+                i64 t = lcl_peek(q, n);
+                if t < n && is_letter(src_bufs[cur_base + t]) { lcl_declaration(q, n); }
+            }
+            p = q;
+            continue;
+        }
+        p += 1;
+    }
+    if lcl_n == 0 { return n; }
+    i64 file = 0;
+    while file < lcl_nfiles && !str_eq(@lcl_files + file * 128, @lvl_name + lx_depth * 128) { file += 1; }
+    if file == lcl_nfiles && lcl_nfiles < 256 { str_copy(@lcl_files + file * 128, @lvl_name + lx_depth * 128, 128); lcl_nfiles += 1; }
+    lcl_o = 0;
+    p = 0;
+    depth = 0;
+    i64 paren = 0;
+    i64 body = 0 - 1;              // the depth of the struct body that we are in
+    bool opening = false;
+    i64 b1 = 0;                    // the last two signs that are not blanks
+    i64 b2 = 0;
+    while p < n {
+        i64 s = lcl_skip(p, n);
+        if s != p {
+            if src_bufs[cur_base + p] == '"' {
+                // a text: the names inside { } are code (interpolation)
+                i64 k = p;
+                while k < s && k < n {
+                    i64 tc = src_bufs[cur_base + k];
+                    if tc == 92 { lcl_put(tc); k += 1; if k < s { lcl_put(src_bufs[cur_base + k]); k += 1; } continue; }
+                    if tc == '{' && k + 1 < s && src_bufs[cur_base + k + 1] == '{' { lcl_put(tc); lcl_put(tc); k += 2; continue; }
+                    if tc == '{' && k + 1 < s && (is_letter(src_bufs[cur_base + k + 1]) || src_bufs[cur_base + k + 1] == '(') {
+                        lcl_put(tc);
+                        k += 1;
+                        i64 d = 1;
+                        i64 last = '{';
+                        while k < s && d > 0 {
+                            i64 e = src_bufs[cur_base + k];
+                            if lcl_char(e) {
+                                i64 q2 = k;
+                                while q2 < s && lcl_char(src_bufs[cur_base + q2]) { q2 += 1; }
+                                lcl_word(k, q2, file, last == '.' || last == ':' || is_digit(e));
+                                k = q2;
+                                last = 'a';
+                                continue;
+                            }
+                            if e == '{' { d += 1; }
+                            if e == '}' { d -= 1; }
+                            if e != ' ' { last = e; }
+                            lcl_put(e);
+                            k += 1;
+                        }
+                        continue;
+                    }
+                    lcl_put(tc);
+                    k += 1;
+                }
+            } else {
+                for k in p..s { if k < n { lcl_put(src_bufs[cur_base + k]); } }
+            }
+            b2 = b1;
+            b1 = '"';
+            if src_bufs[cur_base + p] == '/' { b1 = b2; }
+            p = s;
+            continue;
+        }
+        i64 c = src_bufs[cur_base + p];
+        if lcl_char(c) {
+            i64 q = p;
+            while q < n && lcl_char(src_bufs[cur_base + q]) { q += 1; }
+            if depth == 0 && (lcl_is(p, q, "struct") || lcl_is(p, q, "itf") || lcl_is(p, q, "enum")) { opening = true; }
+            bool keep = is_digit(c) || (b1 == '.' && b2 != '.') || (b1 == ':' && b2 == ':');
+            if body >= 0 && depth == body && paren == 0 {
+                i64 t = lcl_peek(q, n);
+                if t < n {
+                    i64 nx = src_bufs[cur_base + t];
+                    if nx == '(' || nx == ';' || nx == '[' || nx == '=' || nx == ',' || nx == '<' { keep = true; }          // a field or a method
+                }
+            }
+            lcl_word(p, q, file, keep);
+            b2 = b1;
+            b1 = 'a';
+            p = q;
+            continue;
+        }
+        if c == '{' { depth += 1; if opening { body = depth; opening = false; } }
+        if c == '}' { if depth == body { body = 0 - 1; } depth -= 1; }
+        if c == ';' && depth == 0 { opening = false; }
+        if c == '(' { paren += 1; }
+        if c == ')' { paren -= 1; }
+        lcl_put(c);
+        if c != ' ' && c != 9 && c != 10 && c != 13 { b2 = b1; b1 = c; }
+        p += 1;
+    }
+    for k in 0..lcl_o { src_bufs[cur_base + k] = lcl_out[k]; }
+    src_bufs[cur_base + lcl_o] = 0;
+    return lcl_o;
+}
+
+// a text that was rewritten while it was read (a[lo..hi], "{x}", [1, 2]) is longer: how often each level was rewritten and its newest length,
+// for a look ahead that is undone
+i64 grow_count[17];
+i64 grow_len[17];
+
 // make `path` the current file (a new level); the old one is saved
 void push_file(char^ path) {
     if lx_depth >= 15 { die("imports nested too deeply"); }
@@ -1050,7 +1319,7 @@ void push_file(char^ path) {
     i64 n = read_file(path, @src_bufs + cur_base, 524288);
     if n < 0 { die_file(path); }
     alias_i64(@src_bufs + cur_base, n);
-    cur_len = n;
+    cur_len = lcl_rewrite(n);
     cur_pos = 0;
     cur_line = 1;
     cur_line_start = 0;
@@ -1280,11 +1549,13 @@ void self_update(char^ version) {
     exe[cut - 1] = 0;
     char^ url = env_get("JCMP_INSTALL_URL");
     if url == null || url[0] == 0 { url = "https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh"; }
-    char script[1200];
+    char script[2000];
     script[0] = 0;
     append_text(@script, "U='");
     append_text(@script, url);
-    append_text(@script, "'; (curl -fsSL \"$U\" || wget -qO- \"$U\") | sh -s -- --dir '");
+    // a downloader: curl, wget, or jurl (the one of exshell); a script that could not be fetched must not look like success
+    append_text(@script, "'; if command -v curl >/dev/null 2>&1; then F='curl -fsSL'; elif command -v wget >/dev/null 2>&1; then F='wget -qO-'; elif command -v jurl >/dev/null 2>&1; then F='jurl -fsSL'; else echo 'jexcmp: -update needs curl, wget or jurl (in exshell:  ex update)'; exit 1; fi; ");
+    append_text(@script, "T=\"$(mktemp)\" && $F \"$U\" > \"$T\" && [ -s \"$T\" ] || { rm -f \"$T\"; echo \"jexcmp: cannot fetch $U\"; exit 1; }; sh \"$T\" --dir '");
     append_text(@script, @exe);
     append_text(@script, "'");
     if lib_find_dir() {
@@ -1299,6 +1570,7 @@ void self_update(char^ version) {
         append_text(@script, version);
         append_text(@script, "'");
     }
+    append_text(@script, "; r=$?; rm -f \"$T\"; exit $r");
     i64 k = 0;
     while script[k] != 0 {
         if script[k] == 10 { write_err("jexcmp: -update: a name has a line break in it\n"); syscall(93, 1); }
@@ -2034,6 +2306,8 @@ bool arl_replace(i64 a, i64 b) {
     }
     for k in 0..arl_n { src_bufs[cur_base + a + k] = arl_out[k]; }
     cur_len += delta;
+    grow_count[lx_depth] += 1;
+    grow_len[lx_depth] = cur_len;
     return true;
 }
 
@@ -2320,6 +2594,8 @@ bool slice_rewrite(i64 wn) {
     k = 0;
     while k < q { src_bufs[cur_base + nstart + k] = tmp[k]; k += 1; }
     cur_len += delta;
+    grow_count[lx_depth] += 1;
+    grow_len[lx_depth] = cur_len;
     slice_start = nstart;
     return true;
 }
@@ -2429,6 +2705,8 @@ bool interp_rewrite() {
     i64 w = 0;
     while w < q { src_bufs[base + cur_pos + w] = interp_tmp[w]; w += 1; }
     cur_len += delta;
+    grow_count[lx_depth] += 1;
+    grow_len[lx_depth] = cur_len;
     return true;
 }
 

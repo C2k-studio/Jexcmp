@@ -1,7 +1,8 @@
-# Jexcmp 1.2.41.12
+# Jexcmp 1.2.41.13
 
 Jexcmp is a self-hosting compiler for the Jex language that writes Linux ARM64 executables directly.
 
+**1.2.41.13:** please update: an imported file with a value in a text (`"{x}"`) near its end did not compile (all earlier releases). A `local` name now belongs to its file only (other files may use the same word). `jexcmp -update` and `install.sh` work with `jurl` (exshell).
 **1.2.41.12:** the compiler is `jexcmp` everywhere (messages, help, install script, documents; the release also holds `jexcmp` and `jexcmp.tar.gz`). Source files are `.jex` (`.jk` is still read). A missing library says `jex install NAME`; the "library folder not found" message says what to do. Loops over global arrays of structs are faster. Libraries compile with one `#import`.
 **1.2.41.11:** please update: a function that returned an array it had only been lent crashed a normal build (all earlier releases; the array was freed twice). New: arrays of arrays `int[][]` and `String[][]` (`push` copies, `push(move(row))` hands over). New guide to every way of building (`docs/BUILDING.md`), `docs/INTEROP.md` rewritten.
 **1.2.41.10:** a memory leak is fixed: `T[] b = move(a);` and `int^ q = move(p);` now free the memory with the new name. New tutorial lessons 171-172 and the speed page with the numbers of today.

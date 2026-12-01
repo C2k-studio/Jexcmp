@@ -3,6 +3,7 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh
 #   wget -qO- https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh
+#   jurl -fsSL https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh      (exshell)
 #
 # Options (after `sh -s --` when the script comes through a pipe):
 #   --dir DIR          the folder for the program (default: $PREFIX/bin on Termux, else ~/.local/bin).
@@ -39,7 +40,8 @@ esac
 fetch() {   # fetch URL FILE
     if command -v curl >/dev/null 2>&1; then curl -fsSL -o "$2" "$1"
     elif command -v wget >/dev/null 2>&1; then wget -q -O "$2" "$1"
-    else echo "install: curl or wget is needed"; exit 1; fi
+    elif command -v jurl >/dev/null 2>&1; then jurl -fsSL -o "$2" "$1"     # exshell
+    else echo "install: curl, wget or jurl is needed (in exshell:  ex install jexcmp)"; exit 1; fi
 }
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
