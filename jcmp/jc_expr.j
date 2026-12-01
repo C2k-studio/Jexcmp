@@ -4559,6 +4559,61 @@ bool str_member(char^ dm) {
 }
 
 // the members of a String[] (x0 = the address of the variable); true if dm was one of them
+// a list written where a new array of a known kind is wanted (`return [a, b]`): x0 = the new array, which the receiver owns
+void parse_list_value(i64 want) {
+    i64 code = dyn_code(want);
+    i64 eptr = dyn_ptr(want);
+    i64 etid = dyn_tid(want);
+    bool texts = is_strarr_dyn(want);
+    bool rows = is_nest_dyn(want);
+    if !texts && !rows && eptr == 0 && code >= 16 && code < 400 { die_help("a list of structs cannot be written here yet", "make the array first and push the values:  Point[] a = arr(2); a.push(p);"); }
+    i64 esz = size_of(code);
+    if eptr != 0 || texts || rows { esz = 8; }
+    next();                              // "["
+    ins_n("mov x0, ", esz);
+    emit_line("mov x1, 4");
+    rt_call("__Arr__make");
+    push_x0();                           // the new array
+    while !tok_is("]") {
+        emit_line("ldr x0, [sp, #0]");
+        push_x0();
+        if rows {
+            if !tok_is("[") { die_help("every value of this list is a row, written as a list", "return [[1, 2], [3]];"); }
+            parse_list_value(nest_row_of(want));
+            emit_line("mov x1, x0");
+            emit_line("ldr x0, [sp, #0]");
+            emit_line("add sp, sp, #16");
+            rt_call("__Arr__push_row");
+        } else if texts {
+            parse_expr();
+            str_adopt();                 // the array gets its own String
+            emit_line("mov x1, x0");
+            emit_line("ldr x0, [sp, #0]");
+            emit_line("add sp, sp, #16");
+            rt_call("__Str__apush");
+        } else {
+            parse_expr();
+            if eptr == 0 { check_assign(etid); }
+            push_x0();
+            emit_line("ldr x0, [sp, #16]");
+            rt_call("__Arr__slot");      // x0 = the place of the new element
+            emit_line("mov x3, x0");
+            emit_line("ldr x1, [sp, #0]");
+            emit_line("add sp, sp, #32");
+            store_through(code);
+        }
+        if tok_is(",") { next(); } else if !tok_is("]") { die_found("a , or ] in the list", "write the values with commas between them:  [1, 2, 3]"); }
+    }
+    next();                              // "]"
+    emit_line("ldr x0, [sp, #0]");
+    emit_line("add sp, sp, #16");
+    ex_ty = 99;
+    ex_w = 8;
+    ex_dyn = want;
+    last_call_owning = 1;
+    rv_valid = 0;
+}
+
 // the members of an array of arrays: push copies the row (push(move(row)) hands it over; a new array is taken as it is)
 bool nest_member(char^ dm) {
     if str_eq(dm, "push") {

@@ -128,7 +128,20 @@ Output:
 -4 -3
 ```
 
-A list stands after a type and a name, or at the start of a statement; it cannot yet be written inside a call or after `return`.
+A list stands after a type and a name, at the start of a statement, or after `return` (a new array that the caller owns; `[]` gives an empty
+one, `[[1, 2], []]` rows). It cannot yet be written inside a call: give it a name first. The values have the type of the array: a `flt` list
+takes `1.0`, not `1`.
+
+```jex
+#import <stdlib>
+
+String[] colours() { return ["red", "green"]; }
+
+fnv main() {
+    String[] c = colours();
+    jout << c[0] << " " << c.len << "\n";
+}
+```
 
 ## Variables, constants, operators
 

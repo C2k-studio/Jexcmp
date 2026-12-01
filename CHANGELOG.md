@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.41.14 (2026-12-01)
+* **Added:** a list after `return`: `return [a, b];` makes a new array that the caller owns (also `String[]`, `[]`, rows `[[1], []]`). t697.
+
 ## 1.2.41.13 (2026-12-01)
 * **Fixed:** a `local` function or global took its name for the whole program: another file could not use the same word (the program's own `count` silently meant the hidden one, or "defined twice"). It now belongs to its file only. t694, t695.
 * **Fixed (all releases):** an imported file with a value in a text (`"{x}"`) near its end did not compile ("unknown name 'fnv'" in the program that imported it). t696.

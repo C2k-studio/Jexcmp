@@ -2545,3 +2545,14 @@ program. Now a `local` function or global is its file's own: another file (or th
 each have a hidden `count`. Using a hidden name from outside, without declaring one's own, is still the error "... is local to another file".
 Members after `.` / `::` and the fields and methods of a struct keep their names. `local struct` is not part of the language. (How: designed by AI —
 the name is written with a mark when the file is read.)
+
+## 128. A list after `return` (the first part of "a list inside a call or after return", 2026-12-01)
+`return [a, b, c];` in a function that returns an array makes a new array of that kind; the caller owns it. `return [];` is an empty one; rows are
+written as lists (`return [[1, 2], []];`). Values have the element type (no silent int to flt). A list **inside a call** (`f([1, 2])`) is not built
+yet: it waits for the owner's choice of how long that array lives (open question).
+
+## 129. Temporary arrays passed to a function (owner's decision, 2026-12-01: "ค")
+A function that **keeps** an array that it was lent (stores it in a struct field, a global or an array) gets **its own copy**; a temporary array
+passed to a call (`f(row_of(3))`, and then `f([1, 2])`) is given back at the end of the statement. Not built yet (a change of behaviour: until now
+the same array was shared and temporaries were never freed). To work out before building: every place that stores a lent array, and `move(x)` to
+hand an array over without a copy.

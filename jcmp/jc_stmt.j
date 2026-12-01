@@ -2715,7 +2715,12 @@ void parse_statement_inner() {
             if cur_fidx >= 0 && fvoid[cur_fidx] == 1 && cur_is_main == 0 && pass_no >= 2 {
                 die_help("a void function cannot return a value", "remove the value, or declare a return type");
             }
-            parse_expr();
+            if tok_is("[") && cur_ret_str == 0 && cur_fidx >= 0 && fretdyn[cur_fidx] != 0 {
+                parse_list_value(fretdyn[cur_fidx]);          // return [a, b];  a new array for the caller
+                fowned[cur_fidx] = 1;
+            } else {
+                parse_expr();
+            }
             if cur_ret_str == 1 && pass_no >= 2 {
                 // a String result: an owner or a temporary moves out, anything else is copied
                 if ex_ty == 80 {
