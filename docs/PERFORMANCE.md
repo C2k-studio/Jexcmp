@@ -2,13 +2,13 @@
 
 This page is for people who write numeric J2K code: loops over arrays, matrix products, small vector types. It says how the compiler makes such loops fast, what shape of loop it accepts, which types to use, and how to measure. Every program below was compiled and run with `jcmp` before it went into this page.
 
-**Status (2026-11-05).** The vectoriser for heap arrays and for matrix indices is on the development branches, not in a released version yet. The examples here were compiled with the compiler built from branch `l7` (`~/Jcmp-l7/_test_out/boot/jcmp3`). If a loop below is not vectorised with your compiler, check its version first (`jcmp -version`) and see `docs/PROJECT_SUMMARY.md`.
+**Status (2026-12-01, Jexcmp 1.2.41.9).** The vectoriser is in the released compiler. The newest measured numbers are in section 5.0; the older
+sections keep the history of the measurements and say which version they belong to.
 
 To compile any file on this page:
 
 ```sh
-export JCMP_LIB=$HOME/Jcmp-reg/Library J2K_PATH=$HOME/Jcmp-reg/build/libs
-jcmp file.jk -o out && ./out
+jexcmp file.jex -o out && ./out
 ```
 
 ## 1. How the compiler makes loops fast
@@ -201,6 +201,34 @@ Limits of this code, as written:
 - The file is `~/.tmpj/mk/mk.jk`. The summary says the kernel is on branch `n4` (work in progress). It is not merged into `dev`, and it is not in the test suite. Its timing was not measured on a quiet phone.
 
 ## 5. Measured ratios to C
+
+## 5.0 Newest measurement (2026-12-01)
+
+Ratio J2K time / `clang -O2` time on the development phone, lower is better. **Since this measurement `tools/bench/run.sh` takes off the time a
+program needs to start** (a C program of the phone needs about 15 ms, a J2K program about 1 ms): earlier tables made short programs look better
+than they are, so do not compare them with this one.
+
+ARM64, one big core pinned (`BENCH_CPU=7`, 15 runs), compiler 1.2.41.9 before the branch-free counter came back:
+
+| program | ratio | | program | ratio |
+|---|---|---|---|---|
+| tilemap | 2.78 (about 1.7 with the counter back) | | i32_arrays | 1.33 |
+| particles | 1.75 | | arrays | 1.31 |
+| strings | 1.53 | | i32_fib | 1.24 |
+| i32_game | 1.47 | | i32_qsort | 1.23 |
+| hashmap | 1.43 | | i32_matmul | 1.19 |
+| mandel | 1.40 | | matmul | 1.09 |
+
+The other programs of the table (fib, loop, sieve, gcd, nbody, qsort, vec3, sha256, widths, heapmm, soa and the rest) were at or under 1.10 in an
+unpinned run of the same day; the phone is noisy, so a row is believed only after a pinned repeat.
+
+ARM32 (`-target arm32`, CPU time): vec3 19, particles 13, tilemap 13, matmul 9.5, qsort 9.5, sha256 7.7, arrays 5.1, i32_arrays 3.9, fib 3.4,
+sieve 3.2, soa 2.9, mandel 1.9, loop 1.35. About a third of the instructions in the inner loops of the ARM32 code are loads and stores of the
+stack: that back end needs a register allocator.
+
+**For your programs today:** write hot loops over arrays in order; keep calls and new Strings out of them; `if a[i] == 1 { c += 1; }` is turned
+into code without a jump, and the vectoriser reads it.
+
 
 Each line is a number that `docs/PROJECT_SUMMARY.md` states. I did not measure these again for this page. All of them are **measured on one phone, noisy**: the phone changes speed by up to 3 times with its load, so only the ratio is meaningful, and the load is given where the summary gives it. Ratio = J2K time / C time, lower is better.
 

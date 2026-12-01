@@ -2526,3 +2526,8 @@ may not name the array it is making. `Point p = {x: 1, y: 2};` declares `p` and 
 are allowed; the messages keep the line numbers (they show the lines as the compiler wrote them out). A literal stands only at the start of a
 statement or after a type: not yet inside a call or after `return` (designed by AI at user request, adjustable). Test t687.
 
+## 125. Arrays of arrays: `push` copies, `move(row)` hands the row over (owner's decision, 2026-12-01: "A, and keep a move command")
+For `T[][]` (docs/design/39-nested-arrays.md, not built yet): `grid.push(row)` **copies** the row, as `String[]` copies a pushed text, so `row`
+goes on being usable and separate. `grid.push(move(row))` **hands the row over** without a copy; `row` is empty afterwards. `move` is the
+word the language already has for giving memory away (section on ownership), so no new word is added.
+

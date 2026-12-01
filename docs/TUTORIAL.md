@@ -183,6 +183,8 @@ For the complete list of features see [LANGUAGE.md](LANGUAGE.md); for the comman
 168. Save and load a game
 169. Your own random numbers
 170. A command line tool
+171. Lists and structs written in place
+172. Lending and handing over
 
 ## Lesson 1. Hello, world
 
@@ -7702,6 +7704,68 @@ usage: hello [-n TIMES] NAME
 Try it: `./hello -n 2 Lan` prints the greeting twice; `./hello` alone prints the usage on the error stream and stops with 2 (check with `echo $?`).
 
 **Try:** add `-u` to print the name in capital letters (`to_upper`).
+
+## Lesson 171. Lists and structs written in place
+
+When the values are known as you write the program, write them where the variable is made. `[a, b, c]` makes a new array, and the type on the left says what it holds. `{x: 4, y: 2}` sets the fields of a struct by their names. `fdiv` divides whole numbers and rounds down (`-7 / 2` is `-3`, `fdiv(-7, 2)` is `-4`).
+
+```jk
+#import <stdlib>
+
+struct Point { int x; int y; }
+
+fnv main() {
+    // a list written in place: the left side says what it holds
+    String[] crops = ["rice", "turnip", "bean"];
+    int[] days = [90, 30, 60];
+    Point home = {x: 4, y: 2};
+    for i in 0..crops.len { jout << crops[i] << " " << days[i] << " days\n"; }
+    jout << "home " << home.x << "," << home.y << "\n";
+    days = [1, 2];                       // a new list for the same name
+    jout << days.len << " " << fdiv(-7, 2) << "\n";
+}
+
+```
+
+Output:
+
+```
+rice 90 days
+turnip 30 days
+bean 60 days
+home 4,2
+2 -4
+```
+
+**Try:** add a fourth crop and its days.
+
+## Lesson 172. Lending and handing over
+
+A function that takes an array **borrows** it: after the call the array is still yours. `move(a)` **hands it over**: the new variable owns the memory and the old one is empty. Whoever owns the memory frees it at the end of its block; you do not write `free`.
+
+```jk
+#import <stdlib>
+
+int total(int[] a) { int s = 0; for i in 0..a.len { s += a[i]; } return s; }
+
+fnv main() {
+    int[] bag = [3, 4, 5];
+    jout << total(bag) << " " << bag.len << "\n";   // lent to the function: the bag is still ours
+    int[] chest = move(bag);                       // handed over: chest owns it now, bag is empty
+    chest.push(10);
+    jout << total(chest) << " " << chest.len << "\n";
+}
+
+```
+
+Output:
+
+```
+12 3
+22 4
+```
+
+**Try:** print `bag.len` after the `move` and read what the compiler and the program say.
 
 ## Where next
 

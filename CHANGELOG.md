@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.41.10 (2026-12-01)
+* **Docs:** tutorial lessons 171 (lists and structs in place) and 172 (lending and handing over); PERFORMANCE.md has the numbers of 2026-12-01 (honest: the start time of a program taken off; ARM64 and ARM32); LANGUAGE says that `move` can start a new variable.
+* **Added (tools of the developer):** `tools/fuzz_own.py` (random programs of Strings and arrays in blocks, `if`, loops, `move`; default against `-noir` and `-d`; it finds the fault of 1.2.41.8) and `tools/round.sh` (one round of all the fault finders, the measure toward 1.0).
+* **Fixed (a memory leak):** `T[] b = move(a);` and `int^ q = move(p);`: the new name did not own the memory, so it was never freed. t690.
+
 ## 1.2.41.9 (2026-12-01)
 * **Fixed (a silent bug, on by default in 1.2.41.4 - 1.2.41.8 too):** `if c { x = 1; } else { x = 0; }` of two numbers (worked out without a jump) did not count its two blocks, so Strings made later in the function could be freed in the wrong block: a String pushed to an array came out empty (`[>>]` came out `[]`). The same cause was behind the bug of the branch-free counter of 1.2.41.0 - 1.2.41.3. An unrolled loop now also keeps the count right. t688, t689.
 * **Speed:** the branch-free counter (`if a == b { n += 1; }`) is on again (`-noifconv` turns it off): a program that counts neighbours in a map is 1.8 times as fast (the vectoriser reads it).

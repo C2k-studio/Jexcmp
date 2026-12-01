@@ -491,7 +491,7 @@ A local variable declared directly from `alloc(...)` or `arr(...)` (or from a fu
 what it owns with `return p;`) **owns** that memory; the compiler frees it at every way out of the block:
 the end, `return`, `break`, `continue`. Ownership moves (the old variable becomes `null`) when you
 `return` the variable, store it into a field, an array element, a global or a pointer element of a dynamic array,
-or write `move(p)` for an argument. Passing it to a function without `move` only lends it. A variable you
+or write `move(p)` for an argument or as the first value of a new variable (`int[] b = move(a);`: `b` owns it and frees it). Passing it to a function without `move` only lends it. A variable you
 free by hand (`free(p)`) becomes `null` too, so nothing is freed twice.
 `move(ps[i])` also takes an element of an array of structs that free themselves (`Person t = move(ps[1]);`): the slot becomes empty (zeros).
 Warnings: `-Wleak` (the result of `alloc` is thrown away), `-Wmoved` (a moved variable is used again).

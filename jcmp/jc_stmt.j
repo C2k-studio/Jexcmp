@@ -167,6 +167,11 @@ void check_io_std() {
     io_warned = 1;
 }
 
+// is the value of a declaration move(x)? The variable that is declared then owns what x owned (until 1.2.41.9 nothing freed it)
+bool decl_moves() {
+    return tok_is("move") && lc_after_space_lex() == '(' && find_func("move") < 0;
+}
+
 void parse_type() {
     ty_void = 0;
     ty_ptr = 0;
@@ -2411,11 +2416,12 @@ void parse_local_decl_core() {
         i64 dd_start = 0;                // 1: this variable owns the array
         if tok_is("=") {
             next();
+            bool moved_in = decl_moves();          // T[] b = move(a);  b owns what a owned
             arr_esize = size_of(dyn_code(d_dyn));
             parse_expr();
             arr_esize = 0;
             check_assign(99);
-            if last_call_owning == 1 && own_ok == 1 { dd_start = 1; }
+            if (last_call_owning == 1 || moved_in) && own_ok == 1 { dd_start = 1; }
         } else {
             emit_line("mov x0, 0");
         }
@@ -2495,10 +2501,11 @@ void parse_local_decl_core() {
     }
     if tok_is("=") {
         next();
+        bool moved_ptr = decl_moves();            // int^ q = move(p);  q owns what p owned
         parse_expr();
         if d_ptr == 0 { check_assign(d_tid); no_text_for_int(d_tid); } else { no_num_for_ptr(); }
         i64 d_own = 0;
-        if d_ptr != 0 && last_call_owning == 1 && own_ok == 1 { d_own = 1; }     // the variable owns what alloc gave
+        if d_ptr != 0 && (last_call_owning == 1 || moved_ptr) && own_ok == 1 { d_own = 1; }     // the variable owns what alloc gave
         expect(";");
         ty_tid = d_tid;
         next_pin = d_pin;

@@ -192,7 +192,7 @@ Put the folder on your `PATH` (once per shell, or add the line to `~/.bashrc`), 
 
 ```bash
 export PATH="$PWD:$PATH"            # inside the folder; or the full path of your folder
-jcmp -version                      # jexc 1.2.41.5 (Jex compiler, Linux ARM64) -- the program also answers to the new name jexc
+jcmp -version                      # jexcmp 1.2.41.10 (Jex compiler, Linux ARM64) -- the program also answers to the new name jexc
 
 printf 'fnv main() { jout << "hi\\n"; }\n' > hi.jex
 jcmp hi.jex -o hi && ./hi            # hi
