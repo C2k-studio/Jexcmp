@@ -17,7 +17,7 @@ One standard for every library, old and new. `tools/libcheck.py` checks it; `rel
   Nothing fails silently and nothing returns a magic number.
 * **Memory:** the owner of every buffer is written in the first lines of the function; a hot function takes the buffer from the caller; a library does not keep a global that grows.
 * **Text** is `str` and is UTF-8; a function that counts or cuts text says whether it works by bytes or by characters (`<utf8>`).
-* **No C and no other language:** the library is J2K; what differs between machines is chosen with `#if ARCH == "arm64"` and both ways are tested.
+* **No C and no other language:** the library is Jex; what differs between machines is chosen with `#if ARCH == "arm64"` and both ways are tested.
 * **Layers:** base -> text -> files -> data -> math -> crypto -> net -> media -> graphics -> game. A library may import only a layer below it (and `<stdlib>`).
 
 ## 3. The proof (all four, or the library is not finished)

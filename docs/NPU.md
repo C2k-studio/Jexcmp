@@ -94,7 +94,7 @@ Run again on 2026-11-05 with `bench/npu_layer.jex` (`npu_layer m k n`, one sessi
 | 128 256 256 | 1.4 ms | 5.0 ms | 30 ms |
 | 512 512 512 | 4.2 ms | 78 ms | 34 ms |
 
-The CPU column is `Tensor32.matmul` of `<neuron>`, not the vectoriser of [SIMD.md](SIMD.md), and the phone
+The CPU column is `Tensor32.matmul` of `<xtorch>`, not the vectoriser of [SIMD.md](SIMD.md), and the phone
 changes speed with its load, so only the ratios count. The first run of the model is 1 to 5 ms.
 
 `bench/npu_nnapi.jex` calls NNAPI directly (`npu_nnapi DEVICE M K N`, the file says device 0 is the NPU and
@@ -115,4 +115,4 @@ nothing there.
 ## See also
 
 * [GPU.md](GPU.md) for the graphics chip and OpenGL ES
-* `bench/README.md` for the `<neuron>` numbers on the same phone
+* `bench/README.md` for the `<xtorch>` numbers on the same phone

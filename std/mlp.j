@@ -1,4 +1,4 @@
-// mlp 0.1.2 -- train a small network in a few lines (on top of <neuron>).   #import <mlp>
+// mlp 0.1.3 -- train a small network in a few lines (on top of <xtorch>).   #import <mlp>
 //   int[] sizes = arr(3);  sizes.push(2); sizes.push(16); sizes.push(1);
 //   Mlp net = Mlp::make(sizes, Mlp::TANH(), 1);                  // layers 2 -> 16 -> 1; the activation between them; the seed
 //   net.fit(x, y, 300, 0.01);                                   // x: Tensor32 (rows of inputs), y: Tensor32 (rows of outputs); 300 epochs, learning rate
@@ -10,7 +10,7 @@
 // Settings (change a field before fit): net.batch (rows in a step, 32), net.decay (weight decay of AdamW, 0.0), net.clip (largest gradient norm, 5.0),
 // net.every (print the loss every this many epochs, 0 = silent, the default), net.cosine (1: the learning rate falls along a cosine to a tenth).
 // fit returns the last loss; net.history has the loss of every epoch. The rows are shuffled in every epoch.
-#import <neuron>
+#import <xtorch>
 
 struct Mlp {
     Graph g;

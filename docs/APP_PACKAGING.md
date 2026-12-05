@@ -1,6 +1,6 @@
 # Packaging an app: `makej apk`, `apkj`, `pack`, `dist`
 
-This guide shows how a J2K program becomes an Android app (`.apk`) or a Jaric package (`.jc`).
+This guide shows how a Jex program becomes an Android app (`.apk`) or a Jaric package (`.jc`).
 What was run is marked as such: `makej init -apk` and `makej apk` were run on the author's phone
 (2026-11-05, with the Android build tools that Termux has). Installing the app on the phone was **not**
 run, and `apkj` is not installed here, so its steps are from the tutorial (lesson 85) and were not run.
@@ -98,7 +98,7 @@ described in these docs.
 
 ## 4. `apkj`: an apk without the Android tools (not run here)
 
-`apkj` is a tool written in J2K. It makes the manifest, the dex, the zip and the signature itself
+`apkj` is a tool written in Jex. It makes the manifest, the dex, the zip and the signature itself
 (ECDSA P-256 with its own certificate), so no `aapt2`, `ecj`, `d8`, `zipalign`, `apksigner`, `keytool`
 or `android.jar` are needed. Tutorial lesson 85:
 
@@ -145,4 +145,4 @@ template and `zipj` were not used in this check).
 * [UI.md](UI.md) for `<ui>` and the pages of an app
 * [GPU.md](GPU.md) for `<glapp>`, `<canvas2d>` and OpenGL ES
 * [BUILD.md](BUILD.md) for `makej` in general and the build file
-* [INTEROP.md](INTEROP.md) for loading a J2K library from Java (JNI)
+* [INTEROP.md](INTEROP.md) for loading a Jex library from Java (JNI)

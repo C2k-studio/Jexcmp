@@ -27,9 +27,9 @@ void __panic(char^ msg) {
     __flush();
     i64 n = 0;
     while msg[n] != 0 { n += 1; }
-    syscall(64, 2, "panic: ", 7);
-    syscall(64, 2, msg, n);
-    syscall(64, 2, "\n", 1);
+    syscall(SYS_WRITE, 2, "panic: ", 7);
+    syscall(SYS_WRITE, 2, msg, n);
+    syscall(SYS_WRITE, 2, "\n", 1);
     // the functions that were running, innermost first (the frames are linked: [fp] = caller's fp, [fp + 8] = return address)
     i64^ fp = (i64^)__fp();
     i64^ tab = (i64^)__fntab();
@@ -44,22 +44,22 @@ void __panic(char^ msg) {
         }
         if best < 0 { break; }
         char^ name = (char^)tab[best * 2 + 1];
-        syscall(64, 2, "  at ", 5);
+        syscall(SYS_WRITE, 2, "  at ", 5);
         i64 i = 0;
         if name[0] == '_' && name[1] == '_' { i = 2; }              // a name of the library: __Arr__nullerr is shown as Arr::nullerr
         while name[i] != 0 {
             if name[i] == '_' && name[i + 1] == '_' {
-                syscall(64, 2, "::", 2);
+                syscall(SYS_WRITE, 2, "::", 2);
                 i += 2;
             } else {
-                syscall(64, 2, @name[i], 1);
+                syscall(SYS_WRITE, 2, @name[i], 1);
                 i += 1;
             }
         }
-        syscall(64, 2, "\n", 1);
+        syscall(SYS_WRITE, 2, "\n", 1);
         fp = (i64^)fp[0];
         depth += 1;
     }
-    syscall(94, 134);
+    syscall(SYS_EXIT_ALL, 134);
 }
 

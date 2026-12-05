@@ -25,7 +25,7 @@ It is **self-hosting**: the compiler is written in Jex and rebuilds itself, byte
 |---|---|
 | **Compiler** | self-hosting, Linux ARM64 and ARM32, `-j N` many cores, native GPU (`-dyn`), shared libraries for C / Java / Python (`export`, `-l`), 600+ tests |
 | **Language** | structs, methods and operator methods, enums with data, generics, `try`/`throw`, threads, inheritance (`virtual` / `override`), default arguments, text with values inside |
-| **Tools** ([Jextool](https://github.com/J2k-studio/Jextool)) | shell, package manager, editor, build tool, git, music player, small AI, an emulator that runs ARM64 programs and kernels |
+| **Tools** ([Jextool](https://github.com/C2k-studio/Jextool)) | shell, package manager, editor, build tool, git, music player, small AI, an emulator that runs ARM64 programs and kernels |
 | **Jaric** | an Android terminal app that is the first mode of **Jaric OS**; a kernel with processes, a file system, pipes and a real shell, started in the emulator, with its own boot screen |
 
 ## Where it is going
@@ -59,7 +59,7 @@ Hello from Jex!
 | Compiler written in Jex (`jcmp/`)           | **Working, self-hosting** (two generations are identical, byte for byte) |
 | Assembler written in Jex (`jcmp/jc_asm.j`)  | Working, built into the compiler |
 | Language                                    | Integers (`int` is 32 bits, `i64` is 64 bits, also `i8 bool`; `char` is one byte (a letter of the ASCII text, not a Unicode letter); `i32` is another name for `int`; unsigned `u8 u32 u64`), floats (`float double`), arrays (up to 3 dimensions, with lists `int a[3] = {1, 2, 3};`), pointers (`T^`, `T^^`), function pointers and lambdas (`int(int a) { ... }`), structs with methods and **operator methods** (`operator vec3 add(self, vec3 o)` makes `a + b`, `-a`, `2.0 * a` work), enums (also **with data**: `Shape::Circle(r)`), `switch` that takes a value apart, `Option<T>` / `Result<T, E>` and `?`, `defer`, `try`/`catch`/`throw`, panics with a stack trace, `sizeof`, dynamic arrays (`T[]`), `String` (UTF-8, `+`, `==`, `<`), generics with inference (`T max<T>(T a, T b)`, `struct Stack<T>`), `#define`, imports |
-| Standard library                            | `#import <stdlib>`: `Sys`, `Mem`, `Str`, `Math` (complete), `File`, `Fs`, `Dir`, `Env`, `Time`, `Random`, `Num` (parse), `Term` (size, key), `List` / `Map` / `Set`, `Json`, `Sha256`, `Proc` (run programs), `Path`, `Hex`, `Base64` |
+| Standard library                            | `#import <stdlib>` (`jout`, `jin`, `jerr`, text and arrays need no import): `Sys`, `Mem`, `Str`, `Math` (complete), `File`, `Fs`, `Dir`, `Env`, `Time`, `Random`, `Num` (parse), `Term` (size, key), `List` / `Map` / `Set`, `Json`, `Sha256`, `Proc` (run programs), `Path`, `Hex`, `Base64` |
 | Math and graphics                           | `#import <math>` then `using math::vector;` (`vec2 vec3 vec4`, swizzle `v.xy`, `c.rgb`), `matrix` (`mat3 mat4`: rotate, perspective, look_at), `quat`, `complex`, `stats`; `#import <gfx>` then `using gfx::canvas;` (characters with a depth buffer) or `using gfx::screen;` (colour dots: lines, circles, gradients, glow, vignette) |
 | Diagnostics                                 | `file:line:col: error/warning:` with the source line and `^`; `-st` makes warnings errors |
 | Debug build (`-d`)                          | array bounds checks, a report of memory that was not freed |
@@ -75,7 +75,7 @@ Release history: [CHANGELOG.md](CHANGELOG.md).
 
 ## Tools, games and the Jaric app
 
-Around the compiler there are tools written in Jex: [Jextool](https://github.com/J2k-studio/Jextool) (`jget`, `makej`, the shell `jsh`, `jbox`, the editor `coderin`, `zipj`, `tarj`, the player `mujic`, the task manager `jamanager`, the settings tool `jash`, the small AI tool `neuron` with the assistant `xr`, and Python 3.14 with `pip` and `yt-dlp` for Android; the compiler itself is `ex install jexcmp`) and the **Jaric app** for Android, a terminal that is the first mode of Jaric OS.
+Around the compiler there are tools written in Jex: [Jextool](https://github.com/C2k-studio/Jextool) (`jget`, `makej`, the shell `jsh`, `jbox`, the editor `coderin`, `zipj`, `tarj`, the player `mujic`, the task manager `jamanager`, the settings tool `jash`, the small AI tool `xtorch` with the assistant `xr`, and Python 3.14 with `pip` and `yt-dlp` for Android; the compiler itself is `ex install jexcmp`) and the **Jaric app** for Android, a terminal that is the first mode of Jaric OS.
 
 ```console
 $ makej init -pro mytool     # a project with the right structure: src/, tests/, docs/, manifest.toml ...
@@ -89,31 +89,31 @@ $ makej apk                  # the game as an Android app;  makej pack = a .jc; 
 
 You need a Linux **ARM64** machine (a phone with Termux works) and `curl` or `wget`
 (Termux: `pkg install curl wget`). The compiler `jexcmp` and its library (the folder `Library`) are a pair and are published together as a
-[release](https://github.com/J2k-studio/Jexcmp/releases).
+[release](https://github.com/C2k-studio/Jexcmp/releases).
 
 ### 1. `install.sh` (recommended)
 
 It downloads the latest release, checks its SHA-256 and puts `jexcmp` and the library (`Library`, next to the program folder) in place.
 
 ```
-curl -fsSL https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/Jexcmp/main/install.sh | sh
 ```
 
 Or, with wget:
 
 ```
-wget -qO- https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh
+wget -qO- https://raw.githubusercontent.com/C2k-studio/Jexcmp/main/install.sh | sh
 ```
 
 The default folder is `$PREFIX/bin` on Termux and `~/.local/bin` elsewhere. To choose the folder, for example a
 `bin` folder next to your project (`../bin`):
 
 ```
-curl -fsSL https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh -s -- --dir ../bin
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/Jexcmp/main/install.sh | sh -s -- --dir ../bin
 ```
 
 ```
-wget -qO- https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh -s -- --dir ../bin
+wget -qO- https://raw.githubusercontent.com/C2k-studio/Jexcmp/main/install.sh | sh -s -- --dir ../bin
 ```
 
 | Option | Meaning |
@@ -134,13 +134,13 @@ mkdir -p ../bin
 ```
 
 ```
-curl -fL https://github.com/J2k-studio/Jexcmp/releases/latest/download/jexcmp.tar.gz | tar xz -C ../bin
+curl -fL https://github.com/C2k-studio/Jexcmp/releases/latest/download/jexcmp.tar.gz | tar xz -C ../bin
 ```
 
 Or with wget:
 
 ```
-wget -qO- https://github.com/J2k-studio/Jexcmp/releases/latest/download/jexcmp.tar.gz | tar xz -C ../bin
+wget -qO- https://github.com/C2k-studio/Jexcmp/releases/latest/download/jexcmp.tar.gz | tar xz -C ../bin
 ```
 
 ```
@@ -158,21 +158,21 @@ mkdir -p ../bin && cd ../bin
 With curl:
 
 ```
-curl -fLO https://github.com/J2k-studio/Jexcmp/releases/latest/download/jexcmp
+curl -fLO https://github.com/C2k-studio/Jexcmp/releases/latest/download/jexcmp
 ```
 
 ```
-curl -fLO https://github.com/J2k-studio/Jexcmp/releases/latest/download/SHA256SUMS
+curl -fLO https://github.com/C2k-studio/Jexcmp/releases/latest/download/SHA256SUMS
 ```
 
 Or with wget:
 
 ```
-wget https://github.com/J2k-studio/Jexcmp/releases/latest/download/jexcmp
+wget https://github.com/C2k-studio/Jexcmp/releases/latest/download/jexcmp
 ```
 
 ```
-wget https://github.com/J2k-studio/Jexcmp/releases/latest/download/SHA256SUMS
+wget https://github.com/C2k-studio/Jexcmp/releases/latest/download/SHA256SUMS
 ```
 
 ```
@@ -205,7 +205,7 @@ Without `PATH` you can call it by its path: `../bin/jexcmp hi.jex -o hi`.
 To read the compiler or rebuild it (the repository contains a ready `bin/jcmp`):
 
 ```bash
-git clone https://github.com/J2k-studio/Jexcmp.git
+git clone https://github.com/C2k-studio/Jexcmp.git
 cd Jexcmp
 bin/jcmp examples/fib.jex -o fib && ./fib
 ./bootstrap.sh                       # rebuild the compiler with itself
@@ -214,7 +214,7 @@ bin/jcmp examples/fib.jex -o fib && ./fib
 If the repository or its releases are private, `curl`/`wget` need a token
 (`curl -fL -H "Authorization: Bearer $TOKEN" ...`) or use `gh release download`.
 
-New to Jex? Start with the tutorial: [docs/TUTORIAL.md](docs/TUTORIAL.md).
+New to Jex? Start with the tutorial: [docs/TUTORIAL.md](docs/TUTORIAL.md); every lesson of the project (the language, the machine, the kernel, the tools) is listed in the [learn hub](docs/LEARN_HUB.md).
 More: [docs/BUILDING.md](docs/BUILDING.md) (every way to build: programs, `.so`, ARM32), [docs/USAGE.md](docs/USAGE.md) (command line, building, testing) and
 [docs/LANGUAGE.md](docs/LANGUAGE.md) (a tour of the language), [docs/LIBRARIES.md](docs/LIBRARIES.md) (how to use each part of the library, by category), [docs/LIMITS.md](docs/LIMITS.md) (what it does not do yet) and [docs/API.md](docs/API.md) (every library function).
 
@@ -223,8 +223,8 @@ More: [docs/BUILDING.md](docs/BUILDING.md) (every way to build: programs, `.so`,
 ## The language in one screen
 
 ```jex
-#import <stdlib>                      // the standard library: Sys, Mem, Str, Math, File (and jout, jin)
-using stdlib;                      // use its names without the prefix (jout needs both lines)
+#import <stdlib>                      // the standard library: Sys, Mem, Str, Math, File (jout and jin need no import)
+using stdlib;                      // optional: its names without the prefix (sqrt instead of Math::sqrt)
 
 enum class Color { Red, Green, Blue };
 
@@ -313,5 +313,5 @@ See [LICENSE](LICENSE) for the full terms (English + Thai summary).
 
 ## Author
 
-**Jao** (J2k-studio) — Thailand. Contact for permission requests: the GitHub profile **J2k-studio**.
+**Jao** (C2k-studio) — Thailand. Contact for permission requests: the GitHub profile **C2k-studio**.
 The project is developed by a single author; outside contributions are not accepted at this stage.

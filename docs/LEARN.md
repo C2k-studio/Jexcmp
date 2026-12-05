@@ -14,7 +14,7 @@
 | 3 | โครงสร้างข้อมูลและอัลกอริทึม | [หนังสือ: โครงสร้างข้อมูล](book/ds.md), TUTORIAL บท 141-143, 153-162 | เขียน stack, queue, heap, hash เอง |
 | 4 | เครื่อง หน่วยความจำ และความเร็ว | [หนังสือ: เครื่องและความเร็ว](book/machine.md), TUTORIAL บท 30-48, 91-110, 163 | วัดเวลาลูปตามแถว vs ตามคอลัมน์ |
 | 5 | ภาษาอังกฤษสำหรับคนเขียนโปรแกรม | [หนังสือ: ภาษาอังกฤษ](book/english.md) | อ่านข้อความ error และเอกสารเป็นภาษาอังกฤษ |
-| 6 | ภาษา J2K ให้ลึก | [หนังสือ: jexcmp](book/jcmp.md), [LANGUAGE](LANGUAGE.md), [COOKBOOK](COOKBOOK.md) | ทำโปรเจกต์เล็ก 1 อัน |
+| 6 | ภาษา Jex ให้ลึก | [หนังสือ: jexcmp](book/jcmp.md), [LANGUAGE](LANGUAGE.md), [COOKBOOK](COOKBOOK.md) | ทำโปรเจกต์เล็ก 1 อัน |
 | 7 | ของลึกตามสาขา | [PERFORMANCE](PERFORMANCE.md), [TRAIN_AI](TRAIN_AI.md), [SIMD](SIMD.md), [GPU](GPU.md), [SYSTEMS](SYSTEMS.md), [INTEROP](INTEROP.md), [APP_PACKAGING](APP_PACKAGING.md) | เลือกสาขาที่สนใจ |
 
 แผนที่หัวข้อ CS ทั้งหมด 0 ถึง 100 อยู่ที่ [CS_PATH](CS_PATH.th.md)

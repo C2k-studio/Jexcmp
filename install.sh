@@ -1,9 +1,9 @@
 #!/bin/sh
 # install.sh -- download the Jex compiler (the program jexcmp) from the latest GitHub release, check it and put it in a folder.
 #
-#   curl -fsSL https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh
-#   wget -qO- https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh
-#   jurl -fsSL https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh      (exshell)
+#   curl -fsSL https://raw.githubusercontent.com/C2k-studio/Jexcmp/main/install.sh | sh
+#   wget -qO- https://raw.githubusercontent.com/C2k-studio/Jexcmp/main/install.sh | sh
+#   jurl -fsSL https://raw.githubusercontent.com/C2k-studio/Jexcmp/main/install.sh | sh      (exshell)
 #
 # Options (after `sh -s --` when the script comes through a pipe):
 #   --dir DIR          the folder for the program (default: $PREFIX/bin on Termux, else ~/.local/bin).
@@ -15,7 +15,7 @@
 # Environment: JCMP_VERSION (same as --version), JCMP_BASE=URL to download from another place (a mirror,
 # or file:///folder for a local copy).
 set -eu
-REPO="J2k-studio/Jexcmp"
+REPO="C2k-studio/Jexcmp"
 BINDIR=""
 VERSION="${JCMP_VERSION:-}"
 WITH_ASM=0

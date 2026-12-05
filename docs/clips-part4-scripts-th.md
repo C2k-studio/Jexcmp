@@ -4,9 +4,9 @@
 ตารางคลิป -> บทเรียน: 1 ติดตั้ง+hello (L1) · 2 ตัวแปรและเลข (L2) · 3 if (L3) · 4 loop (L4) · 5 ฟังก์ชัน (L5) · 6 array/string (L6, L13) · 7 struct (L9) · 8 ไฟล์ (L19) · 9 แอปแรกด้วย `makej init -apk` · 10 ส่งขึ้น GitHub
 
 ## คลิป 1: ติดตั้งและ Hello (5 นาที)
-1. (0:00) บอกว่า J2K คือภาษาที่คอมไพล์เป็นโค้ดเครื่องตรงๆ ไม่มี libc จบคลิปนี้จะรันโปรแกรมแรกได้
-2. (0:30) พิมพ์ `curl -fsSL https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh` ; รัน `jcmp --version`
-3. (1:30) สร้าง `hello.jex` ตามบทเรียน 1 (`#import <stdlib>` + `jout`) ; `jcmp hello.jex -o hello && ./hello`
+1. (0:00) บอกว่า Jex คือภาษาที่คอมไพล์เป็นโค้ดเครื่องตรงๆ ไม่มี libc จบคลิปนี้จะรันโปรแกรมแรกได้
+2. (0:30) พิมพ์ `curl -fsSL https://raw.githubusercontent.com/C2k-studio/Jexcmp/main/install.sh | sh` ; รัน `jcmp --version`
+3. (1:30) สร้าง `hello.jex` ตามบทเรียน 1 (แค่ `jout` ไม่ต้อง import อะไร) ; `jcmp hello.jex -o hello && ./hello`
 4. (3:00) แสดงว่าไฟล์ผลลัพธ์เล็กแค่ไหน (`ls -l hello`) ; `jcmp hello.jex -show main` ให้เห็นแอสเซมบลีสั้นๆ
 5. (4:15) ข้อความผิดพลาด: ลบ `;` หรือพิมพ์ชื่อผิด ให้เห็นรูปแบบ `ไฟล์:บรรทัด:คอลัมน์: error: ...`
 6. (4:45) สรุปบรรทัดเดียวบนจอ: "เขียน -> jcmp -> รัน"

@@ -1,9 +1,9 @@
 #import <stdlib>
-#import <neuron>
-#import <neurongpu>
-// Tensor32.matmul on the CPU and on the GPU:   jcmp -dyn bench/neuron_gpu.jex -o ng && ./ng
+#import <xtorch>
+#import <xtorchgpu>
+// Tensor32.matmul on the CPU and on the GPU:   jcmp -dyn bench/xtorch_gpu.jex -o ng && ./ng
 i64 main() {
-    if !NeuronGpu::enable(1000000) { jout << "no GPU\n"; return 1; }
+    if !XtorchGpu::enable(1000000) { jout << "no GPU\n"; return 1; }
     i64[] sizes = arr(4);
     sizes.push(64); sizes.push(128); sizes.push(256); sizes.push(512);
     for q in 0..4 {
@@ -13,13 +13,13 @@ i64 main() {
         Tensor32 a = Tensor32::make(sh);
         Tensor32 b = Tensor32::make(sh);
         for i in 0..n * n { a.d[i] = (float)(i % 7) * 0.25; b.d[i] = (float)(i % 5) * 0.5; }
-        NeuronGpu::disable();
+        XtorchGpu::disable();
         i64 t0 = Time::now_ms();
         Tensor32 c1 = a.matmul(b);
         i64 reps = 5;
         for r in 0..reps { c1 = a.matmul(b); }
         i64 t1 = Time::now_ms();
-        NeuronGpu::enable(1);
+        XtorchGpu::enable(1);
         Tensor32 c2 = a.matmul(b);
         i64 t2 = Time::now_ms();
         for r in 0..reps { c2 = a.matmul(b); }

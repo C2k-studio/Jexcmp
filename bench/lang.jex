@@ -50,7 +50,7 @@ void main() {
     for i in 0..1000000 { i64[] w = arr(8); w.push(i); sink += w.len; }
     i64 t10 = Time::now_ms();
     jout << "1M small arrays made and freed:        " << (t10 - t9) << " ms\n";
-    for i in 0..300000 { String q = "abc"; q = q + "def"; q = q + str(i); sink += q.len; }
+    for i in 0..300000 { String q = "abc"; q = q + "def"; q = q + stg(i); sink += q.len; }
     i64 t11 = Time::now_ms();
     jout << "300k String joins:                     " << (t11 - t10) << " ms\n";
     // the cache: the same number of reads in a row, then 16 numbers apart (a new cache line each time), then at random places

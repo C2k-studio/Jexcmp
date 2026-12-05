@@ -1,4 +1,4 @@
-# พื้นฐาน J2K
+# พื้นฐาน Jex
 
 ชุดบทเรียนสำหรับผู้เริ่มต้น มี 10 บท ตั้งแต่ 0 ถึง 9 ไม่ต้องเคยเขียนโปรแกรมมาก่อน
 แต่ละบทมีแนวคิดเดียว โปรแกรมเล็ก ๆ ผลที่พิมพ์ออกมา บรรทัด **Try** (ลองทำ)
@@ -13,10 +13,10 @@
 บน Termux ติดตั้งคอมไพเลอร์ด้วยคำสั่งเดียว (จาก README):
 
 ```console
-curl -fsSL https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/Jexcmp/main/install.sh | sh
 ```
 
-ถ้าใช้ `wget` แทน: `wget -qO- https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh`
+ถ้าใช้ `wget` แทน: `wget -qO- https://raw.githubusercontent.com/C2k-studio/Jexcmp/main/install.sh | sh`
 ถ้าไม่มีคำสั่งใดคำสั่งหนึ่ง ให้รัน `pkg install curl wget` ก่อน บน Termux คอมไพเลอร์จะอยู่ใน
 `$PREFIX/bin` ซึ่งอยู่ใน path อยู่แล้ว ตรวจด้วย `jexcmp -version`
 
@@ -26,11 +26,8 @@ curl -fsSL https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh |
 บันทึกโค้ดนี้เป็นไฟล์ `hello.jex`:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
-    jout << "Hello, J2K!\n";
+    jout << "Hello, Jex!\n";
 }
 ```
 
@@ -44,7 +41,7 @@ jexcmp hello.jex -o hello
 ผลที่พิมพ์ออกมา:
 
 ```text
-Hello, J2K!
+Hello, Jex!
 ```
 
 **Try:** เปลี่ยนข้อความในเครื่องหมายคำพูด แล้วคอมไพล์ใหม่
@@ -62,11 +59,8 @@ Hello, J2K!
 สองบรรทัดแรก (`#import` และ `using`) ทำให้ใช้ `jout` ได้ ให้วางไว้ด้านบนเสมอ
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
-    jout << "Hello, J2K!\n";
+    jout << "Hello, Jex!\n";
     jout << "Next line\n";
     jout << "A number: " << 42 << "\n";
     jout << "Two numbers: " << 3 << " and " << 4 << "\n";
@@ -77,7 +71,7 @@ fnv main() {
 ผลที่พิมพ์ออกมา:
 
 ```text
-Hello, J2K!
+Hello, Jex!
 Next line
 A number: 42
 Two numbers: 3 and 4
@@ -105,9 +99,6 @@ broken.jex:5:26: error: expected ';' at the end of line 5: the statement is not 
 ประกาศตัวแปรโดยเขียนชนิดนำหน้า ให้ค่าด้วย และเปลี่ยนค่าทีหลังด้วย `=`
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int apples = 5;
     apples = apples + 2;
@@ -158,9 +149,6 @@ broken.jex:6:20: error: unknown name 'apples'
 `&&` คือ "และ" `||` คือ "หรือ" และ `!` กลับค่า `bool`
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int a = 7;
     int b = 2;
@@ -212,9 +200,6 @@ broken.jex:6:16: error: unknown name 'ok'
 เงื่อนไขคือผลลัพธ์ `bool` จากบทที่ 3 และใส่ `if` ไว้ในอีก `if` ได้
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int score = 72;
     if score >= 90 {
@@ -262,9 +247,6 @@ broken.jex:6:10: error: a bool is required here
 ภายในลูป `break` ออกจากลูปก่อนกำหนด และ `continue` ข้ามไปรอบถัดไป ลูปหนึ่งวางอยู่ในอีกลูปได้
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int i = 1;
     while i <= 3 {
@@ -318,9 +300,6 @@ broken.jex:10:1: error: a type was expected, but found '}'
 ตัวเลขสำหรับ `int` หรือคำสำหรับอาร์เรย์ `char` นอกจากนี้ยังป้อนข้อมูลให้โปรแกรมผ่านท่อ (pipe) ได้ด้วย: `echo "..." | ./name`
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     char name[20];
     int age;
@@ -369,9 +348,6 @@ uncaught exception: invalid input: a whole number was expected, but found 't'
 ถ้าหยุดได้ที่ใดที่หนึ่ง ฟังก์ชันจะเขียนไว้ต่ำกว่าจุดที่เรียกใช้ก็ได้
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << factorial(5) << "\n";
     banner();
@@ -423,9 +399,6 @@ broken.jex:9:22: error: argument 1 of 'twice': a text was given, but the paramet
 และโตขึ้นด้วย `push`: `list.push(v)` เพิ่มค่าต่อท้าย วนดูทุกค่าด้วย `for i in 0..scores.len`
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int scores[5];
     for i in 0..5 { scores[i] = (i + 1) * 10; }
@@ -478,14 +451,11 @@ runtime error: index out of bounds, array size is 3
 `to_int()` แปลง `String` เป็น `int` เมธอดใช้กับตัวแปรได้ (`s.to_int()`) และใช้กับข้อความที่เขียนในโปรแกรมโดยตรงได้ด้วย (`"42".to_int()` ได้ 42)
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
-    String first = "J2K";
+    String first = "Jex";
     String title = first + " basics";
     jout << title << " " << title.len << " " << title[0] << "\n";
-    if first == "J2K" { jout << "same\n"; }
+    if first == "Jex" { jout << "same\n"; }
 
     String text = "42";
     int n = text.to_int();
@@ -496,7 +466,7 @@ fnv main() {
 ผลที่พิมพ์ออกมา:
 
 ```text
-J2K basics 10 J
+Jex basics 10 J
 same
 42 plus one is 43
 ```

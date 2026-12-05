@@ -1,4 +1,4 @@
-# J2K basics
+# Jex basics
 
 A beginner series in ten short chapters, numbered 0 to 9. You do not need to know
 programming. Each chapter has one idea, a small program, what it prints, a **Try**
@@ -14,10 +14,10 @@ Read it on a phone, in Termux or in the Jaric app. The Thai version is
 On Termux, install the compiler with one command (from the README):
 
 ```console
-curl -fsSL https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/Jexcmp/main/install.sh | sh
 ```
 
-With `wget` instead: `wget -qO- https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh`.
+With `wget` instead: `wget -qO- https://raw.githubusercontent.com/C2k-studio/Jexcmp/main/install.sh | sh`.
 If one of them is missing, run `pkg install curl wget` first. On Termux the compiler goes to
 `$PREFIX/bin`, which is already on your path. Check it with `jexcmp -version`.
 
@@ -27,11 +27,8 @@ In the Jaric app, the files only say that the compiler is installed with `ex ins
 Save this as `hello.jex`:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
-    jout << "Hello, J2K!\n";
+    jout << "Hello, Jex!\n";
 }
 ```
 
@@ -45,7 +42,7 @@ jexcmp hello.jex -o hello
 Output:
 
 ```text
-Hello, J2K!
+Hello, Jex!
 ```
 
 **Try:** change the text between the quotes and compile again.
@@ -63,11 +60,8 @@ number is printed as it is. Put several things in one line with more `<<`. Each 
 The first two lines (`#import` and `using`) give you `jout`: keep them at the top.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
-    jout << "Hello, J2K!\n";
+    jout << "Hello, Jex!\n";
     jout << "Next line\n";
     jout << "A number: " << 42 << "\n";
     jout << "Two numbers: " << 3 << " and " << 4 << "\n";
@@ -78,7 +72,7 @@ fnv main() {
 Output:
 
 ```text
-Hello, J2K!
+Hello, Jex!
 Next line
 A number: 42
 Two numbers: 3 and 4
@@ -106,9 +100,6 @@ A variable is a named box that holds one value. Its type says what kind of value
 You declare a variable with its type, give it a value, and change the value later with `=`.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int apples = 5;
     apples = apples + 2;
@@ -159,9 +150,6 @@ broken.jex:6:20: error: unknown name 'apples'
 `&&` is "and", `||` is "or", `!` flips a `bool`.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int a = 7;
     int b = 2;
@@ -213,9 +201,6 @@ and `else` runs when nothing above was true. The braces `{ }` are always needed.
 Conditions are the `bool` results from chapter 3, and you can put an `if` inside another `if`.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int score = 72;
     if score >= 90 {
@@ -264,9 +249,6 @@ A `while` loop repeats while its condition is `true`. `for i in a..b` counts `i`
 be inside another loop.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int i = 1;
     while i <= 3 {
@@ -321,9 +303,6 @@ variable decides what is read: a number for `int`, a word for a `char` array. Yo
 type the input into the program with a pipe: `echo "..." | ./name`.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     char name[20];
     int age;
@@ -374,9 +353,6 @@ call itself (recursion), as long as it stops somewhere. A function can be writte
 the place that uses it.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << factorial(5) << "\n";
     banner();
@@ -429,9 +405,6 @@ dynamic array `int[] list = arr(4);` starts empty and grows with `push`: `list.p
 Loop over an array with `for i in 0..scores.len`.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int scores[5];
     for i in 0..5 { scores[i] = (i + 1) * 10; }
@@ -487,14 +460,11 @@ A `String` is text that can grow. Join texts with `+`. `title.len` is the number
 written in the program (`"42".to_int()` is 42).
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
-    String first = "J2K";
+    String first = "Jex";
     String title = first + " basics";
     jout << title << " " << title.len << " " << title[0] << "\n";
-    if first == "J2K" { jout << "same\n"; }
+    if first == "Jex" { jout << "same\n"; }
 
     String text = "42";
     int n = text.to_int();
@@ -505,7 +475,7 @@ fnv main() {
 Output:
 
 ```text
-J2K basics 10 J
+Jex basics 10 J
 same
 42 plus one is 43
 ```

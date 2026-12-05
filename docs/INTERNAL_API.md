@@ -23,8 +23,8 @@ section 2 applies to it. The compiler does not enforce this boundary; a program 
 | form | where | what it is |
 |---|---|---|
 | `__name(...)` (two underscores) | `std/rt_*.j` (for example `rt_a32.j`, `rt_fp.j`, `rt_mem.j`, `rt_arr.j`, `rt_str.j`, `rt_heap.j`, `rt_mt.j`), and `sys.j`, `cpu.j`, `tasks.j`, `result.j`, `math.j` | runtime routines that the compiler and the libraries call. `rt_a32.j` holds the routines of the ARM32 target, which the compiler calls by name (`__a32_*`). `rt_heap.j` is the prelude that is read in front of every program. `rt_mt.j` defines the internal struct `__Mt` of `#multithread`. |
-| `nt_name` | `std/neuron.j` (about 50 lines use it, for example `nt_exp`, `nt_tanh`, `nt_mm_small`) | helpers of `<neuron>`. Also the hook `nt_gpu_fn`, which takes the matrix product to the GPU. |
-| `mm_name` | `std/neuron.j` (for example `mm_rows`, a worker of the threads) | a helper of `<neuron>` that runs on a thread. |
+| `nt_name` | `std/xtorch.j` (about 50 lines use it, for example `nt_exp`, `nt_tanh`, `nt_mm_small`) | helpers of `<xtorch>`. Also the hook `nt_gpu_fn`, which takes the matrix product to the GPU. |
+| `mm_name` | `std/xtorch.j` (for example `mm_rows`, a worker of the threads) | a helper of `<xtorch>` that runs on a thread. |
 | `mont_n0`, `mont_mul`, `mont_setup`, `mont_pow` | listed in `API.md` under `struct Crypto` | modular-arithmetic helpers of `Crypto`, shown there without a note that they are internal. Not named in `STDLIB.md`. |
 
 Inside the compiler (`jcmp/*.j`) the names are internal by definition. These prefixes are used there and are not
@@ -37,8 +37,8 @@ runtime call). A program does not use these names.
 ## 3. Versioning
 
 * **Each library file has a version on its first line**: `// NAME VERSION -- what it is`, usually followed on the same
-  line by `#import <name>` and `(needs jexcmp X.Y.Z.W; license ...)`. Examples in `std/`: `neuron 0.7.1`,
-  `opengl3 0.3.0`, `native 0.1.1` (`std/neuron.j`, `std/opengl3.j`, `std/native.j`). The rule for these numbers is
+  line by `#import <name>` and `(needs jexcmp X.Y.Z.W; license ...)`. Examples in `std/`: `xtorch 0.7.1`,
+  `opengl3 0.3.0`, `native 0.1.1` (`std/xtorch.j`, `std/opengl3.j`, `std/native.j`). The rule for these numbers is
   written in [DEVELOPING.md](DEVELOPING.md) as "a library is `std/NAME.j` (the first line is a comment `NAME 0.1.0 -- ...`)".
   Whether a library's own numbers follow the compiler's four-part rule is **not documented**.
 * **The library folder is a pair with the compiler.** `Library/VERSION` must equal the version of the compiler, or the
@@ -64,7 +64,7 @@ These are the rules that the files state. Anything else is **not documented**; t
 4. **Order of results that the header states.** The sort is stable (its comment in `API.md` says so).
 5. **Float results.** The files state two cases where the bits of a result may differ, and these must be kept as
    written: the fast float32 product `Tensor::matmul_fast` gives different last digits from `matmul` (header of
-   `std/neuron.j`, and [PERFORMANCE.md](PERFORMANCE.md)); and a multiply-add that is fused into one instruction can
+   `std/xtorch.j`, and [PERFORMANCE.md](PERFORMANCE.md)); and a multiply-add that is fused into one instruction can
    change the last bit of a result (the help of the compiler for `-nofma`). For other float functions the files
    **do not document** a bit-for-bit rule.
 6. **Printing of numbers.** `Fmt` and `Num` are documented by example in `STDLIB.md`

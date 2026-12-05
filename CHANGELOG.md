@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.42.0 (2026-12-05)
+* **Removed (as announced two releases ago):** the call `str(x)` is an error now; write `stg(x)` (`str` is still the short name of the type String, and a method called `str` stays). All tools and libraries of the project were changed first.
+* **Added: the words of the machine.** The numbers of the system calls and the values of flags, signals and errors are in one table of the target (`std/sys_linux_arm64.j`, read in front of every program): `SYS_*`, `OPEN_WRITE | OPEN_CREATE | OPEN_TRUNC`, `MODE_FILE`, `SEEK_END`, `SIG_TERM`, `ERR_NOENT`, `TTY_*`, `MEM_*`, `NET_*`. `Sys` and the whole library use the words; a port to another machine is another file with the same words (`std/sys_linux_x64.j` is the table of Linux x86-64; `tools/tables_check.py` checks that the tables have the same words). Test t699.
+* **Added: more of `Sys` by names, short and plain** (`docs/GLOSSARY.md`, also in Thai): the terminal `tty_get tty_set tty_resize tty_claim ioctl`, the pseudo terminal `pty_open pty_unlock pty_num`, the processes `detach parent_id user_id group_id kill_group try_wait on_signal`, files `read_at write_at symlink link disk_info dup_to nonblock`, memory `map`, sockets `socket_local shutdown sendto recvfrom getsockopt`. Test t698. `Sys::call(number, ...)` stays only for a call that Sys has no name for.
+* **Added: `Term::raw_on`, `raw_keys`, `raw_full`, `raw_off` and `Term::key(ms)`:** the keyboard key by key, with no copy of the termios code in each program. Test t700.
+* **Added (library):** the libraries gguf 0.2.4, gpu 0.2.6, discord 0.2.3, native 0.1.4, opengl3 0.3.3, telegram 0.1.2, vulkan 0.3.4 and popupcanvas 0.1.3 (a message of the app comes as an event) use the words of the table, so they need this compiler.
+* **Added (a first step to x86-64):** the encoder of the x86-64 back end (`jcmp/jc_x64.j`, not used by the compiler yet): 294 instructions give the bytes of llvm-mc (`tools/x64enc_check.py`). Design in `docs/design/41-x86-64-backend.md`.
+* **Docs:** the learn hub (`docs/LEARN_HUB.md`, also in Thai) lists every lesson of the project; chapters 0 and 7 to 10 of `docs/learn/` (what you can make, reading code, the scheduler, memory, the road to a kernel), the glossary of `Sys` and of the system registers of ARM64. The language is called Jex in all texts (the name of the organisation is C2k-studio now).
+
+## 1.2.41.15 (2026-12-02)
+* **Added:** `jexcmp -words` prints the words of Jex (keywords, types, builtin names, directives) one a line, with a category tag (`kw`, `ty`, `fn`, `drt`), so a tool like a highlighter or `fcode` can read the current list instead of keeping its own copy by hand.
+
 ## 1.2.41.14 (2026-12-01)
 * **Added:** a list after `return`: `return [a, b];` makes a new array that the caller owns (also `String[]`, `[]`, rows `[[1], []]`). t697.
 

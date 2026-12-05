@@ -9,7 +9,7 @@ struct __In {
     // the next byte without taking it, or -1 at the end of the input
     static i64 peek() {
         if std_in_pos >= std_in_len {
-            i64 n = syscall(63, 0, @std_in_buf, 4096);
+            i64 n = syscall(SYS_READ, 0, @std_in_buf, 4096);
             if n <= 0 { return -1; }
             std_in_len = n;
             std_in_pos = 0;
@@ -215,7 +215,7 @@ struct __In {
             at = __In::put(@m, at, " characters (char[");
             at = __In::putnum(@m, at, cap);
             at = __In::put(@m, at, "] - 1 for \\0)\n");
-            syscall(64, 2, @m, at);
+            syscall(SYS_WRITE, 2, @m, at);
         }
         return n;
     }

@@ -88,7 +88,7 @@ for i in 0..2 { jout << "go " << i << "\n"; }
 }
 ```
   Output: `go 0 / go 1`. The loop runs the body for i = 0 and for i = 1. It stops before 2.
-- The verb that sends a value to the screen is ___. — Answer: **print**. In J2K the word jout is used with << to print a value.
+- The verb that sends a value to the screen is ___. — Answer: **print**. In Jex the word jout is used with << to print a value.
 - Store and print a number: write int n = 5 → write jout << n << "\n" → compile and run the file. A name must be made before you print it, so the store comes first.
 **Tasks**
 - **Count to two** — Write a program that repeats for i in 0..2 and prints the word tick and i on each turn. Output: `tick 0 / tick 1`. Hint: Use one for loop and jout with a space between the word and i.
@@ -453,7 +453,7 @@ last 8
 - In a list of size 4, which index is the last value?
   - a) 4  b) 3  c) 0  — Answer: b. Indexes start at 0, so for four values the last index is 3.
 - What is the first index of any list?
-  - a) 1  b) 0  c) the size  — Answer: b. The first value always has index 0 in J2K.
+  - a) 1  b) 0  c) the size  — Answer: b. The first value always has index 0 in Jex.
 - Half of 9 as a whole number is 4. — Answer: t. Integer division of 9 by 2 keeps only the whole part, which is 4.
 - Predict the output:
 

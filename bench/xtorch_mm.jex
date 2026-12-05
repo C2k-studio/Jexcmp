@@ -2,7 +2,7 @@
 #import <simd>
 #import <cpu>
 #import <time>
-#import <neuron>
+#import <xtorch>
 using cpu::thread;
 // Tensor.matmul (plain loop, double) against Tensor.matmul_fast (float32, NEON, 4 threads)
 void run(i64 n) {

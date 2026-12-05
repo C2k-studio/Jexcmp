@@ -14,7 +14,7 @@ This page answers "I have never programmed: where do I start and where do I go n
 | 3 | Data structures and algorithms | [book: Data structures](book/ds_en.md), TUTORIAL 141-143, 153-162 | Write a stack, a queue, a heap, a hash table yourself |
 | 4 | The machine, memory and speed | [book: The machine and speed](book/machine_en.md), TUTORIAL 30-48, 91-110, 163 | Time a loop along rows against one down columns |
 | 5 | English for programmers | [book: English](book/english_en.md) | Read error messages and documentation in English |
-| 6 | The J2K language in depth | [book: jexcmp](book/jcmp_en.md), [LANGUAGE](LANGUAGE.md), [COOKBOOK](COOKBOOK.md) | Build one small project |
+| 6 | The Jex language in depth | [book: jexcmp](book/jcmp_en.md), [LANGUAGE](LANGUAGE.md), [COOKBOOK](COOKBOOK.md) | Build one small project |
 | 7 | Deep subjects | [PERFORMANCE](PERFORMANCE.md), [TRAIN_AI](TRAIN_AI.md), [SIMD](SIMD.md), [GPU](GPU.md), [SYSTEMS](SYSTEMS.md), [INTEROP](INTEROP.md), [APP_PACKAGING](APP_PACKAGING.md) | Pick the one you like |
 
 The map of all the computer science subjects, 0 to 100, is [CS_PATH](CS_PATH.md).

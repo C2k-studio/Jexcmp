@@ -7,9 +7,9 @@ subject each. Every program in them was compiled and run; the text says where so
 | Guide | What it covers |
 |---|---|
 | [TUTORIAL.md](TUTORIAL.md) | the lessons, from the first program to the graphics chip |
-| [COOKBOOK.md](COOKBOOK.md) | the J2K cookbook: short programs for common tasks |
+| [COOKBOOK.md](COOKBOOK.md) | the Jex cookbook: short programs for common tasks |
 | [UI.md](UI.md) | screens and widgets for an app (`<ui>`, `<glapp>`) |
-| [STYLE.md](STYLE.md) | writing J2K short and clear |
+| [STYLE.md](STYLE.md) | writing Jex short and clear |
 | [PERFORMANCE.md](PERFORMANCE.md) | speed (written by another worker; may not exist yet) |
 | [TRAIN_AI.md](TRAIN_AI.md) | training AI models (written by another worker; may not exist yet) |
 | [BUILDING.md](BUILDING.md) | every way to build: a program, a shared library, ARM32, dynamic, bare |

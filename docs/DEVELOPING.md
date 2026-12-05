@@ -1,15 +1,15 @@
-# Developing J2K and its compiler
+# Developing Jex and its compiler
 
 This page is for a person who wants to change the language, the compiler, a library or a tool. It needs a phone or a computer with ARM64 Linux (Termux works), `git`, and the `jexcmp` compiler (see the README to install it).
 
 ## The layout
 | folder | what is in it |
 |---|---|
-| `jcmp/` | the compiler, in J2K (`jcmp.jex` is the entry, `jc_*.j` are its parts: lexer, parser, code generator, IR passes, register allocator, assembler) |
-| `std/` | the standard library and the downloadable libraries, in J2K (`./gen_std.sh` turns them into `Library/` and `build/libs/`) |
+| `jcmp/` | the compiler, in Jex (`jcmp.jex` is the entry, `jc_*.j` are its parts: lexer, parser, code generator, IR passes, register allocator, assembler) |
+| `std/` | the standard library and the downloadable libraries, in Jex (`./gen_std.sh` turns them into `Library/` and `build/libs/`) |
 | `docs/` | the manuals: `LANGUAGE.md`, `TUTORIAL.md`, `USAGE.md`, `LIBRARIES.md`, `API.md`, `LIMITS.md`, the design notes in `docs/design/` |
 | `examples/` | small programs |
-| `bench/`, `tools/bench/` | the speed benchmarks (J2K against C and other languages) |
+| `bench/`, `tools/bench/` | the speed benchmarks (Jex against C and other languages) |
 
 ## The loop
 ```sh
@@ -20,7 +20,7 @@ python3 tools/doccheck.py docs/TUTORIAL.md --jcmp bin/jcmp   # every program of 
 ```
 A change comes with a test: a program in `test/` and the exact output it must print (`.out`). The test script runs the whole suite and prints `== summary`. Everything must pass before a change is kept.
 
-## Writing code in J2K
+## Writing code in Jex
 Read `docs/TUTORIAL.md` (the lessons, 1-75) and `docs/LANGUAGE.md`. A few things that are different from C: there is no `?:` (use `if`), `int` is 64 bits, text is `String`, growing arrays are `T[] a = arr(n)`, errors are `Result` / `Option` / `try`, memory has owners (assigning an array or a String to a field moves it; copy when you need two). `jexcmp -show NAME file.jex` shows the machine code of a function and `jexcmp -irstat file.jex` says which functions the optimiser could not handle and why.
 
 ## Changing the language
@@ -32,4 +32,4 @@ A new syntax is a decision of the owner of the language: propose it in `docs/syn
 * Every library and tool has a README that says what it is, how to install it and how to use it with a working example. A change is written in the `CHANGELOG.md` as **Added** and **Fixed**.
 
 ## Measuring
-Speed is measured, not guessed: `bench/lang.jex` (what the small things cost), `tools/bench/run.sh` (J2K against C), `tools/bench/langs/run.sh` (against Java, JavaScript and Python), `bench/llama_bench.jex`, `bench/gpu_matmul.jex`. A change that is meant to make code faster prints the numbers before and after.
+Speed is measured, not guessed: `bench/lang.jex` (what the small things cost), `tools/bench/run.sh` (Jex against C), `tools/bench/langs/run.sh` (against Java, JavaScript and Python), `bench/llama_bench.jex`, `bench/gpu_matmul.jex`. A change that is meant to make code faster prints the numbers before and after.

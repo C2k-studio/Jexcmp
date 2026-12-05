@@ -1,3 +1,170 @@
+// The table of this target: Linux on ARM64. THE ONLY FILE WITH THE NUMBERS OF THE MACHINE.
+//
+// Every system call has a number, and every flag, signal, error and request has a value, and they differ from one system and one processor to
+// the next (on Linux x86-64 `read` is call 0, here it is 63). The programs and the libraries write the NAMES below; Sys (sys.j) and the rest of
+// the library use only the names. A port to another machine is another file like this one (sys_linux_x64.j ...), with the same names.
+// Words: SYS_* the calls   OPEN_* ways to open a file   MODE_* the rights of a new file   SEEK_* where a seek counts from   SIG_* signals
+//        ERR_* what a call gives back when it fails (a number below zero)   TTY_* PTY_* requests of a terminal   MEM_* memory   NET_* sockets   WAIT_* FD_*
+// See docs/GLOSSARY.md for each name in plain words.
+
+// ---- the calls (the number of each on this machine; the name is the one the kernel uses, without its first letters sys_)
+#define SYS_GETCWD 17
+#define SYS_DUP3 24
+#define SYS_FCNTL 25
+#define SYS_IOCTL 29
+#define SYS_MKDIR 34
+#define SYS_UNLINK 35
+#define SYS_SYMLINK 36
+#define SYS_LINK 37
+#define SYS_RENAME 38
+#define SYS_STATFS 43
+#define SYS_ACCESS 48
+#define SYS_CHDIR 49
+#define SYS_CHMOD 53
+#define SYS_OPEN 56
+#define SYS_CLOSE 57
+#define SYS_PIPE 59
+#define SYS_GETDENTS 61
+#define SYS_LSEEK 62
+#define SYS_READ 63
+#define SYS_WRITE 64
+#define SYS_PREAD 67
+#define SYS_PWRITE 68
+#define SYS_PPOLL 73
+#define SYS_READLINK 78
+#define SYS_STAT 79
+#define SYS_FSTAT 80
+#define SYS_EXIT 93
+#define SYS_EXIT_ALL 94
+#define SYS_FUTEX 98
+#define SYS_NANOSLEEP 101
+#define SYS_CLOCK 113
+#define SYS_CPU_SET 123
+#define SYS_YIELD 124
+#define SYS_KILL 129
+#define SYS_SIGACTION 134
+#define SYS_SETSID 157
+#define SYS_GETPID 172
+#define SYS_GETPPID 173
+#define SYS_GETUID 174
+#define SYS_GETGID 176
+#define SYS_GETTID 178
+#define SYS_SOCKET 198
+#define SYS_SOCKETPAIR 199
+#define SYS_BIND 200
+#define SYS_LISTEN 201
+#define SYS_CONNECT 203
+#define SYS_SOCKNAME 204
+#define SYS_SENDTO 206
+#define SYS_RECVFROM 207
+#define SYS_SETSOCKOPT 208
+#define SYS_GETSOCKOPT 209
+#define SYS_SHUTDOWN 210
+#define SYS_MUNMAP 215
+#define SYS_CLONE 220
+#define SYS_EXEC 221
+#define SYS_MMAP 222
+#define SYS_MPROTECT 226
+#define SYS_ACCEPT 242
+#define SYS_WAIT 260
+#define SYS_RANDOM 278
+#define SYS_JARIC_FRAME 400
+#define SYS_JARIC_TOUCH 401
+
+// ---- how a file is opened: add the ones you need with |   (OPEN_WRITE | OPEN_CREATE | OPEN_TRUNC: write a new or an emptied file)
+#define OPEN_READ 0
+#define OPEN_WRITE 1
+#define OPEN_RDWR 2
+#define OPEN_CREATE 64
+#define OPEN_EXCL 128
+#define OPEN_NOCTTY 256
+#define OPEN_TRUNC 512
+#define OPEN_APPEND 1024
+#define OPEN_NONBLOCK 2048
+#define OPEN_DIR 16384
+#define OPEN_CLOEXEC 524288
+#define OPEN_PATH 2097152
+// the rights of a new file or folder (octal 0644, 0755, 0600, 0755)
+#define MODE_FILE 420
+#define MODE_DIR 493
+#define MODE_PRIVATE 384
+#define MODE_PROGRAM 493
+// where a seek counts from: the start, the place now, the end
+#define SEEK_START 0
+#define SEEK_HERE 1
+#define SEEK_END 2
+// a name that is relative to the folder you are in
+#define FD_HERE (0 - 100)
+// wait: do not wait for a child that has not ended
+#define WAIT_NOW 1
+
+// ---- signals
+#define SIG_HUP 1
+#define SIG_INT 2
+#define SIG_QUIT 3
+#define SIG_KILL 9
+#define SIG_USR1 10
+#define SIG_USR2 12
+#define SIG_PIPE 13
+#define SIG_ALARM 14
+#define SIG_TERM 15
+#define SIG_CHILD 17
+#define SIG_CONT 18
+#define SIG_STOP 19
+#define SIG_WINCH 28
+
+// ---- what a call gives back when it fails (a number below zero; Error::reason(n) says it in words)
+#define ERR_PERM (0 - 1)
+#define ERR_NOENT (0 - 2)
+#define ERR_NOPROC (0 - 3)
+#define ERR_INTR (0 - 4)
+#define ERR_IO (0 - 5)
+#define ERR_BADF (0 - 9)
+#define ERR_NOCHILD (0 - 10)
+#define ERR_AGAIN (0 - 11)
+#define ERR_NOMEM (0 - 12)
+#define ERR_ACCESS (0 - 13)
+#define ERR_FAULT (0 - 14)
+#define ERR_EXIST (0 - 17)
+#define ERR_NOTDIR (0 - 20)
+#define ERR_ISDIR (0 - 21)
+#define ERR_INVAL (0 - 22)
+#define ERR_NOTTY (0 - 25)
+
+// ---- the terminal (the requests of ioctl) and the pseudo terminal
+#define TTY_GET 21505
+#define TTY_SET 21506
+#define TTY_CLAIM 21518
+#define TTY_SIZE 21523
+#define TTY_RESIZE 21524
+#define PTY_UNLOCK 1074025521
+#define PTY_NUM 2147767344
+
+// ---- memory: who may use it, and how it is shared
+#define MEM_READ 1
+#define MEM_WRITE 2
+#define MEM_RUN 4
+#define MEM_SHARED 1
+#define MEM_COPY 2
+#define MEM_ANON 32
+#define MEM_LAZY 16384
+
+// ---- sockets: the family, the kind, the level and the options
+#define NET_LOCAL 1
+#define NET_IP 2
+#define NET_STREAM 1
+#define NET_DGRAM 2
+#define NET_SOCKET 1
+#define NET_RCVTIME 20
+#define NET_STOP_SEND 1
+// questions about a network interface (ioctl): its name, flags, address, mask, hardware address (MAC) and the biggest packet (MTU)
+#define NET_IF_NAME 35088
+#define NET_IF_FLAGS 35091
+#define NET_IF_ADDR 35093
+#define NET_IF_MASK 35099
+#define NET_IF_MTU 35105
+#define NET_IF_MAC 35111
+
 // The prelude: read in front of every program (unused functions are left out).
 // Mem: a small heap. Every block has a 16-byte header: [size, next-free].
 i64 std_heap_cur;
@@ -27,9 +194,9 @@ void __panic(char^ msg) {
     __flush();
     i64 n = 0;
     while msg[n] != 0 { n += 1; }
-    syscall(64, 2, "panic: ", 7);
-    syscall(64, 2, msg, n);
-    syscall(64, 2, "\n", 1);
+    syscall(SYS_WRITE, 2, "panic: ", 7);
+    syscall(SYS_WRITE, 2, msg, n);
+    syscall(SYS_WRITE, 2, "\n", 1);
     // the functions that were running, innermost first (the frames are linked: [fp] = caller's fp, [fp + 8] = return address)
     i64^ fp = (i64^)__fp();
     i64^ tab = (i64^)__fntab();
@@ -44,23 +211,23 @@ void __panic(char^ msg) {
         }
         if best < 0 { break; }
         char^ name = (char^)tab[best * 2 + 1];
-        syscall(64, 2, "  at ", 5);
+        syscall(SYS_WRITE, 2, "  at ", 5);
         i64 i = 0;
         if name[0] == '_' && name[1] == '_' { i = 2; }              // a name of the library: __Arr__nullerr is shown as Arr::nullerr
         while name[i] != 0 {
             if name[i] == '_' && name[i + 1] == '_' {
-                syscall(64, 2, "::", 2);
+                syscall(SYS_WRITE, 2, "::", 2);
                 i += 2;
             } else {
-                syscall(64, 2, @name[i], 1);
+                syscall(SYS_WRITE, 2, @name[i], 1);
                 i += 1;
             }
         }
-        syscall(64, 2, "\n", 1);
+        syscall(SYS_WRITE, 2, "\n", 1);
         fp = (i64^)fp[0];
         depth += 1;
     }
-    syscall(94, 134);
+    syscall(SYS_EXIT_ALL, 134);
 }
 
 
@@ -100,8 +267,8 @@ struct Cpu {
             char^ msg = "this program needs the CPU extension crc32 (#require cpu \"crc32\"), and this CPU does not have it\n";
             i64 n = 0;
             while msg[n] != 0 { n += 1; }
-            syscall(64, 2, msg, n);
-            syscall(93, 1);
+            syscall(SYS_WRITE, 2, msg, n);
+            syscall(SYS_EXIT, 1);
         }
     }
     static void speculation_barrier() { __cpu_speculation_barrier(); }   // nothing after it runs ahead of the branches before it (dsb nsh + isb; Spectre)
@@ -253,7 +420,7 @@ struct Mem {
         if std_debug != 0 { return Mem::dbg_alloc(n); }
         if std_mt == 0 { return Mem::alloc_raw(n); }          // one thread only: no lock
         while __cas(@std_mem_lock, 0, 1) != 0 {
-            syscall(124);                  // sched_yield: let the thread that holds the heap finish
+            syscall(SYS_YIELD);                  // sched_yield: let the thread that holds the heap finish
         }
         void^ r = Mem::alloc_raw(n);
         __xchg(@std_mem_lock, 0);
@@ -264,7 +431,7 @@ struct Mem {
         if std_heap_cur + need > std_heap_end {
             i64 chunk = std_chunk;
             if need > chunk { chunk = (need + 4095) / 4096 * 4096; }
-            i64 base = syscall(222, 0, chunk, 3, 34, -1, 0);      // mmap: anonymous, read + write
+            i64 base = syscall(SYS_MMAP, 0, chunk, 3, 34, -1, 0);      // mmap: anonymous, read + write
             if base < 0 { return 0; }
             std_heap_cur = base;
             std_heap_end = base + chunk;
@@ -305,7 +472,7 @@ struct Mem {
     // a block of 256 KB or more: pages of its own, returned to the system when it is freed (null: the old way is used)
     static void^ alloc_direct(i64 need) {
         i64 len = (need + 4095) / 4096 * 4096;
-        i64 mb = syscall(222, 0, len, 3, 34, -1, 0);
+        i64 mb = syscall(SYS_MMAP, 0, len, 3, 34, -1, 0);
         if mb < 0 && mb > -4096 { return null; }
         i64^ mh = (i64^)mb;
         mh[0] = len;
@@ -324,7 +491,7 @@ struct Mem {
             if std_direct[dj] == blk {
                 std_direct[dj] = 0;
                 std_direct_n -= 1;
-                syscall(215, blk, size);
+                syscall(SYS_MUNMAP, blk, size);
                 return true;
             }
             dj += 1;
@@ -405,7 +572,7 @@ struct Mem {
             return;
         }
         while __cas(@std_mem_lock, 0, 1) != 0 {
-            syscall(124);
+            syscall(SYS_YIELD);
         }
         Mem::free_raw(p);
         __xchg(@std_mem_lock, 0);
@@ -545,13 +712,13 @@ struct Mem {
     // ---- the checks of a -d build (the program calls debug_on first)
     static void debug_on() {
         std_debug = 1;
-        std_dbg_tab = (i64^)syscall(222, 0, 786432, 3, 34, -1, 0);
+        std_dbg_tab = (i64^)syscall(SYS_MMAP, 0, 786432, 3, 34, -1, 0);
         if (i64)std_dbg_tab < 0 && (i64)std_dbg_tab > -4096 { std_dbg_tab = null; std_dbg_full = 1; std_guard_n = 12000; }
     }
     static void dbg_text(char^ t) {
         i64 n = 0;
         while t[n] != 0 { n += 1; }
-        syscall(64, 2, t, n);
+        syscall(SYS_WRITE, 2, t, n);
     }
     static void dbg_num(i64 v) {
         char d[24];
@@ -566,7 +733,7 @@ struct Mem {
             d[k] = '0' + v % 10;
             v = v / 10;
         }
-        syscall(64, 2, @d + k, 24 - k - 1);
+        syscall(SYS_WRITE, 2, @d + k, 24 - k - 1);
     }
     // the name of the first function in the chain of the callers that is not a function of the library
     static char^ dbg_where() {
@@ -624,9 +791,9 @@ struct Mem {
     static void^ dbg_guard_alloc(i64 n) {
         i64 sz = ((n + 15) >> 4) * 16;
         i64 pages = (sz + 16 + 4095) >> 12;
-        i64 base = syscall(222, 0, (pages + 1) * 4096, 3, 34, -1, 0);
+        i64 base = syscall(SYS_MMAP, 0, (pages + 1) * 4096, 3, 34, -1, 0);
         if base < 0 && base > -4096 { return null; }
-        syscall(226, base + pages * 4096, 4096, 0);
+        syscall(SYS_MPROTECT, base + pages * 4096, 4096, 0);
         i64 blk = base + pages * 4096 - sz;
         i64^ hh = (i64^)(blk - 16);
         hh[0] = sz + 16;
@@ -663,7 +830,7 @@ struct Mem {
     static void^ alloc_locked(i64 n) {
         if std_mt == 0 { return Mem::alloc_raw(n); }
         while __cas(@std_mem_lock, 0, 1) != 0 {
-            syscall(124);
+            syscall(SYS_YIELD);
         }
         void^ r = Mem::alloc_raw(n);
         __xchg(@std_mem_lock, 0);
@@ -694,7 +861,7 @@ struct Mem {
                 std_dbg_tab[gs * 3 + 1] = 0 - 1;
                 std_dbg_n -= 1;
                 std_free_n += 1;
-                syscall(226, (i64)p + size - pages * 4096, pages * 4096, 0);
+                syscall(SYS_MPROTECT, (i64)p + size - pages * 4096, pages * 4096, 0);
                 return;
             }
         }
@@ -1847,7 +2014,7 @@ struct __In {
     // the next byte without taking it, or -1 at the end of the input
     static i64 peek() {
         if std_in_pos >= std_in_len {
-            i64 n = syscall(63, 0, @std_in_buf, 4096);
+            i64 n = syscall(SYS_READ, 0, @std_in_buf, 4096);
             if n <= 0 { return -1; }
             std_in_len = n;
             std_in_pos = 0;
@@ -2053,7 +2220,7 @@ struct __In {
             at = __In::put(@m, at, " characters (char[");
             at = __In::putnum(@m, at, cap);
             at = __In::put(@m, at, "] - 1 for \\0)\n");
-            syscall(64, 2, @m, at);
+            syscall(SYS_WRITE, 2, @m, at);
         }
         return n;
     }
@@ -2072,7 +2239,7 @@ void __flush() {
     g[110] = 0;
     i64 off = 0;
     while off < n {
-        i64 r = syscall(64, 1, (char^)(__gl() + 896 + off), n - off);
+        i64 r = syscall(SYS_WRITE, 1, (char^)(__gl() + 896 + off), n - off);
         if r <= 0 { break; }
         off += r;
     }
@@ -2081,7 +2248,7 @@ void __flush() {
 // the same as write(fd, p, n) for the program's output
 void __wr(i64 fd, char^ p, i64 n) {
     if fd != 1 {
-        syscall(64, fd, p, n);
+        syscall(SYS_WRITE, fd, p, n);
         return;
     }
     i64^ g = (i64^)__gl();
@@ -2089,13 +2256,13 @@ void __wr(i64 fd, char^ p, i64 n) {
     if mode == 0 {
         char t[64];
         mode = 1;
-        if syscall(29, 1, 21505, @t) == 0 { mode = 2; }
+        if syscall(SYS_IOCTL, 1, 21505, @t) == 0 { mode = 2; }
         g[111] = mode;
     }
     if mode == 2 {
         i64 off = 0;
         while off < n {
-            i64 r = syscall(64, 1, p + off, n - off);
+            i64 r = syscall(SYS_WRITE, 1, p + off, n - off);
             if r <= 0 { break; }
             off += r;
         }
@@ -2105,7 +2272,7 @@ void __wr(i64 fd, char^ p, i64 n) {
     if n >= 16384 {
         i64 off2 = 0;
         while off2 < n {
-            i64 r2 = syscall(64, 1, p + off2, n - off2);
+            i64 r2 = syscall(SYS_WRITE, 1, p + off2, n - off2);
             if r2 <= 0 { break; }
             off2 += r2;
         }
@@ -2215,7 +2382,7 @@ struct __Mt {
     // how many threads the machine can run at once (1 .. 16)
     static i64 cores() {
         char mask[128];
-        i64 n = syscall(123, 0, 128, @mask);               // sched_getaffinity
+        i64 n = syscall(SYS_CPU_SET, 0, 128, @mask);               // sched_getaffinity
         if n <= 0 { return 4; }
         i64 c = 0;
         for i in 0..n {
@@ -2244,7 +2411,7 @@ struct __Mt {
             blk[p * 8 + 1] = lo + n * p / parts;
             blk[p * 8 + 2] = lo + n * (p + 1) / parts;
             blk[p * 8 + 3] = 0;
-            i64 base = syscall(222, 0, size, 3, 34, -1, 0);
+            i64 base = syscall(SYS_MMAP, 0, size, 3, 34, -1, 0);
             if base < 0 { throw "cannot start the threads of the #multithread loop"; }
             blk[p * 8 + 4] = base;
             i64 top = base + size - 1024;
@@ -2255,15 +2422,15 @@ struct __Mt {
         }
         for p in 0..parts {
             while blk[p * 8 + 3] != 0 {
-                syscall(98, (i64)blk + p * 64 + 24, 0, blk[p * 8 + 3], 0, 0, 0);
+                syscall(SYS_FUTEX, (i64)blk + p * 64 + 24, 0, blk[p * 8 + 3], 0, 0, 0);
             }
-            syscall(215, blk[p * 8 + 4], size);
+            syscall(SYS_MUNMAP, blk[p * 8 + 4], size);
         }
     }
 }
 
 // The routines that the ARM32 target needs and that the ARM64 target has as assembly in the compiler (docs/design/15-arm32.md).
-// They are written in J2K and made by the same back end as the program; the compiler calls them by name (__a32_*) for the operations that
+// They are written in Jex and made by the same back end as the program; the compiler calls them by name (__a32_*) for the operations that
 // a 32 bit machine has no instruction for (division, the high half of a product) and for the printing of jout.
 // Nothing here is used by the ARM64 target: a function that nobody calls is not made.
 
@@ -2354,7 +2521,7 @@ i64 __a32_fixargs(i64 sp) {
         }
         k += 2;
     }
-    i64 mem = syscall(222, 0, (w + 2) * 8, 3, 34, -1, 0);
+    i64 mem = syscall(SYS_MMAP, 0, (w + 2) * 8, 3, 34, -1, 0);
     i64^ nw = (i64^)mem;
     i64 j = 0;
     while j <= w {
@@ -2393,7 +2560,7 @@ void __a32_hex(i64 v) {
         i -= 1;
     }
     b[8] = 0;
-    syscall(64, 2, @b, 8);
+    syscall(SYS_WRITE, 2, @b, 8);
 }
 
 void __a32_segv(i64 sig, i64 info, i64 uc) {
@@ -2406,14 +2573,14 @@ void __a32_segv(i64 sig, i64 info, i64 uc) {
     __a32_errtext(" address=0x");
     __a32_hex(si[3]);
     __a32_errtext("\n");
-    syscall(94, 139);
+    syscall(SYS_EXIT_ALL, 139);
 }
 
 void __a32_errtext(char^ s) {
     __flush();
     i64 n = 0;
     while s[n] != 0 { n += 1; }
-    syscall(64, 2, s, n);
+    syscall(SYS_WRITE, 2, s, n);
 }
 
 void __a32_print_str(char^ s) {
@@ -2576,7 +2743,7 @@ void __a32_uncaught(char^ msg) {
     __a32_errtext("uncaught exception: ");
     __a32_errtext(msg);
     __a32_errtext("\n");
-    syscall(94, 1);
+    syscall(SYS_EXIT_ALL, 1);
 }
 
 // ---- the system calls of the program: the structures that the ARM64 table passes (timespec with 64-bit fields ...) have 32-bit fields here

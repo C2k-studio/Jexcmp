@@ -77,7 +77,7 @@ jout << steps << "\n";
 - **Count halvings** — Start at 1024. Divide by 2 until you reach 1, count the divisions, and print halvings 10. Output: `halvings 10`. Hint: Use while m > 1 and count each step
 
 ## Arrays and lists
-**What it is.** An array stores its values next to each other in memory. You can read place i at once, in O(1). But putting a value in the middle means moving the values after it. A list in J2K is an array that grows with push and shrinks with pop, which removes the last value. Adding at the end is fast, on average O(1).
+**What it is.** An array stores its values next to each other in memory. You can read place i at once, in O(1). But putting a value in the middle means moving the values after it. A list in Jex is an array that grows with push and shrinks with pop, which removes the last value. Adding at the end is fast, on average O(1).
 **Why it matters.** Almost every data structure is built on arrays. When you know how much reading, writing and inserting cost in each place, you can choose the right structure for the job.
 **How to do it.**
 
@@ -136,7 +136,7 @@ jout << a.len << "\n";
 }
 ```
   Output: `1`. Two pushes add two values. One pop removes one, so one value is left.
-- The method that adds a value at the end of a list in J2K is ___. — Answer: **push**. push adds the value at the end.
+- The method that adds a value at the end of a list in Jex is ___. — Answer: **push**. push adds the value at the end.
 - Adding three values and then removing the last one: make an empty arr → push the first, second and third value → pop once → check that len is 2. You must add before you can remove, and len shows how many values are left.
 - Why is inserting at the front of an array slower than pushing at the end?
   - a) Because every value must move one place to the right first  b) Because push works at the front  c) Because arrays do not take values  — Answer: a. Inserting at the front moves every value, which is O(n). Push at the end is O(1) on average.
@@ -309,7 +309,7 @@ jout << buf[head] << "\n";
 - **Reuse** — In a ring buffer of size 3, add 1, 2 and 3, take out the first value, add 4, then take out two values and print 2 3. Output: `2 3`. Hint: The free place is reused because of the % by cap
 
 ## Hash table
-**What it is.** A hash table finds a value from its key in about one step. A hash function turns the key into a place in an array. When two keys get the same place, that is a collision. Open addressing tries the next place. J2K gives you Map<K, V>, which does this work for you.
+**What it is.** A hash table finds a value from its key in about one step. A hash function turns the key into a place in an array. When two keys get the same place, that is a collision. Open addressing tries the next place. Jex gives you Map<K, V>, which does this work for you.
 **Why it matters.** Values that are searched by name, such as users or words in a dictionary, must be found fast. Searching one by one in a big array is too slow. Hash tables are used in databases and in almost every language.
 **How to do it.**
 

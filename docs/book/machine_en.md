@@ -50,7 +50,7 @@ jout << sum << "\n";
 - **Count steps** — Run a loop of 10 turns. Each turn adds 3 to total. Print total 30. Output: `total 30`. Hint: Use total += 3 inside the loop
 
 ## Bits and bytes
-**What it is.** Data in memory is kept as bits. Eight bits make one byte. The type of a value decides how many bytes it uses. A char uses one byte. An int in J2K uses eight bytes. A float uses four bytes, and a double uses eight bytes. The size tells you how much memory an array needs.
+**What it is.** Data in memory is kept as bits. Eight bits make one byte. The type of a value decides how many bytes it uses. A char uses one byte. An int in Jex uses eight bytes. A float uses four bytes, and a double uses eight bytes. The size tells you how much memory an array needs.
 **Why it matters.** When you know the size of each type, you know how big an array is in memory and when the memory will run out. Using float instead of double makes an array half the size, so the CPU can read more values for each memory read.
 **How to do it.**
 
@@ -326,7 +326,7 @@ jout << count << "\n";
 - **Even numbers** — Count the even numbers from 1 to 10 with an if and print even 5. Output: `even 5`. Hint: Use % 2 == 0
 
 ## SIMD: many values at once
-**What it is.** SIMD means one instruction works on many values at the same time. The NEON registers of ARM64 are 128 bits, so they hold four float values at once. The type f32x4 in J2K holds four values, and adding a vector to itself does all four lanes in one instruction.
+**What it is.** SIMD means one instruction works on many values at the same time. The NEON registers of ARM64 are 128 bits, so they hold four float values at once. The type f32x4 in Jex holds four values, and adding a vector to itself does all four lanes in one instruction.
 **Why it matters.** Pictures, sound and matrix products repeat the same work millions of times. Doing it one value at a time is slow. SIMD does several values per instruction, and sometimes the compiler makes SIMD code from a plain loop by itself.
 **How to do it.**
 
@@ -479,7 +479,7 @@ jout << (a == 0.75) << "\n";
 - **Difference** — Work out 1.0 - 0.9 and print close if the result differs from 0.1 by at most 0.000001, otherwise print far. Output: `close`. Hint: The result differs from 0.1 by a tiny amount
 
 ## Fused multiply-add (FMA)
-**What it is.** Some CPUs have a fused multiply-add instruction. It does a * b + c in one instruction and rounds only once. The answer can differ a little from multiplying first and adding after, which rounds twice. The J2K compiler uses this instruction by itself, and the switch -nofma turns it off so that results can be compared.
+**What it is.** Some CPUs have a fused multiply-add instruction. It does a * b + c in one instruction and rounds only once. The answer can differ a little from multiplying first and adding after, which rounds twice. The Jex compiler uses this instruction by itself, and the switch -nofma turns it off so that results can be compared.
 **Why it matters.** One instruction is faster and a little more exact, but the answer can differ slightly from what you expect. You must know this when you compare results with another program.
 **How to do it.**
 

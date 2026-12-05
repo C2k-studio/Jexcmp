@@ -12,7 +12,7 @@ i64 main() {
         i64 n = sizes[q];
         String src = "#version 310 es\nprecision highp float;\nlayout(local_size_x = 16, local_size_y = 16) in;\n";
         src = src + "layout(std430, binding = 0) readonly buffer A { float a[]; };\nlayout(std430, binding = 1) readonly buffer B { float b[]; };\nlayout(std430, binding = 2) buffer C { float c[]; };\n";
-        src = src + "shared float ta[16][16];\nshared float tb[16][16];\nconst uint N = " + str(n) + "u;\n";
+        src = src + "shared float ta[16][16];\nshared float tb[16][16];\nconst uint N = " + stg(n) + "u;\n";
         src = src + "void main() {\n uint row = gl_GlobalInvocationID.y; uint col = gl_GlobalInvocationID.x; uint lr = gl_LocalInvocationID.y; uint lc = gl_LocalInvocationID.x;\n float acc = 0.0;\n";
         src = src + " for (uint t = 0u; t < N / 16u; t++) {\n  ta[lr][lc] = a[row * N + t * 16u + lc];\n  tb[lr][lc] = b[(t * 16u + lr) * N + col];\n  barrier();\n";
         src = src + "  for (uint k = 0u; k < 16u; k++) { acc += ta[lr][k] * tb[k][lc]; }\n  barrier();\n }\n c[row * N + col] = acc;\n}\n";

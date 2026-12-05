@@ -1,7 +1,7 @@
 # Learn Jex: a step-by-step tutorial
 
 This tutorial teaches the language by small programs. Each program was compiled and run to produce the output you see.
-You need the compiler (see the README: `curl -fsSL https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh`).
+You need the compiler (see the README: `curl -fsSL https://raw.githubusercontent.com/C2k-studio/Jexcmp/main/install.sh | sh`).
 Type a program into a file such as `hello.jex`, then:
 
 ```bash
@@ -191,9 +191,6 @@ For the complete list of features see [LANGUAGE.md](LANGUAGE.md); for the comman
 Every program starts at `main`. `jout <<` prints; `\n` is a new line. Save this as `hello.jex`.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "Hello, Jex!\n";
 }
@@ -216,9 +213,6 @@ For bigger numbers use `i64` (64 bit). The small ones are `i8`, `i16` (8 and 16 
 `jout` prints decimals too. Lines end with `;`.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int apples = 5;
     int pears = 3;
@@ -253,9 +247,6 @@ A `bool` is not a number: `if total` is an error, write `if total != 0`. Likewis
 `if`, `else if`, `else` choose what to run. Conditions use `== != < > <= >=` and `&&` (and), `||` (or), `!` (not). Braces are always needed.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int score = 72;
     if score >= 90 {
@@ -285,9 +276,6 @@ passed
 `break` leaves a loop, `continue` skips to the next round.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int i = 1;
     while i <= 3 {
@@ -320,9 +308,6 @@ A function has a result type, a name and parameters. `void` means no result. A f
 Two short words start a function: `fn` means that it returns an `int` and `fnv` that it returns nothing (`fn add(int a, int b) { return a + b; }`, `fnv hello() { jout << "hi\n"; }`). The long forms `int add(...)` and `void hello()` work too. A `main` that has a result and no `return` ends with 0 and the compiler warns: write `return 0;`, or `fnv main()`.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << square(7) << "\n";
     jout << sum_to(10) << "\n";
@@ -360,9 +345,6 @@ Hello, Ann!
 `char word[] = "banana"` sizes it for you. Arrays can have up to three dimensions: `int grid[2][3]`.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int scores[5];
     for i in 0..5 { scores[i] = (i + 1) * 10; }
@@ -401,9 +383,6 @@ Build with `jexcmp prog.jex -d -o prog` to stop with a message when an index is 
 a word for a `char` array. `jin` reads decimals too. Words are separated by spaces or new lines.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     char name[20];
     int age;
@@ -428,7 +407,7 @@ Run it and type `Ann 30` (or pipe it in: `echo "Ann 30" | ./input`). Bad input t
 
 ```jex
 #import <stdlib>
-using stdlib;
+
 using Input;
 
 fnv main() {
@@ -459,9 +438,6 @@ again? [y/n] ok
 A `struct` groups values. Functions inside it are methods; they receive the object as `self`. `Rect r = {3, 4};` fills the fields in order.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct Rect {
     int w;
     int h;
@@ -500,9 +476,6 @@ An `enum class` is a list of named values. `switch` picks the case that matches,
 An enum is not a number, so you cannot mix them up by accident.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 enum class Light { Red, Yellow, Green };
 
 fnv say(Light l) {
@@ -542,9 +515,6 @@ If a `switch` on an enum forgets a member, the compiler warns you (use `-st` to 
 `p[i]` reaches the i-th element (there is no `p + 1`).
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv bump(int^ p) {
     p^ = p^ + 1;
 }
@@ -613,9 +583,6 @@ Methods: `push`, `append`, `pop`, `clear`, `find`, `slice(from, to)`, `c()` (the
 A `String` is freed at the end of its block, and `String b = a;` makes a separate copy.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 String shout(String s) {
     String r = s + "!";
     return r;
@@ -652,9 +619,6 @@ A function or struct can take a type as a parameter: write it in `<>` after the 
 A function finds the type from its arguments: `largest(3, 9)`; you can also write it, `largest<int>(3, 9)`. A struct always has it written: `Box<double>`.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 T largest<T>(T a, T b) {
     if a > b { return a; }
     return b;
@@ -692,7 +656,6 @@ A list is a dynamic array with more tools: `sort`, `insert`, `remove`, `contains
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     int[] scores = arr(4);
@@ -734,9 +697,6 @@ A lambda is a small function written right where you need it: `int(int a, int b)
 pointer, or kept in a variable of type `int(int, int)^`. It cannot use the variables around it.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn apply(int(int, int)^ f, int x, int y) {
     return f(x, y);
 }
@@ -762,9 +722,6 @@ The types are written out, so a lambda reads like a function. If the body needs 
 `throw "text"` stops what you are doing and jumps to the nearest `catch`. Without a `catch` the program stops and prints `uncaught exception: text`.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn divide(int a, int b) {
     if b == 0 { throw "cannot divide by zero"; }
     return a / b;
@@ -789,7 +746,7 @@ error: cannot divide by zero
 
 ## Lesson 18. Decimals and the Math library
 
-`#import <stdlib>` brings the standard library and `using stdlib` lets you write `sqrt(x)` instead of `Math::sqrt(x)` (every program that prints needs both lines; the tutorial adds them at the top). If two modules have the same function name (`write` is in `Sys` and `File`), write the module: `File::write(...)`. Casts are explicit: `(int)x`, `(double)n`.
+`#import <stdlib>` brings the standard library and `using stdlib` lets you write `sqrt(x)` instead of `Math::sqrt(x)` (a program that only prints and calculates needs neither line; `Math::sqrt(x)` needs the import, and the `using` is only to drop the prefix; the lessons that use them have them at the top). If two modules have the same function name (`write` is in `Sys` and `File`), write the module: `File::write(...)`. Casts are explicit: `(int)x`, `(double)n`.
 
 ```jex
 #import <stdlib>
@@ -886,9 +843,6 @@ Compile only the main file: `jexcmp multi.jex -o multi`; the imported file is re
 Putting it together: read words until the input ends (reading past the end throws `end of input`) and report how many there were and the longest.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn length(char^ s) {
     int n = 0;
     while s[n] != 0 { n++; }
@@ -932,7 +886,6 @@ An operation that can fail gives a `Result<T, Error>`; a value that may be missi
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 Result<int, Error> parse(String s) {
     if s.len == 0 { return Result<int, Error>::Err(Error::make(ErrorKind::Invalid, "empty text")); }
@@ -975,9 +928,6 @@ true true
 `defer statement;` runs when the block is left, whichever way it is left: at the end, by `return`, `break` or `continue`, or when an error passes through. The last `defer` runs first. It is the place for `close`, `free`, `unlock`: you write it next to the thing it undoes and you cannot forget it on one of the paths.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv work(int n) {
     defer jout << "leaving work(" << n << ")\n";
     if n > 5 {
@@ -1023,9 +973,6 @@ first defer
 A struct can say which of its methods an operator calls: write `operator` in front of the method. `+` calls `add`, `-` calls `sub`, `*` calls `mul`, `/` calls `div`, `==` and `!=` call `eq`, `-v` calls `neg`. Then `a + b * 2` reads like arithmetic, and the vectors, matrices and complex numbers of the math libraries are made the same way.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct Money {
     int cents;
     operator Money add(self, Money o) { Money r = {self.cents + o.cents}; return r; }
@@ -1055,7 +1002,6 @@ Output:
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     Date d;
@@ -1091,7 +1037,6 @@ One year after 1970-01-01 is 1971-01-01, a Friday (5). 2024 is a leap year, so F
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     String text = "{\"name\": \"Jex\", \"version\": 0.9, \"tags\": [\"fast\", \"small\"], \"ok\": true}";
@@ -1123,7 +1068,6 @@ A node that is not there is -1 and gives an empty answer, so a wrong name does n
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     String[] f = Csv::split_line("Ann,\"Lee, Jr\",30");
@@ -1151,7 +1095,6 @@ The field `Lee, Jr` keeps its comma, and `join_line` puts the quotes back becaus
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     jout << Regex::matches("[a-z]+@[a-z]+\\.com", "ann@mail.com") << " " << Regex::find("[0-9]+", "room 42, floor 7") << " " << Regex::find_text("[0-9]+", "room 42, floor 7") << "\n";
@@ -1176,7 +1119,6 @@ The hash of `abc` is a well-known test value of SHA-256 (`ba7816bf...`). `Base64
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     jout << Path::join("dir", "file.txt") << "\n";
@@ -1209,9 +1151,6 @@ An `i64` is 64 bits (an `int` is 32). `>>` and `<<` shift the bits, `&` keeps bi
 `popcount` (how many bits are 1), `clz` / `ctz` (zero bits in front / after), `rotl` / `rotr` (turn the bits round), `bswap` (reverse the 8 bytes).
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int x = 0xB0;
     jout << x << " " << Bit::popcount(x) << " " << Bit::clz(x) << " " << Bit::ctz(x) << "\n";
@@ -1238,9 +1177,6 @@ When 64 bits are not enough you keep a number in several words and add word by w
 `Bit::mul_wide` gives the whole 128-bit product, `Bit::div_rem` the quotient and the remainder together, `Bit::add_sat` an addition that stops at the largest number instead of wrapping.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     // (5, -1) + (0, 1) as numbers of two words: high word first
     BitCarry lo = Bit::add_carry(-1, 1, 0);
@@ -1271,9 +1207,6 @@ The compiler does not hide what it makes: `jexcmp program.jex -show NAME` writes
 Small functions are often put inside their callers, so a function that is called once can have no code of its own. Here `scale` is kept because `main` calls it in a loop.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn scale(int x, int k) {
     return (x * k) >> 2;
 }
@@ -1309,9 +1242,6 @@ Run `jexcmp showcode.jex -show scale` to see the lines above (they are the code 
 A hot function should stay small. `#expect instructions <= N` in front of a function makes the compiler stop, with the real count, when the function grows past N: after a change of your program, or a new compiler.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 #expect instructions <= 12
 i64 clamp(i64 x, i64 lo, i64 hi) {
     if x < lo { return lo; }
@@ -1338,7 +1268,6 @@ Try `#expect instructions <= 2` and compile again: the compiler says how many in
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 #import <cpu>
 using cpu::thread;
@@ -1374,9 +1303,6 @@ The CPU keeps the numbers it works on in registers, named `x0` ... `x30`. A `reg
 Inside the block every statement is one instruction.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 i64 add_mul(i64 a, i64 b, i64 c) {
     i64 r = 0;
     register {
@@ -1410,9 +1336,6 @@ A `naked` function has no prologue and no epilogue: the body is all there is, an
 Here is `write` (number 64) written by hand, with no library at all.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 naked fn my_write(int fd, char^ buf, int n) {
     Reg::x8 = 64;
     svc(0);
@@ -1440,9 +1363,6 @@ hello
 After an addition or a comparison the CPU keeps four flags: `n` (negative), `z` (zero), `c` (carry) and `v` (overflow). C hides them; here you can read them. `Cpu::inst("adds", ...)` is the instruction `adds`, which sets the flags, and `Flags::c` reads one of them as 0 or 1.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 i64 carry_of(i64 a, i64 b) {
     i64 r = 0;
     register {
@@ -1473,9 +1393,6 @@ Output:
 At the bottom there is nothing but numbers. `raw<u32>[...]` puts a 32-bit machine word in the code, exactly as you wrote it. The instruction `add x1, x1, #2` of the ARM64 CPU is the number `0x91000821`; `nop` is `0xd503201f`.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     i64 v = 5;
     register {
@@ -1503,9 +1420,6 @@ Output:
 A variable lives at an address. `@x` is that address and a pointer holds it. A `char^` looks at memory one byte at a time, so you can see how an `int` is stored: the CPU is little-endian, the lowest byte comes first. Pointers into one array are as far apart as the size of the elements. `(int)q - (int)p` is the distance in bytes.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int x = 0x0102030405060708;
     char^ b = (char^)@x;
@@ -1536,7 +1450,6 @@ A program does nothing alone: writing, memory and the process id all come from t
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     char msg[8];
@@ -1568,7 +1481,6 @@ The fastest allocator is a pointer that only moves forward (a bump allocator): a
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 int^ heap;
 int top;
@@ -1603,7 +1515,6 @@ Lesson 34 used `Atomic::add`. For a bigger piece of work (several statements tha
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 #import <cpu>
 using cpu::thread;
@@ -1641,9 +1552,6 @@ Output:
 `Cpu::counter()` reads the system counter of the CPU (no system call, a few cycles) and `Cpu::frequency()` says how many ticks make a second. It is the most exact stopwatch you have. To time code: read, run, read, subtract. `Bit::popcount` is one instruction on the CPU, so a million of them are quick.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int start = Cpu::counter();
     int sum = 0;
@@ -1666,8 +1574,6 @@ The sum is fixed, the time is not, so the program prints only whether the time w
 Graphics and physics work on groups of numbers. `vec3` is three `double`s with the operators `+ - *`, and its parts are picked by letter (`c.zyx` is the same three numbers in the reverse order). For many numbers at once the CPU has SIMD registers (NEON on ARM): the compiler turns loops over arrays into vector instructions by itself, and `#import <simd>` gives the lanes by name.
 
 ```jex
-#import <stdlib>
-using stdlib;
 #import <math>
 using math::vector;
 
@@ -1694,9 +1600,6 @@ Output:
 A thread is the kernel's way to run two things at once. Without the kernel you can still make two tasks that take turns, if each has its own stack. All that a task is, is its registers: `x19` to `x30` and the stack pointer `sp`. `frame Context { x19..x30; sp; }` names that record of 13 words. `Context::save(x0)` writes the registers to the record at `x0`, `Context::restore(x1)` loads them from the record at `x1`. After a `restore`, the `ret` goes to wherever the saved `x30` points: into the other task.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 frame Context { x19..x30; sp; }
 
 naked fnv ctx_save(int^ c) {
@@ -1751,7 +1654,6 @@ A spinlock makes threads wait for each other. A ring buffer with one writer and 
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 #import <cpu>
 using cpu::thread;
@@ -1803,9 +1705,6 @@ The sum of 1 to 1000 is 500500 every time; it was run 60 times in a row to be su
 In a `naked` function nothing is added by the compiler: you write the machine instructions, one statement for one instruction, with the registers `x0` to `x30` by name. `x2 = x2 + x3;` is `add x2, x2, x3`, `x3 = [x0 + 0];` is a load, `if x1 == 0 goto done;` compares and branches, `name:` is a label, `goto`, `ret`. The arguments come in `x0`, `x1`, ... and the result goes back in `x0`. This is the loop of `sum_words`, the same loop that a compiler makes for you, written by hand.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 naked fn sum_words(int^ p, int n) {
     x2 = 0;
 loop:
@@ -1841,9 +1740,6 @@ Output:
 `Cpu::inst("name", operands ...)` puts any instruction that the assembler knows, with registers as operands, so the CPU can do in one instruction what the language has no operator for: `umulh` is the high 64 bits of a 128-bit product, `rbit` reverses all 64 bits, `rev` reverses the 8 bytes.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 naked fn mulhi(int a, int b) {
     Cpu::inst("umulh", x0, x0, x1);
     ret;
@@ -1884,7 +1780,7 @@ A library function has a name in three layers: `Fs::fs.write(...)` is the namesp
 
 ```jex
 #import <stdlib>
-using stdlib;
+
 using Fs;
 using Str::str.len;
 
@@ -2120,8 +2016,6 @@ Output:
 `alloc[int^ p = n];` takes `n` ints from the heap; `p` owns them and they are freed at the end of the block (or at once with `free[p];`). `grow[p = m];` makes the block bigger and keeps the content. A **pool** is one big block cut into pieces: `alloc[pool[12] >> int^ a];` takes 12 ints of the pool for `a` (null when the pool has no room), `free[b];` gives one piece back, `free[pool];` frees everything.
 
 ```jex
-#import <stdlib>
-using stdlib;
 fnv main() {
     alloc[int^ pool = 32];
     alloc[pool[12] >> int^ a];
@@ -2193,12 +2087,9 @@ Output:
 
 ## Lesson 57. Building a project with makej
 
-A project with several files and programs is built by **makej** (install it with `curl -fsSL https://raw.githubusercontent.com/J2k-studio/Jextool/main/install.sh | sh -s -- makej`). The build file is a plain file called `makej` that you write by hand (`nano makej`, or `makej init` writes a start). Each `[program.NAME]` is a program to build from its `main` file (with the `flags` you give), each `[library.NAME]` a library (`-l`), and each `[step.NAME]` any shell command; `needs` lists what must be made first. This is the first program of the project, `src/hello.jex`:
+A project with several files and programs is built by **makej** (install it with `curl -fsSL https://raw.githubusercontent.com/C2k-studio/Jextool/main/install.sh | sh -s -- makej`). The build file is a plain file called `makej` that you write by hand (`nano makej`, or `makej init` writes a start). Each `[program.NAME]` is a program to build from its `main` file (with the `flags` you give), each `[library.NAME]` a library (`-l`), and each `[step.NAME]` any shell command; `needs` lists what must be made first. This is the first program of the project, `src/hello.jex`:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "hello\n";
 }
@@ -2254,9 +2145,6 @@ The first `makej` builds everything; the second finds nothing to do, because a p
 `makej -j 4` builds 4 things at the same time (the default is the number of cores that are on, 8 on a phone like this one): a target starts as soon as what it needs is done, and if one fails the others that run finish, nothing new starts, and the exit code is 1. When a build needs a loop or a condition, write the build file as a Jex program instead, `makej.jex` (it wins over the plain file when both exist):
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "a build file is a program\n";
 }
@@ -2293,9 +2181,6 @@ int main() {
 A program is not the only thing the compiler can make. With `-l` it makes a **shared library** (`.so`) whose entry points are the functions marked `export`. This is how Jex code becomes the "brain" of an Android app or a helper of any other program. The file below is a normal program here, so that this lesson can run; the library code comes after it.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "a library has no main; this lesson is a program so that it runs\n";
 }
@@ -2329,9 +2214,6 @@ An `export` function follows the calling rules of the platform: integers in `x0 
 The commands of the shell are programs too. Here the lesson program stands for the program you will write on the phone; below it, a script.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "write it with coderin, build it with jexcmp, run it\n";
 }
@@ -2479,7 +2361,7 @@ fn main() {
 }
 ```
 
-It prints `1.000000 11.000000 31.000000`. The chip is not faster for a single number; it wins when there are very many numbers and the same work on each: pictures, physics of many bodies, matrices, the layers of a neural network (`<neuron>` can use it later).
+It prints `1.000000 11.000000 31.000000`. The chip is not faster for a single number; it wins when there are very many numbers and the same work on each: pictures, physics of many bodies, matrices, the layers of a neural network (`<xtorch>` can use it later).
 
 ## Lesson 65. Vulkan: asking the chip
 
@@ -2686,13 +2568,13 @@ fn main() {
 ## Lesson 70. Numbers that learn: tensors and gradients
 
 
-A neural network is a pile of multiplications whose numbers are adjusted until the answers are right. `<neuron>` gives the pieces. A **`Tensor32`** is a table of 32-bit floats (rows x columns). A **`Graph`** records the calculation, so that it can go backwards and tell how every number should change (a **gradient**).
+A neural network is a pile of multiplications whose numbers are adjusted until the answers are right. `<xtorch>` gives the pieces. A **`Tensor32`** is a table of 32-bit floats (rows x columns). A **`Graph`** records the calculation, so that it can go backwards and tell how every number should change (a **gradient**).
 
 The smallest learning program: find `w` and `b` so that `y = w x + b` fits points that lie on `y = 2x + 1`.
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 
 Graph g;                                         // a Graph is big: keep it in a global (do not pass it around by value)
 
@@ -2727,11 +2609,11 @@ The words: **loss** = how wrong the answers are (smaller is better); **learning 
 ## Lesson 71. Teaching a network: layers, batches and AdamW
 
 
-One neuron fits a line. To learn a curve or to tell classes apart you need layers with a bend between them. A **`Linear`** layer is `x @ w + b`; between layers put `tanh` (or `relu`) or the layers collapse into one line. The classic test is XOR, which no single line can do.
+One xtorch fits a line. To learn a curve or to tell classes apart you need layers with a bend between them. A **`Linear`** layer is `x @ w + b`; between layers put `tanh` (or `relu`) or the layers collapse into one line. The classic test is XOR, which no single line can do.
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 
 Graph g;
 
@@ -2772,11 +2654,11 @@ For many examples use **mini-batches**: `shuffled(n, seed)` gives a mixed order 
 ## Lesson 72. A language model that you train on the phone
 
 
-A language model reads text and learns which letter (or word) comes next. `Gpt` of `<neuron>` is a small GPT: embeddings, blocks with attention (every place looks at the places before it) and a layer that scores the next token. It works **byte by byte**, so Thai, English and code need no tokenizer.
+A language model reads text and learns which letter (or word) comes next. `Gpt` of `<xtorch>` is a small GPT: embeddings, blocks with attention (every place looks at the places before it) and a layer that scores the next token. It works **byte by byte**, so Thai, English and code need no tokenizer.
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 
 Gpt m;
 
@@ -2799,7 +2681,7 @@ fn main() {
 }
 ```
 
-The tool `neuron` does the same for any file or folder: `neuron gpt train notes.txt`, `neuron gpt train docs/ size=medium minutes=10`, then `neuron gpt write cats.gpt "the cat"`. While it trains it prints the **check** loss, measured on the last tenth of the text that is never learned: that is the number to trust. If the loss on the learned text falls and the check loss does not, the model only remembers.
+The tool `xtorch` does the same for any file or folder: `xtorch gpt train notes.txt`, `xtorch gpt train docs/ size=medium minutes=10`, then `xtorch gpt write cats.gpt "the cat"`. While it trains it prints the **check** loss, measured on the last tenth of the text that is never learned: that is the number to trust. If the loss on the learned text falls and the check loss does not, the model only remembers.
 
 A model trained on a phone has thousands to a few million numbers and reads megabytes. It learns the style and habits of the text it reads (a code style, a language, your notes) and can complete a line. It does not know the world as the big models do; use it for a narrow job with your own text, with a search in front of it for facts.
 
@@ -2825,7 +2707,7 @@ fn main() {
 }
 ```
 
-The temperature decides how daring the choice is (0 = always the most likely token); `top-k` keeps the k best, `top-p` the best ones that together hold p of the chance; the same seed gives the same text. For one token at a time use `m.step(token)` (it gives the scores of the next token) and `m.sample(scores, temp, top_k, top_p)`. The same from the shell: `neuron llama MODEL.gguf "start"` and `neuron bench MODEL.gguf` (tokens per second). On a Kirin 990 the 15 M model writes about 120 tokens a second; a model of 500 M numbers needs a quarter of a gigabyte per token to be read, so a few tokens a second is the wall until the memory gets faster.
+The temperature decides how daring the choice is (0 = always the most likely token); `top-k` keeps the k best, `top-p` the best ones that together hold p of the chance; the same seed gives the same text. For one token at a time use `m.step(token)` (it gives the scores of the next token) and `m.sample(scores, temp, top_k, top_p)`. The same from the shell: `xtorch llama MODEL.gguf "start"` and `xtorch bench MODEL.gguf` (tokens per second). On a Kirin 990 the 15 M model writes about 120 tokens a second; a model of 500 M numbers needs a quarter of a gigabyte per token to be read, so a few tokens a second is the wall until the memory gets faster.
 
 ## Lesson 74. Fast code: what the language costs and how to ask for speed
 
@@ -2839,7 +2721,7 @@ Measure before you change. `bench/lang.jex` of the repository times the small co
 | a call of a tiny function | 2 ns |
 | 8 million reads of a big array: in a row / 16 apart / at random places | 2.5 / 6.5 / 23 ns each: **the cache decides** |
 
-Three habits that always pay: **walk memory in order** (the inner loop over the index that is next to the other in memory), **work in blocks** that fit the cache (the matrix product of `<neuron>` takes four columns of two rows at a time), and **let the chip do many numbers at once**. `<simd>` has vectors of one register: `f32x4` (four floats), `i32x4`, `f64x2`, and `i8x16` (sixteen bytes).
+Three habits that always pay: **walk memory in order** (the inner loop over the index that is next to the other in memory), **work in blocks** that fit the cache (the matrix product of `<xtorch>` takes four columns of two rows at a time), and **let the chip do many numbers at once**. `<simd>` has vectors of one register: `f32x4` (four floats), `i32x4`, `f64x2`, and `i8x16` (sixteen bytes).
 
 ```jex
 #import <stdlib>
@@ -2873,14 +2755,14 @@ fn main() {
 `jc` brings things to the phone. Four kinds, one command each:
 
 ```text
-ex install NAME          a tool of Jextool (jsh, neuron, mulap, imgj ...), or a package (git, python, clang ...)
+ex install NAME          a tool of Jextool (jsh, xtorch, mulap, imgj ...), or a package (git, python, clang ...)
 ex tools                 the list of tools         ex update        every tool and package that has a newer version
 jex list              the libraries of Jex      jex install web telegram    a library for #import <name>
 ex pkg search git        look in the packages      ex pkg list | remove NAME
 ex install FILE.jc       a program of the Jaric store (it asks for the permissions it wants)
 ```
 
-The tools are single programs written in Jex (`ex install neuron`). The **packages** are the programs of other people built for the prefix of the Jaric app (`ex install git`, `python`, `python-pip`, `clang`, `dropbear`): they are unpacked into the prefix and listed in `usr/var/lib/jcpkg/NAME.list` so that `ex pkg remove NAME` takes away exactly what was put there. The libraries are single files (`#import <name>`): `jex install NAME` puts the file where the compiler looks. Everything is checked with a SHA-256 before it is put in place; if a checksum is wrong nothing is installed.
+The tools are single programs written in Jex (`ex install xtorch`). The **packages** are the programs of other people built for the prefix of the Jaric app (`ex install git`, `python`, `python-pip`, `clang`, `dropbear`): they are unpacked into the prefix and listed in `usr/var/lib/jcpkg/NAME.list` so that `ex pkg remove NAME` takes away exactly what was put there. The libraries are single files (`#import <name>`): `jex install NAME` puts the file where the compiler looks. Everything is checked with a SHA-256 before it is put in place; if a checksum is wrong nothing is installed.
 
 To share your own tool: a folder with the program, `build.sh`, `test.sh`, `README.md`, `CHANGELOG.md`, `VERSION`; test it, release it as the repository Jextool does, and a line in `tools.txt` makes `ex install` find it. Every tool and library must have a README that says what it is, how to install it and how to use it with an example that works: when you read a README that does not teach you, fix the README.
 
@@ -3267,7 +3149,6 @@ The longer names are in `Fmt`: `Fmt::fixed`, `Fmt::thousands(1234567)` (`1,234,5
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fn main() {
     String[] items = arr(3);
@@ -3384,7 +3265,6 @@ A text is bytes. The letters of English take one byte each, but a Thai letter ta
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 // a text is bytes (UTF-8): a Thai letter is three bytes. This is how a font library reads it: byte by byte, building the number of each character.
 fn next_char(String s, int i, int^ len) {
@@ -3441,7 +3321,6 @@ A colour on the screen is `0xAARRGGBB`: alpha, red, green, blue, each 0 to 255. 
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 // a colour is 0xAARRGGBB. Drawing a colour with some alpha over another one mixes them channel by channel: this is what a screen does for every
 // dot of a shadow, a glow or the edge of a letter.
@@ -3498,7 +3377,6 @@ One secret can make as many keys as you need, one for each purpose, so that a le
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 // a key made from a secret: HKDF turns one secret into as many keys as you need, one for each purpose. (jmaip does this for every file and passkey.)
 fn main() {
@@ -3554,9 +3432,6 @@ The key for a file is `HKDF(signature of a fixed text by the passkey, random sal
 A loop that does the same thing to every element of an array can run four floats (or two doubles) at a time with NEON. The compiler does this by itself when it can see that the loop is simple. The matrix product in the **row form** is the classic case: the inner loop adds `av * b[bk + j]` to `c[ci + j]` for each `j`, and no turn depends on the one before.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // C = A * B for small matrices, written in the "row update" form: the inner loop adds a row of B, times one number, to a row of C.
 fn main() {
     int n = 4;
@@ -3593,7 +3468,7 @@ Output:
 
 Three habits help the compiler: (1) keep the row offsets in plain local `int` variables (`ci`, `bk`) and add the counter `j` to them; (2) read the number that does not change (`av`) into a local before the loop; (3) do not call functions inside the loop. If two rows could overlap in memory, the compiler tests it at run time and uses the plain loop in that case, so the result is always the same as without vectors (`-novec` shows it).
 
-The plain form `s = s + a[i*n+k] * b[k*n+j]` (a dot product) has a chain: each turn needs the sum of the one before. That is slower today (about 1.6x to 2.5x of C on the phone); for big training loops use `<neuron>` (`matmul_fast`).
+The plain form `s = s + a[i*n+k] * b[k*n+j]` (a dot product) has a chain: each turn needs the sum of the one before. That is slower today (about 1.6x to 2.5x of C on the phone); for big training loops use `<xtorch>` (`matmul_fast`).
 
 **Try:** compile with and without `-novec` and compare the output.
 
@@ -3604,9 +3479,6 @@ so one read brings the next several numbers with it. A loop that goes straight t
 That is why this kind of loop is fast, and why much of the speed in this part comes from keeping data in order.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn main() {
     int[] a = arr(1000);
     for i in 0..1000 { a.push(i % 7); }
@@ -3635,7 +3507,6 @@ a checksum of the result and a line that shows the clock went forward. Repeat th
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fn work(int[] a) {
     int s = 0;
@@ -3680,9 +3551,6 @@ twice as many numbers fit in each cache line, and four fit in one NEON register 
 (most graphics and neural network work); use `double` when a sum must be exact to many digits. Converting between them needs an explicit cast.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn main() {
     float[] f = arr(4000);
     double[] d = arr(4000);
@@ -3754,9 +3622,6 @@ The operators `+ - * /` work on all four lanes at once: one instruction does fou
 used for every lane. `.sum()`, `.min()` and `.max()` give one number from the four lanes; they turn a vector result into a single answer.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 #import <simd>
 
 fn main() {
@@ -3838,9 +3703,6 @@ column `j` of B. The sum `s` is one dot product. It is easy to read and it is th
 and `B[k][j] = k - j`, each stored in one flat array with the index `i*n + k`.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // C = A * B for 4x4, the plain way: C[i][j] is the dot product of row i of A and column j of B
 fn main() {
     int n = 4;
@@ -3889,9 +3751,6 @@ even terms and `s1` for the odd ones, and add them at the end. The answer is the
 Adding floats in a different order can change the last digit, so this example uses whole numbers.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // one chain: every add waits for the one before it
 float dot_one(float[] a, float[] b, int n) {
     float s = 0.0;
@@ -3942,9 +3801,6 @@ Four chains `s0 .. s3` take the elements `i`, `i+1`, `i+2` and `i+3`. The loop s
 multiple of 4) are added after it. This is the same trick as a vector with four lanes: four chains that run at once.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // four chains: s0 .. s3 take the elements i .. i+3; the loop steps by 4 and the tail is added at the end
 float dot_four(float[] a, float[] b, int n) {
     float s0 = 0.0;
@@ -4123,9 +3979,6 @@ independent of the others, and the body may not use `break`, `return` or another
 so the output is always the same.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 int squares[1000];
 
 fnv main() {
@@ -4157,9 +4010,6 @@ Use `-d` while you test. The check costs a compare in each loop, so the release 
 range, and that is the form to write first.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn main() {
     int[] a = arr(10);
     for i in 0..10 { a.push(i * 3); }
@@ -4188,9 +4038,6 @@ intermediate form). If the output changes when you add one of them, the fault is
 because its numbers are exact.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn main() {
     double[] x = arr(8);
     double[] y = arr(8);
@@ -4224,9 +4071,6 @@ file name you want: `jexcmp total.jex -o total --emit-asm total.jasm`. `-show NA
 that counts for speed.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // a small function with one loop: a good thing to look at with -show total or --emit-asm
 double total(double[] v) {
     double s = 0.0;
@@ -4298,9 +4142,6 @@ arithmetic around it, and a `String` built with `+` copies its text each time. A
 The program below makes its buffer once and writes into it a hundred thousand times.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn main() {
     int[] buf = arr(8);
     for i in 0..8 { buf.push(0); }        // allocated once, before the loop
@@ -4331,9 +4172,6 @@ array and all the `y` values in another. A loop that uses only `x` reads far les
 Both programs below give the same sum of `x`.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct Point { double x; double y; }
 
 // array of structs: the x and y of one point are next to each other
@@ -4387,9 +4225,6 @@ i-k-j walks along rows of `B` and `C`; the order i-j-k walks down a column of `B
 differs (on a matrix this small both fit in the cache, so the gap can be small; the order is the point).
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn main() {
     int n = 64;
     double[] a = arr(n * n);
@@ -4441,7 +4276,6 @@ compare any time. This program shows the shape of such a test: two versions of o
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 // kernel A: one chain of adds
 double kernel_a(double[] v) {
@@ -4518,7 +4352,7 @@ A neural network is many small units. Each unit is a weighted sum of its inputs,
 #import <stdlib>
 #import <math>
 using stdlib;
-// one neuron: it weighs its inputs, adds a bias, and passes the sum through an activation (here relu)
+// one xtorch: it weighs its inputs, adds a bias, and passes the sum through an activation (here relu)
 double relu(double x) {
     if x > 0.0 { return x; }
     return 0.0;
@@ -4555,7 +4389,7 @@ A `Tensor` is a table of numbers with `rows` and `cols`. The numbers are doubles
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // a Tensor is a table of rows x cols doubles; zeros makes one filled with 0.0
 fnv main() {
@@ -4594,7 +4428,7 @@ In a matrix product, element (i, j) of the result is the sum over k of `A[i][k] 
 ```jex
 #import <stdlib>
 #import <math>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // C = A x B with the plain loop (matmul) and the fast way (matmul_fast)
 fnv show(Tensor c) {
@@ -4647,7 +4481,7 @@ A layer of neurons is `y = x @ w + b`: a row of inputs times the weight table, p
 ```jex
 #import <stdlib>
 #import <math>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // a linear layer: y = x @ w + b. The same sum is computed here by hand, and the two agree.
 fnv main() {
@@ -4690,7 +4524,7 @@ Without an activation function, a stack of layers is one layer, because a sum of
 ```jex
 #import <stdlib>
 #import <math>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // activation functions: by hand on doubles, then the same on a graph of float32 values
 double relu(double x) {
@@ -4739,7 +4573,7 @@ The loss tells how wrong the output is. Mean squared error takes each error, squ
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // the loss by hand, then the same with the graph's mse node
 fnv main() {
@@ -4783,7 +4617,7 @@ Training needs the slope of the loss: how much it changes when one weight change
 ```jex
 #import <stdlib>
 #import <math>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // f(w) = (2w - 6)^2: the slope by hand, the slope by a numerical check, and the slope from the graph
 double f(double w) {
@@ -4835,8 +4669,6 @@ At `w = 1` the loss is 16 and the slope is -16: making `w` bigger lowers the los
 Gradient descent moves the weight a little against its slope, again and again. The rate (0.05 here) sets how big each move is. The data is `y = 2x` at x = 1, 2, 3, so the right weight is 2.
 
 ```jex
-#import <stdlib>
-using stdlib;
 // fit one weight: y = 2x on x = 1, 2, 3. The loss is the mean of (w*x - y)^2.
 fnv main() {
     double[] xs = arr(3);
@@ -4882,8 +4714,6 @@ Each step uses the slope from the data, so the weight moves towards 2 and the lo
 A line needs two weights: `y = w * x + b`. The same descent moves both, each by its own average slope over the data points. The data is `y = 3x + 1`, so the answer is w = 3 and b = 1.
 
 ```jex
-#import <stdlib>
-using stdlib;
 // the line y = 3x + 1 on five points: w is the slope, b the bias, both moved by their average slope
 fnv main() {
     double[] xs = arr(5);
@@ -4933,7 +4763,7 @@ XOR is 1 when exactly one of two inputs is 1. A single straight line cannot sepa
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // XOR: two layers (6 tanh units, then a sigmoid) learn it. The seeds are fixed.
 fnv main() {
@@ -4988,9 +4818,9 @@ Backpropagation is the chain rule run backwards over the graph. Each node knows 
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 using stdlib;
-// the operation of a node, by its number (the OP_ functions of <neuron>)
+// the operation of a node, by its number (the OP_ functions of <xtorch>)
 String op_name(int op) {
     if op == OP_INPUT() { return "input"; }
     if op == OP_PARAM() { return "param"; }
@@ -5043,7 +4873,7 @@ Training on all rows at once is slow for big data, so a mini-batch uses a few ro
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // eight points of y = 2x + 1; each epoch shuffles the rows and trains on two mini-batches of four
 fnv main() {
@@ -5101,7 +4931,7 @@ For classification the output is one score per class. `softmax` turns each row o
 ```jex
 #import <stdlib>
 #import <math>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // three samples, three classes: row r holds the scores of the classes 0, 1, 2; the right class of row r is r
 fnv main() {
@@ -5192,12 +5022,12 @@ For this data the rate must stay below about 0.214: the curvature of the loss is
 
 ## Lesson 125. Starting weights
 
-The starting weights matter. If they are all zero, every neuron learns the same thing. Random weights break that tie, but they must stay small: `Dense::make` draws each weight from -1 to 1 times `sqrt(2 / inputs)`, so a neuron with more inputs gets smaller weights. A seed makes the random numbers the same on every run.
+The starting weights matter. If they are all zero, every xtorch learns the same thing. Random weights break that tie, but they must stay small: `Dense::make` draws each weight from -1 to 1 times `sqrt(2 / inputs)`, so a xtorch with more inputs gets smaller weights. A seed makes the random numbers the same on every run.
 
 ```jex
 #import <stdlib>
 #import <math>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // the starting weights: the same seed gives the same weights; the size is limited by sqrt(2 / inputs)
 fnv main() {
@@ -5244,7 +5074,7 @@ A word cannot go into a layer as text, so each word gets a number (an id), and t
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // six words; each word is one row of the table (4 numbers); the id of a word is its row number
 fnv main() {
@@ -5289,11 +5119,11 @@ The sentence is the ids 3, 5, 1: the, dog, sat. The lookup copies the rows, and 
 
 ## Lesson 127. A tiny character model
 
-A character model reads bytes. Given the last 8 bytes, it guesses the next byte at every place. `Gpt` in `<neuron>` is that model at a small size: an embedding, attention, a GELU layer, and AdamW for training. Here a short text that repeats teaches it the pattern, and the loss goes down.
+A character model reads bytes. Given the last 8 bytes, it guesses the next byte at every place. `Gpt` in `<xtorch>` is that model at a small size: an embedding, attention, a GELU layer, and AdamW for training. Here a short text that repeats teaches it the pattern, and the loss goes down.
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // a tiny character model: it reads 8 bytes and guesses the next one at every place. The text repeats, so the loss falls.
 Gpt m;
@@ -5332,7 +5162,7 @@ A trained network is useful only if it can be kept. `save(path)` writes the weig
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // train a network on XOR, save its weights to a file, load them back and compare the answers
 fnv main() {
@@ -5369,7 +5199,7 @@ loaded answers equal: true
 
 The file is plain text, so you can read and copy it. The program removes its file at the end.
 
-**Try:** print `n.text()` before saving and find the first line, `neuron-jw 1`.
+**Try:** print `n.text()` before saving and find the first line, `xtorch-jw 1`.
 
 ## Lesson 129. Inference: using a trained network
 
@@ -5377,7 +5207,7 @@ Inference is using a trained network: only the forward pass runs. `predict` does
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // inference: a trained network answers; predict runs only the forward pass
 fnv main() {
@@ -5425,7 +5255,7 @@ Most of the time of training goes into matrix products: every layer does three o
 ```jex
 #import <stdlib>
 #import <math>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // one matrix product of 64 x 64 by 64 x 64: 262144 multiply-adds. The fast way must give the same table.
 fnv main() {
@@ -5459,7 +5289,7 @@ same table: true
 sum of the table: 0.020103
 ```
 
-A micro-kernel is the innermost piece of a matrix product: a small block of results (for example 4 rows by 8 columns) is kept in vector registers while the loop over the shared dimension runs, so that the numbers are loaded once and reused. A 4x8 kernel of this kind is an experiment of the compiler's own work and is not in `<neuron>` yet; the `matmul_fast` above is the one you can use today.
+A micro-kernel is the innermost piece of a matrix product: a small block of results (for example 4 rows by 8 columns) is kept in vector registers while the loop over the shared dimension runs, so that the numbers are loaded once and reused. A 4x8 kernel of this kind is an experiment of the compiler's own work and is not in `<xtorch>` yet; the `matmul_fast` above is the one you can use today.
 
 **Try:** change 64 to 128 in the sizes and check that the table is still the same (the work grows eight times).
 
@@ -5534,9 +5364,6 @@ Compile only the main file: `jexcmp main.jex -o main`. The compiler finds `repor
 A test checks one result: it calls your function with a known input and compares the answer with the answer you expect. Here is a tiny test runner in Jex: each check prints `PASS` or `FAIL`, and the last line counts them. You can keep the runner in its own `.j` file and use it in every program.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 int passed = 0;
 int failed = 0;
 
@@ -5586,7 +5413,6 @@ Input can be wrong, and a wrong input is not a bug in the program. A function th
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 // a whole number from text: an optional minus sign, then digits only
 Result<int, Error> parse_int(char^ s) {
@@ -5660,7 +5486,6 @@ total 49, 2 wrong
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 // usage: sum NUMBER NUMBER
 fnv main() {
@@ -5693,7 +5518,6 @@ Run it as `./sum 20 22`: the output is `20 + 22 = 42`. Without the two numbers i
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 // the number of words in one line: a word starts where a letter follows a space
 fn count_words(String line) {
@@ -5745,7 +5569,6 @@ A CSV file is a table in text: one line per row, the fields separated by commas.
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 struct Sale {
     String item;
@@ -5808,7 +5631,6 @@ A program often gets JSON and answers with JSON. `Json::parse` reads the text in
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     String text = "[{\"item\": \"tea\", \"price\": 2.5, \"paid\": true}, {\"item\": \"cake\", \"price\": 3.25, \"paid\": false}, {\"item\": \"jam\", \"price\": 4, \"paid\": true}]";
@@ -5851,9 +5673,6 @@ read back: 6.500000
 A state machine is a program that is always in one state, and each event moves it to the next one. An `enum class` with data is a good way to write the states: `Paying(int cents)` remembers how much has been paid. This vending machine costs 25 cents. Coins are 5, 10, 20 and so on; the event 0 is "nothing put in".
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 enum class Vend {
     Idle,
     Paying(int cents),
@@ -5921,9 +5740,6 @@ Each state is a value of the enum, so it can be copied and passed around, and `s
 Before a program can understand `(12 + 3) * 4`, it cuts the text into tokens: numbers, operators and brackets. This is the tokenizer. It walks the text with an index, skips spaces, and builds one number from a run of digits. The tokens are an `enum class` with data, kept in a list.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 enum class Token {
     Num(int value),
     Op(char sign),
@@ -6130,9 +5946,6 @@ Output:
 A heap is a tree stored in a list: the smallest value is always at index 0. `push` adds a value at the end and moves it up while it is smaller than its parent; `pop` takes index 0 and moves the last value up to its place and down again. Pushing numbers and popping them all gives them in order: that is heap sort.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct MinHeap {
     int[] a;
 
@@ -6202,7 +6015,6 @@ The heap is a struct with a method for each step, and the list it keeps is an or
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     String[] words = arr(16);
@@ -6249,7 +6061,6 @@ distinct words: 5
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 // a named comparison: the bigger number first
 bool bigger_first(int x, int y) { return x > y; }
@@ -6293,9 +6104,6 @@ The second sort orders the numbers by their last digit: 30 (0) comes first, then
 A text adventure is a graph: each room has an exit to the north, east, south and west, and an exit leads to another room or nowhere. Here a room is a struct, the rooms are a list, and an exit is the index of the other room, with `-1` for a wall. A list of moves walks the player through the rooms.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct Room {
     String name;
     int north;
@@ -6371,7 +6179,6 @@ A game does the same thing again and again: update the world, then draw it. The 
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     double dt = 1.0 / 60.0;     // a fixed step: 60 steps for each second, every time
@@ -6433,7 +6240,6 @@ A struct with methods keeps its data and the rules for changing it together. A b
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 struct Account {
     String owner;
@@ -6498,9 +6304,6 @@ Ann: 37.50
 A stack takes the last item put in first out (like a pile of plates). `Stack<T>` works for any type `T`: write `Stack<int>` for numbers or `Stack<String>` for text, and the compiler makes the code for each one. `init` runs when a variable of the struct is created, so the list is ready at once.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct Stack<T> {
     T[] items;
 
@@ -6555,7 +6358,6 @@ A function that makes a temporary file must remove it, even when something goes 
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 // writes a file, checks it, and removes the file on every way out
 fn check_file(String path, String text) {
@@ -6598,7 +6400,6 @@ The two `defer` lines run in the reverse order: first the message, then the remo
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     String path = "makej_demo";
@@ -6648,9 +6449,6 @@ main = "src/hello.jex"
 When the compiler finds a problem it prints the place and the reason in one line: `file:line:col: error: message`, then the source line with a `^` under the spot. Read the first line first: the file, the line and the column tell you where to look. The message names the problem in words. The program below compiles; the message format is shown after it, from a real error.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // this program compiles; the message format is shown after it
 fn average(int[] values) {
     int total = 0;
@@ -6694,9 +6492,6 @@ Read it in this order: (1) the file and the place, `12:6` is line 12, column 6; 
 A variable exists from the line that makes it to the closing brace of the block it was made in. A variable made outside every function (a global) is visible everywhere. Inside a loop a new variable is made for every turn.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 int total = 100;                 // a global: visible everywhere
 
 fn twice(int x) {
@@ -6738,9 +6533,6 @@ Use a name outside its block and the compiler says it does not know it. Prefer l
 A table with rows and columns can live in one array: the cell (row, col) is at `row * width + col`. This keeps all the numbers next to each other in memory, which is what the CPU likes.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // a 3 x 3 table kept in one array: the cell (row, col) is at row * 3 + col
 fnv main() {
     int[] t = arr(9);
@@ -6776,9 +6568,6 @@ This is the same layout the matrix product lessons use. Go through a table row b
 When an array is sorted, you do not have to look at every item. Look at the middle: if the item is smaller, the answer is in the left half, otherwise in the right half. Each step throws half away, so 1,000,000 items take about 20 steps.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // binary search in a sorted array: each step throws half of the rest away
 fn find(int[] a, int x) {
     int lo = 0;
@@ -6814,9 +6603,6 @@ The function gives back the place, or -1 when the number is not there. It only w
 The simplest debugger is a print: write the values that matter and compare them with what you expected. Start with small inputs whose answer you can work out by hand.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // debugging by looking: print the values that matter, then compare with what you expected
 fn collatz_steps(int n) {
     int steps = 0;
@@ -6857,7 +6643,6 @@ How long a program takes depends on how many steps it makes, and the number of s
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 // Big-O by counting: how many steps does a search need as the data grows?
 fn linear_steps(int n) { return n; }                 // look at every item in the worst case
@@ -6905,9 +6690,6 @@ When the data grows 16 times, linear search takes 16 times more steps (**O(n)**)
 A stack gives back the items in the opposite order: the last one in is the first one out (LIFO). It is how function calls work, how an undo button works, and the tool for checking brackets.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // a stack in an array: the last item in is the first one out (LIFO)
 struct Stack { int[] items; }
 
@@ -6957,9 +6739,6 @@ Push each opening bracket; for each closing bracket, pop and check that it match
 A queue gives the items back in the order they came: first in, first out (FIFO). A ring buffer keeps it in a fixed array: the start moves forward and wraps around at the end, so no item is ever moved.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // a queue in a ring buffer: first in, first out (FIFO); head and tail wrap around at the end of the array
 int[] buf;
 int head = 0;
@@ -7011,9 +6790,6 @@ The place of the next free cell is `(head + count) % cap`: the `%` makes the pos
 A binary search tree keeps every smaller key on the left and every larger one on the right of a node. Search and insert go down one branch at a time: about log n steps when the tree is balanced.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // a binary search tree kept in arrays: node i has a key, a left child and a right child (-1: none)
 int[] key;
 int[] left;
@@ -7079,9 +6855,6 @@ Here the nodes are kept in three arrays (`key`, `left`, `right`) and a child is 
 A graph is nodes joined by edges: roads, friends, links, dependencies. Breadth-first search (BFS) visits the nodes in the order of their distance from the start, using a queue, so the first time it reaches a node is by a shortest path.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // breadth-first search: the fewest steps from a start node to every other node of a graph
 // the graph is kept as lists: the neighbours of node v are nb[start[v] .. start[v+1])
 fnv main() {
@@ -7138,9 +6911,6 @@ The graph is stored as lists (`start[v]` to `start[v+1]` tell where the neighbou
 Some problems are made of smaller copies of themselves that repeat. Dynamic programming (DP) solves each small case once, writes the answer in a table, and builds the big answer from the table.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // dynamic programming: the longest common subsequence of two texts; table[i][j] uses the answers for shorter texts
 fn lcs(String a, String b) {
     int w = b.len + 1;
@@ -7196,9 +6966,6 @@ Two classic cases: the longest common subsequence of two texts (a table of `len(
 A hash table finds a value from its key in about one step: a function turns the key into a place in an array. Two keys can want the same place (a collision); open addressing then tries the next place.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // a hash table from scratch: open addressing (if the place is taken, try the next one)
 int cap = 16;
 int[] keys;
@@ -7249,9 +7016,6 @@ Ten keys that are all 16 apart land on the same place, so each one walks past th
 Sorting is the standard place to see Big-O at work. Insertion sort moves each item back into place and takes about n x n / 4 comparisons; merge sort splits, sorts the halves and merges, and takes about n x log2(n).
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // two sorts, the same data: count the comparisons (insertion sort ~ n*n/4, merge sort ~ n*log2(n))
 int cmp_count = 0;
 
@@ -7331,9 +7095,6 @@ For 1000 numbers: 242,690 comparisons against 8,670, the same sorted result. At 
 The CPU is much faster than the memory. To hide the wait it reads memory in blocks of 64 bytes (cache lines) and keeps the recent blocks close. A program that uses all the numbers of a block before the next one runs several times faster than one that jumps.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // the same sum of a table, read by rows and by columns: one answer, but the CPU reads memory in blocks (cache lines),
 // so walking along a row uses every number of a block while walking down a column uses one number of each block
 fnv main() {
@@ -7366,9 +7127,6 @@ The two sums give the same answer (and the same bits here, because every number 
 Time in a game is one number that grows. The minute of the day is that number; the hour, the part of the day and the new day are all read from it. Here one step is three hours.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // a game clock: time is one number (the minute of the day) and the rest is read from it
 String clock_text(int minute) {
     int h = minute / 60;
@@ -7422,9 +7180,6 @@ day 2 02:30 night
 A 2D map is a grid of tiles. Keep it in one list: the tile at column `x`, row `y` is at place `y * W + x`. `#define W 8` gives a name to a number so the formula reads the same everywhere.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // a tile map in one list: the tile at column x, row y is at place y * W + x
 #define W 8
 #define H 4
@@ -7484,9 +7239,6 @@ can stand at 9,1: 0
 A game loop reads a key, changes the numbers, draws, and repeats. To keep the output always the same, the keys are in a text here; a real game reads them one by one with `Input::key()` (see lesson 8).
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // the player moves by a string of keys (a real game reads them one by one: here they are in a text so the output is always the same)
 fnv main() {
     String keys = "dddssaw";
@@ -7530,9 +7282,6 @@ The new place is made first (`nx`, `ny`) and only used if the walls allow it. `c
 Many facts about one thing belong in a struct; many things belong in a list. The function looks for the name first and only makes a new item when it is not there. The list is passed by reference, so `add` changes the caller's bag.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // an inventory: a list of structs, and a loop that adds the things of the same name together
 struct Item {
     String name;
@@ -7584,7 +7333,6 @@ A save file can be plain text: one fact per line, `name=value`. Reading it back 
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 // save and load: a text file with one fact per line (name=value)
 fnv main() {
@@ -7627,9 +7375,6 @@ Lan is on day 12 with 340 coins
 `Rand` from the library is fine for play. A generator you write yourself is a few lines and gives the same numbers on every machine for the same seed: a game can replay a day or share a world by the seed. This is a linear congruential generator.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // a random number generator you write yourself: the same seed gives the same numbers on every machine
 int seed;
 
@@ -7670,7 +7415,6 @@ A tool is a program that reads its arguments with `Env::args()`, gives an answer
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 // a small command line tool: arguments, an option and an exit code
 fn main() {

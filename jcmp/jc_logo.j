@@ -1082,7 +1082,7 @@ void lg_run(i64 frames, i64 speed) {
         if dl > 0.0 { waxing = 1; }
         // the five lines under the picture
         lg_cbegin(0);
-        lg_ct("by J2k-studio  (Ctrl-C/Enter: stop)");
+        lg_ct("by C2k-studio  (Ctrl-C/Enter: stop)");
         lg_cbegin(1);
         lg_ct("UTC now ");
         lg_cdate(lg_unix());

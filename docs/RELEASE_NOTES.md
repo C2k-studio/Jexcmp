@@ -1,7 +1,8 @@
-# Jexcmp 1.2.41.14
+# Jexcmp 1.2.42.0
 
 Jexcmp is a self-hosting compiler for the Jex language that writes Linux ARM64 executables directly.
 
+**1.2.42.0:** `str(x)` is removed (write `stg(x)`). The numbers of the system calls and the values of flags, signals and errors are words now (`OPEN_WRITE`, `SIG_TERM`, `ERR_NOENT` ...), in one table of the target; `Sys` has plain names for the terminal, the pseudo terminal, the processes, the files and the sockets (see `docs/GLOSSARY.md`); `Term::raw_on` and `Term::key` read the keyboard key by key. A first step to x86-64 (an encoder checked against llvm-mc). A learn hub lists every lesson. Please update with the libraries of the project: they use the new words.
 **1.2.41.14:** a list after `return` makes a new array for the caller: `return [a, b];`, `return [];`, rows `return [[1, 2], []];`.
 **1.2.41.13:** please update: an imported file with a value in a text (`"{x}"`) near its end did not compile (all earlier releases). A `local` name now belongs to its file only (other files may use the same word). `jexcmp -update` and `install.sh` work with `jurl` (exshell).
 **1.2.41.12:** the compiler is `jexcmp` everywhere (messages, help, install script, documents; the release also holds `jexcmp` and `jexcmp.tar.gz`). Source files are `.jex` (`.jk` is still read). A missing library says `jex install NAME`; the "library folder not found" message says what to do. Loops over global arrays of structs are faster. Libraries compile with one `#import`.
@@ -92,7 +93,7 @@ Jexcmp is a self-hosting compiler for the Jex language that writes Linux ARM64 e
 
 **1.2.1.0:** default arguments (`int add(int a, int b = 10)`), text with values inside (`"x = {x}"`), functions that return a value in raw `#!library` files.
 
-**1.2.0.0:** inheritance (`struct Dog : Animal`, `virtual` / `override`), native GPU from J2K (`-dyn`, OpenGL ES 3.1, Vulkan), `jcmp -j N` (many cores) and `-progress`, `Fs::read.*`, a fix for `bool` fields of structs.
+**1.2.0.0:** inheritance (`struct Dog : Animal`, `virtual` / `override`), native GPU from Jex (`-dyn`, OpenGL ES 3.1, Vulkan), `jcmp -j N` (many cores) and `-progress`, `Fs::read.*`, a fix for `bool` fields of structs.
 
 **1.1.0.0:** shared libraries (`jcmp file.jk -l -o lib.so` and `export` functions that C, Java (JNI) and Python can call), a bigger Regex (groups, `|`, `{n,m}`, lazy quantifiers, `find_all` / `replace` / `split`), and a fix for `return` of a String taken from an array.
 
@@ -144,7 +145,7 @@ Jexcmp is a self-hosting compiler for the Jex language that writes Linux ARM64 e
 
 **0.9.184:** TLS also speaks AES-128-GCM (more servers are reached).
 
-**0.9.183:** https from the library: TLS 1.3 with the check of the certificate chain, written in J2K (X25519, ChaCha20-Poly1305, RSA, ECDSA, X.509, DNS); `Crypto`.
+**0.9.183:** https from the library: TLS 1.3 with the check of the certificate chain, written in Jex (X25519, ChaCha20-Poly1305, RSA, ECDSA, X.509, DNS); `Crypto`.
 
 **0.9.182:** `Net::http.download` (files to disk with a progress bar); `jget` moved to its own project, which downloads files, not only pages.
 
@@ -415,9 +416,9 @@ Jexcmp is a self-hosting compiler for the Jex language that writes Linux ARM64 e
 
 **0.9.29:** the mascot looks like Saturn (rings round the J) with a credit line.
 
-**0.9.28:** `jcmp -space` shows the J2K logo in ASCII (the mascot).
+**0.9.28:** `jcmp -space` shows the Jex logo in ASCII (the mascot).
 
-**0.9.27:** example `logo.jk` (the J2K logo animation); `Screen.add`.
+**0.9.27:** example `logo.jk` (the Jex logo animation); `Screen.add`.
 
 **0.9.26:** array lists (`double a[3] = {1.0, 2.0, 3.0};`), colour dots in gfx (`Screen`), `Term` (size, key press), a colour black hole.
 
@@ -504,7 +505,7 @@ Jexcmp is a self-hosting compiler for the Jex language that writes Linux ARM64 e
 end of the block, `cin` / `cin`, function pointers, unsigned types, `sizeof`, `try`/`catch`/`throw`, smaller programs
 (unused library functions are left out). Full list: CHANGELOG.md.
 
-**Install:** `curl -fsSL https://raw.githubusercontent.com/J2k-studio/Jcmp/main/install.sh | sh`
+**Install:** `curl -fsSL https://raw.githubusercontent.com/C2k-studio/Jcmp/main/install.sh | sh`
 (options: `--dir ../bin`, `--version 0.9.84`, `--with-assembler`), or download `jcmp` below, check it
 against `SHA256SUMS` and `chmod +x` it. See the README.
 

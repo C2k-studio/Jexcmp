@@ -35,17 +35,17 @@ i64 game_os_seq;
 
 void game_raw_on() {
     if game_raw || Sys::isatty(0) != 0 { return; }
-    Sys::call(29, 0, 21505, (i64)@game_tio, 0, 0, 0);
+    Sys::tty_get(0, @game_tio);
     char r[64];
     for i in 0..64 { r[i] = game_tio[i]; }
     r[12] = r[12] & 244;                                    // no signals, no line editing, no echo: a key arrives at once
-    Sys::call(29, 0, 21506, (i64)@r, 0, 0, 0);
+    Sys::tty_set(0, @r);
     game_raw = true;
 }
 
 void game_raw_off() {
     if !game_raw { return; }
-    Sys::call(29, 0, 21506, (i64)@game_tio, 0, 0, 0);
+    Sys::tty_set(0, @game_tio);
     game_raw = false;
 }
 
@@ -214,7 +214,7 @@ struct Game {
         if game_os {
             i64 ev[8];
             for q in 0..8 { ev[q] = 0; }
-            syscall(401, @ev);                                     // seq, x, y, state (1 down, 2 move, 3 up), id, scale, left, top
+            syscall(SYS_JARIC_TOUCH, @ev);                                     // seq, x, y, state (1 down, 2 move, 3 up), id, scale, left, top
             if ev[0] != game_os_seq {
                 game_os_seq = ev[0];
                 i64 sc = ev[5];
@@ -430,7 +430,7 @@ struct Game {
                 self.sbuf[i * 4 + 2] = (char)((c >> 16) & 255);
                 self.sbuf[i * 4 + 3] = (char)255;
             }
-            syscall(400, (i64)self.sbuf, self.w, self.h);
+            syscall(SYS_JARIC_FRAME, (i64)self.sbuf, self.w, self.h);
             return;
         }
         if self.surf {
@@ -442,7 +442,7 @@ struct Game {
                 self.sbuf[i * 4 + 2] = (char)((c >> 16) & 255);
                 self.sbuf[i * 4 + 3] = (char)255;
             }
-            Sys::call(62, self.sfd, 0, 0, 0, 0, 0);               // lseek to the start
+            Sys::lseek(self.sfd, 0, SEEK_START);               // lseek to the start
             Sys::write(self.sfd, self.sbuf, n * 4);
             jout << "\e]7777;gfx;present\a";
             return;

@@ -1,6 +1,6 @@
 #import <stdlib>
 #import <npu>
-#import <neuron>
+#import <xtorch>
 // a layer with fixed weights: the NPU against the CPU (Tensor32.matmul) for m rows of x:   npu_layer [m k n]   (default 64 256 256)
 i64 main() {
     String[] av = Env::args();

@@ -1,5 +1,5 @@
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 // Tensor32.matmul: n x n times n x n, milliseconds and GFLOPS for several sizes
 void main() {
     i64[] sizes = arr(6);

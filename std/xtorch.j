@@ -1,4 +1,4 @@
-// neuron 0.7.4 -- tensors and small neural networks that train on the phone.   #import <neuron>   (needs jexcmp 1.1.0.0; license: MPL-2.0)
+// xtorch 0.7.4 -- tensors and small neural networks that train on the phone.   #import <xtorch>   (needs jexcmp 1.1.0.0; license: MPL-2.0)
 // 0.7.2: matmul_fast and Tensor32.matmul use the micro-kernel product nt_gemm (4 x 8 pieces, fmla, packed strips and panels; the order of the sums is fixed, see nt_gemm)
 // 0.2.0: Tensor::matmul_fast(o): float32 + NEON dot products + threads for big tables (see the fast way below)
 //   Gpt m = Gpt::make(256, 64, 64, 4, 2, 1);   m.step(data, starts, lr, decay, clip);   m.write(prompt, n, temp, topk, seed)      // 0.7.0: a GPT that trains on the phone (bottom of this file)
@@ -39,10 +39,10 @@ double nt_tanh(double x) {
     return t;
 }
 
-// ---- the fast way to multiply (neuron 0.2.0): the numbers are packed as float32 in rows of a multiple of 8, B is turned over so that every
+// ---- the fast way to multiply (xtorch 0.2.0): the numbers are packed as float32 in rows of a multiple of 8, B is turned over so that every
 // result is a dot product of two rows (4 numbers at a time, no splat, two accumulators), and the rows of the result are shared among threads.
 // bench/dot.jex measured: 1.8-2.1 GFLOPS on one core (the plain loop: 0.4), and about 3.5 times more with 4 threads.
-// the GPU hook (see <neurongpu>): when nt_gpu_on is 1 and a product has at least nt_gpu_min multiply-adds, Tensor32.matmul asks nt_gpu_fn
+// the GPU hook (see <xtorchgpu>): when nt_gpu_on is 1 and a product has at least nt_gpu_min multiply-adds, Tensor32.matmul asks nt_gpu_fn
 // (a, b, c, m, k, n; c is zero; it returns 1 when it wrote the product) before it uses the CPU
 i64 nt_gpu_on;
 i64 nt_gpu_min;
@@ -82,7 +82,7 @@ void mm_rows(void^ arg) {
     }
 }
 
-// ---- the micro-kernel product (neuron 0.3.0): C (m x n) = A (m x k) x B (k x n), float32, row-major, C is written (not added to).
+// ---- the micro-kernel product (xtorch 0.3.0): C (m x n) = A (m x k) x B (k x n), float32, row-major, C is written (not added to).
 // A is packed in strips of 4 rows (strip ip, step kk: the 4 numbers a[4 ip + r][kk] are next to each other), B in panels of 8 columns (panel jp, step kk: the 8 numbers
 // b[kk][8 jp + c] are next to each other). The kernel keeps a 4 x 8 piece of C in 8 vector registers; one step of k is 2 loads of B, 4 numbers of A and 8 `fmla`.
 // THE ORDER OF THE SUMS (fixed, the same for every piece of C and for every number of threads): c[i][j] = fma(a[i][k-1], b[k-1][j], ... fma(a[i][1], b[1][j],
@@ -374,9 +374,9 @@ struct Network {
         for e in 0..rounds { loss = self.step(x, y, rate); }
         return loss;
     }
-    // the weights as text:  neuron-jw 1 / layers N / for each layer: inputs outputs and the numbers
+    // the weights as text:  xtorch-jw 1 / layers N / for each layer: inputs outputs and the numbers
     String text(self) {
-        String t = "neuron-jw 1\nlayers " + stg(self.count) + "\n";
+        String t = "xtorch-jw 1\nlayers " + stg(self.count) + "\n";
         for k in 0..self.count {
             Dense l = self.layers[k];
             t = t + stg(l.w.rows) + " " + stg(l.w.cols) + "\n";
@@ -396,7 +396,7 @@ struct Network {
         Result<String, Error> r = Fs::read_text(path);
         if !r.is_ok() { return n; }
         String[] ls = r.take().split("\n");
-        if ls.len < 2 || ls[0] != "neuron-jw 1" { return n; }
+        if ls.len < 2 || (ls[0] != "xtorch-jw 1" && ls[0] != "neuron-jw 1") { return n; }
         i64 count = ls[1].slice(7, ls[1].len).to_int();
         i64 at = 2;
         for k in 0..count {
@@ -415,7 +415,7 @@ struct Network {
 }
 
 // ============================================================================================================================
-// neuron 0.5.0: Tensor32 (float32, up to 4 dimensions) and Graph (autograd with a tape). The old Tensor / Network above stay as they are.
+// xtorch 0.5.0: Tensor32 (float32, up to 4 dimensions) and Graph (autograd with a tape). The old Tensor / Network above stay as they are.
 //   Graph g = Graph::make();
 //   int w = g.param(Tensor32::random(2, 8, 1, 0.5));   int b = g.param(Tensor32::zeros(1, 8));      // parameters live as long as the graph
 //   g.mark();                                                                                      // everything made after mark() is one step
@@ -1329,7 +1329,7 @@ struct Graph {
 
     // the parameters in a text file (numbers with 9 digits); load() puts them back into a graph that has the same parameters (same order and shapes)
     bool save(self, String path) {
-        String t = "neuron-graph 1\n";
+        String t = "xtorch-graph 1\n";
         i64 np = 0;
         for n in 0..self.keep { if self.op[n] == OP_PARAM() { np += 1; } }
         t.append("params " + stg(np) + "\n");
@@ -1353,7 +1353,7 @@ struct Graph {
         Result<String, Error> r = Fs::read_text(path);
         if !r.is_ok() { return false; }
         String[] ls = r.take().split("\n");
-        if ls.len < 2 || ls[0] != "neuron-graph 1" { return false; }
+        if ls.len < 2 || (ls[0] != "xtorch-graph 1" && ls[0] != "neuron-graph 1") { return false; }
         i64 np = 0;
         for n in 0..self.keep { if self.op[n] == OP_PARAM() { np += 1; } }
         if ls[1] != "params " + stg(np) { return false; }
@@ -1436,7 +1436,7 @@ struct Sched {
 }
 
 // ============================================================================================================================
-// Gpt: a GPT language model that trains on the phone (neuron 0.7.0). Build it, train it on a text, write with it, save and load it.
+// Gpt: a GPT language model that trains on the phone (xtorch 0.7.0). Build it, train it on a text, write with it, save and load it.
 //   Gpt m = Gpt::make(256, 64, 64, 4, 2, 1);                  // vocab, context, width, heads, layers, seed
 //   int[] data = Gpt::bytes(text);                            // a text as numbers 0-255 (byte level: no tokenizer needed)
 //   int[] starts = arr(8); ... starts.push(position in data) ... // each start is the beginning of one training sequence of m.ctx + 1 numbers
@@ -1445,7 +1445,7 @@ struct Sched {
 //   m.save("model.gpt");   Gpt n = Gpt::load("model.gpt");    // the weights (text) and the sizes (model.gpt.cfg)
 // The model: embeddings of tokens and positions, then `layers` blocks (RMS norm, causal multi-head attention, RMS norm, GELU feed-forward 4 times as wide, residual
 // connections), a last RMS norm and a linear layer to the vocabulary. The Graph above does the gradients; AdamW does the learning. The program that uses it
-// is the tool `neuron` (neuron gpt train FILE) and examples/train_gpt.jex.
+// is the tool `xtorch` (xtorch gpt train FILE) and examples/train_gpt.jex.
 // ============================================================================================================================
 
 struct Gpt {

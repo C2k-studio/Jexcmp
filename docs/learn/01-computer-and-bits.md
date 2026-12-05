@@ -21,10 +21,10 @@ A negative number is stored by the rule of **two's complement**: -1 is all ones.
 A letter is a number agreed by everyone: `A` is 65 in ASCII; Thai and emoji use UTF-8, where one letter takes one to four bytes. A colour is three numbers (red, green, blue), a byte each. A picture is a long row of such numbers. A sound is a row of numbers, 44100 of them every second. **The meaning is not in the bits; it is in the program that reads them.**
 
 ## Memory
-The memory is a very long row of bytes, each with an address (a number). A variable is a place with an address; a pointer is a variable that holds an address. `int` takes 8 bytes in J2K; an array is bytes one after the other.
+The memory is a very long row of bytes, each with an address (a number). A variable is a place with an address; a pointer is a variable that holds an address. `int` takes 8 bytes in Jex; an array is bytes one after the other.
 
 ## Questions
 1. How many different numbers fit in 10 bits? In 32 bits?
 2. Why does a `float` (32 bits) show 7 good decimal digits and a `double` (64 bits) 15?
 3. Write the number 200 in binary by hand, then check it with `Fmt::bin(200)`.
-4. The three bytes `E0 B8 81` are one Thai letter in UTF-8. Which letter? (Look at `s.count()` and `s.len` of the same text in J2K.)
+4. The three bytes `E0 B8 81` are one Thai letter in UTF-8. Which letter? (Look at `s.count()` and `s.len` of the same text in Jex.)

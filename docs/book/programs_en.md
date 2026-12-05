@@ -12,10 +12,10 @@ Create a file named hello.jex and write the code below.
 using stdlib;
 
 fnv main() {
-    jout << "Hello, J2K!\n";
+    jout << "Hello, Jex!\n";
 } 
 ```
-Compile it with jcmp hello.jex -o hello and run it with ./hello. If you see Hello, J2K!, it works.
+Compile it with jcmp hello.jex -o hello and run it with ./hello. If you see Hello, Jex!, it works.
 **Example.**
 
 ```jex
@@ -23,20 +23,20 @@ Compile it with jcmp hello.jex -o hello and run it with ./hello. If you see Hell
 using stdlib;
 
 fnv main() {
-    jout << "Hello, J2K!\n";
+    jout << "Hello, Jex!\n";
     jout << "Second line\n";
 }
 ```
 
 ```
-Hello, J2K!
+Hello, Jex!
 Second line
 ```
 
 > **Watch out:** If you type jcmp and see command not found, the compiler is not on your path yet. This does not mean your code is wrong. Use the full path to the compiler file instead.
 **Exercises**
 - What is a .jex file?
-  - a) A plain text file with J2K code  b) A program that already runs  c) A picture of the code  — Answer: a. A .jex file is plain text that people can read. The compiler changes it into a program file.
+  - a) A plain text file with Jex code  b) A program that already runs  c) A picture of the code  — Answer: a. A .jex file is plain text that people can read. The compiler changes it into a program file.
 - You must compile the .jex file again after every change before you run it. — Answer: t. A program you run is the result of the last compile. If you do not compile again, you still run the old code.
 - Predict the output:
 
@@ -91,7 +91,7 @@ Two numbers: 3 and 4
 
 > **Watch out:** In this compiler, a line that only prints a number, like jout << n;, also ends the line after the number in our test. Do not depend on this. Write << "\n" yourself.
 **Exercises**
-- Where does a J2K program start?
+- Where does a Jex program start?
   - a) At main  b) At the first line of the file  c) At jout  — Answer: a. Every program starts at main. Other functions run when main calls them.
 - \n in jout means one space. — Answer: f. \n means a new line, not a space. For a space, write a space inside the text.
 - Predict the output:
@@ -188,7 +188,7 @@ jout << (int)d << "\n";
 **Tasks**
 - **Division and remainder** — Store 7 and 2 in int variables and print the quotient and the remainder as 3 1. Output: `3 1`. Hint: Use / for the quotient and % for the remainder
 - **Total** — Store the double price 2.5 and the quantity 4 and print the text total followed by the total price as a decimal. Output: `total 10.000000`. Hint: jout shows decimals with six digits after the point. Use a double for both values.
-- **Name** — Store J2K in a String called name and print name followed by rocks. Output: `J2K rocks`. Hint: Use + to join the text and include a space in the text
+- **Name** — Store Jex in a String called name and print name followed by rocks. Output: `Jex rocks`. Hint: Use + to join the text and include a space in the text
 
 ## Calculate and compare
 **What it is.** The math operators are + - * / and % (remainder). Multiply and divide come before add and subtract. Brackets change the order. Comparisons == != < > <= >= give a bool. Use && (and) and ! (not) to join conditions.
@@ -562,7 +562,7 @@ jout << "in " << a + b << "\n";
 }
 ```
   Output: `in 6`. There is no jin here. The value a + b is 6, and it is printed after the text in.
-- The command that reads values from the keyboard in J2K is ___. — Answer: **jin**. jin reads values into variables.
+- The command that reads values from the keyboard in Jex is ___. — Answer: **jin**. jin reads values into variables.
 - Reading a name and an age from a person: declare char name[20] and int age → call jin >> name >> age → use the values in jout → compile and run. The variables must exist before jin fills them, and the value must be read before it is used.
 - Why should char name have a size like 20?
   - a) To reserve room for the letters that will be read  b) To make printing faster  c) To make numbers decimal  — Answer: a. A char array has a fixed size. If the text is longer, it does not fit.
@@ -730,10 +730,10 @@ jout << count << "\n";
 using stdlib;
 
 fnv main() {
-    String first = "J2K";
+    String first = "Jex";
     String title = first + " basics";
     jout << title << " " << title.len << " " << title[0] << "\n";
-    if first == "J2K" { jout << "same\n"; }
+    if first == "Jex" { jout << "same\n"; }
     String line = "Hello, Jao";
     jout << line.find("Jao") << " " << line.slice(0, 5) << "\n";
     int n = "42".to_int();
@@ -742,7 +742,7 @@ fnv main() {
 ```
 
 ```
-J2K basics 10 J
+Jex basics 10 J
 same
 7 Hello
 43
@@ -1001,7 +1001,7 @@ three
 > **Watch out:** If a switch on an enum misses a case, the compiler warns you. Read the warning and add the missing case. Do not hide all warnings with _.
 **Exercises**
 - What does switch do when one case matches?
-  - a) Runs that case and then leaves the switch  b) Runs all the cases after it  c) Does nothing  — Answer: a. J2K does not fall through to the next case, so no break is needed.
+  - a) Runs that case and then leaves the switch  b) Runs all the cases after it  c) Does nothing  — Answer: a. Jex does not fall through to the next case, so no break is needed.
 - An enum class Light is the numbers 0, 1 and 2 that you can calculate with. — Answer: f. An enum is not a number. This keeps you from mixing it up with numbers by accident.
 - Predict the output:
 

@@ -1,4 +1,4 @@
-# Testing the J2K compiler
+# Testing the Jex compiler
 This page describes the test suite of the compiler, the checks around it, and how to add a case. It is for the
 author and for whoever works on the development repository. It describes the private test suite (`test/`,
 `run_all_tests.sh`, `tools/`), which is not in the public branch.
@@ -10,7 +10,7 @@ Run every command from the root of the repository.
 ```sh
 ./bootstrap.sh                                   # build the compiler with itself; must print BOOTSTRAP OK
 cp _test_out/boot/jcmp3 bin/jcmp                 # use the new compiler (bootstrap.sh prints a note when bin/jcmp differs)
-JCMP=_test_out/boot/jcmp3 ./run_all_tests.sh     # the whole suite with the J2K compiler: must be all PASS
+JCMP=_test_out/boot/jcmp3 ./run_all_tests.sh     # the whole suite with the Jex compiler: must be all PASS
 ./run_all_tests.sh                               # without JCMP: the compiler is bin/jcmp
 SEED=1 ./run_all_tests.sh                        # the frozen assembly compiler (the first tests of the history only)
 PERF=1 ./run_all_tests.sh                        # also the speed check of tools/bench (section 5)
@@ -23,7 +23,7 @@ How the runner chooses the compiler:
   Without a seed and without `JCMP`, the runner stops and tells you to name the compiler with `JCMP` after `bootstrap.sh`.
 * `JCMP_LIB` is set to the folder `Library/` of the repository. `J2K_CACHE` is empty, so the cache does not change
   the messages the tests compare. `J2K_PATH` includes `build/libs`, where the downloadable libraries are.
-* The assembler for J2K-built runs is `bin/j2k_asm_j2k` (the variable `ASM` chooses another one). Floating point
+* The assembler for Jex-built runs is `bin/j2k_asm_j2k` (the variable `ASM` chooses another one). Floating point
   tests use it.
 
 The last line of the output is `== summary: N passed, M failed ==`. When M is not 0 it also prints `failed tests:`
@@ -59,7 +59,7 @@ run_test t02_add                8
 run_fail t100_fail_if_int
 ```
 
-Tests that only the J2K compiler can pass are inside `if [ -n "${JCMP:-}" ]`. Tests of the ARM32 target, of the
+Tests that only the Jex compiler can pass are inside `if [ -n "${JCMP:-}" ]`. Tests of the ARM32 target, of the
 examples (every file of `examples/` must compile), of the documents and of the tools come after the list. The file
 itself is the authority; the list is long and changes with each feature.
 
@@ -127,10 +127,10 @@ writes a new baseline, on purpose only.
 3. If the compiler's messages are part of the test, write them in `test/tNNN_name.warn`. The file must match the
    compiler's error output exactly.
 4. Register the test in `run_all_tests.sh` with its expected exit code (`run_test NAME CODE`), or with `run_fail` /
-   `run_fail_msg`. Put it inside the `if [ -n "${JCMP:-}" ]` block when only the J2K compiler can pass it.
+   `run_fail_msg`. Put it inside the `if [ -n "${JCMP:-}" ]` block when only the Jex compiler can pass it.
 5. If the seed compiler cannot build the program, the comparison with the seed in `bootstrap.sh` must skip it. The script
    skips by name pattern in a `case` list: `t97_*` (the output of a `bool` in `cout`), `t57_*`, `t64_*`, `t65_*`
-   (`i8` arithmetic), and every name from `t130_` to `t599_` (rules that only the J2K compiler has).
+   (`i8` arithmetic), and every name from `t130_` to `t599_` (rules that only the Jex compiler has).
    Add a pattern there when a new name needs one.
 6. Run the new test on its own while you work, then the whole suite before a change is merged. The rule written in
    the design notes is: small tests while working, the full suite before a merge.

@@ -3,7 +3,7 @@ struct __Mt {
     // how many threads the machine can run at once (1 .. 16)
     static i64 cores() {
         char mask[128];
-        i64 n = syscall(123, 0, 128, @mask);               // sched_getaffinity
+        i64 n = syscall(SYS_CPU_SET, 0, 128, @mask);               // sched_getaffinity
         if n <= 0 { return 4; }
         i64 c = 0;
         for i in 0..n {
@@ -32,7 +32,7 @@ struct __Mt {
             blk[p * 8 + 1] = lo + n * p / parts;
             blk[p * 8 + 2] = lo + n * (p + 1) / parts;
             blk[p * 8 + 3] = 0;
-            i64 base = syscall(222, 0, size, 3, 34, -1, 0);
+            i64 base = syscall(SYS_MMAP, 0, size, 3, 34, -1, 0);
             if base < 0 { throw "cannot start the threads of the #multithread loop"; }
             blk[p * 8 + 4] = base;
             i64 top = base + size - 1024;
@@ -43,9 +43,9 @@ struct __Mt {
         }
         for p in 0..parts {
             while blk[p * 8 + 3] != 0 {
-                syscall(98, (i64)blk + p * 64 + 24, 0, blk[p * 8 + 3], 0, 0, 0);
+                syscall(SYS_FUTEX, (i64)blk + p * 64 + 24, 0, blk[p * 8 + 3], 0, 0, 0);
             }
-            syscall(215, blk[p * 8 + 4], size);
+            syscall(SYS_MUNMAP, blk[p * 8 + 4], size);
         }
     }
 }

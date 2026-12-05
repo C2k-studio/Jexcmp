@@ -1,6 +1,6 @@
 # SIMD: vector types, loops, and looking at the machine code
 
-J2K has two ways to use the 128-bit NEON registers of ARM64. You can write vector values yourself
+Jex has two ways to use the 128-bit NEON registers of ARM64. You can write vector values yourself
 (`f32x4`, `f64x2`, `i32x4`, `i8x16` from `#import <simd>`), or write plain loops over arrays and let the
 compiler's vectoriser use NEON for them. Everything here was compiled and run on the author's phone
 (Kirin 990, ARM64, Termux, 2026-11-05). Timings are not in this guide: no benchmark was run for it.

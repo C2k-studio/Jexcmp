@@ -120,6 +120,9 @@ struct Proc {
     }
 }
 
+char term_saved[64];                         // the settings of the terminal before raw_on
+bool term_raw_set;
+
 // the terminal: its size, and whether a key was pressed (a program that runs until told to stop)
 //   int cols = Term::cols();   if Term::key_pressed() { break; }       (a line + Enter; Ctrl-C always stops a program)
 struct Term {
@@ -140,6 +143,55 @@ struct Term {
         i64 r = (ws[0] & 255) | ((ws[1] & 255) << 8);
         if r < 5 { return 24; }
         return r;
+    }
+    // ---- the keyboard key by key (raw mode): the program gets each key at once, not a line when Enter is pressed. Used by editors, games, menus.
+    // raw_on: no line editing, no echo of the keys, and Ctrl-C is a key like the others (the program must end itself). false when the input is not a terminal.
+    static bool raw_on() { return Term::set_raw(false); }
+    // raw_keys: the same, but Ctrl-C and the other signal keys still work (a program that may be stopped from the keyboard)
+    static bool raw_keys() { return Term::set_raw(true); }
+    // raw_full: raw_on and also the keys are not changed on their way: Enter is the byte 13 (not 10) and Ctrl-S / Ctrl-Q are keys (not stop and go). For editors.
+    static bool raw_full() {
+        if !Term::set_raw(false) { return false; }
+        char r[64];
+        if Sys::tty_get(0, @r) < 0 { return false; }
+        r[0] = r[0] & 250;                                  // input flags (bytes 0 and 1): no ICRNL (0x100) and no IXON (0x400) ...
+        r[1] = r[1] & 250;                                  // ... they are bits 0 and 2 of byte 1
+        r[23] = 1;                                          // VMIN: a read waits for one byte
+        r[22] = 0;                                          // VTIME: no time limit
+        return Sys::tty_set(0, @r) >= 0;
+    }
+    // the terminal as it was before raw_on / raw_keys (nothing happens when it was not changed)
+    static void raw_off() {
+        if term_raw_set { Sys::tty_set(0, @term_saved); term_raw_set = false; }
+    }
+    static bool set_raw(bool signals) {
+        if Sys::isatty(0) != 0 { return false; }
+        if !term_raw_set {
+            if Sys::tty_get(0, @term_saved) < 0 { return false; }
+            term_raw_set = true;
+        }
+        char r[64];
+        for i in 0..64 { r[i] = term_saved[i]; }
+        i64 mask = 244;                                     // the local flags (byte 12): ISIG 1, ICANON 2, ECHO 8 off
+        if signals { mask = 245; }                          // ICANON and ECHO off, ISIG stays
+        r[12] = r[12] & mask;
+        return Sys::tty_set(0, @r) >= 0;
+    }
+    // one key: its byte, -1 when no key came in ms milliseconds (0: do not wait), -2 at the end of the input. A key of two or more bytes (an arrow) comes as its bytes.
+    static i64 key(i64 ms) {
+        char pfd[8];
+        char ts[16];
+        for i in 0..8 { pfd[i] = 0; }
+        pfd[4] = 1;                                         // POLLIN on file 0
+        i64^ t = (i64^)@ts;
+        t[0] = ms / 1000;
+        t[1] = (ms % 1000) * 1000000;
+        i64 rc = Sys::ppoll(@pfd, 1, @ts);
+        if rc <= 0 { return 0 - 1; }
+        char b[2];
+        i64 n = Sys::read(0, @b, 1);
+        if n <= 0 { return 0 - 2; }
+        return b[0] & 255;
     }
     // true if something was typed (it is read and thrown away); nothing is waited for, and the terminal is not changed.
     // With the keyboard line by line, the text arrives when Enter is pressed.
@@ -226,13 +278,13 @@ struct Input {
         char t[64];
         bool tty = Sys::isatty(0) == 0;
         if tty {
-            syscall(29, 0, 21505, @t);                  // TCGETS
+            syscall(SYS_IOCTL, 0, 21505, @t);                  // TCGETS
             char raw[64];
             for i in 0..64 { raw[i] = t[i]; }
             raw[12] = raw[12] & 245;                    // lflag low byte: no ICANON (2), no ECHO (8)
             raw[23] = 1;                                // VMIN: wait for 1 byte
             raw[22] = 0;                                // VTIME: no time limit
-            syscall(29, 0, 21506, @raw);                // TCSETS
+            syscall(SYS_IOCTL, 0, 21506, @raw);                // TCSETS
         }
         i64 k = 0 - 2;
         if ms < 0 || Input::ready(ms) {
@@ -269,7 +321,7 @@ struct Input {
                 }
             }
         }
-        if tty { syscall(29, 0, 21506, @t); }
+        if tty { syscall(SYS_IOCTL, 0, 21506, @t); }
         return k;
     }
     // a line typed without an echo (a password); on a terminal the new line is written for the user
@@ -277,15 +329,15 @@ struct Input {
         char t[64];
         bool tty = Sys::isatty(0) == 0;
         if tty {
-            syscall(29, 0, 21505, @t);
+            syscall(SYS_IOCTL, 0, 21505, @t);
             char raw[64];
             for i in 0..64 { raw[i] = t[i]; }
             raw[12] = raw[12] & 247;                    // no ECHO (8)
-            syscall(29, 0, 21506, @raw);
+            syscall(SYS_IOCTL, 0, 21506, @raw);
         }
         String r = Input::line();
         if tty {
-            syscall(29, 0, 21506, @t);
+            syscall(SYS_IOCTL, 0, 21506, @t);
             jout << "\n";
         }
         return r;

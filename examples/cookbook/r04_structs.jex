@@ -6,7 +6,7 @@ struct Player {
     String name;
     i64 score;
     void add(self, i64 points) { self.score += points; }
-    String describe(self) { return self.name + ": " + str(self.score); }
+    String describe(self) { return self.name + ": " + stg(self.score); }
 }
 
 i64 main() {

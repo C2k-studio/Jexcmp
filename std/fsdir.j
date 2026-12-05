@@ -87,7 +87,7 @@ struct Fs {
     static Result<i64, Error> size(String path) {
         i64 fd = Sys::open_read(path.c());
         if fd < 0 { return Result<i64, Error>::Err(Fs::error(fd, "cannot open ", path)); }
-        i64 n = Sys::lseek(fd, 0, 2);
+        i64 n = Sys::lseek(fd, 0, SEEK_END);
         Sys::close(fd);
         if n < 0 { return Result<i64, Error>::Err(Fs::error(n, "cannot size ", path)); }
         return Result<i64, Error>::Ok(n);
@@ -111,7 +111,7 @@ struct Dir {
         return (st[2] & 4294967295 & 61440) == 16384;                          // st_mode is a folder
     }
     static Result<i64, Error> make(String path) {
-        i64 r = Sys::mkdir(path.c(), 493);
+        i64 r = Sys::mkdir(path.c(), MODE_DIR);
         if r < 0 { return Result<i64, Error>::Err(Fs::error(r, "cannot make the folder ", path)); }
         return Result<i64, Error>::Ok(0);
     }
@@ -121,14 +121,14 @@ struct Dir {
         for ch in path {
             if ch == '/' && part.len > 0 {
                 if !Dir::exists(part) {
-                    i64 r1 = Sys::mkdir(part.c(), 493);
+                    i64 r1 = Sys::mkdir(part.c(), MODE_DIR);
                     if r1 < 0 { return Result<i64, Error>::Err(Fs::error(r1, "cannot make the folder ", part)); }
                 }
             }
             part.push(ch);
         }
         if part.len > 0 && !Dir::exists(part) {
-            i64 r2 = Sys::mkdir(part.c(), 493);
+            i64 r2 = Sys::mkdir(part.c(), MODE_DIR);
             if r2 < 0 { return Result<i64, Error>::Err(Fs::error(r2, "cannot make the folder ", part)); }
         }
         return Result<i64, Error>::Ok(0);

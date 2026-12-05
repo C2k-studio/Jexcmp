@@ -66,7 +66,7 @@ def lib_version(text, lib):
     m = re.search(r"^// %s (\d+(?:\.\d+)*)" % re.escape(lib), text, re.M)
     return tuple(int(x) for x in m.group(1).split(".")) if m else (0,)
 os.makedirs("build/libs", exist_ok=True)
-for lib in ("simd", "quat", "complex", "stats", "canvas", "screen", "neuron", "deflate", "png", "qr", "sprite", "tilemap", "phys2d", "profile", "jobs", "spritebatch", "shaders", "compute", "tasks", "canvas2d", "glcanvas", "glapp", "compute", "gamej", "gpu", "native", "opengl3", "vulkan", "web", "telegram", "discord", "websocket", "gguf", "llama", "neurongpu", "retrieve", "mlp", "npu", "ui", "softcanvas", "draw2d", "utf8", "geom", "rng", "os"):
+for lib in ("simd", "quat", "complex", "stats", "canvas", "screen", "xtorch", "deflate", "png", "qr", "sprite", "tilemap", "phys2d", "profile", "jobs", "spritebatch", "shaders", "compute", "tasks", "canvas2d", "glcanvas", "glapp", "compute", "gamej", "gpu", "native", "opengl3", "vulkan", "web", "telegram", "discord", "websocket", "gguf", "llama", "xtorchgpu", "retrieve", "mlp", "npu", "ui", "softcanvas", "draw2d", "utf8", "geom", "rng", "os"):
     t = libtext([lib])
     open("build/libs/%s.j" % lib, "w").write(t)
     if os.path.isdir(os.path.expanduser("~/Jcmp-libs/libs")):
@@ -78,7 +78,7 @@ for lib in ("simd", "quat", "complex", "stats", "canvas", "screen", "neuron", "d
             open(there, "w").write(copy)
         elif old.rstrip("\n") != t.rstrip("\n"):
             print("gen_std: %s not copied to Jcmp-libs: it has version %s there and %s here, with other text (raise the version in std/%s.j, or take the published file into std/)" % (lib, ".".join(map(str, lib_version(old, lib))), ".".join(map(str, lib_version(t, lib))), lib))
-text += gen("push_prelude", ["rt_heap", "rt_hw", "rt_mem", "rt_arr", "rt_str", "rt_in", "rt_fp", "rt_mt", "rt_a32"], "push_prelude(): the runtime, read in front of every program: heap + panic, hardware (Cpu Atomic Cache Bit), Mem, dynamic arrays, String, keyboard input, threads.", "runtime")
+text += gen("push_prelude", ["sys_linux_arm64", "rt_heap", "rt_hw", "rt_mem", "rt_arr", "rt_str", "rt_in", "rt_fp", "rt_mt", "rt_a32"], "push_prelude(): the runtime, read in front of every program: heap + panic, hardware (Cpu Atomic Cache Bit), Mem, dynamic arrays, String, keyboard input, threads.", "runtime")
 open("jcmp/jc_std.j", "w").write("\n".join(text))
 # a file of Library that is not written now is a library that went away (it is downloaded now): delete it
 keep = set(["VERSION"] + [n + ".j" for n in unit_names + ["runtime", "cpu", "vector", "matrix"]])

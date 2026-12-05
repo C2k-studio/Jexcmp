@@ -85,7 +85,7 @@ distance 12 km
 > **Watch out:** People often call the whole machine a program, and then talks become confusing. Ask yourself: can I touch it? If not, and I can copy it or delete it, it is software.
 **Exercises**
 - Which of these is hardware?
-  - a) The keyboard  b) A web browser  c) The J2K language  — Answer: a. A keyboard is a physical part that you can touch. A browser and a language are sets of instructions stored as data, so they are software.
+  - a) The keyboard  b) A web browser  c) The Jex language  — Answer: a. A keyboard is a physical part that you can touch. A browser and a language are sets of instructions stored as data, so they are software.
 - Software can run by itself, without any hardware. — Answer: f. Software is a set of instructions that the CPU must read and carry out. Without a machine it is only text on paper or on a disk.
 - Predict the output:
 
@@ -125,7 +125,7 @@ jout << n << "\n";
 **Why it matters.** Every program you write becomes instructions for the CPU in the end. If you know what the CPU does in each cycle, you can understand why a long loop is slow, and why counting how many times something runs is important.
 **How to do it.**
 
-The CPU works in a repeating cycle: it fetches an instruction from memory, decodes it (works out what it means), executes it, and then moves on to the next instruction. The instructions the CPU understands are numbers in its own format. The compiler turns the J2K text into those numbers.
+The CPU works in a repeating cycle: it fetches an instruction from memory, decodes it (works out what it means), executes it, and then moves on to the next instruction. The instructions the CPU understands are numbers in its own format. The compiler turns the Jex text into those numbers.
 **Example.**
 
 ```jex
@@ -177,7 +177,7 @@ jout << sum << "\n";
 **Why it matters.** The CPU is much faster than RAM. If a program needs more RAM than is there, the system becomes very slow. Many crashes come from reading or writing a place in RAM that the program should not touch.
 **How to do it.**
 
-When you declare a variable, the system reserves a cell in RAM for it. When you change the value, the old value is written over. In J2K an int is 8 bytes, so one int that stores one number uses 8 bytes of RAM.
+When you declare a variable, the system reserves a cell in RAM for it. When you change the value, the old value is written over. In Jex an int is 8 bytes, so one int that stores one number uses 8 bytes of RAM.
 **Example.**
 
 ```jex
@@ -289,7 +289,7 @@ jout << line << "\n";
 **Why it matters.** A program that cannot receive any input can only do fixed work, and a program that cannot send any output shows nothing to anyone. When you write a program, you must decide where the data comes in and where the result goes out.
 **How to do it.**
 
-Think in three boxes: where does the data come in, who handles it, and where does the result go out. In J2K, a program reads from the keyboard with jin, and it sends text out with jout. You will learn both in the section Write programs.
+Think in three boxes: where does the data come in, who handles it, and where does the result go out. In Jex, a program reads from the keyboard with jin, and it sends text out with jout. You will learn both in the section Write programs.
 **Example.**
 
 ```jex
@@ -404,7 +404,7 @@ jout << n * 6 << "\n";
 **Why it matters.** Knowing binary helps you understand the limits of numbers. An int of 4 bytes has 32 bits (an i64 of 8 bytes has 64). Reading a file of numbers, or debugging a problem with flags, also needs this knowledge.
 **How to do it.**
 
-To change a number to binary, divide it by 2 again and again and keep the remainder each time, until you get 0. Then read the remainders from the bottom to the top. In J2K, the operator >> moves the bits to the right, and & keeps only the bits that you want to look at.
+To change a number to binary, divide it by 2 again and again and keep the remainder each time, until you get 0. Then read the remainders from the bottom to the top. In Jex, the operator >> moves the bits to the right, and & keeps only the bits that you want to look at.
 **Example.**
 
 ```jex
@@ -446,7 +446,7 @@ jout << (6 & 3) << "\n";
 }
 ```
   Output: `2`. 6 is 110 and 3 is 011. Only the place with the value 2 has a 1 in both numbers, so the answer is 2.
-- The operator that moves the bits of a number to the right in J2K is written >> and is called a right ___. — Answer: **shift**. The >> operator shifts the bits to the right. Shifting one place right works like dividing by 2.
+- The operator that moves the bits of a number to the right in Jex is written >> and is called a right ___. — Answer: **shift**. The >> operator shifts the bits to the right. Shifting one place right works like dividing by 2.
 - Writing the number 5 in binary: divide by 2 and keep the remainder → repeat with the result until you get 0 → read the remainders from the bottom up → you get 101. The first remainder is always in the rightmost place, so you read the list from the end.
 - Predict the output:
 
@@ -466,7 +466,7 @@ jout << (1 << 3) << "\n";
 - **Count bits** — Write a program that counts how many of the four bits of 13 are 1, and prints bits 3. Output: `bits 3`. Hint: 1101 has three 1s. Use a for loop and & 1 to count them.
 
 ## Letters and Unicode
-**What it is.** A computer stores letters as numbers. The letter A has the code 65 and the letter a has the code 97. Unicode is a big table that gives a code to letters of almost every language in the world, including the Thai letter ก. In J2K, a String is kept as bytes in UTF-8, and some letters use more than one byte.
+**What it is.** A computer stores letters as numbers. The letter A has the code 65 and the letter a has the code 97. Unicode is a big table that gives a code to letters of almost every language in the world, including the Thai letter ก. In Jex, a String is kept as bytes in UTF-8, and some letters use more than one byte.
 **Why it matters.** Without this, you might think that ก has a length of one, but the program says its length is three bytes. Counting length and cutting text must take into account whether you count bytes or letters.
 **How to do it.**
 
@@ -535,7 +535,7 @@ jout << w.len << "\n";
 **Why it matters.** Each program gets its own part of RAM. It can open a file without knowing where the disk is, and it can use the network. All these jobs belong to the operating system. If you understand this, you know which services your program asks for.
 **How to do it.**
 
-When a program needs something from the machine, for example to read a file, it asks the operating system. It does not read the disk itself. In J2K, functions such as File::open and Env::get work by asking the operating system. The answer can be an Option, or a number that says the request failed.
+When a program needs something from the machine, for example to read a file, it asks the operating system. It does not read the disk itself. In Jex, functions such as File::open and Env::get work by asking the operating system. The answer can be an Option, or a number that says the request failed.
 **Example.**
 
 ```jex
@@ -707,7 +707,7 @@ instruction 3 runs
 
 > **Watch out:** Some people run an old file without compiling again, and then think that their change has no effect. Compile every time after you change the code.
 **Exercises**
-- Can the CPU read J2K code written as text directly?
+- Can the CPU read Jex code written as text directly?
   - a) No. It must be changed into machine instructions first  b) Yes, always  c) Yes, if the RAM is on  — Answer: a. The CPU understands only machine code. The compiler translates the high-level language into that code.
 - The operating system loads the program file into RAM before it runs. — Answer: t. The CPU fetches its instructions from RAM, so the program must be there first.
 - Predict the output:
@@ -723,8 +723,8 @@ for i in 1..3 { jout << i << "\n"; }
   Output: `1 / 2`. The loop for i in 1..3 gives 1 and 2. It stops before 3, as the language is set up to do.
 - A compiled file that is ready to run is called an ___ file. — Answer: **executable**. An executable is a program file that the system can run.
 - The steps after you write code until you see the result: compile with jcmp → run the file that was made → read the result → change the code if the result is wrong. You must compile again after each change, so that you see the real result.
-- Which function does a J2K program start in?
-  - a) main  b) jout  c) Env  — Answer: a. A J2K program always starts at main. Other functions are called from main or from each other.
+- Which function does a Jex program start in?
+  - a) main  b) jout  c) Env  — Answer: a. A Jex program always starts at main. Other functions are called from main or from each other.
 **Tasks**
 - **Countdown** — Write a program that prints the numbers 3, 2 and 1, one on each line. Output: `3 / 2 / 1`. Hint: Use a for loop that counts down from 3 with int i = 3; i > 0; i--
 - **One line** — Print the text run ok and then a new line. Output: `run ok`. Hint: Use jout once

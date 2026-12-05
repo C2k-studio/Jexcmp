@@ -107,7 +107,7 @@ What `makej` does:
 A program or library is built again only when a `.jex` or `.j` file in the folder of its main file
 (and below it) is newer than the result.
 
-## 2. A build file as a J2K program
+## 2. A build file as a Jex program
 
 When a build needs a loop or a condition, write `makej.jex` instead (it wins over the plain file):
 
@@ -183,14 +183,14 @@ Output:
 to keep the phone unchanged):
 
 ```
-jex list               # the libraries of J2K that are installed (run: prints gamej, glapp, ... )
+jex list               # the libraries of Jex that are installed (run: prints gamej, glapp, ... )
 jex install NAME       # a library of Jcmp-libs into ~/.j2k/Library (not run here)
 ex install NAME           # a tool of Jextool, for example makej or jget (not run here)
 ex tools                  # the tools
 ex update                 # jsh and the tools that have a newer release
 ```
 
-`jget` is the download tool of [Jextool](https://github.com/J2k-studio/Jextool); `Net::http.download`
+`jget` is the download tool of [Jextool](https://github.com/C2k-studio/Jextool); `Net::http.download`
 is the library function it uses. A library that `jex install NAME` puts in `~/.j2k/Library` is found
 by `#import <NAME>`.
 

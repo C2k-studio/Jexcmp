@@ -113,6 +113,56 @@ struct Sys {
     static i64 setsockopt(i64 fd, i64 level, i64 name, void^ value, i64 len);
     // wait for data at most ms milliseconds on a socket: the receive time out
     static i64 set_receive_timeout(i64 fd, i64 seconds);
+
+    // ---- the terminal (termios: the way the keyboard and the screen work; and the size of the window)
+    // any request of the terminal or of a device; the named ones below are the ones that programs need
+    static i64 ioctl(i64 fd, i64 request, void^ arg);
+    // the settings of the terminal (a struct termios, 60 bytes or more) go to buf
+    static i64 tty_get(i64 fd, void^ buf);
+    // the settings of the terminal are the ones in buf (a copy of tty_get that was changed)
+    static i64 tty_set(i64 fd, void^ buf);
+    // the size of the terminal window: buf is a struct winsize (rows, columns, 0, 0: 16 bits each); the program on the other side gets SIGWINCH
+    static i64 tty_resize(i64 fd, void^ buf);
+    // the terminal fd becomes the controlling terminal of this session
+    static i64 tty_claim(i64 fd);
+    // ---- a pseudo terminal: the master side (the program that holds it types and reads), unlock, and the number of the slave (/dev/pts/N)
+    static i64 pty_open();
+    static i64 pty_unlock(i64 master);
+    static i64 pty_num(i64 master, i64^ n);
+    // ---- processes
+    // the new process is the leader of a new session (and of a new group): no terminal, and the whole group can be stopped by kill_group
+    static i64 detach();
+    static i64 parent_id();
+    static i64 user_id();
+    static i64 group_id();
+    // a signal to every process of the group pgid (a group of 2 or more: the calls for pid 0 and 1 are refused)
+    static i64 kill_group(i64 pgid, i64 sig);
+    // wait(pid) that does not wait: 0 when the child is still running, the pid when it has ended (status has its state), pid -1 means any child
+    static i64 try_wait(i64 pid, i64^ status);
+    // what to do with a signal: act is a struct sigaction (handler, flags, restorer, mask: 32 bytes); the old one goes to old (null: not wanted)
+    static i64 on_signal(i64 sig, void^ act, void^ old);
+    // ---- files
+    // read or write n bytes at the place offset of the file, without moving the place of the file
+    static i64 read_at(i64 fd, void^ buf, i64 n, i64 offset);
+    static i64 write_at(i64 fd, void^ buf, i64 n, i64 offset);
+    // symlink: name is a name that leads to target (a symbolic link); link: a second name of the same file
+    static i64 symlink(char^ target, char^ name);
+    static i64 link(char^ from, char^ to);
+    // the file system of a path: buf (120 bytes) gets the block size at 8, the number of blocks at 16, the free blocks at 24
+    static i64 disk_info(char^ path, void^ buf);
+    // the second file number dup_to gives to the same file: fresh is the number that is wanted
+    static i64 dup_to(i64 old, i64 fresh, i64 flags);
+    // ---- memory: n bytes of the file fd (from the place offset) or, with fd -1 and the flag 32 (anonymous), of fresh memory. prot: 1 read, 2 write, 4 run;
+    // flags: 1 shared with the file, 2 a private copy, 32 anonymous, 0x4000 the memory is not counted before it is used. null when the system says no
+    static void^ map(i64 n, i64 prot, i64 flags, i64 fd, i64 offset);
+    // the file number never waits: a read or a write that cannot go on at once says -11 (try again) instead
+    static i64 nonblock(i64 fd);
+    // ---- sockets, the rest: a socket of the system (AF_UNIX), stop sending or receiving, send and receive with an address, and an option read back
+    static i64 socket_local();
+    static i64 shutdown(i64 fd, i64 how);
+    static i64 sendto(i64 fd, void^ buf, i64 n, i64 flags, void^ addr, i64 alen);
+    static i64 recvfrom(i64 fd, void^ buf, i64 n, i64 flags, void^ addr, void^ alen);
+    static i64 getsockopt(i64 fd, i64 level, i64 name, void^ value, void^ len);
 }
 
 // Option<T> and Result<T,E>: a value that may be missing, or an operation that may fail, as a value.
@@ -566,6 +616,10 @@ struct Proc {
     static Result<String, Error> output(String cmd, String[] args);
 }
 
+char term_saved[64];
+                         // the settings of the terminal before raw_on
+bool term_raw_set;
+
 // the terminal: its size, and whether a key was pressed (a program that runs until told to stop)
 //   int cols = Term::cols();   if Term::key_pressed() { break; }       (a line + Enter; Ctrl-C always stops a program)
 struct Term {
@@ -573,6 +627,18 @@ struct Term {
     static i64 cols();
     // the number of rows (24 if it cannot be asked)
     static i64 rows();
+    // ---- the keyboard key by key (raw mode): the program gets each key at once, not a line when Enter is pressed. Used by editors, games, menus.
+    // raw_on: no line editing, no echo of the keys, and Ctrl-C is a key like the others (the program must end itself). false when the input is not a terminal.
+    static bool raw_on();
+    // raw_keys: the same, but Ctrl-C and the other signal keys still work (a program that may be stopped from the keyboard)
+    static bool raw_keys();
+    // raw_full: raw_on and also the keys are not changed on their way: Enter is the byte 13 (not 10) and Ctrl-S / Ctrl-Q are keys (not stop and go). For editors.
+    static bool raw_full();
+    // the terminal as it was before raw_on / raw_keys (nothing happens when it was not changed)
+    static void raw_off();
+    static bool set_raw(bool signals);
+    // one key: its byte, -1 when no key came in ms milliseconds (0: do not wait), -2 at the end of the input. A key of two or more bytes (an arrow) comes as its bytes.
+    static i64 key(i64 ms);
     // true if something was typed (it is read and thrown away); nothing is waited for, and the terminal is not changed.
     // With the keyboard line by line, the text arrives when Enter is pressed.
     static bool key_pressed();

@@ -74,7 +74,7 @@ int home(Ui^ u) {
 }
 int about(Ui^ u) {
     u^.title("ABOUT");
-    u^.label("MADE WITH J2K");
+    u^.label("MADE WITH Jex");
     if u^.button("BACK") { return 0; }
     return -1;
 }

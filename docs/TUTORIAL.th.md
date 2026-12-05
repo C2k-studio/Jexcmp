@@ -1,7 +1,7 @@
 # เรียนรู้ภาษา Jex ทีละขั้น
 
 บทเรียนนี้สอนภาษาด้วยโปรแกรมเล็กๆ ทุกโปรแกรมถูกคอมไพล์และรันจริงเพื่อให้ได้ผลลัพธ์ที่เห็น
-ต้องมีคอมไพเลอร์ก่อน (ดู README: `curl -fsSL https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh | sh`)
+ต้องมีคอมไพเลอร์ก่อน (ดู README: `curl -fsSL https://raw.githubusercontent.com/C2k-studio/Jexcmp/main/install.sh | sh`)
 พิมพ์โปรแกรมลงไฟล์ เช่น `hello.jex` แล้ว
 
 ```bash
@@ -182,9 +182,6 @@ jexcmp hello.jex -o hello      # คอมไพล์
 โปรแกรมเริ่มทำงานที่ `main` คำสั่ง `jout <<` ใช้พิมพ์ และ `\n` คือขึ้นบรรทัดใหม่ บันทึกเป็นไฟล์ `hello.jex`
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "Hello, Jex!\n";
 }
@@ -206,9 +203,6 @@ Hello, Jex!
 `jout` พิมพ์ทศนิยมได้ด้วย ทุกบรรทัดจบด้วย `;`
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int apples = 5;
     int pears = 3;
@@ -242,9 +236,6 @@ enough fruit
 `if`, `else if`, `else` เลือกว่าจะทำอะไร เงื่อนไขใช้ `== != < > <= >=` และ `&&` (และ) `||` (หรือ) `!` (ไม่) ต้องมี `{ }` เสมอ
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int score = 72;
     if score >= 90 {
@@ -274,9 +265,6 @@ passed
 `break` ออกจากลูป `continue` ข้ามไปรอบถัดไป
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int i = 1;
     while i <= 3 {
@@ -309,9 +297,6 @@ fnv main() {
 คำสั้นสองคำใช้เริ่มฟังก์ชันได้: `fn` คือคืน `int` และ `fnv` คือไม่คืนค่า (`fn add(int a, int b) { return a + b; }`, `fnv hello() { jout << "hi\n"; }`) รูปยาว `int add(...)` กับ `void hello()` ใช้ได้เหมือนเดิม `main` ที่คืนค่าแต่ไม่มี `return` จะจบด้วย 0 และคอมไพเลอร์เตือน: เขียน `return 0;` หรือใช้ `fnv main()`
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << square(7) << "\n";
     jout << sum_to(10) << "\n";
@@ -349,9 +334,6 @@ Hello, Ann!
 `char word[] = "banana"` คำนวณขนาดให้เอง อาร์เรย์มีได้ถึงสามมิติ เช่น `int grid[2][3]`
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int scores[5];
     for i in 0..5 { scores[i] = (i + 1) * 10; }
@@ -390,9 +372,6 @@ banana has 3 letter a
 `jin` อ่านทศนิยมได้ด้วย คำคั่นด้วยช่องว่างหรือขึ้นบรรทัดใหม่
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     char name[20];
     int age;
@@ -417,7 +396,7 @@ Ann will be 31 next year
 
 ```jex
 #import <stdlib>
-using stdlib;
+
 using Input;
 
 fnv main() {
@@ -448,9 +427,6 @@ again? [y/n] ok
 `struct` รวมค่าหลายตัวเข้าด้วยกัน ฟังก์ชันที่อยู่ข้างในคือ method รับตัวมันเองเป็น `self` `Rect r = {3, 4};` ใส่ค่าให้ field ตามลำดับ
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct Rect {
     int w;
     int h;
@@ -488,9 +464,6 @@ method ชื่อ `init(self)` จะทำงานเองเมื่อ�
 enum ไม่ใช่ตัวเลข จึงไม่สับสนโดยไม่ตั้งใจ
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 enum class Light { Red, Yellow, Green };
 
 fnv say(Light l) {
@@ -530,9 +503,6 @@ three
 `p[i]` เข้าถึงสมาชิกตัวที่ i (ไม่มี `p + 1`)
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv bump(int^ p) {
     p^ = p^ + 1;
 }
@@ -601,9 +571,6 @@ fnv main() {
 `String` ถูกปล่อยเองตอนจบบล็อก และ `String b = a;` ทำสำเนาแยกอิสระ
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 String shout(String s) {
     String r = s + "!";
     return r;
@@ -640,9 +607,6 @@ same
 ฟังก์ชันหาชนิดจากอาร์กิวเมนต์เอง: `largest(3, 9)` หรือเขียนเองก็ได้ `largest<int>(3, 9)` ส่วน struct ต้องเขียนชนิดเสมอ: `Box<double>`
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 T largest<T>(T a, T b) {
     if a > b { return a; }
     return b;
@@ -680,7 +644,6 @@ generic ต้องเขียนไว้ก่อนจุดแรกที
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     int[] scores = arr(4);
@@ -722,9 +685,6 @@ lambda คือฟังก์ชันเล็กๆ ที่เขียน
 หรือเก็บในตัวแปรชนิด `int(int, int)^` มันใช้ตัวแปรข้างนอกไม่ได้
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn apply(int(int, int)^ f, int x, int y) {
     return f(x, y);
 }
@@ -750,9 +710,6 @@ fnv main() {
 `throw "ข้อความ"` หยุดงานที่ทำอยู่และกระโดดไปที่ `catch` ที่ใกล้ที่สุด ถ้าไม่มี `catch` โปรแกรมจะหยุดและพิมพ์ `uncaught exception: ข้อความ`
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn divide(int a, int b) {
     if b == 0 { throw "cannot divide by zero"; }
     return a / b;
@@ -777,7 +734,7 @@ error: cannot divide by zero
 
 ## บทที่ 18. ทศนิยมและไลบรารี Math
 
-`#import <stdlib>` นำไลบรารีมาตรฐานเข้ามา และ `using stdlib` ทำให้เขียน `sqrt(x)` แทน `Math::sqrt(x)` ได้ (ทุกโปรแกรมที่พิมพ์ข้อความต้องมีสองบรรทัดนี้ บทเรียนเติมให้ที่บนสุด) ถ้าสองโมดูลมีฟังก์ชันชื่อเดียวกัน (`write` อยู่ทั้งใน `Sys` และ `File`) ให้เขียนชื่อโมดูล: `File::write(...)` การแปลงชนิดต้องเขียนเอง: `(int)x`, `(double)n`
+`#import <stdlib>` นำไลบรารีมาตรฐานเข้ามา และ `using stdlib` ทำให้เขียน `sqrt(x)` แทน `Math::sqrt(x)` ได้ (โปรแกรมที่แค่พิมพ์และคำนวณไม่ต้องมีสองบรรทัดนี้เลย `Math::sqrt(x)` ต้องมี import ส่วน `using` ใช้เพื่อตัดคำนำหน้าเท่านั้น บทเรียนที่ใช้มีให้ที่บนสุด) ถ้าสองโมดูลมีฟังก์ชันชื่อเดียวกัน (`write` อยู่ทั้งใน `Sys` และ `File`) ให้เขียนชื่อโมดูล: `File::write(...)` การแปลงชนิดต้องเขียนเอง: `(int)x`, `(double)n`
 
 ```jex
 #import <stdlib>
@@ -874,9 +831,6 @@ fnv main() {
 รวมทุกอย่างเข้าด้วยกัน: อ่านคำไปเรื่อยๆ จนข้อมูลหมด (อ่านเกินจะ throw `end of input`) แล้วรายงานจำนวนคำและคำที่ยาวที่สุด
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn length(char^ s) {
     int n = 0;
     while s[n] != 0 { n++; }
@@ -920,7 +874,6 @@ fnv main() {
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 Result<int, Error> parse(String s) {
     if s.len == 0 { return Result<int, Error>::Err(Error::make(ErrorKind::Invalid, "empty text")); }
@@ -963,9 +916,6 @@ true true
 `defer ประโยค;` ทำงานเมื่อออกจากบล็อก ไม่ว่าจะออกทางไหน: ถึงตอนจบ, `return`, `break`, `continue` หรือเมื่อ error ผ่านมา `defer` ตัวสุดท้ายทำงานก่อน เหมาะกับ `close`, `free`, `unlock`: เขียนไว้ติดกับสิ่งที่มันยกเลิก จึงไม่ลืมในทางใดทางหนึ่ง
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv work(int n) {
     defer jout << "leaving work(" << n << ")\n";
     if n > 5 {
@@ -1011,9 +961,6 @@ first defer
 struct บอกได้ว่าเมธอดไหนถูกเรียกโดยตัวดำเนินการ: เขียน `operator` หน้าเมธอด `+` เรียก `add`, `-` เรียก `sub`, `*` เรียก `mul`, `/` เรียก `div`, `==` และ `!=` เรียก `eq`, `-v` เรียก `neg` แล้ว `a + b * 2` อ่านเหมือนเลขคณิต และเวกเตอร์ เมทริกซ์ จำนวนเชิงซ้อนในไลบรารีคณิตศาสตร์ก็ทำแบบเดียวกัน
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct Money {
     int cents;
     operator Money add(self, Money o) { Money r = {self.cents + o.cents}; return r; }
@@ -1043,7 +990,6 @@ fnv main() {
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     Date d;
@@ -1079,7 +1025,6 @@ true
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     String text = "{\"name\": \"Jex\", \"version\": 0.9, \"tags\": [\"fast\", \"small\"], \"ok\": true}";
@@ -1111,7 +1056,6 @@ node ที่ไม่มีคือ -1 และให้คำตอบว�
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     String[] f = Csv::split_line("Ann,\"Lee, Jr\",30");
@@ -1139,7 +1083,6 @@ ff 101 25.6% 1.5 KB
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     jout << Regex::matches("[a-z]+@[a-z]+\\.com", "ann@mail.com") << " " << Regex::find("[0-9]+", "room 42, floor 7") << " " << Regex::find_text("[0-9]+", "room 42, floor 7") << "\n";
@@ -1164,7 +1107,6 @@ ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     jout << Path::join("dir", "file.txt") << "\n";
@@ -1197,9 +1139,6 @@ hello from a child
 `popcount` (นับบิตที่เป็น 1), `clz` / `ctz` (นับบิต 0 ข้างหน้า / ข้างหลัง), `rotl` / `rotr` (หมุนบิต), `bswap` (กลับลำดับ 8 ไบต์)
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int x = 0xB0;
     jout << x << " " << Bit::popcount(x) << " " << Bit::clz(x) << " " << Bit::ctz(x) << "\n";
@@ -1226,9 +1165,6 @@ fnv main() {
 `Bit::mul_wide` คืนผลคูณ 128 บิตเต็ม, `Bit::div_rem` คืนผลหารและเศษพร้อมกัน, `Bit::add_sat` คือการบวกที่หยุดที่เลขมากสุดแทนที่จะวนกลับ
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     // (5, -1) + (0, 1) as numbers of two words: high word first
     BitCarry lo = Bit::add_carry(-1, 1, 0);
@@ -1259,9 +1195,6 @@ fnv main() {
 ฟังก์ชันเล็กๆ มักถูกยัดเข้าไปในผู้เรียก ฟังก์ชันที่ถูกเรียกครั้งเดียวจึงอาจไม่มีโค้ดของตัวเอง ตรงนี้ `scale` ยังอยู่เพราะ `main` เรียกใน loop
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn scale(int x, int k) {
     return (x * k) >> 2;
 }
@@ -1301,7 +1234,7 @@ ret
 using stdlib;
 
 #expect instructions <= 12
-fn clamp(int x, int lo, int hi) {
+i64 clamp(i64 x, i64 lo, i64 hi) {
     if x < lo { return lo; }
     if x > hi { return hi; }
     return x;
@@ -1326,7 +1259,6 @@ fnv main() {
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 #import <cpu>
 using cpu::thread;
@@ -1365,8 +1297,8 @@ CPU เก็บตัวเลขที่กำลังทำงานไว�
 #import <stdlib>
 using stdlib;
 
-fn add_mul(int a, int b, int c) {
-    int r = 0;
+i64 add_mul(i64 a, i64 b, i64 c) {
+    i64 r = 0;
     register {
         in x1 = a;
         in x2 = b;
@@ -1398,9 +1330,6 @@ fnv main() {
 นี่คือ `write` (หมายเลข 64) ที่เขียนเองด้วยมือ โดยไม่ใช้ไลบรารีเลย
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 naked fn my_write(int fd, char^ buf, int n) {
     Reg::x8 = 64;
     svc(0);
@@ -1431,8 +1360,8 @@ hello
 #import <stdlib>
 using stdlib;
 
-fn carry_of(int a, int b) {
-    int r = 0;
+i64 carry_of(i64 a, i64 b) {
+    i64 r = 0;
     register {
         in x1 = a;
         in x2 = b;
@@ -1465,7 +1394,7 @@ fnv main() {
 using stdlib;
 
 fnv main() {
-    int v = 5;
+    i64 v = 5;
     register {
         in x1 = v + 1;
         raw<u32>[0xd503201f];
@@ -1491,9 +1420,6 @@ fnv main() {
 ตัวแปรอยู่ที่ที่อยู่หนึ่ง `@x` คือที่อยู่นั้นและพอยน์เตอร์เก็บมันไว้ `char^` มองหน่วยความจำทีละไบต์ จึงเห็นได้ว่า `int` ถูกเก็บอย่างไร: CPU เป็น little-endian ไบต์ต่ำสุดมาก่อน พอยน์เตอร์ในอาร์เรย์เดียวกันห่างกันเท่าขนาดของสมาชิก `(int)q - (int)p` คือระยะเป็นไบต์
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int x = 0x0102030405060708;
     char^ b = (char^)@x;
@@ -1524,7 +1450,6 @@ fnv main() {
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     char msg[8];
@@ -1556,7 +1481,6 @@ allocator ที่เร็วที่สุดคือตัวชี้ท�
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 int^ heap;
 int top;
@@ -1591,7 +1515,6 @@ fnv main() {
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 #import <cpu>
 using cpu::thread;
@@ -1629,9 +1552,6 @@ fnv main() {
 `Cpu::counter()` อ่านตัวนับของระบบใน CPU (ไม่มี system call ใช้ไม่กี่รอบ) และ `Cpu::frequency()` บอกว่ากี่ tick เป็นหนึ่งวินาที มันคือนาฬิกาจับเวลาที่แม่นที่สุดที่คุณมี การวัดโค้ด: อ่าน รัน อ่าน ลบ `Bit::popcount` คือคำสั่งเดียวของ CPU ล้านครั้งจึงเร็ว
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int start = Cpu::counter();
     int sum = 0;
@@ -1654,8 +1574,6 @@ fnv main() {
 กราฟิกและฟิสิกส์ทำงานกับตัวเลขเป็นกลุ่ม `vec3` คือ `double` สามตัวที่มีตัวดำเนินการ `+ - *` และเลือกส่วนด้วยตัวอักษร (`c.zyx` คือเลขสามตัวเดิมเรียงกลับ) ถ้าต้องการหลายตัวพร้อมกัน CPU มี register SIMD (NEON บน ARM): คอมไพเลอร์แปลง loop บนอาร์เรย์เป็นคำสั่งเวกเตอร์เอง และ `#import <simd>` ให้ชื่อ lane
 
 ```jex
-#import <stdlib>
-using stdlib;
 #import <math>
 using math::vector;
 
@@ -1682,9 +1600,6 @@ fnv main() {
 thread คือวิธีของ kernel ที่ให้ทำสองอย่างพร้อมกัน ถ้าไม่ใช้ kernel ก็ยังทำสองงานที่ผลัดกันทำได้ ถ้าแต่ละงานมีสแตกของตัวเอง งานหนึ่งก็คือ register ของมัน: `x19` ถึง `x30` และตัวชี้สแตก `sp` `frame Context { x19..x30; sp; }` ตั้งชื่อให้ระเบียน 13 คำนั้น `Context::save(x0)` เขียน register ลงระเบียนที่ `x0` ส่วน `Context::restore(x1)` โหลดกลับจากระเบียนที่ `x1` หลัง `restore` คำสั่ง `ret` จะไปที่ `x30` ที่เก็บไว้ คือเข้าไปในอีกงานหนึ่ง
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 frame Context { x19..x30; sp; }
 
 naked fnv ctx_save(int^ c) {
@@ -1739,7 +1654,6 @@ spinlock ทำให้ thread รอกัน ring buffer ที่มีผ�
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 #import <cpu>
 using cpu::thread;
@@ -1791,9 +1705,6 @@ fnv main() {
 ในฟังก์ชัน `naked` คอมไพเลอร์ไม่เติมอะไรเลย: คุณเขียนคำสั่งเครื่องเอง หนึ่งประโยคคือหนึ่งคำสั่ง ใช้ register `x0` ถึง `x30` ตามชื่อ `x2 = x2 + x3;` คือ `add x2, x2, x3`, `x3 = [x0 + 0];` คือโหลดจากหน่วยความจำ, `if x1 == 0 goto done;` เปรียบเทียบแล้วกระโดด, `ชื่อ:` คือ label, `goto`, `ret` อาร์กิวเมนต์มาใน `x0`, `x1`, ... และผลลัพธ์ส่งกลับใน `x0` นี่คือ loop ของ `sum_words` ลูปเดียวกับที่คอมไพเลอร์สร้างให้ แต่เขียนด้วยมือ
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 naked fn sum_words(int^ p, int n) {
     x2 = 0;
 loop:
@@ -1829,9 +1740,6 @@ fnv main() {
 `Cpu::inst("ชื่อ", ตัวถูกดำเนินการ ...)` ใส่คำสั่งใดๆ ที่ assembler รู้จัก โดยใช้ register เป็นตัวถูกดำเนินการ CPU จึงทำในคำสั่งเดียวสิ่งที่ภาษาไม่มีตัวดำเนินการให้: `umulh` คือ 64 บิตบนของผลคูณ 128 บิต, `rbit` กลับทั้ง 64 บิต, `rev` กลับ 8 ไบต์
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 naked fn mulhi(int a, int b) {
     Cpu::inst("umulh", x0, x0, x1);
     ret;
@@ -1872,7 +1780,7 @@ fnv main() {
 
 ```jex
 #import <stdlib>
-using stdlib;
+
 using Fs;
 using Str::str.len;
 
@@ -2108,8 +2016,6 @@ fnv main() {
 `alloc[int^ p = n];` ขอ `int` จำนวน `n` จาก heap `p` เป็นเจ้าของ และคืนเมื่อจบบล็อก (หรือทันทีด้วย `free[p];`) `grow[p = m];` ขยายก้อนและเก็บเนื้อหาเดิม **pool** คือก้อนใหญ่ที่ตัดเป็นชิ้น: `alloc[pool[12] >> int^ a];` เอา 12 `int` จาก pool ให้ `a` (เป็น null ถ้า pool ไม่พอ) `free[b];` คืนหนึ่งชิ้น `free[pool];` คืนทั้งหมด
 
 ```jex
-#import <stdlib>
-using stdlib;
 fnv main() {
     alloc[int^ pool = 32];
     alloc[pool[12] >> int^ a];
@@ -2181,12 +2087,9 @@ fn main() {
 
 ## บทที่ 57. สร้างโปรเจกต์ด้วย makej
 
-โปรเจกต์ที่มีหลายไฟล์และหลายโปรแกรมสร้างด้วย **makej** (ติดตั้งด้วย `curl -fsSL https://raw.githubusercontent.com/J2k-studio/Jextool/main/install.sh | sh -s -- makej`) ไฟล์ build คือไฟล์ธรรมดาชื่อ `makej` ที่คุณเขียนเอง (`nano makej` หรือ `makej init` เขียนตัวเริ่มต้นให้) แต่ละ `[program.ชื่อ]` คือโปรแกรมที่สร้างจากไฟล์ `main` (พร้อม `flags` ที่ให้) แต่ละ `[library.ชื่อ]` คือไลบรารี (`-l`) และแต่ละ `[step.ชื่อ]` คือคำสั่งเชลล์ใดๆ ส่วน `needs` บอกสิ่งที่ต้องทำก่อน นี่คือโปรแกรมแรกของโปรเจกต์ `src/hello.jex`:
+โปรเจกต์ที่มีหลายไฟล์และหลายโปรแกรมสร้างด้วย **makej** (ติดตั้งด้วย `curl -fsSL https://raw.githubusercontent.com/C2k-studio/Jextool/main/install.sh | sh -s -- makej`) ไฟล์ build คือไฟล์ธรรมดาชื่อ `makej` ที่คุณเขียนเอง (`nano makej` หรือ `makej init` เขียนตัวเริ่มต้นให้) แต่ละ `[program.ชื่อ]` คือโปรแกรมที่สร้างจากไฟล์ `main` (พร้อม `flags` ที่ให้) แต่ละ `[library.ชื่อ]` คือไลบรารี (`-l`) และแต่ละ `[step.ชื่อ]` คือคำสั่งเชลล์ใดๆ ส่วน `needs` บอกสิ่งที่ต้องทำก่อน นี่คือโปรแกรมแรกของโปรเจกต์ `src/hello.jex`:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "hello\n";
 }
@@ -2242,9 +2145,6 @@ makej: done
 `makej -j 4` สร้าง 4 อย่างพร้อมกัน (ค่าเริ่มต้นคือจำนวนคอร์ที่เปิดอยู่ เครื่องแบบนี้มี 8) เป้าหมายเริ่มทันทีที่สิ่งที่มันต้องใช้เสร็จ ถ้าตัวหนึ่งล้ม ตัวที่กำลังรันอยู่จะทำจนจบ ไม่เริ่มอะไรใหม่ และรหัสออกเป็น 1 เมื่อการสร้างต้องการ loop หรือเงื่อนไข ให้เขียนไฟล์ build เป็นโปรแกรม Jex ชื่อ `makej.jex` แทน (ชนะไฟล์ธรรมดาถ้ามีทั้งสอง):
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "a build file is a program\n";
 }
@@ -2281,9 +2181,6 @@ int main() {
 คอมไพเลอร์ไม่ได้สร้างได้แค่โปรแกรม ด้วย `-l` มันสร้าง **ไลบรารีที่ใช้ร่วมกัน** (`.so`) ที่จุดเข้าคือฟังก์ชันที่ใส่ `export` ไว้ข้างหน้า นี่คือวิธีที่โค้ด Jex กลายเป็น "สมอง" ของแอพ Android หรือตัวช่วยของโปรแกรมอื่น ไฟล์ด้านล่างเป็นโปรแกรมปกติเพื่อให้บทนี้รันได้ โค้ดไลบรารีอยู่ถัดไป
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "a library has no main; this lesson is a program so that it runs\n";
 }
@@ -2317,9 +2214,6 @@ $ python3 -c "import ctypes; L = ctypes.CDLL('./libmy.so'); print(L.add(2, 3), L
 คำสั่งของ shell ก็เป็นโปรแกรมเช่นกัน ในบทนี้โปรแกรมเป็นตัวแทนของโปรแกรมที่คุณจะเขียนบนมือถือ ด้านล่างเป็นสคริปต์
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "write it with coderin, build it with jexcmp, run it\n";
 }
@@ -2467,7 +2361,7 @@ fn main() {
 }
 ```
 
-พิมพ์ `1.000000 11.000000 31.000000` ชิปไม่ได้เร็วกว่าสำหรับเลขตัวเดียว แต่ชนะเมื่อมีตัวเลขเยอะมากและทำงานเดียวกันกับทุกตัว: ภาพ ฟิสิกส์ของวัตถุจำนวนมาก เมทริกซ์ ชั้นของโครงข่ายประสาท (`<neuron>` ใช้ได้ภายหลัง)
+พิมพ์ `1.000000 11.000000 31.000000` ชิปไม่ได้เร็วกว่าสำหรับเลขตัวเดียว แต่ชนะเมื่อมีตัวเลขเยอะมากและทำงานเดียวกันกับทุกตัว: ภาพ ฟิสิกส์ของวัตถุจำนวนมาก เมทริกซ์ ชั้นของโครงข่ายประสาท (`<xtorch>` ใช้ได้ภายหลัง)
 
 ## บทที่ 65. Vulkan: ถามชิป
 
@@ -2674,13 +2568,13 @@ fn main() {
 ## บทที่ 70. ตัวเลขที่เรียนรู้ได้: tensor และ gradient
 
 
-โครงข่ายประสาทคือกองของการคูณที่ตัวเลขถูกปรับจนคำตอบถูก `<neuron>` ให้ชิ้นส่วนมา **`Tensor32`** คือตารางของ float 32 บิต (แถว x คอลัมน์) **`Graph`** จดการคำนวณไว้ เพื่อย้อนกลับไปบอกว่าตัวเลขแต่ละตัวควรเปลี่ยนอย่างไร (**gradient**)
+โครงข่ายประสาทคือกองของการคูณที่ตัวเลขถูกปรับจนคำตอบถูก `<xtorch>` ให้ชิ้นส่วนมา **`Tensor32`** คือตารางของ float 32 บิต (แถว x คอลัมน์) **`Graph`** จดการคำนวณไว้ เพื่อย้อนกลับไปบอกว่าตัวเลขแต่ละตัวควรเปลี่ยนอย่างไร (**gradient**)
 
 โปรแกรมเรียนรู้ที่เล็กที่สุด: หา `w` และ `b` ให้ `y = w x + b` พอดีกับจุดที่อยู่บน `y = 2x + 1`
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 
 Graph g;                                         // a Graph is big: keep it in a global (do not pass it around by value)
 
@@ -2719,7 +2613,7 @@ fn main() {
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 
 Graph g;
 
@@ -2760,11 +2654,11 @@ fn main() {
 ## บทที่ 72. โมเดลภาษาที่คุณเทรนบนมือถือ
 
 
-โมเดลภาษาอ่านข้อความแล้วเรียนว่าตัวอักษร (หรือคำ) ถัดไปคืออะไร `Gpt` ใน `<neuron>` คือ GPT ตัวเล็ก: embedding, บล็อกที่มี attention (ทุกตำแหน่งมองตำแหน่งก่อนหน้า) และชั้นที่ให้คะแนนโทเคนถัดไป ทำงาน **ทีละไบต์** ภาษาไทย อังกฤษ และโค้ดจึงไม่ต้องมีตัวตัดคำ
+โมเดลภาษาอ่านข้อความแล้วเรียนว่าตัวอักษร (หรือคำ) ถัดไปคืออะไร `Gpt` ใน `<xtorch>` คือ GPT ตัวเล็ก: embedding, บล็อกที่มี attention (ทุกตำแหน่งมองตำแหน่งก่อนหน้า) และชั้นที่ให้คะแนนโทเคนถัดไป ทำงาน **ทีละไบต์** ภาษาไทย อังกฤษ และโค้ดจึงไม่ต้องมีตัวตัดคำ
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 
 Gpt m;
 
@@ -2787,7 +2681,7 @@ fn main() {
 }
 ```
 
-เครื่องมือ `neuron` ทำสิ่งเดียวกันกับไฟล์หรือโฟลเดอร์ใดก็ได้: `neuron gpt train notes.txt`, `neuron gpt train docs/ size=medium minutes=10` แล้ว `neuron gpt write cats.gpt "the cat"` ระหว่างเทรนมันพิมพ์ loss **check** ที่วัดบนหนึ่งในสิบส่วนท้ายของข้อความที่ไม่เคยถูกเรียน: นั่นคือเลขที่ควรเชื่อ ถ้า loss บนข้อความที่เรียนลดแต่ check ไม่ลด แปลว่าโมเดลแค่จำ
+เครื่องมือ `xtorch` ทำสิ่งเดียวกันกับไฟล์หรือโฟลเดอร์ใดก็ได้: `xtorch gpt train notes.txt`, `xtorch gpt train docs/ size=medium minutes=10` แล้ว `xtorch gpt write cats.gpt "the cat"` ระหว่างเทรนมันพิมพ์ loss **check** ที่วัดบนหนึ่งในสิบส่วนท้ายของข้อความที่ไม่เคยถูกเรียน: นั่นคือเลขที่ควรเชื่อ ถ้า loss บนข้อความที่เรียนลดแต่ check ไม่ลด แปลว่าโมเดลแค่จำ
 
 โมเดลที่เทรนบนมือถือมีเลขหลักพันถึงไม่กี่ล้านตัวและอ่านข้อมูลระดับเมกะไบต์ มันเรียนสไตล์และนิสัยของข้อความที่อ่าน (สไตล์โค้ด ภาษา โน้ตของคุณ) และเติมบรรทัดได้ แต่ไม่รู้จักโลกเหมือนโมเดลใหญ่ ใช้กับงานแคบๆ ด้วยข้อความของคุณเอง โดยมีการค้นหานำหน้าสำหรับข้อเท็จจริง
 
@@ -2813,7 +2707,7 @@ fn main() {
 }
 ```
 
-อุณหภูมิกำหนดว่าเลือกกล้าแค่ไหน (0 = เลือกโทเคนที่น่าจะเป็นที่สุดเสมอ); `top-k` เก็บ k ตัวดีที่สุด `top-p` เก็บตัวดีที่รวมกันได้โอกาส p; seed เดียวกันได้ข้อความเดียวกัน ถ้าจะทีละโทเคน ใช้ `m.step(token)` (ให้คะแนนของโทเคนถัดไป) และ `m.sample(scores, temp, top_k, top_p)` จากเชลล์: `neuron llama MODEL.gguf "start"` และ `neuron bench MODEL.gguf` (โทเคนต่อวินาที) บน Kirin 990 โมเดล 15 ล้านตัวเขียนได้ราว 120 โทเคนต่อวินาที; โมเดล 500 ล้านตัวต้องอ่านหน่วยความจำหนึ่งในสี่กิกะไบต์ต่อโทเคน จึงได้แค่ไม่กี่โทเคนต่อวินาทีจนกว่าหน่วยความจำจะเร็วขึ้น
+อุณหภูมิกำหนดว่าเลือกกล้าแค่ไหน (0 = เลือกโทเคนที่น่าจะเป็นที่สุดเสมอ); `top-k` เก็บ k ตัวดีที่สุด `top-p` เก็บตัวดีที่รวมกันได้โอกาส p; seed เดียวกันได้ข้อความเดียวกัน ถ้าจะทีละโทเคน ใช้ `m.step(token)` (ให้คะแนนของโทเคนถัดไป) และ `m.sample(scores, temp, top_k, top_p)` จากเชลล์: `xtorch llama MODEL.gguf "start"` และ `xtorch bench MODEL.gguf` (โทเคนต่อวินาที) บน Kirin 990 โมเดล 15 ล้านตัวเขียนได้ราว 120 โทเคนต่อวินาที; โมเดล 500 ล้านตัวต้องอ่านหน่วยความจำหนึ่งในสี่กิกะไบต์ต่อโทเคน จึงได้แค่ไม่กี่โทเคนต่อวินาทีจนกว่าหน่วยความจำจะเร็วขึ้น
 
 ## บทที่ 74. โค้ดที่เร็ว: ภาษามีต้นทุนเท่าไรและขอความเร็วอย่างไร
 
@@ -2827,7 +2721,7 @@ fn main() {
 | เรียกฟังก์ชันเล็ก | 2 ns |
 | อ่านอาร์เรย์ใหญ่ 8 ล้านครั้ง: ต่อเนื่อง / ห่าง 16 ตัว / สุ่ม | 2.5 / 6.5 / 23 ns ต่อครั้ง: **แคชเป็นตัวตัดสิน** |
 
-สามนิสัยที่คุ้มเสมอ: **เดินหน่วยความจำตามลำดับ** (ลูปในสุดวิ่งตามดัชนีที่อยู่ติดกัน), **ทำเป็นบล็อก** ที่พอดีแคช (การคูณเมทริกซ์ใน `<neuron>` ทำทีละสี่คอลัมน์สองแถว), และ **ให้ชิปทำหลายตัวเลขพร้อมกัน** `<simd>` มีเวกเตอร์ขนาดหนึ่งรีจิสเตอร์: `f32x4` (float สี่ตัว), `i32x4`, `f64x2` และ `i8x16` (สิบหกไบต์)
+สามนิสัยที่คุ้มเสมอ: **เดินหน่วยความจำตามลำดับ** (ลูปในสุดวิ่งตามดัชนีที่อยู่ติดกัน), **ทำเป็นบล็อก** ที่พอดีแคช (การคูณเมทริกซ์ใน `<xtorch>` ทำทีละสี่คอลัมน์สองแถว), และ **ให้ชิปทำหลายตัวเลขพร้อมกัน** `<simd>` มีเวกเตอร์ขนาดหนึ่งรีจิสเตอร์: `f32x4` (float สี่ตัว), `i32x4`, `f64x2` และ `i8x16` (สิบหกไบต์)
 
 ```jex
 #import <stdlib>
@@ -2861,14 +2755,14 @@ fn main() {
 `jc` นำของมาที่มือถือ สี่ชนิด หนึ่งคำสั่งต่อชนิด:
 
 ```text
-ex install NAME          a tool of Jextool (jsh, neuron, mulap, imgj ...), or a package (git, python, clang ...)
+ex install NAME          a tool of Jextool (jsh, xtorch, mulap, imgj ...), or a package (git, python, clang ...)
 ex tools                 the list of tools         ex update        every tool and package that has a newer version
 jex list              the libraries of Jex      jex install web telegram    a library for #import <name>
 ex pkg search git        look in the packages      ex pkg list | remove NAME
 ex install FILE.jc       a program of the Jaric store (it asks for the permissions it wants)
 ```
 
-เครื่องมือ (tool) คือโปรแกรมเดี่ยวที่เขียนด้วย Jex (`ex install neuron`) **แพ็กเกจ (package)** คือโปรแกรมของคนอื่นที่สร้างให้ตรงกับ prefix ของแอป Jaric (`ex install git`, `python`, `python-pip`, `clang`, `dropbear`): แตกลงใน prefix และจดรายการไว้ใน `usr/var/lib/jcpkg/ชื่อ.list` เพื่อให้ `ex pkg remove ชื่อ` เอาออกได้พอดีกับที่ใส่ ไลบรารีคือไฟล์เดียว (`#import <ชื่อ>`): `jex install ชื่อ` วางไฟล์ในที่ที่คอมไพเลอร์หา ทุกอย่างถูกตรวจ SHA-256 ก่อนวางลงที่ ถ้า checksum ผิดจะไม่ติดตั้งอะไรเลย
+เครื่องมือ (tool) คือโปรแกรมเดี่ยวที่เขียนด้วย Jex (`ex install xtorch`) **แพ็กเกจ (package)** คือโปรแกรมของคนอื่นที่สร้างให้ตรงกับ prefix ของแอป Jaric (`ex install git`, `python`, `python-pip`, `clang`, `dropbear`): แตกลงใน prefix และจดรายการไว้ใน `usr/var/lib/jcpkg/ชื่อ.list` เพื่อให้ `ex pkg remove ชื่อ` เอาออกได้พอดีกับที่ใส่ ไลบรารีคือไฟล์เดียว (`#import <ชื่อ>`): `jex install ชื่อ` วางไฟล์ในที่ที่คอมไพเลอร์หา ทุกอย่างถูกตรวจ SHA-256 ก่อนวางลงที่ ถ้า checksum ผิดจะไม่ติดตั้งอะไรเลย
 
 ถ้าจะแชร์เครื่องมือของคุณ: โฟลเดอร์ที่มีโปรแกรม `build.sh`, `test.sh`, `README.md`, `CHANGELOG.md`, `VERSION` ทดสอบ ปล่อยแบบที่ repository Jextool ทำ และบรรทัดใน `tools.txt` ทำให้ `ex install` หาเจอ เครื่องมือและไลบรารีทุกตัวต้องมี README ที่บอกว่าคืออะไร ติดตั้งอย่างไร และใช้อย่างไรพร้อมตัวอย่างที่ใช้ได้จริง: เมื่ออ่าน README ที่ไม่สอนอะไร ให้แก้ README
 
@@ -3198,31 +3092,31 @@ assembler จริงของ Jex เป็นเรื่องเดีย�
 ```jex
 #import <stdlib>
 
-String hex(int n, int width) {
+String hex(i64 n, i64 width) {
     String digits = "0123456789abcdef";
     String s = "";
-    int i = width - 1;
+    i64 i = width - 1;
     while i >= 0 { s.push(digits[(n >> (4 * i)) & 15]); i -= 1; }
     return s;
 }
 
 // add xd, xn, xm  (64 bits)
-fn encode_add(int d, int n, int m) { return 0x8B000000 | (m << 16) | (n << 5) | d; }
+i64 encode_add(i64 d, i64 n, i64 m) { return 0x8B000000 | (m << 16) | (n << 5) | d; }
 
 // sub xd, xn, xm
-fn encode_sub(int d, int n, int m) { return 0xCB000000 | (m << 16) | (n << 5) | d; }
+i64 encode_sub(i64 d, i64 n, i64 m) { return 0xCB000000 | (m << 16) | (n << 5) | d; }
 
 // mov xd, #imm16  (movz: the number in bits 5-20)
-fn encode_movz(int d, int imm) { return 0xD2800000 | (imm << 5) | d; }
+i64 encode_movz(i64 d, i64 imm) { return 0xD2800000 | (imm << 5) | d; }
 
-fn main() {
+i64 main() {
     jout << "add x1, x1, x2  = 0x" << hex(encode_add(1, 1, 2), 8) << "\n";     // 8b020021
     jout << "sub x0, x3, x4  = 0x" << hex(encode_sub(0, 3, 4), 8) << "\n";     // cb040060
     jout << "mov x5, #1000   = 0x" << hex(encode_movz(5, 1000), 8) << "\n";    // d2807d05
     // run the word that we built: x1 = x1 + x2 through a raw machine word
-    int a = 40;
-    int b = 2;
-    int r = 0;
+    i64 a = 40;
+    i64 b = 2;
+    i64 r = 0;
     register {
         in x1 = a;
         in x2 = b;
@@ -3255,7 +3149,6 @@ fn main() {
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fn main() {
     String[] items = arr(3);
@@ -3372,7 +3265,6 @@ Span มี `len`, `get(i)`, `set(i, v)` และ `sub(from, to)` (มุมม
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 // a text is bytes (UTF-8): a Thai letter is three bytes. This is how a font library reads it: byte by byte, building the number of each character.
 fn next_char(String s, int i, int^ len) {
@@ -3429,7 +3321,6 @@ double right = f.draw(canvas, 20.0, 40.0, "Hello สวัสดี", 24.0, 0xff
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 // a colour is 0xAARRGGBB. Drawing a colour with some alpha over another one mixes them channel by channel: this is what a screen does for every
 // dot of a shadow, a glow or the edge of a letter.
@@ -3486,7 +3377,6 @@ sc.save_ppm("screen.ppm");
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 // a key made from a secret: HKDF turns one secret into as many keys as you need, one for each purpose. (jmaip does this for every file and passkey.)
 fn main() {
@@ -3542,9 +3432,6 @@ jmaip dec notes.txt.jmaip                   # หา passkey จากหัว�
 ลูปที่ทำสิ่งเดียวกันกับทุกสมาชิกของอาร์เรย์ รันทีละ 4 float (หรือ 2 double) ด้วย NEON ได้ คอมไพเลอร์ทำเองเมื่อมองเห็นว่าลูปเรียบง่าย ผลคูณเมทริกซ์ใน**รูปแบบอัปเดตทีละแถว**เป็นตัวอย่างคลาสสิก: ลูปในบวก `av * b[bk + j]` เข้า `c[ci + j]` สำหรับแต่ละ `j` และรอบหนึ่งไม่ขึ้นกับรอบก่อน
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // C = A * B for small matrices, written in the "row update" form: the inner loop adds a row of B, times one number, to a row of C.
 fn main() {
     int n = 4;
@@ -3581,7 +3468,7 @@ fn main() {
 
 นิสัยสามข้อที่ช่วยคอมไพเลอร์: (1) เก็บ offset ของแถวไว้ในตัวแปร `int` ธรรมดา (`ci`, `bk`) แล้วบวกตัวนับ `j` เข้าไป (2) อ่านค่าที่ไม่เปลี่ยน (`av`) ใส่ตัวแปรก่อนเข้าลูป (3) อย่าเรียกฟังก์ชันในลูป ถ้าสองแถวอาจซ้อนกันในหน่วยความจำ คอมไพเลอร์ตรวจตอนรันและใช้ลูปธรรมดาในกรณีนั้น ผลลัพธ์จึงเท่ากับแบบไม่ใช้เวกเตอร์เสมอ (`-novec` พิสูจน์ได้)
 
-รูปแบบธรรมดา `s = s + a[i*n+k] * b[k*n+j]` (dot product) มีโซ่ที่รอบถัดไปต้องรอผลรวมรอบก่อน ตอนนี้ช้ากว่า (ประมาณ 1.6 ถึง 2.5 เท่าของ C บนมือถือ) งานเทรนก้อนใหญ่ให้ใช้ `<neuron>` (`matmul_fast`)
+รูปแบบธรรมดา `s = s + a[i*n+k] * b[k*n+j]` (dot product) มีโซ่ที่รอบถัดไปต้องรอผลรวมรอบก่อน ตอนนี้ช้ากว่า (ประมาณ 1.6 ถึง 2.5 เท่าของ C บนมือถือ) งานเทรนก้อนใหญ่ให้ใช้ `<xtorch>` (`matmul_fast`)
 
 **ลอง:** คอมไพล์แบบมีและไม่มี `-novec` แล้วเทียบผลลัพธ์
 
@@ -3591,9 +3478,6 @@ fn main() {
 มาด้วยหลายตัว ลูปที่เดินตรงไปตามอาเรย์ตามลำดับใช้ทุกก้อนที่อ่านมา นี่คือเหตุผลที่ลูปแบบนี้เร็ว และเป็นเหตุให้ความเร็วส่วนใหญ่ในบทนี้มาจากการเก็บข้อมูลให้เรียงกัน
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn main() {
     int[] a = arr(1000);
     for i in 0..1000 { a.push(i % 7); }
@@ -3622,7 +3506,6 @@ sum: 2997
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fn work(int[] a) {
     int s = 0;
@@ -3667,9 +3550,6 @@ checksum: 1350000
 ใช้ `double` เมื่อผลรวมต้องแม่นถึงหลายหลัก การแปลงระหว่างสองชนิดต้องเขียน cast เอง
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn main() {
     float[] f = arr(4000);
     double[] d = arr(4000);
@@ -3741,9 +3621,6 @@ fn main() {
 `.sum()` `.min()` และ `.max()` ให้ค่าเดียวจากสี่ช่อง จึงใช้เปลี่ยนผลเวกเตอร์เป็นคำตอบเดียวได้
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 #import <simd>
 
 fn main() {
@@ -3825,9 +3702,6 @@ fn main() {
 เก็บแต่ละเมทริกซ์ในอาเรย์แบนหนึ่งอาเรย์ โดยดัชนีคือ `i*n + k`
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // C = A * B for 4x4, the plain way: C[i][j] is the dot product of row i of A and column j of B
 fn main() {
     int n = 4;
@@ -3875,9 +3749,6 @@ fn main() {
 การบวก float ตามลำดับต่างกันอาจทำให้หลักสุดท้ายต่างได้ ตัวอย่างนี้จึงใช้จำนวนเต็มในค่า float
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // one chain: every add waits for the one before it
 float dot_one(float[] a, float[] b, int n) {
     float s = 0.0;
@@ -3928,9 +3799,6 @@ two chains: 33.000000
 เป็นเทคนิคเดียวกับเวกเตอร์ที่มีสี่ช่อง คือสี่โซ่ที่ทำงานพร้อมกัน
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // four chains: s0 .. s3 take the elements i .. i+3; the loop steps by 4 and the tail is added at the end
 float dot_four(float[] a, float[] b, int n) {
     float s0 = 0.0;
@@ -4107,9 +3975,6 @@ fn main() {
 และในตัวลูปห้ามใช้ `break` `return` หรือ `#multithread` อีกชั้น ลูปจบเมื่อทุกส่วนทำเสร็จ ผลลัพธ์จึงเหมือนเดิมเสมอ
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 int squares[1000];
 
 fnv main() {
@@ -4140,9 +4005,6 @@ fnv main() {
 ใช้ `-d` ตอนทดสอบ การตรวจมีต้นทุนเป็นการเปรียบเทียบในทุกรอบลูป รุ่นที่ปล่อยใช้งานจึงไม่ใส่ การวนแบบ `0..a.len` ไม่มีทางเกินขอบเขต ควรเขียนแบบนี้ก่อน
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn main() {
     int[] a = arr(10);
     for i in 0..10 { a.push(i * 3); }
@@ -4170,9 +4032,6 @@ total 135
 ถ้าผลเปลี่ยนเมื่อเพิ่มสวิตช์ตัวใด ข้อผิดพลาดอยู่ในส่วนนั้น โปรแกรมนี้พิมพ์ผลเหมือนกันทุกสวิตช์ เพราะตัวเลขเป็นค่าที่แม่นตรง
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn main() {
     double[] x = arr(8);
     double[] y = arr(8);
@@ -4204,9 +4063,6 @@ sum 148.000000
 อ่านเฉพาะตัวลูป ไม่ต้องอ่านทั้งไฟล์ เพราะลูปคือส่วนที่มีผลต่อความเร็ว
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // a small function with one loop: a good thing to look at with -show total or --emit-asm
 double total(double[] v) {
     double s = 0.0;
@@ -4276,9 +4132,6 @@ vector 7991
 คัดลอกข้อความทุกครั้ง ให้จองครั้งเดียวก่อนลูปแล้วใช้หน่วยความจำนั้นซ้ำ โปรแกรมด้านล่างจองบัฟเฟอร์ครั้งเดียว แล้วเขียนลงไปหนึ่งแสนครั้ง
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn main() {
     int[] buf = arr(8);
     for i in 0..8 { buf.push(0); }        // allocated once, before the loop
@@ -4308,9 +4161,6 @@ fn main() {
 ลูปที่ใช้แค่ `x` อ่านหน่วยความจำน้อยกว่ามากเมื่อใช้ SoA เพราะไม่มีการโหลดค่า `y` โปรแกรมด้านล่างสองแบบให้ผลรวมของ `x` เท่ากัน
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct Point { double x; double y; }
 
 // array of structs: the x and y of one point are next to each other
@@ -4363,9 +4213,6 @@ count of y 1000
 ส่วนลำดับ i-j-k เดินลงตามคอลัมน์ของ `B` โปรแกรมทั้งสองได้เมทริกซ์เดียวกัน จึงต่างกันที่ความเร็วเท่านั้น (เมทริกซ์ขนาดนี้พอดีกับแคชทั้งคู่ ช่องว่างจึงอาจน้อย ประเด็นคือลำดับ)
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn main() {
     int n = 64;
     double[] a = arr(n * n);
@@ -4417,7 +4264,6 @@ same matrix: true
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 // kernel A: one chain of adds
 double kernel_a(double[] v) {
@@ -4494,7 +4340,7 @@ done
 #import <stdlib>
 #import <math>
 using stdlib;
-// one neuron: it weighs its inputs, adds a bias, and passes the sum through an activation (here relu)
+// one xtorch: it weighs its inputs, adds a bias, and passes the sum through an activation (here relu)
 double relu(double x) {
     if x > 0.0 { return x; }
     return 0.0;
@@ -4531,7 +4377,7 @@ negative sum -> 0.000000
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // a Tensor is a table of rows x cols doubles; zeros makes one filled with 0.0
 fnv main() {
@@ -4570,7 +4416,7 @@ get(1, 2) = -1.500000
 ```jex
 #import <stdlib>
 #import <math>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // C = A x B with the plain loop (matmul) and the fast way (matmul_fast)
 fnv show(Tensor c) {
@@ -4623,7 +4469,7 @@ shape 40 x 50, same: true
 ```jex
 #import <stdlib>
 #import <math>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // a linear layer: y = x @ w + b. The same sum is computed here by hand, and the two agree.
 fnv main() {
@@ -4666,7 +4512,7 @@ same: true
 ```jex
 #import <stdlib>
 #import <math>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // activation functions: by hand on doubles, then the same on a graph of float32 values
 double relu(double x) {
@@ -4715,7 +4561,7 @@ loss บอกว่าเอาต์พุตผิดแค่ไหน Mean 
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // the loss by hand, then the same with the graph's mse node
 fnv main() {
@@ -4759,7 +4605,7 @@ mse of the graph = 0.080000
 ```jex
 #import <stdlib>
 #import <math>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // f(w) = (2w - 6)^2: the slope by hand, the slope by a numerical check, and the slope from the graph
 double f(double w) {
@@ -4811,8 +4657,6 @@ slope from the graph = -16.000000
 gradient descent ขยับน้ำหนักทีละนิดสวนทางกับความชัน ทำซ้ำไปเรื่อยๆ rate (ที่นี่ 0.05) กำหนดว่าแต่ละก้าวใหญ่แค่ไหน ข้อมูลคือ `y = 2x` ที่ x = 1, 2, 3 ดังนั้นน้ำหนักที่ถูกคือ 2
 
 ```jex
-#import <stdlib>
-using stdlib;
 // fit one weight: y = 2x on x = 1, 2, 3. The loss is the mean of (w*x - y)^2.
 fnv main() {
     double[] xs = arr(3);
@@ -4858,8 +4702,6 @@ w after 60 steps = 2.000000
 เส้นตรงต้องใช้น้ำหนักสองตัว: `y = w * x + b` การไล่ลงชันชุดเดิมขยับทั้งสองตัว แต่ละตัวด้วยค่าเฉลี่ยความชันของตัวเองจากจุดข้อมูล ข้อมูลคือ `y = 3x + 1` ดังนั้นคำตอบคือ w = 3 และ b = 1
 
 ```jex
-#import <stdlib>
-using stdlib;
 // the line y = 3x + 1 on five points: w is the slope, b the bias, both moved by their average slope
 fnv main() {
     double[] xs = arr(5);
@@ -4909,7 +4751,7 @@ XOR ให้ 1 เมื่อมีอินพุตเพียงตัว�
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // XOR: two layers (6 tanh units, then a sigmoid) learn it. The seeds are fixed.
 fnv main() {
@@ -4964,9 +4806,9 @@ backpropagation คือกฎลูกโซ่ที่ไล่กลับ�
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 using stdlib;
-// the operation of a node, by its number (the OP_ functions of <neuron>)
+// the operation of a node, by its number (the OP_ functions of <xtorch>)
 String op_name(int op) {
     if op == OP_INPUT() { return "input"; }
     if op == OP_PARAM() { return "param"; }
@@ -5019,7 +4861,7 @@ gradient of w: 3.000000 6.000000
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // eight points of y = 2x + 1; each epoch shuffles the rows and trains on two mini-batches of four
 fnv main() {
@@ -5077,7 +4919,7 @@ epoch 2 order: 2 4 0 7 6 1 3 5
 ```jex
 #import <stdlib>
 #import <math>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // three samples, three classes: row r holds the scores of the classes 0, 1, 2; the right class of row r is r
 fnv main() {
@@ -5173,7 +5015,7 @@ rate 0.22: w = -43.183479  converged: false
 ```jex
 #import <stdlib>
 #import <math>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // the starting weights: the same seed gives the same weights; the size is limited by sqrt(2 / inputs)
 fnv main() {
@@ -5220,7 +5062,7 @@ other seed, other weights: true
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // six words; each word is one row of the table (4 numbers); the id of a word is its row number
 fnv main() {
@@ -5265,11 +5107,11 @@ the row of dog is row 5 of the table: true
 
 ## บทที่ 127. โมเดลตัวอักษรขนาดเล็ก
 
-โมเดลระดับตัวอักษรอ่านไบต์ เมื่อได้ไบต์ 8 ตัวล่าสุด มันทายไบต์ถัดไปในทุกตำแหน่ง `Gpt` ใน `<neuron>` คือโมเดลนี้ในขนาดเล็ก มี embedding, attention, เลเยอร์ GELU และ AdamW สำหรับการเทรน ที่นี่ข้อความสั้นๆ ที่ซ้ำกันสอนรูปแบบ และ loss ลดลง
+โมเดลระดับตัวอักษรอ่านไบต์ เมื่อได้ไบต์ 8 ตัวล่าสุด มันทายไบต์ถัดไปในทุกตำแหน่ง `Gpt` ใน `<xtorch>` คือโมเดลนี้ในขนาดเล็ก มี embedding, attention, เลเยอร์ GELU และ AdamW สำหรับการเทรน ที่นี่ข้อความสั้นๆ ที่ซ้ำกันสอนรูปแบบ และ loss ลดลง
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // a tiny character model: it reads 8 bytes and guesses the next one at every place. The text repeats, so the loss falls.
 Gpt m;
@@ -5308,7 +5150,7 @@ loss at the end 0.001733
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // train a network on XOR, save its weights to a file, load them back and compare the answers
 fnv main() {
@@ -5345,7 +5187,7 @@ loaded answers equal: true
 
 ไฟล์เป็นข้อความธรรมดา จึงอ่านและคัดลอกได้ โปรแกรมลบไฟล์ของมันเมื่อจบ
 
-**ลอง:** พิมพ์ `n.text()` ก่อนบันทึก แล้วหาบรรทัดแรก `neuron-jw 1`
+**ลอง:** พิมพ์ `n.text()` ก่อนบันทึก แล้วหาบรรทัดแรก `xtorch-jw 1`
 
 ## บทที่ 129. inference: การใช้โครงข่ายที่เทรนแล้ว
 
@@ -5353,7 +5195,7 @@ inference คือการใช้โครงข่ายที่เทร�
 
 ```jex
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // inference: a trained network answers; predict runs only the forward pass
 fnv main() {
@@ -5401,7 +5243,7 @@ weights unchanged after 100 calls: true
 ```jex
 #import <stdlib>
 #import <math>
-#import <neuron>
+#import <xtorch>
 using stdlib;
 // one matrix product of 64 x 64 by 64 x 64: 262144 multiply-adds. The fast way must give the same table.
 fnv main() {
@@ -5435,7 +5277,7 @@ same table: true
 sum of the table: 0.020103
 ```
 
-micro-kernel คือส่วนในสุดของการคูณเมทริกซ์: บล็อกเล็กๆ ของผลลัพธ์ (เช่น 4 แถว คูณ 8 คอลัมน์) ถูกเก็บในรีจิสเตอร์เวกเตอร์ระหว่างที่ลูปตามมิติที่ใช้ร่วมทำงาน ตัวเลขจึงถูกโหลดครั้งเดียวแล้วใช้ซ้ำ เคอร์เนล 4x8 แบบนี้เป็นการทดลองในงานของคอมไพเลอร์เอง และยังไม่อยู่ใน `<neuron>` ส่วน `matmul_fast` ข้างบนคือตัวที่ใช้ได้วันนี้
+micro-kernel คือส่วนในสุดของการคูณเมทริกซ์: บล็อกเล็กๆ ของผลลัพธ์ (เช่น 4 แถว คูณ 8 คอลัมน์) ถูกเก็บในรีจิสเตอร์เวกเตอร์ระหว่างที่ลูปตามมิติที่ใช้ร่วมทำงาน ตัวเลขจึงถูกโหลดครั้งเดียวแล้วใช้ซ้ำ เคอร์เนล 4x8 แบบนี้เป็นการทดลองในงานของคอมไพเลอร์เอง และยังไม่อยู่ใน `<xtorch>` ส่วน `matmul_fast` ข้างบนคือตัวที่ใช้ได้วันนี้
 
 **ลอง:** เปลี่ยนขนาด 64 เป็น 128 แล้วตรวจว่าตารางยังเหมือนเดิม (งานเพิ่มเป็นแปดเท่า)
 
@@ -5510,9 +5352,6 @@ same again: 7
 เทสต์ตรวจผลลัพธ์ทีละอย่าง: เรียกฟังก์ชันด้วยค่าที่รู้อยู่แล้ว แล้วเทียบกับคำตอบที่เราคาดไว้ นี่คือตัวรันเทสต์เล็กๆ ใน Jex แต่ละการตรวจพิมพ์ `PASS` หรือ `FAIL` และบรรทัดสุดท้ายนับจำนวน คุณเก็บตัวรันนี้ไว้ในไฟล์ `.j` แล้วใช้ในทุกโปรแกรมได้
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 int passed = 0;
 int failed = 0;
 
@@ -5562,7 +5401,6 @@ PASS the edge
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 // a whole number from text: an optional minus sign, then digits only
 Result<int, Error> parse_int(char^ s) {
@@ -5636,7 +5474,6 @@ total 49, 2 wrong
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 // usage: sum NUMBER NUMBER
 fnv main() {
@@ -5669,7 +5506,6 @@ usage: sum NUMBER NUMBER
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 // the number of words in one line: a word starts where a letter follows a space
 fn count_words(String line) {
@@ -5721,7 +5557,6 @@ line 4: 1 words
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 struct Sale {
     String item;
@@ -5784,7 +5619,6 @@ ink           10    0.40    4.00
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     String text = "[{\"item\": \"tea\", \"price\": 2.5, \"paid\": true}, {\"item\": \"cake\", \"price\": 3.25, \"paid\": false}, {\"item\": \"jam\", \"price\": 4, \"paid\": true}]";
@@ -5827,9 +5661,6 @@ read back: 6.500000
 เครื่องสถานะคือโปรแกรมที่อยู่ในสถานะหนึ่งเสมอ และเหตุการณ์แต่ละอย่างย้ายไปสถานะถัดไป `enum class` ที่มีข้อมูลเป็นวิธีที่ดีในการเขียนสถานะ เช่น `Paying(int cents)` จำว่าจ่ายไปเท่าไรแล้ว ตู้นี้ขนม 25 สตางค์ เหรียญมี 5, 10, 20 ฯลฯ และเหตุการณ์ 0 หมายถึง "ไม่มีเหรียญ"
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 enum class Vend {
     Idle,
     Paying(int cents),
@@ -5897,9 +5728,6 @@ idle
 ก่อนโปรแกรมจะเข้าใจ `(12 + 3) * 4` มันต้องตัดข้อความเป็นโทเค็นก่อน คือตัวเลข ตัวดำเนินการ และวงเล็บ นี่คือตัวแยกโทเค็น มันเดินไปในข้อความด้วย index ข้ามช่องว่าง และสร้างตัวเลขหนึ่งตัวจากกลุ่มของเลขโดด โทเค็นเป็น `enum class` ที่มีข้อมูล เก็บในรายการ
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 enum class Token {
     Num(int value),
     Op(char sign),
@@ -6106,9 +5934,6 @@ fnv main() {
 ฮีปคือต้นไม้ที่เก็บในรายการ ค่าที่น้อยที่สุดจะอยู่ที่ index 0 เสมอ `push` เพิ่มค่าไว้ท้ายแล้วยกขึ้นไปเรื่อยๆ ถ้าน้อยกว่าพ่อของมัน `pop` เอาค่าที่ index 0 ออก แล้วย้ายค่าท้ายสุดขึ้นมาแทนและดันลงไปจนถึงที่ การ push ตัวเลขทั้งหมดแล้ว pop จนหมดจะได้ลำดับที่เรียงแล้ว นี่คือ heap sort
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct MinHeap {
     int[] a;
 
@@ -6178,7 +6003,6 @@ smallest first: 1 2 3 5 7 8 9
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     String[] words = arr(16);
@@ -6225,7 +6049,6 @@ distinct words: 5
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 // a named comparison: the bigger number first
 bool bigger_first(int x, int y) { return x > y; }
@@ -6269,9 +6092,6 @@ fnv main() {
 เกมผจญภัยแบบข้อความคือกราฟ ห้องแต่ละห้องมีทางออกไปทางเหนือ ตะวันออก ใต้ และตะวันตก และทางออกจะพาไปห้องอื่นหรือไม่ไปไหนเลย ในที่นี้ห้องคือ struct รายการห้องอยู่ในลิสต์ ทางออกคือ index ของห้องอื่น และ `-1` หมายถึงกำแพง รายการการเดินจะพาผู้เล่นไปตามห้อง
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct Room {
     String name;
     int north;
@@ -6347,7 +6167,6 @@ you are in the Kitchen
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     double dt = 1.0 / 60.0;     // a fixed step: 60 steps for each second, every time
@@ -6409,7 +6228,6 @@ struct ที่มีเมธอดเก็บข้อมูลและก�
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 struct Account {
     String owner;
@@ -6474,9 +6292,6 @@ Ann: 37.50
 สแต็กเอาของที่ใส่เข้าไปทีหลังสุดออกก่อน (เหมือนกองจาน) `Stack<T>` ใช้ได้กับชนิด `T` ใดก็ได้ เขียน `Stack<int>` สำหรับตัวเลข หรือ `Stack<String>` สำหรับข้อความ และคอมไพเลอร์สร้างโค้ดให้แต่ละชนิด `init` ทำงานเมื่อสร้างตัวแปร struct จึงพร้อมใช้ทันที
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct Stack<T> {
     T[] items;
 
@@ -6531,7 +6346,6 @@ struct เดียวใช้ได้กับทุกชนิด `Stack<in
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 // writes a file, checks it, and removes the file on every way out
 fn check_file(String path, String text) {
@@ -6574,7 +6388,6 @@ left behind: falsefalse
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     String path = "makej_demo";
@@ -6624,9 +6437,6 @@ main = "src/hello.jex"
 เมื่อคอมไพเลอร์พบปัญหา มันพิมพ์ตำแหน่งและเหตุผลในบรรทัดเดียว: `ไฟล์:บรรทัด:คอลัมน์: error: ข้อความ` แล้วพิมพ์บรรทัดของซอร์สพร้อม `^` ชี้จุดนั้น อ่านบรรทัดแรกก่อน ไฟล์ บรรทัด และคอลัมน์บอกว่าต้องดูตรงไหน ข้อความบอกปัญหาเป็นคำพูด โปรแกรมด้านล่างคอมไพล์ได้ รูปแบบข้อความแสดงหลังโปรแกรม จากข้อผิดพลาดจริง
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // this program compiles; the message format is shown after it
 fn average(int[] values) {
     int total = 0;
@@ -6670,9 +6480,6 @@ ec_read_errors.jex:19:1: error: the file ends inside a block: the '{' on line 5 
 ตัวแปรมีอยู่ตั้งแต่บรรทัดที่สร้างมันจนถึงปีกกาปิดของบล็อกที่สร้าง ตัวแปรที่สร้างนอกฟังก์ชันทั้งหมด (global) มองเห็นได้ทุกที่ ในลูปจะได้ตัวแปรใหม่ทุกรอบ
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 int total = 100;                 // a global: visible everywhere
 
 fn twice(int x) {
@@ -6714,9 +6521,6 @@ sq = 4
 ตารางที่มีแถวและคอลัมน์เก็บไว้ในอาร์เรย์เดียวได้: ช่อง (แถว, คอลัมน์) อยู่ที่ `แถว * ความกว้าง + คอลัมน์` วิธีนี้เก็บตัวเลขทั้งหมดติดกันในหน่วยความจำ ซึ่งซีพียูชอบ
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // a 3 x 3 table kept in one array: the cell (row, col) is at row * 3 + col
 fnv main() {
     int[] t = arr(9);
@@ -6752,9 +6556,6 @@ diagonal sum = 14
 เมื่ออาร์เรย์เรียงแล้ว ไม่ต้องดูทุกตัว ดูตัวกลาง ถ้าค่าที่หาน้อยกว่า คำตอบอยู่ครึ่งซ้าย ไม่เช่นนั้นอยู่ครึ่งขวา ทุกขั้นทิ้งไปครึ่งหนึ่ง จึงใช้แค่ราว 20 ขั้นสำหรับ 1,000,000 ตัว
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // binary search in a sorted array: each step throws half of the rest away
 fn find(int[] a, int x) {
     int lo = 0;
@@ -6790,9 +6591,6 @@ fnv main() {
 ดีบักเกอร์ที่ง่ายที่สุดคือการพิมพ์: พิมพ์ค่าที่สำคัญแล้วเทียบกับที่คาดไว้ เริ่มจากอินพุตเล็กๆ ที่คำนวณคำตอบด้วยมือได้
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // debugging by looking: print the values that matter, then compare with what you expected
 fn collatz_steps(int n) {
     int steps = 0;
@@ -6833,7 +6631,6 @@ n = 7  steps = 16
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 // Big-O by counting: how many steps does a search need as the data grows?
 fn linear_steps(int n) { return n; }                 // look at every item in the worst case
@@ -6881,9 +6678,6 @@ n          linear    binary
 สแตกคืนของในลำดับตรงข้าม: ตัวที่เข้าทีหลังออกก่อน (LIFO) การเรียกฟังก์ชันทำงานแบบนี้ ปุ่ม undo ก็เช่นกัน และเป็นเครื่องมือตรวจวงเล็บ
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // a stack in an array: the last item in is the first one out (LIFO)
 struct Stack { int[] items; }
 
@@ -6933,9 +6727,6 @@ push วงเล็บเปิดทุกตัว เจอวงเล็�
 คิวคืนของตามลำดับที่เข้ามา: เข้าก่อนออกก่อน (FIFO) ring buffer เก็บในอาร์เรย์ขนาดคงที่: จุดเริ่มเลื่อนไปข้างหน้าแล้ววนกลับที่ปลายอาร์เรย์ จึงไม่ต้องย้ายข้อมูลเลย
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // a queue in a ring buffer: first in, first out (FIFO); head and tail wrap around at the end of the array
 int[] buf;
 int head = 0;
@@ -6987,9 +6778,6 @@ true true
 binary search tree เก็บคีย์ที่น้อยกว่าไว้ทางซ้าย และที่มากกว่าไว้ทางขวาของโหนด ค้นและเพิ่มลงไปทีละกิ่ง: ราว log n ขั้นเมื่อต้นไม้สมดุล
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // a binary search tree kept in arrays: node i has a key, a left child and a right child (-1: none)
 int[] key;
 int[] left;
@@ -7055,9 +6843,6 @@ height 3
 กราฟคือโหนดที่เชื่อมด้วยเส้น: ถนน เพื่อน ลิงก์ การพึ่งพา การค้นหาแบบกว้าง (BFS) เยี่ยมโหนดตามลำดับระยะจากจุดเริ่ม โดยใช้คิว ดังนั้นครั้งแรกที่ถึงโหนดคือเส้นทางที่สั้นที่สุด
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // breadth-first search: the fewest steps from a start node to every other node of a graph
 // the graph is kept as lists: the neighbours of node v are nb[start[v] .. start[v+1])
 fnv main() {
@@ -7114,9 +6899,6 @@ node 5: -1
 บางปัญหาประกอบด้วยปัญหาย่อยแบบเดียวกันที่ซ้ำกัน dynamic programming (DP) แก้แต่ละกรณีเล็กครั้งเดียว จดคำตอบไว้ในตาราง แล้วสร้างคำตอบใหญ่จากตาราง
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // dynamic programming: the longest common subsequence of two texts; table[i][j] uses the answers for shorter texts
 fn lcs(String a, String b) {
     int w = b.len + 1;
@@ -7172,9 +6954,6 @@ fnv main() {
 ตารางแฮชหาค่าจากคีย์ได้ในราวหนึ่งขั้น: ฟังก์ชันแปลงคีย์เป็นตำแหน่งในอาร์เรย์ สองคีย์อาจต้องการตำแหน่งเดียวกัน (ชนกัน) open addressing จะลองตำแหน่งถัดไป
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // a hash table from scratch: open addressing (if the place is taken, try the next one)
 int cap = 16;
 int[] keys;
@@ -7225,9 +7004,6 @@ extra probes: 45
 การเรียงคือที่มาตรฐานที่จะเห็น Big-O ทำงาน insertion sort ย้ายแต่ละตัวกลับเข้าที่ ใช้ราว n x n / 4 การเปรียบเทียบ merge sort แบ่ง เรียงครึ่งละส่วน แล้วผสาน ใช้ราว n x log2(n)
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // two sorts, the same data: count the comparisons (insertion sort ~ n*n/4, merge sort ~ n*log2(n))
 int cmp_count = 0;
 
@@ -7307,9 +7083,6 @@ same result: true
 ซีพียูเร็วกว่าหน่วยความจำมาก เพื่อซ่อนการรอ มันอ่านหน่วยความจำเป็นก้อนละ 64 ไบต์ (cache line) และเก็บก้อนล่าสุดไว้ใกล้ๆ โปรแกรมที่ใช้ตัวเลขทั้งก้อนก่อนไปก้อนถัดไปเร็วกว่าโปรแกรมที่กระโดดหลายเท่า
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 // the same sum of a table, read by rows and by columns: one answer, but the CPU reads memory in blocks (cache lines),
 // so walking along a row uses every number of a block while walking down a column uses one number of each block
 fnv main() {

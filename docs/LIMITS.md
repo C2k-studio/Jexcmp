@@ -14,8 +14,8 @@ What jexcmp does not do, or does less well, today. A limit that has a workaround
 ## Numbers and speed (ARM64)
 * `int` is 64 bits on every target. There is no 32-bit `int`; `i32`, `u32` and the other widths are for storage (arrays, struct fields) and casts.
 * The benchmarks of the repository are within 1.5 times of `clang -O2`, except a loop that divides the counter by a constant (3.6 times): clang proves that the counter fits in 32 bits and vectorizes the division.
-* Measured on the phone against `clang -O2` (interleaved, the phone changes speed with its load, so only ratios count; the numbers are from 2026-11-05 on the development branch, not yet released): updating a float array 0.8x, integer sum about 1.1x, sieve 0.9x, small arrays 1.5x, matrix multiply (`c[i*n+j] += a*b`, row form) about 1.9x and the plain triple loop about 1.6x to 2.5x, because J2K does not yet use several independent accumulators; struct temporaries (`vec3`) about 1.5x. Loops over arrays are vectorised with NEON when the compiler can show that the arrays do not overlap or can test it at run time.
-* Training a model on the phone: use `<neuron>` (`matmul_fast`, float32, threads) for the heavy part; plain loops are slower than a tuned kernel.
+* Measured on the phone against `clang -O2` (interleaved, the phone changes speed with its load, so only ratios count; the numbers are from 2026-11-05 on the development branch, not yet released): updating a float array 0.8x, integer sum about 1.1x, sieve 0.9x, small arrays 1.5x, matrix multiply (`c[i*n+j] += a*b`, row form) about 1.9x and the plain triple loop about 1.6x to 2.5x, because Jex does not yet use several independent accumulators; struct temporaries (`vec3`) about 1.5x. Loops over arrays are vectorised with NEON when the compiler can show that the arrays do not overlap or can test it at run time.
+* Training a model on the phone: use `<xtorch>` (`matmul_fast`, float32, threads) for the heavy part; plain loops are slower than a tuned kernel.
 
 ## Language
 * No separate compilation: a program is compiled from all its sources into one executable (the cache keeps the code of the functions that did not change).

@@ -1,6 +1,6 @@
 #import <stdlib>
 #import <llama>
-// neuron bench for language models:  llama_bench model.gguf [tokens]
+// xtorch bench for language models:  llama_bench model.gguf [tokens]
 // prints the time to load, the tokens per second (prompt and new tokens), the milliseconds per token and the memory of the program
 // (the energy per token needs the battery counters of Android, which a program of Termux cannot read: the app of Jaric will print it)
 String status_value(String key) {

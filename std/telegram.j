@@ -1,4 +1,4 @@
-// telegram 0.1.1 -- a bot of Telegram in J2K.   #import <telegram>   (needs <web>, <json>; license: MPL-2.0)
+// telegram 0.1.2 -- a bot of Telegram in Jex.   #import <telegram>   (needs <web>, <json>; license: MPL-2.0)
 //   Telegram bot = Telegram::bot("123456:ABC-token-from-BotFather");
 //   bot.send(chat, "hello")?;                                     // a message to a chat (the number of the chat)
 //   int next = 0;

@@ -1,6 +1,6 @@
 # 4. Binary and assembly
 
-The CPU only understands **machine code**: instructions as numbers. **Assembly** is the same instructions with names that a person can read. `jcmp` turns your J2K into assembly, then into machine code, and writes the executable.
+The CPU only understands **machine code**: instructions as numbers. **Assembly** is the same instructions with names that a person can read. `jcmp` turns your Jex into assembly, then into machine code, and writes the executable.
 
 ## One line, three views
 ```jex
@@ -40,7 +40,7 @@ jcmp prog.jex -o prog -emit-asm prog.s   # the whole program as assembly text
 Try a loop (`while i < n { s += i; i += 1; }`) and find the compare, the branch back and the registers. Then change `int` to `double` and see `fadd` instead of `add`.
 
 ## Going down on purpose
-J2K lets you write a machine instruction yourself (`Cpu::inst`) and use vector registers (`f32x4`, `i8x16`): the tutorial lessons 76 to 82 build the number system, a gate-level adder, a tiny CPU with an assembler, and the encoding of ARM64 instructions step by step.
+Jex lets you write a machine instruction yourself (`Cpu::inst`) and use vector registers (`f32x4`, `i8x16`): the tutorial lessons 76 to 82 build the number system, a gate-level adder, a tiny CPU with an assembler, and the encoding of ARM64 instructions step by step.
 
 ## Questions
 1. Why does `-show` for a function that calls nothing have no `bl`?

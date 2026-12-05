@@ -29,7 +29,7 @@ matrix
 mlp
 native
 net
-neurongpu
+xtorchgpu
 npu
 num
 opengl3

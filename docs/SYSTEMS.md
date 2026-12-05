@@ -1,6 +1,6 @@
 # Low-level programming: pointers, memory, the system, threads, atomics
 
-J2K gives you the machine under the language, in small steps: a pointer is a number that is an address,
+Jex gives you the machine under the language, in small steps: a pointer is a number that is an address,
 `Mem::` and `Sys::` are named calls to the heap and the kernel, and threads, atomics and `#multithread`
 share the work. Every example here was compiled and run on the author's phone (ARM64, Termux,
 2026-11-05). The lower layers (`device`, `register { }`, `abi`, `naked`) are in

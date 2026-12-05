@@ -1,5 +1,5 @@
 // The routines that the ARM32 target needs and that the ARM64 target has as assembly in the compiler (docs/design/15-arm32.md).
-// They are written in J2K and made by the same back end as the program; the compiler calls them by name (__a32_*) for the operations that
+// They are written in Jex and made by the same back end as the program; the compiler calls them by name (__a32_*) for the operations that
 // a 32 bit machine has no instruction for (division, the high half of a product) and for the printing of jout.
 // Nothing here is used by the ARM64 target: a function that nobody calls is not made.
 
@@ -90,7 +90,7 @@ i64 __a32_fixargs(i64 sp) {
         }
         k += 2;
     }
-    i64 mem = syscall(222, 0, (w + 2) * 8, 3, 34, -1, 0);
+    i64 mem = syscall(SYS_MMAP, 0, (w + 2) * 8, 3, 34, -1, 0);
     i64^ nw = (i64^)mem;
     i64 j = 0;
     while j <= w {
@@ -129,7 +129,7 @@ void __a32_hex(i64 v) {
         i -= 1;
     }
     b[8] = 0;
-    syscall(64, 2, @b, 8);
+    syscall(SYS_WRITE, 2, @b, 8);
 }
 
 void __a32_segv(i64 sig, i64 info, i64 uc) {
@@ -142,14 +142,14 @@ void __a32_segv(i64 sig, i64 info, i64 uc) {
     __a32_errtext(" address=0x");
     __a32_hex(si[3]);
     __a32_errtext("\n");
-    syscall(94, 139);
+    syscall(SYS_EXIT_ALL, 139);
 }
 
 void __a32_errtext(char^ s) {
     __flush();
     i64 n = 0;
     while s[n] != 0 { n += 1; }
-    syscall(64, 2, s, n);
+    syscall(SYS_WRITE, 2, s, n);
 }
 
 void __a32_print_str(char^ s) {
@@ -312,7 +312,7 @@ void __a32_uncaught(char^ msg) {
     __a32_errtext("uncaught exception: ");
     __a32_errtext(msg);
     __a32_errtext("\n");
-    syscall(94, 1);
+    syscall(SYS_EXIT_ALL, 1);
 }
 
 // ---- the system calls of the program: the structures that the ARM64 table passes (timespec with 64-bit fields ...) have 32-bit fields here

@@ -1,7 +1,7 @@
 J2K / Jcmp Proprietary Source-Available License
 Version 1.2 (2026-10-22)
 
-Copyright (c) 2026 Jao (J2k-studio). All Rights Reserved.
+Copyright (c) 2026 Jao (C2k-studio). All Rights Reserved.
 
 ================================================================================
 SUMMARY (ภาษาไทย) — สรุปเท่านั้น ข้อความเต็มภาษาอังกฤษด้านล่างเป็นฉบับที่ใช้บังคับ
@@ -23,10 +23,10 @@ SUMMARY (ภาษาไทย) — สรุปเท่านั้น ข้�
     หรือแจกโปรแกรมที่สร้างด้วยฉบับที่ดัดแปลง
   - เผยแพร่ซ้ำ แจกจ่าย อัปโหลดซอร์สหรือไบนารีของตัวคอมไพเลอร์/ไลบรารีไปที่อื่น
     (นอกจากที่ระบุข้างต้น)
-  - อ้างความเป็นเจ้าของ หรือใช้ชื่อ J2K, Jcmp, J2k-studio ให้เข้าใจผิด
+  - อ้างความเป็นเจ้าของ หรือใช้ชื่อ J2K, Jcmp, C2k-studio ให้เข้าใจผิด
   - ขาย ให้เช่า หรือให้บริการที่ตัวคอมไพเลอร์เป็นคุณค่าหลัก (เช่น คอมไพเลอร์ออนไลน์)
     โดยไม่ได้รับอนุญาตเป็นลายลักษณ์อักษร
-  ขออนุญาตกรณีพิเศษได้ที่ GitHub: J2k-studio
+  ขออนุญาตกรณีพิเศษได้ที่ GitHub: C2k-studio
 
 ================================================================================
 FULL TERMS (English)
@@ -39,7 +39,7 @@ FULL TERMS (English)
    standard library (the "std" files), the examples, the tests and the
    documentation, including every copy or part of them.
 
-   "Licensor" means Jao (J2k-studio), the copyright holder.
+   "Licensor" means Jao (C2k-studio), the copyright holder.
 
    "You" means any person or organisation using the Software.
 
@@ -105,7 +105,7 @@ FULL TERMS (English)
    (c) claim ownership or authorship of the Software, the J2K language or the
        Jcmp compiler, or of any substantial part of them;
 
-   (d) use the names "J2K", "Jcmp" or "J2k-studio", or any confusingly similar
+   (d) use the names "J2K", "Jcmp" or "C2k-studio", or any confusingly similar
        name, in a way that suggests that Your work is the Software, is
        endorsed by the Licensor, or comes from the Licensor;
 
@@ -177,7 +177,7 @@ FULL TERMS (English)
 10. Contact
 
    For permission requests (commercial use, redistribution, special cases)
-   contact the Licensor through the GitHub profile: J2k-studio
+   contact the Licensor through the GitHub profile: C2k-studio
 
 ================================================================================
 END OF LICENSE

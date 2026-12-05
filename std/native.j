@@ -1,4 +1,4 @@
-// native 0.1.3 -- call the libraries of the system (Vulkan, OpenGL ES, OpenCL, libc ...) from J2K.   #import <native>   (needs jexcmp 1.1.1 or newer; license: MPL-2.0)
+// native 0.1.4 -- call the libraries of the system (Vulkan, OpenGL ES, OpenCL, libc ...) from Jex.   #import <native>   (needs jexcmp 1.1.1 or newer; license: MPL-2.0)
 //   i64 lib = Native::open("libvulkan.so");              // 0 when it is not there (a handle or an address needs i64: int has 32 bits)
 //   i64 fn = Native::sym(lib, "vkEnumerateInstanceVersion");
 //   i64 rc = Native::call1(fn, (i64)@version);                     // call1 .. call9: integer and pointer arguments, the result in x0
@@ -95,7 +95,7 @@ bool native_start() {
     return true;
 }
 
-// Calls of C functions that take floating point arguments. J2K passes a float as its bits in an integer register; the C convention wants it in s0, s1 ...
+// Calls of C functions that take floating point arguments. Jex passes a float as its bits in an integer register; the C convention wants it in s0, s1 ...
 // These small naked functions move the bits there and jump to the C function (which returns to the caller of the helper).
 // call9: a C function with 9 arguments (glTexImage2D ...): the first six go in registers, the last three are in a block of three numbers;
 // the trampoline puts them where the C function looks (x6, x7 and the 9th on the stack, AAPCS64) and calls it.
@@ -177,7 +177,7 @@ naked void native_cif4(i64 fn, i64 a, i64 x, i64 y, i64 z, i64 w) {
     Cpu::inst("br", x16);
 }
 
-// the 32 bits of a float (J2K keeps the bits in an integer register, but a float cannot be given to a parameter of a naked function)
+// the 32 bits of a float (Jex keeps the bits in an integer register, but a float cannot be given to a parameter of a naked function)
 i64 native_fbits(float x) {
     float t = x;
     char^ p = (char^)@t;

@@ -10,16 +10,12 @@ Files: `.jex` and `.jex` are programs (they have `main`; `jexcmp hello.jex` make
 ## Program shape
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "hi\n";
 }
 ```
 
-`jout` and `jin` need no import and no `using`: they are always there (the other modules of the standard library still need
-`#import <stdlib>`; `using stdlib` makes their names usable without the prefix).
+`jout`, `jin`, `jerr` and `nl`, text (`String`), dynamic arrays (`arr`, `push`) and `stg(x)` need **no import and no `using`**: they are always there, so a program that only prints and calculates is just `fnv main() { jout << "hi\n"; }`. Everything else of the standard library needs an import: `#import <stdlib>` for all of it, or only the part you use (`<core>` for `Option`/`Result`/`Error`, `<files>` for `Fs`/`Dir`, `<data>` for `Map`/`Set`/`Json`, `<number>` for `Math`, `<system>` for `Env`/`Sys`/`Proc`, `<text>`, `<time>`, `<crypto>`, `<net>`: a smaller import compiles less text). `using stdlib` is **not** needed to use them: `Math::sqrt(x)` works with the import alone; `using stdlib` only lets you drop the prefix (`sqrt(x)`).
 The standard error stream is `jerr`. The older names `cout`, `cin` and `cerr` still work for now; `jexcmp migrate FILE...` rewrites a program to the new names, and `jexcmp migrate -c FILE` only checks.
 `using stdlib` makes the names of all the std modules usable without the prefix; if two modules have the same name (`write` is in `Sys` and
 `File`) the compiler reports it and you write `File::write(...)`. `float` is the 32-bit and `double` the 64-bit decimal type (they were
@@ -296,7 +292,7 @@ Methods work the same way (`int bump(self, int d = 1)`). Named arguments are not
 
 ## Arrays and strings
 
-A function can have any number of array parameters (`int dot(int a[], int b[])`), anywhere in the list. `stg(x)` (older name `str(x)`) makes a str from a number, a char, a bool or a String: `stg(42)`, `stg(2.5)`, `stg('x')`, `stg(true)`.
+A function can have any number of array parameters (`int dot(int a[], int b[])`), anywhere in the list. `stg(x)` (the older name `str(x)` was removed in 1.2.42.0: it is an error now) makes a String from a number, a char, a bool or a String: `stg(42)`, `stg(2.5)`, `stg('x')`, `stg(true)`.
 
 ```jex
 fn sum(int a[]) {                  // an array parameter arrives with its length
@@ -1089,7 +1085,7 @@ fnv main() {
 
 ```jex
 #import <stdlib>
-using stdlib;
+
 #import <cpu>
 using cpu::thread;
 using cpu::mutex;
@@ -1180,9 +1176,11 @@ fnv main() {
 ### `Sys`: the system, by names
 
 A program talks to the operating system through `Sys`, which has a named function for each call: `Sys::open_read(path)`, `open_write`, `open_append`, `close`, `read`, `write`, `lseek`, `stat`,
-`rename`, `unlink`, `mkdir`, `rmdir`, `getdents`, `pipe`, `fork`, `execve`, `wait`, `kill`, `clock_gettime`, `sleep_ms`, `random`, `mmap`, `munmap`, sockets (`socket_tcp`, `bind`, `listen`, `connect`, `accept`) and more.
+`rename`, `unlink`, `mkdir`, `rmdir`, `getdents`, `pipe`, `fork`, `execve`, `wait`, `kill`, `clock_gettime`, `sleep_ms`, `random`, `mmap`, `munmap`, sockets (`socket_tcp`, `bind`, `listen`, `connect`, `accept`, `shutdown`),
+the terminal (`window_size`, `tty_get`, `tty_set`, `tty_resize`, `pty_open`), processes (`detach`, `parent_id`, `try_wait`, `kill_group`, `on_signal`), files by place (`read_at`, `write_at`) and links (`symlink`, `link`, `disk_info`) and more.
 They return what the kernel returns (a number, or a negative error: `Error::reason(n)` says it in words) and refuse arguments that would make the kernel touch a wrong place (a null buffer, a negative size, a signal to a whole group of processes)
-without calling it. The numbers of the system calls are in `Sys` only, so a port to another machine changes one file.
+without calling it. A program writes the words of the table (`OPEN_WRITE`, `MODE_FILE`, `SIG_TERM`, `ERR_NOENT` ...), never the numbers; the numbers of the system calls and the values of the words are in one file of the target, `std/sys_linux_arm64.j`, so a port to another machine is another file like it and the programs stay as they are. `Sys::call(number, ...)` is only for a call that `Sys` has no name for yet.
+Every name and every system register of ARM64 (`Sys::cntvct_el0` ...) is explained in plain words in the [glossary](GLOSSARY.md).
 
 ```jex
 #import <stdlib>
@@ -1253,9 +1251,6 @@ buffer) or `using gfx::screen;` (colour dots). The standard library has `Term::c
 ## The standard library at a glance
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     // text and numbers
     String s = "  Hello, Jex  ";
@@ -1360,7 +1355,7 @@ int scale = 3;
 ## Libraries that come with jexcmp, and libraries you download
 
 The folder `Library` of jexcmp holds the libraries that come with it: the standard library (`core number text files system time data crypto net`, all of `#import <stdlib>`), `math` (with `vector`
-and `matrix`) and `cpu`. The others are **downloaded when you need them** with [jget](https://github.com/J2k-studio/Jextool): `simd` (`#import <simd>`), `quat`, `complex`, `stats`
+and `matrix`) and `cpu`. The others are **downloaded when you need them** with [jget](https://github.com/C2k-studio/Jextool): `simd` (`#import <simd>`), `quat`, `complex`, `stats`
 (`using math::quat;` ...) and `canvas`, `screen` (`#import <gfx>`, `using gfx::canvas;`): `jex install simd`, `jex install gfx`. A program that imports a library that is not installed gets the message
 `the library 'simd' is not installed` with that command. They are put in `~/.j2k/Library`, where the compiler looks (and in the folders of `J2K_PATH`).
 
@@ -1454,7 +1449,7 @@ On ARM64 a `register { }` block can read the flags that an instruction left: `x4
 ## `jerr`: messages for the standard error
 
 `jerr << ...;` prints like `jout`, but to the standard error. When a program runs as `program > result.txt` the results go to the file and the messages
-of `jerr` still appear on the screen. (`jerr` is part of the standard library, like `jout`: `#import <stdlib>`.)
+of `jerr` still appear on the screen. (`jerr` needs no import, like `jout`.)
 
 ```jex
 fnv main() {

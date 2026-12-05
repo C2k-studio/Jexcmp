@@ -1,6 +1,6 @@
-# Writing fast J2K code
+# Writing fast Jex code
 
-This page is for people who write numeric J2K code: loops over arrays, matrix products, small vector types. It says how the compiler makes such loops fast, what shape of loop it accepts, which types to use, and how to measure. Every program below was compiled and run with `jexcmp` before it went into this page.
+This page is for people who write numeric Jex code: loops over arrays, matrix products, small vector types. It says how the compiler makes such loops fast, what shape of loop it accepts, which types to use, and how to measure. Every program below was compiled and run with `jexcmp` before it went into this page.
 
 **Status (2026-12-01, Jexcmp 1.2.41.9).** The vectoriser is in the released compiler. The newest measured numbers are in section 5.0; the older
 sections keep the history of the measurements and say which version they belong to.
@@ -75,7 +75,7 @@ Result on the tile map: 2.75 times the time of C -O2 -> 0.98 (big core), 2.1 -> 
 - `float` is 32 bits. It is the type to use for array data where the precision allows it: it halves the memory traffic and gives four lanes per NEON register.
 - `double` is 64 bits (two lanes per register). Use it where the precision matters, for example for sums of many small numbers.
 - A decimal literal next to a `float` becomes a `float` (`2.0 * x` with `float x`).
-- Library `<neuron>` follows the same split: `Tensor` holds `double`s, `Tensor32` holds `float32` and is the fast one. The header of `std/neuron.j` says that `Tensor::matmul_fast` packs the numbers to `float32`, so its last digits differ from `matmul`.
+- Library `<xtorch>` follows the same split: `Tensor` holds `double`s, `Tensor32` holds `float32` and is the fast one. The header of `std/xtorch.j` says that `Tensor::matmul_fast` packs the numbers to `float32`, so its last digits differ from `matmul`.
 
 The vector types are in `<simd>` (`std/simd.j`): `f64x2`, `i64x2`, `f32x4`, `i32x4` and `i8x16`. The lanes are named `x y z w`. Each has `load(p, i)` (reads consecutive elements), `v.store(p, i)` (writes them back) and `sum()`. Operators `+`, `-` and `*` work lane by lane, and a scalar is broadcast when it is multiplied by a vector (`c00 + b0 * a0` in section 4). `i8x16` has `dot`, the SDOT instruction (the header says it is for quantised products). The matrix product in section 4 uses only `f32x4`.
 
@@ -204,8 +204,8 @@ Limits of this code, as written:
 
 ## 5.0 Newest measurement (2026-12-01)
 
-Ratio J2K time / `clang -O2` time on the development phone, lower is better. **Since this measurement `tools/bench/run.sh` takes off the time a
-program needs to start** (a C program of the phone needs about 15 ms, a J2K program about 1 ms): earlier tables made short programs look better
+Ratio Jex time / `clang -O2` time on the development phone, lower is better. **Since this measurement `tools/bench/run.sh` takes off the time a
+program needs to start** (a C program of the phone needs about 15 ms, a Jex program about 1 ms): earlier tables made short programs look better
 than they are, so do not compare them with this one.
 
 ARM64, one big core pinned (`BENCH_CPU=7`, 15 runs), compiler 1.2.41.9 before the branch-free counter came back:
@@ -230,9 +230,9 @@ stack: that back end needs a register allocator.
 into code without a jump, and the vectoriser reads it.
 
 
-Each line is a number that `docs/PROJECT_SUMMARY.md` states. I did not measure these again for this page. All of them are **measured on one phone, noisy**: the phone changes speed by up to 3 times with its load, so only the ratio is meaningful, and the load is given where the summary gives it. Ratio = J2K time / C time, lower is better.
+Each line is a number that `docs/PROJECT_SUMMARY.md` states. I did not measure these again for this page. All of them are **measured on one phone, noisy**: the phone changes speed by up to 3 times with its load, so only the ratio is meaningful, and the load is given where the summary gives it. Ratio = Jex time / C time, lower is better.
 
-| date (summary section) | loop | J2K / C | note |
+| date (summary section) | loop | Jex / C | note |
 |---|---|---|---|
 | 2026-11-04 (status, 1.2.12 in dev) | float update | 2.2 (52 vs 24 ms) | measured on one phone, noisy, load 44 |
 | 2026-11-04 (status, 1.2.12 in dev) | int sum | 1.2 (29 vs 24 ms) | measured on one phone, noisy, load 44 |
@@ -259,7 +259,7 @@ The entries do not agree everywhere: the 2026-11-04/05 section gives int sum 0.6
 
 ### 5.1 The table of 28 programs (1.2.41.1, big core, `tools/bench`)
 
-Ratio J2K / C -O2 on one big core, best of 7 (the phone changes speed, so only the ratios count). **18 of 28 are within 1.10 of C**:
+Ratio Jex / C -O2 on one big core, best of 7 (the phone changes speed, so only the ratios count). **18 of 28 are within 1.10 of C**:
 
 | within 1.10 | ratio |
 |---|---|
@@ -298,7 +298,7 @@ Other switches that help with speed work: `-irdbg 4194304` (why the vectoriser g
 
 ## 7. How to measure fairly
 
-- **Interleave** the J2K program and its C twin. Run one, then the other, then the first again, and so on. Do not time one language in the morning and the other in the evening: the phone's speed changes with its load.
+- **Interleave** the Jex program and its C twin. Run one, then the other, then the first again, and so on. Do not time one language in the morning and the other in the evening: the phone's speed changes with its load.
 - Take the **best of N** runs (the summary used 5 to 7). Report the ratio and the load of the phone (`uptime`).
 - Check `nproc` before a timing. The summary records a day when the shell got two cores instead of eight and everything was about six times slower; such a run is not a timing.
 - Do not run the test suite or a diff check at the same time as a timing.
@@ -314,23 +314,23 @@ Other switches that help with speed work: `-irdbg 4194304` (why the vectoriser g
 ## Target of the speed work (decided 2026-11-27, scope reduced)
 The goal is a program that is **not more than 1.10 times the time of the same C program** (`clang -O2`) on ARM64, and 1.00 where it can be.
 Measured on a quiet phone (stable value, 2026-11-27): 22 of 26 benchmarks are at or under 1.05; `gcd` 1.02, `hashmap` 1.09; `particles` and
-`tilemap` are 1.2 to 1.7 because C vectorises the count of the neighbours with NEON and J2K does not yet. These two are the only listed
+`tilemap` are 1.2 to 1.7 because C vectorises the count of the neighbours with NEON and Jex does not yet. These two are the only listed
 exceptions. The order of work: ARM64 first (the `int` 32-bit code, then the vector idioms of `particles` and `tilemap`), then ARM32, then x86-64.
 What is **not** in the target: beating C with `-O3 -march=native`, auto-parallel loops, link-time optimisation of other languages.
 
 ## 8. Threads
 
 - **`#multithread`** before a `for i in a..b` loop shares the iterations among the cores (at most 16 parts). The body must not touch the same data from two iterations, or it must use a `Mutex`. It may not contain `break`, `return`, or another `#multithread`. The example is in `docs/LANGUAGE.md`.
-- **Threads by hand:** `create(fn, arg)` starts a thread and `join()` waits for it. `std/neuron.j` does this in `Tensor32::matmul` for big products: it makes up to four threads, each computes a range of rows (`create(mm_rows, (void^)t)`), and then it joins them.
-- The thresholds in `std/neuron.j` (read from the file): `Tensor32::matmul` runs on one thread below 2,500,000 multiply-adds (a 2-row kernel when `n` is a multiple of 4, else the plain loop). At or above that it packs the numbers and uses four threads, unless the product has fewer than 16 rows. `Tensor::matmul_fast` uses the plain loop below 32,768 multiply-adds.
+- **Threads by hand:** `create(fn, arg)` starts a thread and `join()` waits for it. `std/xtorch.j` does this in `Tensor32::matmul` for big products: it makes up to four threads, each computes a range of rows (`create(mm_rows, (void^)t)`), and then it joins them.
+- The thresholds in `std/xtorch.j` (read from the file): `Tensor32::matmul` runs on one thread below 2,500,000 multiply-adds (a 2-row kernel when `n` is a multiple of 4, else the plain loop). At or above that it packs the numbers and uses four threads, unless the product has fewer than 16 rows. `Tensor::matmul_fast` uses the plain loop below 32,768 multiply-adds.
 - The file comment says that the threads give about 3.5 times the one-core speed (`bench/dot.jex`). That is the file author's measurement; it is not measured on this page.
 - Threads and vectors work together: the threaded kernels use the same `f32x4` code.
 
 ## Speed against C (1.2.22.0)
 
-Best of six runs on a phone (milliseconds; J2K against gcc -O2 compiled from the same program, `tools/bench/run.sh`):
+Best of six runs on a phone (milliseconds; Jex against gcc -O2 compiled from the same program, `tools/bench/run.sh`):
 
-| program | J2K | gcc -O2 | J2K / gcc |
+| program | Jex | gcc -O2 | Jex / gcc |
 |---|---|---|---|
 | fib | 65 | 67 | 1.0 |
 | loop | 268 | 213 | 1.3 |

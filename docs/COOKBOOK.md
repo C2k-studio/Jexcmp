@@ -1,4 +1,4 @@
-# J2K cookbook
+# Jex cookbook
 
 Short programs that do one useful thing each. Every program here was compiled and run (jexcmp 1.2.11); the text under it is what it printed. Copy one into a file, then:
 
@@ -396,7 +396,7 @@ tweet on 2 legs
 using stdlib;
 
 fn main() {
-    String s = "  J2K is a small, fast language  ";
+    String s = "  Jex is a small, fast language  ";
     String t = s.trim();
     jout << "[" << t << "] " << t.len << "\n";
     jout << t.upper() << " | " << t.lower() << "\n";
@@ -414,9 +414,9 @@ fn main() {
 Output:
 
 ```
-[J2K is a small, fast language] 29
-J2K IS A SMALL, FAST LANGUAGE | j2k is a small, fast language
-9 J2K true
+[Jex is a small, fast language] 29
+Jex IS A SMALL, FAST LANGUAGE | j2k is a small, fast language
+9 Jex true
 6 words, the last is language
 Jiasfl
 42/7 13

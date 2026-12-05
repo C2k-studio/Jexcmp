@@ -1,10 +1,10 @@
-// neurongpu 0.1.0 -- the matrix product of <neuron> on the GPU (a compute shader, tiles of 16 x 16).   #import <neurongpu>
-//   NeuronGpu::enable(16000000);  // from now on Tensor32.matmul (and so Graph.matmul, Linear, Gpt) uses the GPU for products with m * k * n >= 16000000
-//   NeuronGpu::disable();         // back to the CPU
+// xtorchgpu 0.1.0 -- the matrix product of <xtorch> on the GPU (a compute shader, tiles of 16 x 16).   #import <xtorchgpu>
+//   XtorchGpu::enable(16000000);  // from now on Tensor32.matmul (and so Graph.matmul, Linear, Gpt) uses the GPU for products with m * k * n >= 16000000
+//   XtorchGpu::disable();         // back to the CPU
 // The limit is in multiply-adds (m * k * n). On a Kirin 990 the GPU wins from about 256 x 256 x 256 (16.7 million; 1.5 times faster, 2.4 times at 512);
 // below that sending the numbers costs more than the product. If there is no GPU (or no GL), enable returns false
 // and the CPU is used as before. The numbers are float32 on both sides; the last digits of a sum may differ from the CPU.
-#import <neuron>
+#import <xtorch>
 #import <opengl3>
 #import <compute>
 
@@ -52,7 +52,7 @@ i64 ng_matmul(float^ a, float^ b, float^ c, i64 m, i64 k, i64 n) {
     return 1;
 }
 
-struct NeuronGpu {
+struct XtorchGpu {
     static bool enable(i64 min_work) {
         if ng_ready != 1 {
             ng_gl = Gl::open(64, 64, 3, 1);

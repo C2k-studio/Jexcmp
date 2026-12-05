@@ -1,8 +1,8 @@
 #import <stdlib>
 #import <simd>
-#import <neuron>
+#import <xtorch>
 #import <time>
-// GFLOPS of nt_gemm (the 4 x 8 micro-kernel product of <neuron>) for a 512 x 512 float32 product, one thread and four threads. Best of 5 runs.
+// GFLOPS of nt_gemm (the 4 x 8 micro-kernel product of <xtorch>) for a 512 x 512 float32 product, one thread and four threads. Best of 5 runs.
 // Compare with bench/dot.jex (dot products, the old way) and tools/bench/gemm/gemm.c (clang -O2). Needs the cores to be free: run it alone.
 i64 main() {
     i64 n = 512;

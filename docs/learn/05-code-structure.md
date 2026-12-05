@@ -5,8 +5,8 @@ A computer is built in layers. Each layer uses only the one below and hides it f
 ## From electricity to your app
 ```
   your app            Jdesk: pages, buttons, notes
-  libraries           canvas2d, net, neuron   (code you import)
-  language            J2K: int, String, struct, arrays, threads
+  libraries           canvas2d, net, xtorch   (code you import)
+  language            Jex: int, String, struct, arrays, threads
   compiler            jcmp: source -> tokens -> tree -> IR -> assembly -> machine code
   runtime             memory (alloc/free), arrays, strings, printing
   operating system    Android / Linux: files, network, processes, threads (syscalls)

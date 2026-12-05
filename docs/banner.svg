@@ -5,7 +5,7 @@
   <rect width="1200" height="320" fill="#050805"/>
   <rect x="16" y="16" width="1168" height="288" fill="none" stroke="#1f7a30" stroke-width="3"/>
   <g font-family="monospace" fill="#3cff5a">
-    <text x="56" y="66" font-size="22" fill="#2fbf47">JC V1.2   (C) J2K-STUDIO</text>
+    <text x="56" y="66" font-size="22" fill="#2fbf47">JEXCMP 1.2   (C) C2K-STUDIO</text>
     <text x="56" y="160" font-size="92" font-weight="bold">JEX &amp; JEXCMP</text>
     <text x="56" y="214" font-size="28">A SMALL SYSTEMS LANGUAGE AND ITS SELF-HOSTED COMPILER</text>
     <text x="56" y="252" font-size="22" fill="#2fbf47">BUILT ON A PHONE.  NO LLVM.  NO GCC.  NO LD.</text>

@@ -1,4 +1,4 @@
-// gpu 0.2.3 -- the graphics chip for J2K programs.   #import <gpu>   (needs jexcmp 1.1.0.0; license: MPL-2.0)
+// gpu 0.2.6 -- the graphics chip for Jex programs.   #import <gpu>   (needs jexcmp 1.1.0.0; license: MPL-2.0)
 //   Gpu g = Gpu::open(320, 180);                  // a picture of 320 x 180 logical pixels, scaled to the screen (in the Jaric app)
 //   if !g.ok() { jout << "no graphics chip here\n"; return; }
 //   g.load(1, "ship.png");                        // a picture file becomes the texture 1
@@ -90,11 +90,11 @@ struct Gpu {
         g.buf_cap = 65536;
         g.buf = (char^)Mem::alloc(g.buf_cap);
         Sys::write(g.fd, g.buf, 4);
-        Sys::call(29, 0, 21505, (i64)@gpu_tio, 0, 0, 0);
+        Sys::tty_get(0, @gpu_tio);
         char r[64];
         for i in 0..64 { r[i] = gpu_tio[i]; }
         r[12] = r[12] & 244;
-        Sys::call(29, 0, 21506, (i64)@r, 0, 0, 0);
+        Sys::tty_set(0, @r);
         gpu_raw = true;
         jout << "\e[?1049h\e[?25l\e]7777;gpu;open;" << w << ";" << h << ";" << g.path << "\a";
         g.good = true;
@@ -230,7 +230,7 @@ struct Gpu {
                 self.buf[6 + i * 4] = (char)((v >> 16) & 255);
                 self.buf[7 + i * 4] = (char)((v >> 24) & 255);
             }
-            Sys::call(62, self.fd, 0, 0, 0, 0, 0);
+            Sys::lseek(self.fd, 0, SEEK_START);
             Sys::write(self.fd, self.buf, need);
             jout << "\e]7777;gpu;present\a";
             self.cmd = arr(1024);
@@ -245,7 +245,7 @@ struct Gpu {
             jout << "\e]7777;gpu;close\a\e[0m\e[?25h\e[?1049l";
             Sys::close(self.fd);
             Fs::remove(self.path);
-            if gpu_raw { Sys::call(29, 0, 21506, (i64)@gpu_tio, 0, 0, 0); gpu_raw = false; }
+            if gpu_raw { Sys::tty_set(0, @gpu_tio); gpu_raw = false; }
             self.good = false;
         }
         self.alive = false;

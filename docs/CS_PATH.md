@@ -1,4 +1,4 @@
-# A computer science course in J2K: depth 0 to 100
+# A computer science course in Jex: depth 0 to 100
 
 This page maps the usual subjects of a computer science course to the lessons of this repository, so that you can learn the subject *and* the language together. Every lesson is a small program that compiles and runs on a phone. Lesson numbers are those of [TUTORIAL.md](TUTORIAL.md); `B0`..`B9` are the chapters of [BASICS.md](BASICS.md).
 
@@ -40,7 +40,7 @@ This page maps the usual subjects of a computer science course to the lessons of
 
 The matrix product is the best single program to learn how a computer works, because every level of the machine shows in it. Read these in order: 97 (the plain form), 98 (why the chain of adds is slow), 99 (four accumulators), 100 (four columns at once with a vector), 101 (a 4 x 8 register block), 109 (the order of the loops and the cache), 102 (threads), 110 (comparing with C fairly), 130 (why a neural network is a matrix product), and [PERFORMANCE.md](PERFORMANCE.md).
 
-Measured on one phone (384 x 384, float32, the loop orders against C -O2, noisy): the orders whose inner loop walks along a row (`ikj`, `kij`) run as fast as C or faster; the dot-product orders (`ijk`, `jik`) are 1.5 to 2 times slower than C and are the next thing the compiler has to fix. The 4 x 8 kernel of `<neuron>` runs 14 GFLOPS on one core, the same as a C program written with the same NEON instructions.
+Measured on one phone (384 x 384, float32, the loop orders against C -O2, noisy): the orders whose inner loop walks along a row (`ikj`, `kij`) run as fast as C or faster; the dot-product orders (`ijk`, `jik`) are 1.5 to 2 times slower than C and are the next thing the compiler has to fix. The 4 x 8 kernel of `<xtorch>` runs 14 GFLOPS on one core, the same as a C program written with the same NEON instructions.
 
 ## What is missing, in the order I would write it
 1. Scheduling and a tiny file system (OS, depth 41-60).

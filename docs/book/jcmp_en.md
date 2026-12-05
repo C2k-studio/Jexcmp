@@ -1,8 +1,8 @@
 # Jcmp (english)
 
 ## What jcmp does
-**What it is.** jcmp is the compiler of J2K. It reads a source file that ends in .jex, checks every line, and writes a program that the computer can run. If the check fails, it prints a message with the file, the line and the column, and it writes no program.
-**Why it matters.** Every J2K program goes through jcmp. You will use it each time you change a line, so it is worth knowing what it does with your file and what its messages mean.
+**What it is.** jcmp is the compiler of Jex. It reads a source file that ends in .jex, checks every line, and writes a program that the computer can run. If the check fails, it prints a message with the file, the line and the column, and it writes no program.
+**Why it matters.** Every Jex program goes through jcmp. You will use it each time you change a line, so it is worth knowing what it does with your file and what its messages mean.
 **How to do it.**
 
 Write the file, then compile it with the name of the output after -o, and run the output. The steps are: write hello.jex, run jcmp hello.jex -o hello, then run ./hello. The example below is the whole program.
@@ -46,7 +46,7 @@ jout << "b";
 - **Two words** — Write a program that prints hello and then world, each on its own line. Output: `hello / world`. Hint: Use one jout for each word, and end each one with \n.
 
 ## Programs and components
-**What it is.** J2K has two kinds of file. A file that ends in .jex is a program, and it must have a main function, which is where the program starts. A file that ends in .j is a component. Other files import it with #import. A component may not have main.
+**What it is.** Jex has two kinds of file. A file that ends in .jex is a program, and it must have a main function, which is where the program starts. A file that ends in .j is a component. Other files import it with #import. A component may not have main.
 **Why it matters.** A large project is split into many files. Components hold the code that many programs share, and programs hold main. Knowing which is which stops the compiler message that says main is missing.
 **How to do it.**
 
@@ -118,7 +118,7 @@ fnv main() {
 
 > **Watch out:** The result of i8 + i8 is an int during the addition. The cut only happens when the sum is stored in an i8. Store it in an int when you need the full value.
 **Exercises**
-- What is the size of an int in J2K?
+- What is the size of an int in Jex?
   - a) 8 bits  b) 32 bits  c) 64 bits  — Answer: b. int is 32 bits. i64 is 64 bits and i8 is 8 bits.
 - i8 can hold up to 127. What happens when 200 is stored in an i8?
   - a) The value is cut to fit  b) The compiler stops  c) The value stays 200  — Answer: a. The value is cut to 8 bits when stored, so it does not stay 200.
@@ -136,7 +136,7 @@ jout << y << "\n";
 }
 ```
   Output: `128`. The addition is done at full width, so 127 plus 1 is 128 in an int.
-- The type that is 64 bits and signed is ___. — Answer: **i64**. int is the normal whole number type of J2K (32 bits); i64 is for big numbers.
+- The type that is 64 bits and signed is ___. — Answer: **i64**. int is the normal whole number type of Jex (32 bits); i64 is for big numbers.
 - Store a big number in an i8: write the number → store it in an i8 → the value is cut to 8 bits → read the value that was kept. The cut happens when the value is stored, so the store is the step that changes it.
 **Tasks**
 - **Small store** — Write a program that stores 200 in an i8 and prints it. Output: `-56`. Hint: 200 is cut to 8 bits. Think of the 8-bit range: from -128 to 127.
@@ -379,7 +379,7 @@ jout << count << "\n";
 
 ## bool and if: bool is not a number
 **What it is.** bool is the type of a yes or no value. Its two values are true and false, and it takes one byte. An if statement needs a bool. A number is not a bool, so if n is an error when n is an int. You write if n != 0 to ask the question.
-**Why it matters.** Many languages let you write if n and treat any number as yes. J2K asks you to write the question, so the reader sees the condition at once.
+**Why it matters.** Many languages let you write if n and treat any number as yes. Jex asks you to write the question, so the reader sees the condition at once.
 **How to do it.**
 
 Store the answer of a comparison in a bool, or write the comparison directly after if. The example stores a comparison in a bool and then uses if with it. Then it checks an int against zero with != to ask the question.
@@ -408,7 +408,7 @@ zero
   - a) one bit  b) one byte  c) four bytes  — Answer: b. A bool takes one byte and holds true or false.
 - Which line is correct when n is an int?
   - a) if n { ... }  b) if n != 0 { ... }  c) if (n) = 0 { ... }  — Answer: b. if needs a bool. n != 0 is a comparison that gives a bool.
-- A number can be used directly as the condition of if in J2K. — Answer: f. bool is not a number. Compare the number first, so the condition is a bool.
+- A number can be used directly as the condition of if in Jex. — Answer: f. bool is not a number. Compare the number first, so the condition is a bool.
 - Predict the output:
 
 ```jex
@@ -451,7 +451,7 @@ A B
 
 > **Watch out:** Double quotes make a string and single quotes make a char. 'A' and "A" are not the same type.
 **Exercises**
-- What does 'A' hold in J2K?
+- What does 'A' hold in Jex?
   - a) the text A  b) a char with the value 65  c) a number 1  — Answer: b. Single quotes make a char, and the code of A is 65.
 - Which type prints the letter when you print its value?
   - a) u8  b) char  c) i32  — Answer: b. char prints as a character. u8 prints as a number.
@@ -468,7 +468,7 @@ jout << c << "\n";
 }
 ```
   Output: `a`. A char prints as its character, so the letter a is printed.
-- A single character in J2K is written in ___ quotes. — Answer: **single**. 'A' uses single quotes, and "A" uses double quotes for a string.
+- A single character in Jex is written in ___ quotes. — Answer: **single**. 'A' uses single quotes, and "A" uses double quotes for a string.
 - Print the next letter: write a char with 'A' → add 1 to it → store the result in a char → print the char. The result of the addition must be stored before it can be printed as a char.
 **Tasks**
 - **Next letter** — Write a program with char c = 'C' and print the letter that comes after it. Output: `D`. Hint: Add 1 to c and store the result in a char, then print it.
@@ -520,7 +520,7 @@ jout << 10 % 4 << "\n";
 
 ## Bit operators: & | xor << >>
 **What it is.** Bit operators work on the bits of a whole number. & keeps the bits that both sides have. | puts a bit in when either side has it. xor, written as a word, flips a bit where the two sides differ. << moves bits to the left, which multiplies by two for each step. >> moves them to the right, which divides by two.
-**Why it matters.** Flags, masks, colours and fast arithmetic all use these bits. Writing xor as a word is a J2K rule, because the sign for pointers is ^.
+**Why it matters.** Flags, masks, colours and fast arithmetic all use these bits. Writing xor as a word is a Jex rule, because the sign for pointers is ^.
 **How to do it.**
 
 Write the operator between two values. The example uses 6 and shows each operator. 6 is 110 in binary, so 6 and 3 is 010, which is 2.
@@ -546,7 +546,7 @@ fnv main() {
   - a) 7  b) 2  c) 3  — Answer: b. 110 and 011 share only the bit of value 2, so the answer is 2.
 - What does x << 1 do to a whole number?
   - a) It divides by two  b) It multiplies by two  c) It adds one  — Answer: b. Moving bits one step to the left doubles the number.
-- xor is written with the sign ^ in J2K. — Answer: f. ^ means pointer in J2K, so xor is written as a word.
+- xor is written with the sign ^ in Jex. — Answer: f. ^ means pointer in Jex, so xor is written as a word.
 - Predict the output:
 
 ```jex
@@ -707,7 +707,7 @@ down
 
 > **Watch out:** Do not compare an enum with a number. Way::North is not 0, and the compiler refuses the mix.
 **Exercises**
-- Can you add two enum values in J2K?
+- Can you add two enum values in Jex?
   - a) Yes, always  b) No, enums are not numbers  c) Only in a struct  — Answer: b. An enum is a set of names and is not a number, so arithmetic is refused.
 - How is a case of an enum written?
   - a) North:  b) Way::North:  c) 0:  — Answer: b. A case names the enum and the member with ::.

@@ -1,4 +1,4 @@
-# Contributing to J2K and the compiler `jexcmp`
+# Contributing to Jex and the compiler `jexcmp`
 
 **Outside contributions are not accepted at this stage.** The project is developed by a single author
 ([README.md](../README.md)). The license ([LICENSE](../LICENSE)) says that a contribution sent to the licensor
@@ -43,7 +43,7 @@ must follow. The rules below come from the working rules of the repository and f
 
 **Frozen seed.** The first compiler, written in assembly, is the `seed/` folder of the development repository. It
 is frozen: do not add features to it, and do not edit it. A feature that the seed cannot compile is listed in the
-J2K-only block of the test runner, and in the skip list of `bootstrap.sh`.
+Jex-only block of the test runner, and in the skip list of `bootstrap.sh`.
 
 ## 5. Language documents and examples
 
@@ -57,7 +57,7 @@ J2K-only block of the test runner, and in the skip list of `bootstrap.sh`.
 ## 6. Libraries and tools
 
 * A library is a file `std/NAME.j` whose first line is a comment with its name and version, for example
-  `// neuron 0.7.1 -- ...`. Add it to `gen_std.sh`, add a test, and add a page in `docs/` ([DEVELOPING.md](DEVELOPING.md)).
+  `// xtorch 0.7.1 -- ...`. Add it to `gen_std.sh`, add a test, and add a page in `docs/` ([DEVELOPING.md](DEVELOPING.md)).
   [INTERNAL_API.md](INTERNAL_API.md) says which functions are public and what a change must keep.
 * A tool is a folder with its program, its build and test scripts, a README, a `CHANGELOG.md` and a `VERSION` file.
 * A change to a library or a tool is written in its `CHANGELOG.md` under **Added** and **Fixed**

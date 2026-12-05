@@ -1548,7 +1548,7 @@ void self_update(char^ version) {
     if cut <= 1 { write_err("jexcmp: -update cannot find the folder of the compiler\n"); syscall(93, 1); }
     exe[cut - 1] = 0;
     char^ url = env_get("JCMP_INSTALL_URL");
-    if url == null || url[0] == 0 { url = "https://raw.githubusercontent.com/J2k-studio/Jexcmp/main/install.sh"; }
+    if url == null || url[0] == 0 { url = "https://raw.githubusercontent.com/C2k-studio/Jexcmp/main/install.sh"; }
     char script[2000];
     script[0] = 0;
     append_text(@script, "U='");
@@ -1667,7 +1667,7 @@ void push_lib(char^ name) {
         str_copy(@m, "the library '", 20);
         append_text(@m, name);
         append_text(@m, "' is not installed");
-        die_help(@m, "install it with  jex install NAME  (jex list shows them; the tool jex: https://github.com/J2k-studio/ex-pkg); the libraries that come with jexcmp are in its folder Library");
+        die_help(@m, "install it with  jex install NAME  (jex list shows them; the tool jex: https://github.com/C2k-studio/ex-pkg); the libraries that come with jexcmp are in its folder Library");
     }
     if lx_depth >= 15 { die("imports nested too deeply"); }
     stk_pos[lx_depth] = cur_pos;
@@ -2711,7 +2711,6 @@ bool interp_rewrite() {
 }
 
 // is the word `str` that was just read in the place of a call (not a definition `String str(self)`, not `x.str()` or `A::str()`)?
-i64 str_old_warned;
 bool str_call_context(i64 wn) {
     i64 p = cur_pos - wn - 1;
     while p >= 0 && is_space(src_bufs[cur_base + p]) { p -= 1; }
@@ -3098,13 +3097,9 @@ void next() {
         // str is the short name of String when it is followed by a name (str s) or by [] (str[] v); str(x) and a variable called str stay as they are
         if wn == 3 && str_eq(@tok_text, "str") && str_is_type_here() { str_copy(@tok_text, "String", 8); }
         else if wn == 3 && str_eq(@tok_text, "flt") && flt_is_type_here() { str_copy(@tok_text, "float", 8); }
-        // str(x) (the old call): written as stg(x) with a warning; removed in 1.2.42.0 (the owner cut it on 2026-11-27, two releases of warning as for alloc[..])
+        // str(x) (the old call) was removed in 1.2.42.0 (the owner cut it on 2026-11-27, spec 117; two releases warned): stg(x) makes the text
         else if wn == 3 && str_eq(@tok_text, "str") && lc_after_space_lex() == '(' && str_call_context(wn) {
-            if str_old_warned == 0 && pass_no == 3 {
-                warn("str(x) is the old name of stg(x) and stops working in 1.2.42.0: write stg(x)", "deprecated");
-                str_old_warned = 1;
-            }
-            str_copy(@tok_text, "stg", 8);
+            die_help("str(x) was removed in 1.2.42.0", "write stg(x): it makes text from a value (str is the name of the type String only)");
         }
         if lc(0) == '[' && slice_rewrite(wn) {
             // a[lo..hi] became span(a, lo, hi): read it again from the start of the name

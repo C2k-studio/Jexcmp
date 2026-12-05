@@ -1,6 +1,6 @@
 # The graphics chip: `<gpu>`, `<canvas2d>`, OpenGL ES, Vulkan
 
-J2K reaches the graphics chip in four ways. Which one to use depends on where the program runs.
+Jex reaches the graphics chip in four ways. Which one to use depends on where the program runs.
 The examples were run on the author's phone (Kirin 990 with a Mali GPU, Termux, 2026-11-05) unless
 the block says `jk-no`, which means it needs the Jaric app or a screen and was not run.
 
@@ -106,7 +106,7 @@ backend can do.
 Text on any backend: `canvas_text(c, x, y, "SCORE 10", 2.0, colour)` with a 3 x 5 font (capitals,
 digits, signs).
 
-## 3. `<opengl3>`: OpenGL ES from J2K
+## 3. `<opengl3>`: OpenGL ES from Jex
 
 `Gl::open(w, h, major, minor)` makes an off-screen context (`3, 1` for ES 3.1, `2, 0` for ES 2).
 Inside an app, `Gl::attach(w, h)` uses the context the app made. A program that imports `<opengl3>` is

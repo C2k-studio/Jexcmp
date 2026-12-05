@@ -1,11 +1,8 @@
-# J2K cheat sheet
+# Jex cheat sheet
 
 One page of the things you use every day. Every line of the program below compiles and runs (`jexcmp cheat.jex -o cheat && ./cheat`).
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct Point { int x; int y; }
 enum class Color { Red, Green, Blue };
 

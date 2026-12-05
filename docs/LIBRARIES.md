@@ -21,6 +21,8 @@ How to use each part of the standard library, with a program that compiles and r
 
 The core is what every other library stands on. **`Result<T, Error>`** is the answer of a call that can fail for outside reasons (a file that is not there, a number that is not a number): you either have the value or an `Error` with a `kind` and a `message`. You take it apart with `switch`, pass it on with `?`, or ask for the value with `unwrap()` (which stops the program on an error). **`Option<T>`** is a value that may be missing. **`Arena`** gives out memory from one block and takes it all back at once, the right tool for many small things that live and die together. **`Sys`** has a named function for each call to the operating system.
 
+**The table of the machine** (`sys_linux_arm64`, and `sys_linux_x64` for Linux on x86-64): one file for each target holds every number of the machine, as a word: the system calls (`SYS_READ`), the ways to open a file (`OPEN_WRITE | OPEN_CREATE | OPEN_TRUNC`), the rights (`MODE_FILE`), `SEEK_END`, the signals (`SIG_TERM`), the errors (`ERR_NOENT`), the requests of a terminal (`TTY_GET`), memory (`MEM_ANON`) and sockets (`NET_IP`). `Sys` and the libraries write the words; a port to another machine is another file with the same words (`tools/tables_check.py` checks that two tables have the same words). Each word is explained in plain words in [the glossary](GLOSSARY.md).
+
 ```jex
 #import <stdlib>
 
@@ -238,7 +240,7 @@ fnv main() {
     Set<int> seen;
     seen.add(3); seen.add(3);
     jout << names.len << " " << ages.get("ann") << " " << seen.len << "\n";
-    JsonDoc doc = Json::parse("{\"name\": \"J2K\", \"tags\": [\"a\", \"b\"]}").unwrap();
+    JsonDoc doc = Json::parse("{\"name\": \"Jex\", \"tags\": [\"a\", \"b\"]}").unwrap();
     jout << doc.text(doc.get(doc.root(), "name")) << " " << doc.len(doc.get(doc.root(), "tags")) << "\n";
     String[] f = Csv::split_line("x,\"y,z\",w");
     jout << f.len << " " << f[1] << "\n";
@@ -615,7 +617,7 @@ What it offers:
 
 ### `<mlp>`
 
-train a small network in a few lines (on top of <neuron>).   #import <mlp>
+train a small network in a few lines (on top of <xtorch>).   #import <mlp>
 
 ```text
   int[] sizes = arr(3);  sizes.push(2); sizes.push(16); sizes.push(1);
@@ -905,7 +907,7 @@ Call a part with its name (`Console::line("x")`) or write `using Console;` once 
 <a id="utility"></a>
 ## More libraries: games and tools
 
-These are not part of the compiler. Each is one file from the library repository: install it with `jex install NAME`, then `#import <NAME>`. How to use each, with examples: [utility-libs.md](https://github.com/J2k-studio/Jcmp-libs/blob/main/docs/utility-libs.md).
+These are not part of the compiler. Each is one file from the library repository: install it with `jex install NAME`, then `#import <NAME>`. How to use each, with examples: [utility-libs.md](https://github.com/C2k-studio/Jcmp-libs/blob/main/docs/utility-libs.md).
 
 | Library | What it is for |
 |---|---|

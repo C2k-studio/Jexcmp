@@ -1,6 +1,6 @@
 # Compiler architecture
 
-This page describes how `jexcmp` (the J2K compiler, written in J2K) turns a `.jex` program into an ARM64 Linux executable.
+This page describes how `jexcmp` (the Jex compiler, written in Jex) turns a `.jex` program into an ARM64 Linux executable.
 It is for people who read or change the compiler. For the language itself see [LANGUAGE.md](LANGUAGE.md); for the
 steps of a change see [CONTRIBUTING.md](CONTRIBUTING.md).
 

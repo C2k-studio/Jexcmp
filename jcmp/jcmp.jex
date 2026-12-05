@@ -3,7 +3,7 @@
 // Use:    jcmp1 input.jk -o program
 // the version of the compiler (also in the file VERSION; release.sh checks that they agree)
 #allow syscall                         // the compiler is the layer under Sys: it calls the system by number on purpose
-#define JCMP_VERSION "1.2.41.14"
+#define JCMP_VERSION "1.2.42.0"
 #define JCMP_ABI 1                  // the number that the compiler and its Library folder must share (Library/ABI); raise it only when they stop fitting together
 
 #import "jc_base"
@@ -113,9 +113,49 @@ void help() {
     write_out("  -color           coloured messages (the default when stderr is a terminal)\n");
     write_out("  -nocolor         plain messages\n");
     write_out("  -version         print the version\n");
-    write_out("  -help            this text\n\n");
+    write_out("  -help            this text\n");
+    write_out("  -words           the words of Jex (keywords, types, builtin names, directives), one a line, for a tool like a highlighter or fcode to read\n\n");
     write_out("example: jexcmp hello.jex -o hello && ./hello\n");
     syscall(93, 0);
+}
+
+// the words of Jex: kept here as the one place to add a new word of the language, so a highlighter (fcode) can read them with -words instead
+// of keeping its own list by hand. "kw" a keyword or a bare low-level word, "ty" a type, "fn" a name of the prelude (Sys, Mem, jout ...),
+// "drt" a directive (# at the start of a line).
+void words_dump() {
+    char^ kw = "if else while for in return break continue switch case default struct enum class itf using module import defer try catch throw new delete true false null sizeof export operator loop local fn fnv fnf fnd move view xor shl shr self test naked frame interrupt align abi device register clobber raw asm reg goto";
+    char^ ty = "int i64 i32 i16 i8 u8 u16 u32 u64 double float flt f32 f64 bool char void str String f32x4 f64x2 i32x4 i64x2 i8x16 vec2 vec3 vec4 mat3 mat4";
+    char^ fnn = "jout jin jerr nl stg arr Mem Fs Dir Env Sys Reg Syscall Bit Cpu Atomic Cache";
+    char^ drt = "#import #if #reserve #multithread";
+    words_dump_one("kw", kw);
+    words_dump_one("ty", ty);
+    words_dump_one("fn", fnn);
+    words_dump_one("drt", drt);
+    syscall(93, 0);
+}
+
+// "cat word1 word2 ...": one line "cat word" for each word (split on a plain space)
+void words_dump_one(char^ cat, char^ s) {
+    i64 i = 0;
+    i64 start = 0;
+    while true {
+        if s[i] == ' ' || s[i] == 0 {
+            if i > start {
+                write_out(cat);
+                write_out(" ");
+                i64 k = start;
+                char one[64];
+                i64 n = 0;
+                while k < i && n < 63 { one[n] = s[k]; n += 1; k += 1; }
+                one[n] = 0;
+                write_out(@one);
+                write_out("\n");
+            }
+            start = i + 1;
+            if s[i] == 0 { break; }
+        }
+        i += 1;
+    }
 }
 
 // a long option written with one or two dashes: -version  or  --version
@@ -443,6 +483,8 @@ void main() {
             write_out(JCMP_VERSION);
             write_out(" (Jex compiler, Linux ARM64)\n");
             syscall(93, 0);
+        } else if is_opt(a, "words") {
+            words_dump();
         } else if is_opt(a, "help") || str_eq(a, "-h") || str_eq(a, "-?") {
             help();
         } else if is_opt(a, "color") {
