@@ -258,11 +258,11 @@ fnv main() {
     jout << "\n";
 
     int sum = 0;
-    for k in 1..11 { sum += k; }
+    for k = 1 < 11; k++ { sum += k; }
     jout << "sum 1..10 = " << sum << "\n";
 
-    for r in 1..4 {
-        for c in 1..4 { jout << r * c << "\t"; }
+    for r = 1 < 4; r++ {
+        for c = 1 < 4; c++ { jout << r * c << "\t"; }
         jout << "\n";
     }
 }
@@ -364,7 +364,7 @@ fn factorial(int n) {
 }
 
 fnv print_box(int n) {
-    for i in 0..n { jout << "*"; }
+    for i = 0 < n; i++ { jout << "*"; }
     jout << "\n";
 }
 
@@ -407,19 +407,19 @@ Loop over an array with `for i in 0..scores.len`.
 ```jex
 fnv main() {
     int scores[5];
-    for i in 0..5 { scores[i] = (i + 1) * 10; }
+    for i = 0 < 5; i++ { scores[i] = (i + 1) * 10; }
     int total = 0;
-    for i in 0..scores.len { total += scores[i]; }
+    for i = 0 < scores.len; i++ { total += scores[i]; }
     jout << "total " << total << "\n";
 
     int best = scores[0];
-    for i in 1..scores.len {
+    for i = 1 < scores.len; i++ {
         if scores[i] > best { best = scores[i]; }
     }
     jout << "max " << best << "\n";
 
     int[] list = arr(4);
-    for i in 1..4 { list.push(i * i); }
+    for i = 1 < 4; i++ { list.push(i * i); }
     jout << list.len << " " << list[2] << "\n";
 }
 ```

@@ -136,7 +136,7 @@ int main() {
     // a compute shader: v[i] = v[i] * 2 + 1
     String cs = "#version 310 es\nlayout(local_size_x = 8) in;\nlayout(std430, binding = 0) buffer Data { float v[]; };\nvoid main() { uint i = gl_GlobalInvocationID.x; v[i] = v[i] * 2.0 + 1.0; }\n";
     Floats data = Floats::make(16);
-    for i in 0..16 { data.set(i, (float)i); }
+    for i = 0 < 16; i++ { data.set(i, (float)i); }
     Floats res = gl.compute(cs, data, 2, 1, 1);
     jout << "compute: " << res.get(0) << " " << res.get(1) << " " << res.get(5) << " " << res.get(15) << "\n";
     return 0;
@@ -196,7 +196,7 @@ int main() {
     float^ x = (float^)Mem::alloc(n * 4);
     float^ y = (float^)Mem::alloc(n * 4);
     float^ z = (float^)Mem::alloc(n * 4);
-    for i in 0..n { x[i] = (float)i; y[i] = 0.5; z[i] = 0.0; }
+    for i = 0 < n; i++ { x[i] = (float)i; y[i] = 0.5; z[i] = 0.0; }
     a.upload(x, n);
     b.upload(y, n);
     c.upload(z, n);
@@ -208,7 +208,7 @@ int main() {
     if !k.run(n / 64, 1, 1) { jout << k.error << "\n"; return 1; }     // waits until the GPU is done
     c.download(z, n);
     bool ok = true;
-    for i in 0..n { if z[i] != x[i] + 0.5 { ok = false; } }
+    for i = 0 < n; i++ { if z[i] != x[i] + 0.5 { ok = false; } }
     jout << "vector add on the GPU matches the CPU: " << ok << "\n";
     return 0;
 }

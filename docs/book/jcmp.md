@@ -9,9 +9,6 @@
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "compiled and running\n";
 }
@@ -31,9 +28,6 @@ compiled and running
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << "a" << "\n";
 jout << "b";
@@ -54,9 +48,6 @@ jout << "b";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "main is the start\n";
 }
@@ -76,9 +67,6 @@ main is the start
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << "start\n";
 }
@@ -98,9 +86,6 @@ jout << "start\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     i8 a = 100;
     i8 b = 100;
@@ -126,9 +111,6 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 i8 x = 127;
 int y = x + 1;
@@ -150,9 +132,6 @@ jout << y << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     u8 b = 250;
     b += 10;
@@ -174,9 +153,6 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 u8 b = 255;
 b += 1;
@@ -198,9 +174,6 @@ jout << b << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int n = 7;
     double half = (double)n / 2.0;
@@ -222,9 +195,6 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int a = 5;
 jout << (double)a / 2.0 << "\n";
@@ -245,9 +215,6 @@ jout << (double)a / 2.0 << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     double x = 3.9;
     int whole = (int)x;
@@ -269,9 +236,6 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int n = -1;
 u32 back = (u32)n;
@@ -293,9 +257,6 @@ jout << back << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "first\n";
     jout << "second" << nl;
@@ -317,9 +278,6 @@ second
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << "a" << nl;
 jout << "b" << "\n";
@@ -340,9 +298,6 @@ jout << "b" << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int count = 3;
     jout << count << "\n";
@@ -363,9 +318,6 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int count = 3;
 jout << count << "\n";
@@ -386,9 +338,6 @@ jout << count << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     bool ok = 7 > 3;
     if ok { jout << "yes\n"; }
@@ -412,9 +361,6 @@ zero
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 bool b = 2 == 2;
 if b { jout << "same\n"; }
@@ -435,9 +381,6 @@ if b { jout << "same\n"; }
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     char letter = 'A';
     char next = letter + 1;
@@ -459,9 +402,6 @@ A B
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 char c = 'a';
 jout << c << "\n";
@@ -482,9 +422,6 @@ jout << c << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int a = 17;
     jout << a / 5 << " " << a % 5 << "\n";
@@ -505,9 +442,6 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << 10 % 4 << "\n";
 }
@@ -527,9 +461,6 @@ jout << 10 % 4 << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int x = 6;
     jout << (x & 3) << " " << (x | 1) << " " << (x xor 5) << " " << (x << 2) << " " << (x >> 1) << "\n";
@@ -550,9 +481,6 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int y = 8;
 jout << (y >> 2) << "\n";
@@ -573,13 +501,10 @@ jout << (y >> 2) << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int sizes[4] = {2, 4, 6, 8};
     int sum = 0;
-    for i in 0..sizes.len { sum += sizes[i]; }
+    for i = 0 < sizes.len; i++ { sum += sizes[i]; }
     jout << "sum " << sum << " last " << sizes[3] << "\n";
 }
 ```
@@ -598,9 +523,6 @@ sum 20 last 8
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int a[3] = {1, 2, 3};
 jout << a.len << "\n";
@@ -621,9 +543,6 @@ jout << a.len << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct Point {
     int x;
     int y;
@@ -653,9 +572,6 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct Box {
 int w;
 int h;
@@ -684,9 +600,6 @@ jout << b.area() << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 enum class Way { North, South };
 
 fnv show(Way d) {
@@ -715,9 +628,6 @@ down
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 enum class Light { Red, Green };
 
 fnv main() {
@@ -743,14 +653,11 @@ switch l {
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 #define MAX 5
 
 fnv main() {
     int total = 0;
-    for i in 0..MAX { total += i; }
+    for i = 0 < MAX; i++ { total += i; }
     jout << total << "\n";
 }
 ```
@@ -769,9 +676,6 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 #define N 3
 
 fnv main() {

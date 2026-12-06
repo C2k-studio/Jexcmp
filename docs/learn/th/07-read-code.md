@@ -22,7 +22,7 @@ i64 collatz(i64 n) {
 }
 
 fnv main() {
-    for n in 1..8 { jout << n << ": " << collatz(n) << " steps\n"; }
+    for n = 1 < 8; n++ { jout << n << ": " << collatz(n) << " steps\n"; }
 }
 ```
 จุดเข้า: `main` ข้อมูล: เลข `n` ตัวเดียวที่เปลี่ยน กริยา: `collatz` ด้วยมือ `n = 3`: 3, 10, 5, 16, 8, 4, 2, 1 คือ 7 ก้าว รันดูว่านับถูกไหม

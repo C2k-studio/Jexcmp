@@ -293,7 +293,7 @@ using cpu::thread;
 int total;
 
 fnv work(void^ arg) {
-    for i in 0..1000 { Atomic::add(@total, 1); }
+    for i = 0 < 1000; i++ { Atomic::add(@total, 1); }
 }
 
 fnv main() {
@@ -514,10 +514,10 @@ i32 main() {
 
 i32 main() {
     TileMap m = TileMap::make(100, 50, 2);               // 100 x 50 tiles, 2 layers
-    for x in 0..100 { m.set(0, x, 40, 1); }              // a floor: tile number 1 (the numbers 1..99 are solid below)
+    for x = 0 < 100; x++ { m.set(0, x, 40, 1); }              // a floor: tile number 1 (the numbers 1..99 are solid below)
     Body b = Body::make(50.0, 0.0, 8.0, 16.0);           // x, y, width, height in dots (tiles are 16 dots)
     Profile p = Profile::make();
-    for step in 0..120 {
+    for step = 0 < 120; step++ {
         i64 t = p.start();
         b.step(m, 0, 16, 99, 1.0 / 60.0, 900.0);        // the layer 0, tiles of 16 dots, solid up to 99, one frame, gravity
         p.stop("physics", t);

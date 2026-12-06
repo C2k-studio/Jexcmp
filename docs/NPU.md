@@ -22,16 +22,16 @@ int main() {
     float^ bias = (float^)Mem::alloc(n * 4);
     float^ x = (float^)Mem::alloc(m * k * 4);
     float^ y = (float^)Mem::alloc(m * n * 4);
-    for i in 0..n * k { w[i] = (float)(i % 5) * 0.25 - 0.5; }
-    for i in 0..n { bias[i] = (float)i * 0.5; }
-    for i in 0..m * k { x[i] = (float)(i % 7) * 0.25; }
+    for i = 0 < n * k; i++ { w[i] = (float)(i % 5) * 0.25 - 0.5; }
+    for i = 0 < n; i++ { bias[i] = (float)i * 0.5; }
+    for i = 0 < m * k; i++ { x[i] = (float)(i % 7) * 0.25; }
     NpuLinear l = NpuLinear::make(w, bias, m, k, n);
     if !l.ok { jout << "the NPU refused the model, code " << l.code << "\n"; return 1; }
     if !l.run(x, y) { jout << "the run failed\n"; return 1; }
     double worst = 0.0;
-    for r in 0..m { for c in 0..n {
+    for r = 0 < m; r++ { for c = 0 < n; c++ {
         double want = (double)bias[c];
-        for q in 0..k { want = want + (double)x[r * k + q] * (double)w[c * k + q]; }
+        for q = 0 < k; q++ { want = want + (double)x[r * k + q] * (double)w[c * k + q]; }
         double e = (double)y[r * n + c] - want;
         if e < 0.0 { e = 0.0 - e; }
         if e / (1.0 + want) > worst { worst = e / (1.0 + want); }

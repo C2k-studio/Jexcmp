@@ -134,7 +134,7 @@ using stdlib;
 int main() {
     i8 bytesA[16];
     i8 bytesB[16];
-    for i in 0..16 { bytesA[i] = (i8)(i + 1); bytesB[i] = (i8)2; }
+    for i = 0 < 16; i++ { bytesA[i] = (i8)(i + 1); bytesB[i] = (i8)2; }
     i8x16 x = i8x16::load(@bytesA[0], 0);
     i8x16 y = i8x16::load(@bytesB[0], 0);
     i32x4 d = x.dot(y);
@@ -177,25 +177,22 @@ variables, read an unchanging number into a local before the loop, and do not ca
 loop. If two arrays might overlap, the compiler tests it at run time and uses the scalar loop.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 float a[10];
 float b[10];
 float c[10];
 
 void madd(int n, float k) {
-    for i in 0..n {
+    for i = 0 < n; i++ {
         c[i] = a[i] + b[i] * k;
     }
 }
 
 int main() {
     int n = 10;
-    for i in 0..n { a[i] = (float)i; b[i] = 0.5; }
+    for i = 0 < n; i++ { a[i] = (float)i; b[i] = 0.5; }
     madd(n, 2.0);
     float s = 0.0;
-    for i in 0..n { s = s + c[i]; }
+    for i = 0 < n; i++ { s = s + c[i]; }
     jout << c[9] << " " << s << "\n";
     return 0;
 }

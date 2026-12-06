@@ -8,9 +8,6 @@
 ติดตั้งด้วยคำสั่งติดตั้งในไฟล์ README ของโปรเจกต์ (ใช้ curl หรือ wget ตามที่มีในเครื่อง) แล้วตรวจด้วยคำสั่ง jcmp -version
 สร้างไฟล์ชื่อ hello.jex แล้วเขียนโค้ดด้านล่าง
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "Hello, Jex!\n";
 } 
@@ -19,9 +16,6 @@ fnv main() {
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "Hello, Jex!\n";
     jout << "Second line\n";
@@ -41,9 +35,6 @@ Second line
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << "A\n";
 jout << "B\n";
@@ -73,9 +64,6 @@ fnv main() {
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "A number: " << 42 << "\n";
     jout << "Two numbers: " << 3 << " and " << 4 << "\n";
@@ -97,9 +85,6 @@ Two numbers: 3 and 4
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << "x=" << 2 + 3 << "\n";
 }
@@ -129,9 +114,6 @@ String name = "Ann";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int apples = 5;
     apples = apples + 2;
@@ -160,9 +142,6 @@ JAnn
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int a = 7;
 int b = 2;
@@ -177,9 +156,6 @@ jout << a / b << "\n";
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 double d = 3.0;
 jout << (int)d << "\n";
@@ -206,9 +182,6 @@ jout << (a >= 3 && b < 1) << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int a = 7;
     int b = 2;
@@ -236,9 +209,6 @@ false
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << 17 % 5 << "\n";
 }
@@ -251,9 +221,6 @@ jout << 17 % 5 << "\n";
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int x = 10;
 jout << (x == 10) << "\n";
@@ -285,9 +252,6 @@ if score >= 90 {
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int score = 72;
     if score >= 90 {
@@ -319,9 +283,6 @@ good pass
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int n = -4;
 if n > 0 {
@@ -341,9 +302,6 @@ if n > 0 {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int a = 3;
 if a > 1 {
@@ -366,7 +324,7 @@ if a > 1 {
 เลือกลูปตามความรู้ของคุณ ถ้ารู้จำนวนรอบแน่นอนใช้ for ถ้ายังไม่รู้จำนวนรอบใช้ while
 ```jex
 int sum = 0;
-for k in 1..11 { sum += k; }
+for k = 1 < 11; k++ { sum += k; }
 jout << sum << "\n";
 int i = 1;
 while i <= 3 { i++; }
@@ -375,9 +333,6 @@ jout << i << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int i = 1;
     while i <= 3 {
@@ -385,7 +340,7 @@ fnv main() {
         i++;
     }
     jout << "\n";
-    for k in 0..5 { jout << k * k << " "; }
+    for k = 0 < 5; k++ { jout << k * k << " "; }
     jout << "\n";
     for int j = 10; j > 0; j -= 3 { jout << j << " "; }
     jout << "\n";
@@ -406,11 +361,8 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
-for i in 0..5 {
+for i = 0 < 5; i++ {
     if i == 2 { continue; }
     jout << i << "\n";
 }
@@ -424,9 +376,6 @@ for i in 0..5 {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int n = 6;
 int steps = 0;
@@ -450,8 +399,8 @@ jout << steps << "\n";
 
 ลูปนอกใช้ตัวแปรแถว r ลูปในใช้ตัวแปรคอลัมน์ c
 ```jex
-for r in 1..4 {
-    for c in 1..4 {
+for r = 1 < 4; r++ {
+    for c = 1 < 4; c++ {
         jout << r * c << " ";
     }
     jout << "\n";
@@ -460,16 +409,13 @@ for r in 1..4 {
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
-    for r in 1..4 {
-        for c in 1..4 { jout << r * c << " "; }
+    for r = 1 < 4; r++ {
+        for c = 1 < 4; c++ { jout << r * c << " "; }
         jout << "\n";
     }
-    for r in 1..4 {
-        for c in 1..4 {
+    for r = 1 < 4; r++ {
+        for c = 1 < 4; c++ {
             if c <= r { jout << "*"; }
         }
         jout << "\n";
@@ -494,13 +440,10 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int count = 0;
-for i in 0..3 {
-    for j in 0..2 { count += 1; }
+for i = 0 < 3; i++ {
+    for j = 0 < 2; j++ { count += 1; }
 }
 jout << count << "\n";
 }
@@ -553,9 +496,6 @@ Ann will be 31 next year
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int a = 4;
 int b = 2;
@@ -578,9 +518,6 @@ jout << "in " << a + b << "\n";
 
 เขียนชนิด ชื่อ (พารามิเตอร์) แล้วใส่ return ค่า;
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn square(int x) {
     return x * x;
 }
@@ -593,9 +530,6 @@ fnv main() {
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << factorial(5) << "\n";
     jout << square(7) << "\n";
@@ -624,9 +558,6 @@ fn square(int x) {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << twice(4) << "\n";
 }
@@ -653,26 +584,23 @@ return n * 2;
 ประกาศขนาด เติมค่าด้วยลูปหรือกำหนดทีละช่อง แล้วอ่านด้วยลูป for i in 0..len
 ```jex
 int scores[5];
-for i in 0..5 { scores[i] = (i + 1) * 10; }
+for i = 0 < 5; i++ { scores[i] = (i + 1) * 10; }
 int total = 0;
-for i in 0..scores.len { total += scores[i]; }
+for i = 0 < scores.len; i++ { total += scores[i]; }
 jout << total << "\n";
 ```
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int scores[5];
-    for i in 0..5 { scores[i] = (i + 1) * 10; }
+    for i = 0 < 5; i++ { scores[i] = (i + 1) * 10; }
     int total = 0;
-    for i in 0..scores.len { total += scores[i]; }
+    for i = 0 < scores.len; i++ { total += scores[i]; }
     jout << "total " << total << "\n";
     int grid[2][3];
-    for r in 0..2 {
-        for c in 0..3 { grid[r][c] = r * 3 + c; }
+    for r = 0 < 2; r++ {
+        for c = 0 < 3; c++ { grid[r][c] = r * 3 + c; }
     }
     jout << grid[1][2] << "\n";
 }
@@ -691,9 +619,6 @@ total 150
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int a[3];
 a[0] = 2; a[1] = 4; a[2] = 6;
@@ -719,7 +644,7 @@ jout << a[1] + a[2] << "\n";
 ```jex
 String word = "banana";
 int count = 0;
-for i in 0..word.len {
+for i = 0 < word.len; i++ {
     if word[i] == 'a' { count++; }
 }
 jout << count << "\n";
@@ -727,9 +652,6 @@ jout << count << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     String first = "Jex";
     String title = first + " basics";
@@ -757,9 +679,6 @@ same
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 String s = "ab";
 s.push('c');
@@ -793,9 +712,6 @@ fnv main() {
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 int total = 100;
 
 fn twice(int x) {
@@ -809,7 +725,7 @@ fnv main() {
         int inner = n + 1;
         jout << "inner = " << inner << "\n";
     }
-    for i in 0..3 {
+    for i = 0 < 3; i++ {
         int sq = i * i;
         jout << "sq = " << sq << "\n";
     }
@@ -833,13 +749,10 @@ sq = 4
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 int g = 10;
 
 fnv main() {
-for i in 0..2 {
+for i = 0 < 2; i++ {
     int x = i + g;
     jout << x << "\n";
 }
@@ -861,9 +774,6 @@ for i in 0..2 {
 
 ประกาศ struct พร้อม field และ method แล้วสร้างค่าด้วย วงเล็บปีกกา
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct Rect {
     int w;
     int h;
@@ -880,9 +790,6 @@ fnv main() {
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct Rect {
     int w;
     int h;
@@ -918,9 +825,6 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct Point {
 int x;
 int y;
@@ -948,9 +852,6 @@ jout << p.x + p.y << "\n";
 
 ประกาศรายชื่อ แล้วเขียนกรณีด้วย Enum::ชื่อ
 ```jex
-#import <stdlib>
-using stdlib;
-
 enum class Light { Red, Yellow, Green };
 
 fnv say(Light l) {
@@ -968,9 +869,6 @@ fnv main() {
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 enum class Light { Red, Yellow, Green };
 
 fnv say(Light l) {
@@ -1007,9 +905,6 @@ three
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 enum class Heading { North, South };
 
 fnv main() {
@@ -1038,7 +933,6 @@ switch d {
 เมื่อได้ Result ให้ใช้ switch แยกกรณี Ok และ Err หรือใช้ ? ถ้าต้องการส่งต่อ
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv show(Result<int, Error> r) {
     switch r {
@@ -1055,7 +949,6 @@ fnv main() {
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 Result<int, Error> parse(String s) {
     if s.len == 0 { return Result<int, Error>::Err(Error::make(ErrorKind::Invalid, "empty text")); }
@@ -1098,7 +991,6 @@ true
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
 Option<String> v = Env::get("J2K_SURELY_NOT_SET");
@@ -1125,9 +1017,6 @@ jout << v.is_some() << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     // the first error is the one to fix: this version compiles and prints
     int count = 5;
@@ -1147,9 +1036,6 @@ count 5
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int n = 2;
 jout << n * 3 << "\n";

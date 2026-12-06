@@ -284,7 +284,7 @@ fnv main() {
     }
     jout << "\n";
 
-    for k in 0..5 { jout << k * k << " "; }
+    for k = 0 < 5; k++ { jout << k * k << " "; }
     jout << "\n";
 
     for int j = 10; j > 0; j -= 3 { jout << j << " "; }
@@ -320,7 +320,7 @@ fn square(int x) {
 
 fn sum_to(int n) {
     int s = 0;
-    for i in 1..n + 1 { s += i; }
+    for i = 1 < n + 1; i++ { s += i; }
     return s;
 }
 
@@ -347,21 +347,21 @@ Hello, Ann!
 ```jex
 fnv main() {
     int scores[5];
-    for i in 0..5 { scores[i] = (i + 1) * 10; }
+    for i = 0 < 5; i++ { scores[i] = (i + 1) * 10; }
     int total = 0;
-    for i in 0..scores.len { total += scores[i]; }
+    for i = 0 < scores.len; i++ { total += scores[i]; }
     jout << "total " << total << "\n";
 
     char word[] = "banana";
     int count = 0;
-    for i in 0..word.len {
+    for i = 0 < word.len; i++ {
         if word[i] == 'a' { count++; }
     }
     jout << word << " has " << count << " letter a\n";
 
     int grid[2][3];
-    for r in 0..2 {
-        for c in 0..3 { grid[r][c] = r * 3 + c; }
+    for r = 0 < 2; r++ {
+        for c = 0 < 3; c++ { grid[r][c] = r * 3 + c; }
     }
     jout << grid[1][2] << "\n";
 }
@@ -550,13 +550,13 @@ local variable made with `arr` or `alloc` at the end of the block, so you rarely
 using stdlib;
 fn total(int[] list) {
     int s = 0;
-    for i in 0..list.len { s += list[i]; }
+    for i = 0 < list.len; i++ { s += list[i]; }
     return s;
 }
 
 fnv main() {
     int[] squares = arr(4);
-    for i in 1..6 { squares.push(i * i); }
+    for i = 1 < 6; i++ { squares.push(i * i); }
     jout << squares.len << " items, total " << total(squares) << "\n";
 
     int^ buffer = (int^)alloc(sizeof(int) * 3);
@@ -661,7 +661,7 @@ fnv main() {
     int[] scores = arr(4);
     scores.push(72); scores.push(95); scores.push(60);
     scores.sort();
-    for s in scores { jout << s << " "; }
+    for i = 0 < scores.len; i++ { jout << scores[i] << " "; }
     jout << "\n";
 
     Map<String, int> ages;
@@ -669,12 +669,13 @@ fnv main() {
     ages.put("bob", 25);
     ages.put("ann", 32);
     jout << ages.get("ann") << " " << ages.len << "\n";
-    for name in ages.keys_list() {
-        jout << name << " is " << ages.get(name) << "\n";
+    String[] names = ages.keys_list();
+    for i = 0 < names.len; i++ {
+        jout << names[i] << " is " << ages.get(names[i]) << "\n";
     }
 
     Set<int> seen;
-    for i in 0..20 { seen.add(i % 5); }
+    for i = 0 < 20; i++ { seen.add(i % 5); }
     jout << seen.len << " different, has 3: " << seen.has(3) << "\n";
 }
 ```
@@ -940,7 +941,7 @@ fnv work(int n) {
 fnv main() {
     work(3);
     work(9);
-    for i in 0..2 {
+    for i = 0 < 2; i++ {
         defer jout << "end of round " << i << "\n";
         jout << "round " << i << "\n";
     }
@@ -1044,7 +1045,7 @@ fnv main() {
     int root = doc.root();
     jout << doc.text(doc.get(root, "name")) << " " << doc.number(doc.get(root, "version")) << "\n";
     int tags = doc.get(root, "tags");
-    for i in 0..doc.len(tags) { jout << doc.text(doc.at(tags, i)) << " "; }
+    for i = 0 < doc.len(tags); i++ { jout << doc.text(doc.at(tags, i)) << " "; }
     jout << doc.boolean(doc.get(root, "ok")) << "\n";
     jout << doc.dump(tags) << "\n";
     jout << Json::quote("say \"hi\"") << "\n";
@@ -1213,7 +1214,7 @@ fn scale(int x, int k) {
 
 fnv main() {
     int total = 0;
-    for i in 0..10 { total += scale(i, 6); }
+    for i = 0 < 10; i++ { total += scale(i, 6); }
     jout << total << "\n";
 }
 ```
@@ -1275,7 +1276,7 @@ using cpu::thread;
 int counter;
 
 fnv work(void^ arg) {
-    for i in 0..10000 { Atomic::add(@counter, 1); }
+    for i = 0 < 10000; i++ { Atomic::add(@counter, 1); }
 }
 
 fnv main() {
@@ -1423,10 +1424,10 @@ A variable lives at an address. `@x` is that address and a pointer holds it. A `
 fnv main() {
     int x = 0x0102030405060708;
     char^ b = (char^)@x;
-    for i in 0..8 { jout << (b[i] & 255) << " "; }
+    for i = 0 < 8; i++ { jout << (b[i] & 255) << " "; }
     jout << "\n";
     int a[4];
-    for i in 0..4 { a[i] = i * 10; }
+    for i = 0 < 4; i++ { a[i] = i * 10; }
     int^ p = @a[0];
     int^ q = @a[3];
     jout << ((int)q - (int)p) << " " << (p == @a[0]) << " " << (q^) << "\n";
@@ -1459,7 +1460,7 @@ fnv main() {
     jout << (pid > 0) << "\n";
     void^ page = Sys::mmap(4096);
     int^ words = (int^)page;
-    for i in 0..512 { words[i] = i * i; }
+    for i = 0 < 512; i++ { words[i] = i * i; }
     jout << words[511] << "\n";
     Sys::munmap(page, 4096);
 }
@@ -1495,7 +1496,7 @@ fnv main() {
     heap = (int^)Sys::mmap(65536);
     int^ a = bump(4);
     int^ b = bump(4);
-    for i in 0..4 { a[i] = i; b[i] = i * 100; }
+    for i = 0 < 4; i++ { a[i] = i; b[i] = i * 100; }
     jout << a[3] + b[3] << " " << top << " " << ((int)b - (int)a) << "\n";
     Sys::munmap(heap, 65536);
 }
@@ -1523,7 +1524,7 @@ int lock;
 int counter;
 
 fnv work(void^ arg) {
-    for i in 0..10000 {
+    for i = 0 < 10000; i++ {
         while Atomic::cas(@lock, 0, 1) != 0 { Cpu::pause(); }
         counter += 1;
         Atomic::store(@lock, 0);
@@ -1555,7 +1556,7 @@ Output:
 fnv main() {
     int start = Cpu::counter();
     int sum = 0;
-    for i in 0..1000000 { sum += Bit::popcount(i); }
+    for i = 0 < 1000000; i++ { sum += Bit::popcount(i); }
     int ticks = Cpu::counter() - start;
     jout << sum << " " << (ticks > 0) << " " << (Cpu::frequency() > 0) << "\n";
 }
@@ -1632,7 +1633,7 @@ fnv main() {
     task_ctx[10] = 0;
     task_ctx[11] = (int)squares;
     task_ctx[12] = ((int)@task_stack + 16000) & (0 - 16);
-    for k in 0..6 {
+    for k = 0 < 6; k++ {
         ctx_switch(@main_ctx, @task_ctx);
         jout << value << " ";
     }
@@ -1664,7 +1665,7 @@ int tail;
 int total;
 
 fnv producer(void^ arg) {
-    for i in 1..1001 {
+    for i = 1 < 1001; i++ {
         while Atomic::load(@head) - Atomic::load(@tail) >= 64 { Cpu::pause(); }
         int h = Atomic::load(@head);
         ring[h % 64] = i;
@@ -1878,9 +1879,9 @@ fnv main() {
     Line l = {{0.0, 0.0}, {6.0, 8.0}};
     jout << l.b.dist2() << "\n";
     Point pts[3];
-    for i in 0..3 { pts[i].x = (double)(i + 1); pts[i].y = (double)(i + 1); }
+    for i = 0 < 3; i++ { pts[i].x = (double)(i + 1); pts[i].y = (double)(i + 1); }
     double total = 0.0;
-    for i in 0..3 { total += pts[i].dist2(); }
+    for i = 0 < 3; i++ { total += pts[i].dist2(); }
     jout << total << "\n";
     Point^ q = @p;
     q^.x = 10.0;
@@ -2020,7 +2021,7 @@ fnv main() {
     alloc[int^ pool = 32];
     alloc[pool[12] >> int^ a];
     alloc[pool[12] >> int^ b];
-    for i in 0..3 { a[i] = i + 1; b[i] = (i + 1) * 10; }
+    for i = 0 < 3; i++ { a[i] = i + 1; b[i] = (i + 1) * 10; }
     jout << a[2] + b[2] << "\n";
     free[b];
     alloc[pool[12] >> int^ c];
@@ -2071,7 +2072,7 @@ naked fn answer() {
 
 fn main() {
     int sum = 0;
-    for i in 0..4 { sum += table[i]; }
+    for i = 0 < 4; i++ { sum += table[i]; }
     jout << sum << " " << limit << " " << answer() << "\n";
     return 0;
 }
@@ -2165,7 +2166,7 @@ This is the `makej.jex` of a project that builds a program for each source file 
 int main() {
     Build b = Build::make();
     String[] files = Dir::list("tools").unwrap();
-    for i in 0..files.len {
+    for i = 0 < files.len; i++ {
         if files[i].ends_with(".jex") {
             b.program(Path::stem(files[i]), "tools/" + files[i], "");
         }
@@ -2352,7 +2353,7 @@ fn main() {
     // each thread takes one number: v = v * 2 + 1.  local_size_x = 8: a group has 8 threads.
     String shader = "#version 310 es\nlayout(local_size_x = 8) in;\nlayout(std430, binding = 0) buffer Data { float v[]; };\nvoid main() { uint i = gl_GlobalInvocationID.x; v[i] = v[i] * 2.0 + 1.0; }\n";
     Floats data = Floats::make(16);
-    for i in 0..16 { data.set(i, (float)i); }
+    for i = 0 < 16; i++ { data.set(i, (float)i); }
     Floats result = gl.compute(shader, data, 2, 1, 1);   // 2 groups of 8 threads = 16 numbers
     if gl.log.len > 0 { jout << "log: " << gl.log << "\n"; }
     jout << result.get(0) << " " << result.get(5) << " " << result.get(15) << "\n";
@@ -2481,7 +2482,7 @@ fn main() {
     while true {
         switch bot.poll(next, 25) {                                  // waits up to 25 seconds for news (long polling)
             Result::Ok(up): {
-                for i in 0..up.count() {
+                for i = 0 < up.count(); i++ {
                     TgMessage m = up.get(i);                         // m.chat  m.from  m.text
                     bot.send(m.chat, "you said: " + m.text);
                 }
@@ -2589,7 +2590,7 @@ fn main() {
     yv.push(1.0); yv.push(3.0); yv.push(5.0); yv.push(7.0);
     Tensor32 xs = Tensor32::from_list(4, 1, xv);
     Tensor32 ys = Tensor32::from_list(4, 1, yv);
-    for step in 0..300 {
+    for step = 0 < 300; step++ {
         int x = g.input(xs);
         int guess = g.add(g.matmul(x, w), b);    // x @ w + b: the four guesses
         int loss = g.mse(guess, ys);             // the mean of the squares of the errors
@@ -2629,7 +2630,7 @@ fn main() {
     Tensor32 xs = Tensor32::from_list(4, 2, xv);
     Tensor32 ys = Tensor32::from_list(4, 1, yv);
     double last = 0.0;
-    for step in 0..400 {
+    for step = 0 < 400; step++ {
         int h = g.tanh(g.apply(l1, g.input(xs)));
         int out = g.sigmoid(g.apply(l2, h));                 // 0 .. 1
         int loss = g.mse(out, ys);
@@ -2641,7 +2642,7 @@ fn main() {
     jout << "loss " << last << "\n";
     int h2 = g.tanh(g.apply(l1, g.input(xs)));
     Tensor32 o = g.value(g.sigmoid(g.apply(l2, h2)));
-    for i in 0..4 { jout << xs.get(i, 0) << " xor " << xs.get(i, 1) << " = " << o.get(i, 0) << "\n"; }
+    for i = 0 < 4; i++ { jout << xs.get(i, 0) << " xor " << xs.get(i, 1) << " = " << o.get(i, 0) << "\n"; }
     g.save("xor.model");                                     // the parameters as a text file
     return 0;
 }
@@ -2665,13 +2666,13 @@ Gpt m;
 fn main() {
     String text = "the cat sat on the mat. the dog sat on the log. ";
     String all = "";
-    for r in 0..40 { all = all + text; }
+    for r = 0 < 40; r++ { all = all + text; }
     int[] data = Gpt::bytes(all);                            // the text as numbers 0-255
     m = Gpt::make(256, 16, 32, 2, 1, 1);                     // vocabulary, context, width, heads, layers, seed
     int seed = 1;
-    for step in 0..200 {
+    for step = 0 < 200; step++ {
         int[] starts = arr(5);                               // where in the text this batch of 4 sequences starts
-        for q in 0..4 { seed = (seed * 1103515245 + 12345) & 2147483647; starts.push(seed % (data.len - 20)); }
+        for q = 0 < 4; q++ { seed = (seed * 1103515245 + 12345) & 2147483647; starts.push(seed % (data.len - 20)); }
         double loss = m.step(data, starts, 0.02, 0.0, 1.0);  // learning rate, weight decay, clip
         if step % 50 == 0 { jout << "step " << step << " loss " << loss << "\n"; }
     }
@@ -2741,7 +2742,7 @@ float dot(float^ a, float^ b, int n) {            // n a multiple of 4
 fn main() {
     float[] a = arr(1001);
     float[] b = arr(1001);
-    for i in 0..1000 { a.push((float)i * 0.001); b.push(2.0); }
+    for i = 0 < 1000; i++ { a.push((float)i * 0.001); b.push(2.0); }
     jout << dot(@a[0], @b[0], 1000) << "\n";     // 999
     return 0;
 }
@@ -2801,11 +2802,11 @@ String hex(int n, int width) {
 }
 
 fn main() {
-    for n in 0..9 { jout << n << " = " << bits(n, 8) << " = 0x" << hex(n, 2) << "\n"; }
+    for n = 0 < 9; n++ { jout << n << " = " << bits(n, 8) << " = 0x" << hex(n, 2) << "\n"; }
     jout << "255 = " << bits(255, 8) << " = 0x" << hex(255, 2) << "\n";
     jout << "256 = " << bits(256, 9) << " = 0x" << hex(256, 3) << "\n";
     int x = 0;
-    for i in 0..8 { x = x * 2 + (i % 2); }                  // shifting left and adding a bit is how a number is read digit by digit
+    for i = 0 < 8; i++ { x = x * 2 + (i % 2); }                  // shifting left and adding a bit is how a number is read digit by digit
     jout << x << " = " << bits(x, 8) << "\n";                // 01010101 = 85
     return 0;
 }
@@ -2834,7 +2835,7 @@ String bits(int n, int width) {
 }
 
 fn main() {
-    for n in 0..4 { jout << "-" << n << " in 8 bits: " << bits(-n, 8) << "\n"; }       // 00000000 11111111 11111110 11111101
+    for n = 0 < 4; n++ { jout << "-" << n << " in 8 bits: " << bits(-n, 8) << "\n"; }       // 00000000 11111111 11111110 11111101
     int five = 5;
     int flipped = five xor 255;                     // every bit of the 8 turned over
     jout << "flip 5: " << bits(flipped, 8) << "  plus one: " << bits((flipped + 1) & 255, 8) << " = " << bits(-5, 8) << "\n";
@@ -2917,7 +2918,7 @@ fn add8(int a, int b) {
     int result = 0;
     int carry = 0;
     int sum[1];
-    for i in 0..8 {
+    for i = 0 < 8; i++ {
         carry = full_adder((a >> i) & 1, (b >> i) & 1, carry, @sum[0]);
         result = result | (sum[0] << i);
     }
@@ -2927,7 +2928,7 @@ fn add8(int a, int b) {
 // the multiplier of school: shift and add
 fn mul8(int a, int b) {
     int result = 0;
-    for i in 0..8 {
+    for i = 0 < 8; i++ {
         if ((b >> i) & 1) == 1 { result = add8(result, (a << i) & 255); }
     }
     return result;
@@ -2936,7 +2937,7 @@ fn mul8(int a, int b) {
 fn main() {
     jout << add8(100, 55) << " " << add8(200, 100) << " " << add8(255, 1) << "\n";      // 155 44 0
     int bad = 0;
-    for a in 0..256 { for b in 0..256 { if add8(a, b) != (a + b) & 255 { bad += 1; } } }
+    for a = 0 < 256; a++ { for b = 0 < 256; b++ { if add8(a, b) != (a + b) & 255 { bad += 1; } } }
     jout << "all 65536 sums agree with +: " << (bad == 0) << "\n";
     jout << mul8(12, 11) << " " << mul8(20, 20) << "\n";                                  // 132 144 (400 wraps)
     return 0;
@@ -2992,7 +2993,7 @@ fn main() {
     program.push(4); program.push(1); program.push(9);          // 15: if r1 != 0 then jump to 9
     program.push(5); program.push(0);                           // 18: print r0
     program.push(6);                                            // 20: stop
-    for i in 0..program.len { mem.push(program[i]); }
+    for i = 0 < program.len; i++ { mem.push(program[i]); }
     pc = 0;
     int steps = 0;
     while step() { steps += 1; }
@@ -3026,9 +3027,9 @@ int[] assemble(String[] lines) {
     int[] at = arr(8);
     int[] out = arr(64);
     int[] none = arr(1);
-    for pass in 0..2 {                                       // pass 0 finds where the labels are, pass 1 writes the bytes
+    for pass = 0 < 2; pass++ {                                       // pass 0 finds where the labels are, pass 1 writes the bytes
         out = arr(64);
-        for k in 0..lines.len {
+        for k = 0 < lines.len; k++ {
             String line = lines[k].trim();
             if line.len == 0 { continue; }
             if line[line.len - 1] == ':' {
@@ -3037,14 +3038,14 @@ int[] assemble(String[] lines) {
             }
             String[] w = line.replace(",", " ").split(" ");
             String[] p = arr(4);
-            for i in 0..w.len { if w[i].len > 0 { p.push(w[i] + ""); } }
+            for i = 0 < w.len; i++ { if w[i].len > 0 { p.push(w[i] + ""); } }
             String m = p[0];
             if m == "load" { out.push(1); out.push(reg_of(p[1])); out.push(p[2].to_int()); }
             else if m == "add" { out.push(2); out.push(reg_of(p[1])); out.push(reg_of(p[2])); }
             else if m == "sub" { out.push(3); out.push(reg_of(p[1])); out.push(reg_of(p[2])); }
             else if m == "jnz" {
                 int target = -1;
-                for j in 0..labels.len { if labels[j] == p[2] { target = at[j]; } }
+                for j = 0 < labels.len; j++ { if labels[j] == p[2] { target = at[j]; } }
                 if target < 0 && pass == 1 { jout << "unknown label " << p[2] << "\n"; return none; }
                 out.push(4); out.push(reg_of(p[1])); out.push(target);
             }
@@ -3064,7 +3065,7 @@ fn main() {
     src.push("print r0"); src.push("stop");
     int[] code = assemble(src);
     String line = "";
-    for i in 0..code.len { line = line + stg(code[i]) + " "; }
+    for i = 0 < code.len; i++ { line = line + stg(code[i]) + " "; }
     jout << code.len << " bytes: " << line << "\n";           // the program of lesson 80
     String[] bad = arr(2);
     bad.push("jump somewhere");
@@ -3155,7 +3156,7 @@ fn main() {
     items.push("tea"); items.push("rice"); items.push("coconut milk");
     int[] cents = arr(3);
     cents.push(1250); cents.push(499); cents.push(1500000);
-    for i in 0..items.len {
+    for i = 0 < items.len; i++ {
         jout << pad(items[i], 14) << padl(Fmt::thousands(cents[i] / 100), 9) << "." << Fmt::pad_left(stg(cents[i] % 100), 2, '0') << "\n";
     }
     jout << "ratio " << fmt(2.0 / 3.0, 3) << "   hex " << tohex(48879) << "   bits " << tobin(37) << "\n";
@@ -3225,13 +3226,13 @@ using stdlib;
 // the sum of a part of an array, without copying it
 fn total(Span<int> s) {
     int t = 0;
-    for i in 0..s.len { t += s.get(i); }
+    for i = 0 < s.len; i++ { t += s.get(i); }
     return t;
 }
 
 fnv main() {
     int[] a = arr(10);
-    for i in 0..10 { a.push(i * i); }          // 0 1 4 9 16 25 36 49 64 81
+    for i = 0 < 10; i++ { a.push(i * i); }          // 0 1 4 9 16 25 36 49 64 81
 
     Span<int> mid = a[2..6];                   // the elements 2, 3, 4, 5: a view, not a copy
     jout << mid.len << " elements, the first is " << mid.get(0) << "\n";
@@ -3341,7 +3342,7 @@ fn main() {
     jout << "a quarter of white over black: " << tohex(blend(0x40ffffff, 0xff000000)) << "\n";
     // a glow is many circles with a little alpha on top of each other: the centre gets the sum
     int glow = 0xff000000;
-    for k in 0..8 { glow = blend(0x20ffffff, glow); }
+    for k = 0 < 8; k++ { glow = blend(0x20ffffff, glow); }
     jout << "eight layers of a faint white: " << tohex(glow) << "\n";
     return 0;
 }
@@ -3381,7 +3382,7 @@ One secret can make as many keys as you need, one for each purpose, so that a le
 // a key made from a secret: HKDF turns one secret into as many keys as you need, one for each purpose. (jmaip does this for every file and passkey.)
 fn main() {
     char secret[32];
-    for i in 0..32 { secret[i] = (char)(i * 7 + 1); }
+    for i = 0 < 32; i++ { secret[i] = (char)(i * 7 + 1); }
     char salt[4];
     salt[0] = 'j'; salt[1] = 'm'; salt[2] = 'a'; salt[3] = 'i';
     char prk[32];
@@ -3396,7 +3397,7 @@ fn main() {
     Crypto::hkdf_expand(256, (char^)@prk, 32, (char^)@info_b, 4, (char^)@kb, 16);
     String ha = "";
     String hb = "";
-    for i in 0..4 { ha = ha + padl(tohex(ka[i] & 255), 2); hb = hb + padl(tohex(kb[i] & 255), 2); }
+    for i = 0 < 4; i++ { ha = ha + padl(tohex(ka[i] & 255), 2); hb = hb + padl(tohex(kb[i] & 255), 2); }
     jout << "key for files: " << ha << "...\n";
     jout << "key for notes: " << hb << "...\n";
     jout << "different: " << (ha != hb) << "\n";
@@ -3438,9 +3439,9 @@ fn main() {
     float[] a = arr(n * n);
     float[] b = arr(n * n);
     float[] c = arr(n * n);
-    for i in 0..n * n { a.push((float)(i % 5)); b.push((float)(i % 3)); c.push(0.0); }
-    for i in 0..n {
-        for k in 0..n {
+    for i = 0 < n * n; i++ { a.push((float)(i % 5)); b.push((float)(i % 3)); c.push(0.0); }
+    for i = 0 < n; i++ {
+        for k = 0 < n; k++ {
             float av = a[i * n + k];
             int ci = i * n;
             int bk = k * n;
@@ -3448,8 +3449,8 @@ fn main() {
             while j < n { c[ci + j] = c[ci + j] + av * b[bk + j]; j += 1; }
         }
     }
-    for i in 0..n {
-        for j in 0..n { jout << c[i * n + j] << " "; }
+    for i = 0 < n; i++ {
+        for j = 0 < n; j++ { jout << c[i * n + j] << " "; }
         jout << "\n";
     }
     return 0;
@@ -3481,9 +3482,9 @@ That is why this kind of loop is fast, and why much of the speed in this part co
 ```jex
 fn main() {
     int[] a = arr(1000);
-    for i in 0..1000 { a.push(i % 7); }
+    for i = 0 < 1000; i++ { a.push(i % 7); }
     int total = 0;
-    for i in 0..a.len { total += a[i]; }      // the elements are read in memory order
+    for i = 0 < a.len; i++ { total += a[i]; }      // the elements are read in memory order
     jout << "sum: " << total << "\n";
     return 0;
 }
@@ -3510,16 +3511,16 @@ a checksum of the result and a line that shows the clock went forward. Repeat th
 
 fn work(int[] a) {
     int s = 0;
-    for i in 0..a.len { s += a[i] * 3; }
+    for i = 0 < a.len; i++ { s += a[i] * 3; }
     return s;
 }
 
 fn main() {
     int[] a = arr(100000);
-    for i in 0..100000 { a.push(i % 10); }
+    for i = 0 < 100000; i++ { a.push(i % 10); }
     int best = 0;
     int check = 0;
-    for run in 0..5 {
+    for run = 0 < 5; run++ {
         int t0 = Time::mono_ns();
         check = work(a);
         int dt = Time::mono_ns() - t0;
@@ -3554,13 +3555,13 @@ twice as many numbers fit in each cache line, and four fit in one NEON register 
 fn main() {
     float[] f = arr(4000);
     double[] d = arr(4000);
-    for i in 0..4000 {
+    for i = 0 < 4000; i++ {
         f.push((float)i * 0.5);
         d.push((double)i * 0.5);
     }
     double sf = 0.0;
     double sd = 0.0;
-    for i in 0..4000 {
+    for i = 0 < 4000; i++ {
         sf += (double)f[i];
         sd += d[i];
     }
@@ -3600,7 +3601,7 @@ fn main() {
     v.store(@c[0], 0);                     // into c[0] c[1] c[2] c[3]
     f32x4 w = f32x4::load(@a[0], 0);       // a[0] .. a[3]
     w.store(@c[4], 0);                     // into c[4] .. c[7]
-    for i in 0..8 { jout << c[i] << " "; }
+    for i = 0 < 8; i++ { jout << c[i] << " "; }
     jout << "\n";
     return 0;
 }
@@ -3675,12 +3676,12 @@ fnv axpy(float a, float^ x, float^ y, int n) {
 fn main() {
     float x[8];
     float y[8];
-    for i in 0..8 {
+    for i = 0 < 8; i++ {
         x[i] = (float)i;
         y[i] = 1.0;
     }
     axpy(0.5, @x[0], @y[0], 8);
-    for i in 0..8 { jout << y[i] << " "; }
+    for i = 0 < 8; i++ { jout << y[i] << " "; }
     jout << "\n";
     return 0;
 }
@@ -3709,21 +3710,21 @@ fn main() {
     float[] a = arr(16);
     float[] b = arr(16);
     float[] c = arr(16);
-    for i in 0..n {
-        for k in 0..n { a.push((float)(i + k)); }
+    for i = 0 < n; i++ {
+        for k = 0 < n; k++ { a.push((float)(i + k)); }
     }
-    for k in 0..n {
-        for j in 0..n { b.push((float)(k - j)); }
+    for k = 0 < n; k++ {
+        for j = 0 < n; j++ { b.push((float)(k - j)); }
     }
-    for i in 0..n {
-        for j in 0..n {
+    for i = 0 < n; i++ {
+        for j = 0 < n; j++ {
             float s = 0.0;
-            for k in 0..n { s = s + a[i * n + k] * b[k * n + j]; }
+            for k = 0 < n; k++ { s = s + a[i * n + k] * b[k * n + j]; }
             c.push(s);
         }
     }
-    for i in 0..n {
-        for j in 0..n { jout << c[i * n + j] << " "; }
+    for i = 0 < n; i++ {
+        for j = 0 < n; j++ { jout << c[i * n + j] << " "; }
         jout << "\n";
     }
     return 0;
@@ -3754,7 +3755,7 @@ Adding floats in a different order can change the last digit, so this example us
 // one chain: every add waits for the one before it
 float dot_one(float[] a, float[] b, int n) {
     float s = 0.0;
-    for i in 0..n { s = s + a[i] * b[i]; }
+    for i = 0 < n; i++ { s = s + a[i] * b[i]; }
     return s;
 }
 
@@ -3774,7 +3775,7 @@ float dot_two(float[] a, float[] b, int n) {
 fn main() {
     float[] a = arr(8);
     float[] b = arr(8);
-    for i in 0..8 {
+    for i = 0 < 8; i++ {
         a.push((float)(i + 1));
         b.push((float)(i % 3));
     }
@@ -3826,12 +3827,12 @@ float dot_four(float[] a, float[] b, int n) {
 fn main() {
     float[] a = arr(18);
     float[] b = arr(18);
-    for i in 0..18 {
+    for i = 0 < 18; i++ {
         a.push((float)(i + 1));
         b.push((float)(i % 4));
     }
     float plain = 0.0;
-    for i in 0..18 { plain = plain + a[i] * b[i]; }
+    for i = 0 < 18; i++ { plain = plain + a[i] * b[i]; }
     jout << "plain: " << plain << "\n";
     jout << "four chains: " << dot_four(a, b, 18) << "\n";
     return 0;
@@ -3866,15 +3867,15 @@ fn main() {
     float a[16];
     float b[16];
     float c[16];
-    for i in 0..n {
-        for k in 0..n { a[i * n + k] = (float)(i + k); }
+    for i = 0 < n; i++ {
+        for k = 0 < n; k++ { a[i * n + k] = (float)(i + k); }
     }
-    for k in 0..n {
-        for j in 0..n { b[k * n + j] = (float)(k - j); }
+    for k = 0 < n; k++ {
+        for j = 0 < n; j++ { b[k * n + j] = (float)(k - j); }
     }
-    for i in 0..n {
+    for i = 0 < n; i++ {
         f32x4 cv = {0.0, 0.0, 0.0, 0.0};
-        for k in 0..n {
+        for k = 0 < n; k++ {
             float x = a[i * n + k];                 // A[i][k]
             f32x4 av = {x, x, x, x};                // broadcast to every lane
             f32x4 bv = f32x4::load(@b[0], k * n);   // B[k][0..3]
@@ -3882,7 +3883,7 @@ fn main() {
         }
         cv.store(@c[0], i * n);
     }
-    for i in 0..16 {
+    for i = 0 < 16; i++ {
         jout << c[i] << " ";
         if i % 4 == 3 { jout << "\n"; }
     }
@@ -3919,18 +3920,18 @@ using stdlib;
 fn main() {
     float a[12];
     float b[24];
-    for i in 0..4 {
-        for k in 0..3 { a[i * 3 + k] = (float)(i + k + 1); }
+    for i = 0 < 4; i++ {
+        for k = 0 < 3; k++ { a[i * 3 + k] = (float)(i + k + 1); }
     }
-    for k in 0..3 {
-        for j in 0..8 { b[k * 8 + j] = (float)(k + j); }
+    for k = 0 < 3; k++ {
+        for j = 0 < 8; j++ { b[k * 8 + j] = (float)(k + j); }
     }
     f32x4 z = {0.0, 0.0, 0.0, 0.0};
     f32x4 c00 = z;  f32x4 c01 = z;
     f32x4 c10 = z;  f32x4 c11 = z;
     f32x4 c20 = z;  f32x4 c21 = z;
     f32x4 c30 = z;  f32x4 c31 = z;
-    for k in 0..3 {
+    for k = 0 < 3; k++ {
         f32x4 b_lo = f32x4::load(@b[0], k * 8);       // B[k][0..3]
         f32x4 b_hi = f32x4::load(@b[0], k * 8 + 4);   // B[k][4..7]
         float x0 = a[k];
@@ -3951,8 +3952,8 @@ fn main() {
     c10.store(@out[0], 8);   c11.store(@out[0], 12);
     c20.store(@out[0], 16);  c21.store(@out[0], 20);
     c30.store(@out[0], 24);  c31.store(@out[0], 28);
-    for i in 0..4 {
-        for j in 0..8 { jout << out[i * 8 + j] << " "; }
+    for i = 0 < 4; i++ {
+        for j = 0 < 8; j++ { jout << out[i * 8 + j] << " "; }
         jout << "\n";
     }
     return 0;
@@ -3984,7 +3985,7 @@ int squares[1000];
 fnv main() {
     int offset = 5;
     #multithread
-    for i in 0..1000 {                  // the iterations are shared among the machine's cores
+    for i = 0 < 1000; i++ {                  // the iterations are shared among the machine's cores
         squares[i] = i * i + offset;    // every iteration writes its own element
     }
     jout << squares[999] << "\n";
@@ -4012,9 +4013,9 @@ range, and that is the form to write first.
 ```jex
 fn main() {
     int[] a = arr(10);
-    for i in 0..10 { a.push(i * 3); }
+    for i = 0 < 10; i++ { a.push(i * 3); }
     int total = 0;
-    for i in 0..a.len { total += a[i]; }      // i always stays inside 0 .. a.len - 1
+    for i = 0 < a.len; i++ { total += a[i]; }      // i always stays inside 0 .. a.len - 1
     jout << "total " << total << "\n";
     return 0;
 }
@@ -4041,12 +4042,12 @@ because its numbers are exact.
 fn main() {
     double[] x = arr(8);
     double[] y = arr(8);
-    for i in 0..8 {
+    for i = 0 < 8; i++ {
         x.push(0.5 * (double)i);
         y.push(2.0 * (double)i);
     }
     double s = 0.0;
-    for i in 0..8 { s = s + x[i] * y[i] + 1.0; }   // a * b + c: with FMA this is one rounding
+    for i = 0 < 8; i++ { s = s + x[i] * y[i] + 1.0; }   // a * b + c: with FMA this is one rounding
     jout << "sum " << s << "\n";
     return 0;
 }
@@ -4074,13 +4075,13 @@ that counts for speed.
 // a small function with one loop: a good thing to look at with -show total or --emit-asm
 double total(double[] v) {
     double s = 0.0;
-    for i in 0..v.len { s = s + v[i] * 2.0; }
+    for i = 0 < v.len; i++ { s = s + v[i] * 2.0; }
     return s;
 }
 
 fn main() {
     double[] v = arr(16);
-    for i in 0..16 { v.push((double)i); }
+    for i = 0 < 16; i++ { v.push((double)i); }
     jout << total(v) << "\n";
     return 0;
 }
@@ -4109,9 +4110,9 @@ using stdlib;
 
 fn main() {
     i32[] a = arr(1000);
-    for i in 0..1000 { a.push((i32)(i * 3 % 17)); }
+    for i = 0 < 1000; i++ { a.push((i32)(i * 3 % 17)); }
     i32 plain = 0;
-    for i in 0..a.len { plain += a[i]; }
+    for i = 0 < a.len; i++ { plain += a[i]; }
     i32x4 acc = {0, 0, 0, 0};
     int i = 0;
     while i < a.len {
@@ -4144,10 +4145,10 @@ The program below makes its buffer once and writes into it a hundred thousand ti
 ```jex
 fn main() {
     int[] buf = arr(8);
-    for i in 0..8 { buf.push(0); }        // allocated once, before the loop
+    for i = 0 < 8; i++ { buf.push(0); }        // allocated once, before the loop
     int total = 0;
-    for round in 0..100000 {
-        for j in 0..8 { buf[j] = round + j; }   // the same memory every round
+    for round = 0 < 100000; round++ {
+        for j = 0 < 8; j++ { buf[j] = round + j; }   // the same memory every round
         total += buf[7] - buf[0];
     }
     jout << total << "\n";
@@ -4177,14 +4178,14 @@ struct Point { double x; double y; }
 // array of structs: the x and y of one point are next to each other
 double sum_x_aos(Point[] ps) {
     double s = 0.0;
-    for i in 0..ps.len { s = s + ps[i].x; }
+    for i = 0 < ps.len; i++ { s = s + ps[i].x; }
     return s;
 }
 
 // struct of arrays: all the x values are in one array
 double sum_x_soa(double[] xs) {
     double s = 0.0;
-    for i in 0..xs.len { s = s + xs[i]; }
+    for i = 0 < xs.len; i++ { s = s + xs[i]; }
     return s;
 }
 
@@ -4192,7 +4193,7 @@ fn main() {
     Point[] ps = arr(1000);
     double[] xs = arr(1000);
     double[] ys = arr(1000);
-    for i in 0..1000 {
+    for i = 0 < 1000; i++ {
         Point p = {(double)i * 0.5, (double)i};
         ps.push(p);
         xs.push((double)i * 0.5);
@@ -4231,26 +4232,26 @@ fn main() {
     double[] b = arr(n * n);
     double[] c1 = arr(n * n);
     double[] c2 = arr(n * n);
-    for i in 0..n * n {
+    for i = 0 < n * n; i++ {
         a.push((double)(i % 7));
         b.push((double)(i % 5));
         c1.push(0.0);
         c2.push(0.0);
     }
     // i-j-k: the inner loop walks down a column of B (a jump of n numbers each time)
-    for i in 0..n {
-        for j in 0..n {
-            for k in 0..n { c1[i * n + j] = c1[i * n + j] + a[i * n + k] * b[k * n + j]; }
+    for i = 0 < n; i++ {
+        for j = 0 < n; j++ {
+            for k = 0 < n; k++ { c1[i * n + j] = c1[i * n + j] + a[i * n + k] * b[k * n + j]; }
         }
     }
     // i-k-j: the inner loop walks along a row of B and a row of C
-    for i in 0..n {
-        for k in 0..n {
-            for j in 0..n { c2[i * n + j] = c2[i * n + j] + a[i * n + k] * b[k * n + j]; }
+    for i = 0 < n; i++ {
+        for k = 0 < n; k++ {
+            for j = 0 < n; j++ { c2[i * n + j] = c2[i * n + j] + a[i * n + k] * b[k * n + j]; }
         }
     }
     bool same = true;
-    for i in 0..n * n {
+    for i = 0 < n * n; i++ {
         if c1[i] != c2[i] { same = false; }
     }
     jout << "same matrix: " << same << "\n";
@@ -4280,7 +4281,7 @@ compare any time. This program shows the shape of such a test: two versions of o
 // kernel A: one chain of adds
 double kernel_a(double[] v) {
     double s = 0.0;
-    for i in 0..v.len { s = s + v[i]; }
+    for i = 0 < v.len; i++ { s = s + v[i]; }
     return s;
 }
 
@@ -4309,12 +4310,12 @@ double kernel_b(double[] v) {
 
 fn main() {
     double[] v = arr(100000);
-    for i in 0..100000 { v.push((double)(i % 9)); }
+    for i = 0 < 100000; i++ { v.push((double)(i % 9)); }
     int best_a = 0;
     int best_b = 0;
     double ra = 0.0;
     double rb = 0.0;
-    for round in 0..7 {
+    for round = 0 < 7; round++ {
         // A and B take turns, so the load of the machine hits both alike
         int t0 = Time::mono_ns();
         ra = kernel_a(v);
@@ -4399,8 +4400,8 @@ fnv main() {
     jout << "shape " << t.rows << " x " << t.cols << "\n";
     jout << "get(0, 1) = " << t.get(0, 1) << "\n";
     jout << "get(1, 2) = " << t.get(1, 2) << "\n";
-    for r in 0..t.rows {
-        for c in 0..t.cols { jout << t.get(r, c) << " "; }
+    for r = 0 < t.rows; r++ {
+        for c = 0 < t.cols; c++ { jout << t.get(r, c) << " "; }
         jout << "\n";
     }
 }
@@ -4432,15 +4433,15 @@ In a matrix product, element (i, j) of the result is the sum over k of `A[i][k] 
 using stdlib;
 // C = A x B with the plain loop (matmul) and the fast way (matmul_fast)
 fnv show(Tensor c) {
-    for r in 0..c.rows {
-        for k in 0..c.cols { jout << c.get(r, k) << " "; }
+    for r = 0 < c.rows; r++ {
+        for k = 0 < c.cols; k++ { jout << c.get(r, k) << " "; }
         jout << "\n";
     }
 }
 fnv main() {
     Tensor a = Tensor::zeros(2, 3);
     Tensor b = Tensor::zeros(3, 2);
-    for i in 0..6 {
+    for i = 0 < 6; i++ {
         a.d[i] = (double)(i + 1);
         b.d[i] = (double)(i % 4);
     }
@@ -4448,12 +4449,12 @@ fnv main() {
     // a big table: the fast way gives the same numbers, up to float32 rounding
     Tensor p = Tensor::zeros(40, 70);
     Tensor q = Tensor::zeros(70, 50);
-    for i in 0..40 * 70 { p.d[i] = (double)(i % 11) * 0.125 - 0.5; }
-    for i in 0..70 * 50 { q.d[i] = (double)(i % 7) * 0.25 - 0.75; }
+    for i = 0 < 40 * 70; i++ { p.d[i] = (double)(i % 11) * 0.125 - 0.5; }
+    for i = 0 < 70 * 50; i++ { q.d[i] = (double)(i % 7) * 0.25 - 0.75; }
     Tensor slow = p.matmul(q);
     Tensor fast = p.matmul_fast(q);
     double worst = 0.0;
-    for i in 0..slow.rows * slow.cols {
+    for i = 0 < slow.rows * slow.cols; i++ {
         double diff = Math::abs(slow.d[i] - fast.d[i]);
         if diff > worst { worst = diff; }
     }
@@ -4493,9 +4494,9 @@ fnv main() {
     Tensor y = layer.forward(x);
     jout << "y has " << y.rows << " row and " << y.cols << " columns\n";
     bool same = true;
-    for j in 0..2 {
+    for j = 0 < 2; j++ {
         double s = layer.b.get(0, j);
-        for i in 0..3 { s += x.get(0, i) * layer.w.get(i, j); }
+        for i = 0 < 3; i++ { s += x.get(0, i) * layer.w.get(i, j); }
         jout << "y[" << j << "] = " << y.get(0, j) << "  by hand " << s << "\n";
         if Math::abs(s - y.get(0, j)) > 0.000001 { same = false; }
     }
@@ -4535,7 +4536,7 @@ double sigmoid(double x) { return 1.0 / (1.0 + Math::exp(-x)); }
 fnv main() {
     double[] xs = arr(4);
     xs.push(-2.0); xs.push(-0.5); xs.push(0.0); xs.push(1.5);
-    for i in 0..4 {
+    for i = 0 < 4; i++ {
         double x = xs[i];
         jout << "x " << x << "  relu " << relu(x) << "  tanh " << Math::tanh(x) << "  sigmoid " << sigmoid(x) << "\n";
     }
@@ -4582,7 +4583,7 @@ fnv main() {
     double[] want = arr(3);
     want.push(1.0); want.push(0.0); want.push(1.0);
     double s = 0.0;
-    for i in 0..3 {
+    for i = 0 < 3; i++ {
         double e = out[i] - want[i];
         s += e * e;
         jout << "error " << i << ": " << e << "\n";
@@ -4677,10 +4678,10 @@ fnv main() {
     ys.push(2.0); ys.push(4.0); ys.push(6.0);
     double w = 0.0;
     double rate = 0.05;
-    for step in 0..60 {
+    for step = 0 < 60; step++ {
         double g = 0.0;
         double loss = 0.0;
-        for i in 0..3 {
+        for i = 0 < 3; i++ {
             double e = w * xs[i] - ys[i];
             loss += e * e;
             g += 2.0 * e * xs[i];
@@ -4718,18 +4719,18 @@ A line needs two weights: `y = w * x + b`. The same descent moves both, each by 
 fnv main() {
     double[] xs = arr(5);
     double[] ys = arr(5);
-    for i in 0..5 {
+    for i = 0 < 5; i++ {
         xs.push((double)i);
         ys.push(3.0 * (double)i + 1.0);
     }
     double w = 0.0;
     double b = 0.0;
     double rate = 0.02;
-    for step in 0..1500 {
+    for step = 0 < 1500; step++ {
         double gw = 0.0;
         double gb = 0.0;
         double loss = 0.0;
-        for i in 0..5 {
+        for i = 0 < 5; i++ {
             double e = w * xs[i] + b - ys[i];
             loss += e * e;
             gw += 2.0 * e * xs[i];
@@ -4778,7 +4779,7 @@ fnv main() {
     yv.push(0.0); yv.push(1.0); yv.push(1.0); yv.push(0.0);
     Tensor32 xs = Tensor32::from_list(4, 2, xv);
     Tensor32 ys = Tensor32::from_list(4, 1, yv);
-    for step in 0..3000 {
+    for step = 0 < 3000; step++ {
         int h = g.tanh(g.apply(l1, g.input(xs)));
         int o = g.sigmoid(g.apply(l2, h));
         int l = g.mse(o, ys);
@@ -4789,7 +4790,7 @@ fnv main() {
     }
     int h = g.tanh(g.apply(l1, g.input(xs)));
     Tensor32 out = g.value(g.sigmoid(g.apply(l2, h)));
-    for i in 0..4 {
+    for i = 0 < 4; i++ {
         jout << (int)(xs.get(i, 0)) << " xor " << (int)(xs.get(i, 1)) << " -> " << (int)(out.d[i] + 0.5) << "  (exact " << out.d[i] << ")\n";
     }
 }
@@ -4842,7 +4843,7 @@ fnv main() {
     int x = g.input(Tensor32::from_list(1, 2, xv));
     int h = g.relu(g.matmul(x, w));
     int loss = g.mse(h, Tensor32::from_list(1, 1, tv));
-    for i in 0..g.count { jout << "node " << i << " " << op_name(g.op[i]) << "\n"; }
+    for i = 0 < g.count; i++ { jout << "node " << i << " " << op_name(g.op[i]) << "\n"; }
     g.backward(loss);
     Tensor32 gw = g.gradient(w);
     jout << "loss " << g.value(loss).d[0] << "\n";
@@ -4879,21 +4880,21 @@ using stdlib;
 fnv main() {
     Tensor32 xs = Tensor32::zeros(8, 1);
     Tensor32 ys = Tensor32::zeros(8, 1);
-    for i in 0..8 {
+    for i = 0 < 8; i++ {
         xs.set(i, 0, (double)i / 4.0);
         ys.set(i, 0, 2.0 * (double)i / 4.0 + 1.0);
     }
     Graph g = Graph::make();
     Linear lin = g.linear(1, 1, 3);
     g.mark();
-    for epoch in 0..3 {
+    for epoch = 0 < 3; epoch++ {
         int[] perm = shuffled(8, epoch + 1);
         jout << "epoch " << epoch << " order:";
-        for i in 0..8 { jout << " " << perm[i]; }
+        for i = 0 < 8; i++ { jout << " " << perm[i]; }
         jout << "\n";
-        for bt in 0..2 {
+        for bt = 0 < 2; bt++ {
             int[] idx = arr(4);
-            for q in 0..4 { idx.push(perm[bt * 4 + q]); }
+            for q = 0 < 4; q++ { idx.push(perm[bt * 4 + q]); }
             int o = g.apply(lin, g.input(xs.gather(idx)));
             int l = g.mse(o, ys.gather(idx));
             g.backward(l);
@@ -4940,12 +4941,12 @@ fnv main() {
     v.push(0.1); v.push(0.3); v.push(0.2);
     v.push(1.0); v.push(0.0); v.push(2.5);
     Tensor s = Tensor::zeros(3, 3);
-    for i in 0..9 { s.d[i] = v[i]; }
+    for i = 0 < 9; i++ { s.d[i] = v[i]; }
     Tensor p = s.softmax();
-    for r in 0..3 {
+    for r = 0 < 3; r++ {
         double sum = 0.0;
         jout << "probabilities " << r << ":";
-        for c in 0..3 {
+        for c = 0 < 3; c++ {
             jout << " " << p.get(r, c);
             sum += p.get(r, c);
         }
@@ -4954,7 +4955,7 @@ fnv main() {
     int[] right = arr(3);
     right.push(0); right.push(1); right.push(2);
     double hand = 0.0;
-    for r in 0..3 { hand = hand - Math::log(p.get(r, right[r])); }
+    for r = 0 < 3; r++ { hand = hand - Math::log(p.get(r, right[r])); }
     jout << "cross-entropy by hand " << hand / 3.0 << "\n";
     Graph g = Graph::make();
     int a = g.input(Tensor32::from_list(3, 3, v));
@@ -4993,9 +4994,9 @@ double train(double rate) {
     double[] ys = arr(3);
     ys.push(2.0); ys.push(4.0); ys.push(6.0);
     double w = 0.0;
-    for step in 0..60 {
+    for step = 0 < 60; step++ {
         double g = 0.0;
-        for i in 0..3 { g += 2.0 * (w * xs[i] - ys[i]) * xs[i]; }
+        for i = 0 < 3; i++ { g += 2.0 * (w * xs[i] - ys[i]) * xs[i]; }
         w = w - rate * g / 3.0;
     }
     return w;
@@ -5038,14 +5039,14 @@ fnv main() {
     bool inside = true;
     bool same = true;
     bool other = false;
-    for i in 0..12 {
+    for i = 0 < 12; i++ {
         if Math::abs(a.w.d[i]) > limit { inside = false; }
         if a.w.d[i] != b.w.d[i] { same = false; }
         if a.w.d[i] != c.w.d[i] { other = true; }
     }
     jout << "limit sqrt(2/4) = " << limit << "\n";
     jout << "first weights of seed 5:";
-    for i in 0..4 { jout << " " << a.w.d[i]; }
+    for i = 0 < 4; i++ { jout << " " << a.w.d[i]; }
     jout << "\n";
     jout << "all inside the limit: " << inside << "\n";
     jout << "same seed, same weights: " << same << "\n";
@@ -5089,13 +5090,13 @@ fnv main() {
     int e = g.embed(table, ids);
     Tensor32 rows = g.value(e);
     jout << "rows " << rows.rows() << " columns " << rows.cols() << "\n";
-    for i in 0..3 {
+    for i = 0 < 3; i++ {
         jout << words[ids[i]] << ":";
-        for k in 0..4 { jout << " " << rows.get(i, k); }
+        for k = 0 < 4; k++ { jout << " " << rows.get(i, k); }
         jout << "\n";
     }
     bool same = true;
-    for k in 0..4 {
+    for k = 0 < 4; k++ {
         if rows.get(1, k) != g.value(table).get(5, k) { same = false; }
     }
     jout << "the row of dog is row 5 of the table: " << same << "\n";
@@ -5133,7 +5134,7 @@ fnv main() {
     m = Gpt::make(256, 8, 16, 2, 1, 1);
     int[] starts = arr(4);
     starts.push(0); starts.push(4); starts.push(8); starts.push(12);
-    for step in 0..60 {
+    for step = 0 < 60; step++ {
         double loss = m.step(data, starts, 0.01, 0.0, 1.0);
         if step % 15 == 0 { jout << "step " << step << "  loss " << loss << "\n"; }
     }
@@ -5179,7 +5180,7 @@ fnv main() {
     Tensor a = n.predict(x);
     Tensor b = m.predict(x);
     double worst = 0.0;
-    for i in 0..4 {
+    for i = 0 < 4; i++ {
         double d = Math::abs(a.d[i] - b.d[i]);
         if d > worst { worst = d; }
     }
@@ -5221,13 +5222,13 @@ fnv main() {
     n.fit(x, y, 4000, 0.1);
     String before = n.text();
     Tensor answer = n.predict(x);
-    for i in 0..4 {
+    for i = 0 < 4; i++ {
         jout << "(" << x.get(i, 0) << ", " << x.get(i, 1) << ") -> " << (int)(answer.d[i] + 0.5) << "\n";
     }
     Tensor one = Tensor::zeros(1, 2);
     one.set(0, 0, 1.0);
     jout << "(1, 0) -> " << (int)(n.predict(one).d[0] + 0.5) << "\n";
-    for k in 0..100 { n.predict(x); }
+    for k = 0 < 100; k++ { n.predict(x); }
     jout << "weights unchanged after 100 calls: " << (n.text() == before) << "\n";
 }
 
@@ -5261,7 +5262,7 @@ using stdlib;
 fnv main() {
     Tensor a = Tensor::zeros(64, 64);
     Tensor b = Tensor::zeros(64, 64);
-    for i in 0..64 * 64 {
+    for i = 0 < 64 * 64; i++ {
         a.d[i] = (double)(i % 9) * 0.1 - 0.4;
         b.d[i] = (double)(i % 5) * 0.2 - 0.4;
     }
@@ -5269,7 +5270,7 @@ fnv main() {
     Tensor fast = a.matmul_fast(b);
     double worst = 0.0;
     double sum = 0.0;
-    for i in 0..64 * 64 {
+    for i = 0 < 64 * 64; i++ {
         double diff = Math::abs(slow.d[i] - fast.d[i]);
         if diff > worst { worst = diff; }
         sum += fast.d[i];
@@ -5523,7 +5524,7 @@ Run it as `./sum 20 22`: the output is `20 + 22 = 42`. Without the two numbers i
 fn count_words(String line) {
     int n = 0;
     bool inside = false;
-    for i in 0..line.len {
+    for i = 0 < line.len; i++ {
         if line[i] == ' ' {
             inside = false;
         } else if !inside {
@@ -5539,7 +5540,7 @@ fnv main() {
     Fs::write_text(path, "the first line\nthe second line has more words\n\nlast\n").unwrap();
     String[] lines = Fs::read_lines(path).unwrap();
     int words = 0;
-    for i in 0..lines.len {
+    for i = 0 < lines.len; i++ {
         int n = count_words(lines[i]);
         words += n;
         jout << "line " << (i + 1) << ": " << n << " words\n";
@@ -5592,7 +5593,7 @@ fnv main() {
 
     String path = "sales_demo.csv";
     String text = "item,qty,price,total\n";
-    for i in 0..sales.len {
+    for i = 0 < sales.len; i++ {
         String[] f = arr(4);
         f.push(sales[i].item);
         f.push(Fmt::fixed((double)sales[i].qty, 0));
@@ -5604,7 +5605,7 @@ fnv main() {
 
     // read it back and print it as a table
     String[] lines = Fs::read_lines(path).unwrap();
-    for i in 0..lines.len {
+    for i = 0 < lines.len; i++ {
         String[] f = Csv::split_line(lines[i]);
         jout << Fmt::pad_right(f[0], 12, ' ') << Fmt::pad_left(f[1], 4, ' ') << Fmt::pad_left(f[2], 8, ' ') << Fmt::pad_left(f[3], 8, ' ') << "\n";
     }
@@ -5638,7 +5639,7 @@ fnv main() {
     int root = doc.root();
     double paid_total = 0.0;
     int unpaid = 0;
-    for i in 0..doc.len(root) {
+    for i = 0 < doc.len(root); i++ {
         int order = doc.at(root, i);
         double price = doc.number(doc.get(order, "price"));
         if doc.boolean(doc.get(order, "paid")) {
@@ -5714,7 +5715,7 @@ fnv main() {
     events[2] = 10;
     events[3] = 0;
     events[4] = 0;
-    for i in 0..5 {
+    for i = 0 < 5; i++ {
         s = step(s, events[i]);
         show(s);
     }
@@ -5777,7 +5778,7 @@ Token[] tokenize(String s) {
 
 fnv main() {
     Token[] toks = tokenize("(12 + 3) * 4");
-    for i in 0..toks.len {
+    for i = 0 < toks.len; i++ {
         switch toks[i] {
             Token::Num(v): jout << "number " << v << "\n";
             Token::Op(c): jout << "operator " << c << "\n";
@@ -5922,7 +5923,7 @@ fnv main() {
     sums.push("(10 - 4) / 2");
     sums.push("7 - 2 - 1");
     sums.push("100 / 7 / 2");
-    for i in 0..sums.len {
+    for i = 0 < sums.len; i++ {
         jout << sums[i] << " = " << calc(sums[i]) << "\n";
     }
 }
@@ -5990,7 +5991,7 @@ fnv main() {
     int input[7];
     input[0] = 5; input[1] = 3; input[2] = 8; input[3] = 1;
     input[4] = 9; input[5] = 2; input[6] = 7;
-    for i in 0..7 { h.push(input[i]); }
+    for i = 0 < 7; i++ { h.push(input[i]); }
     jout << "smallest first: ";
     while h.a.len > 0 {
         jout << h.pop() << " ";
@@ -6022,7 +6023,7 @@ fnv main() {
     words.push("dog"); words.push("and"); words.push("the"); words.push("bird");
 
     Map<String, int> count;
-    for i in 0..words.len {
+    for i = 0 < words.len; i++ {
         String w = words[i];
         if count.has(w) {
             count.put(w, count.get(w) + 1);
@@ -6033,7 +6034,7 @@ fnv main() {
 
     String[] keys = count.keys_list();
     keys.sort();
-    for i in 0..keys.len {
+    for i = 0 < keys.len; i++ {
         jout << keys[i] << " " << count.get(keys[i]) << "\n";
     }
     jout << "distinct words: " << count.len << "\n";
@@ -6070,19 +6071,19 @@ fnv main() {
     nums.push(5); nums.push(12); nums.push(7); nums.push(30); nums.push(2);
 
     sort_by<int>(nums, bigger_first);
-    for i in 0..nums.len { jout << nums[i] << " "; }
+    for i = 0 < nums.len; i++ { jout << nums[i] << " "; }
     jout << "\n";
 
     // a lambda: order by the last digit (equal digits keep their order)
     sort_by<int>(nums, bool(int x, int y) { return x % 10 < y % 10; });
-    for i in 0..nums.len { jout << nums[i] << " "; }
+    for i = 0 < nums.len; i++ { jout << nums[i] << " "; }
     jout << "\n";
 
     // a lambda for decimals: by the distance from zero
     double[] ds = arr(3);
     ds.push(-2.5); ds.push(1.0); ds.push(-4.0);
     sort_by<double>(ds, bool(double x, double y) { return x * x < y * y; });
-    for i in 0..ds.len { jout << ds[i] << " "; }
+    for i = 0 < ds.len; i++ { jout << ds[i] << " "; }
     jout << "\n";
 }
 ```
@@ -6143,7 +6144,7 @@ fnv main() {
     String path = "nessw";
     int here = 0;
     jout << "start in " << rooms[here].name << "\n";
-    for i in 0..path.len {
+    for i = 0 < path.len; i++ {
         char d = path[i];
         int next = exit_of(rooms[here], d);
         if next < 0 {
@@ -6187,7 +6188,7 @@ fnv main() {
     double speed = 0.0;
     bool bounced = false;
 
-    for step in 0..300 {
+    for step = 0 < 300; step++ {
         speed += gravity * dt;
         height += speed * dt;
         if height <= 0.0 {
@@ -6328,7 +6329,7 @@ struct Stack<T> {
 
 fnv main() {
     Stack<int> nums;
-    for i in 1..4 { nums.push(i * i); }
+    for i = 1 < 4; i++ { nums.push(i * i); }
     while !nums.empty() {
         jout << nums.pop() << " ";
     }
@@ -6409,7 +6410,7 @@ fnv main() {
     String[] lines = Fs::read_lines(path).unwrap();
     int targets = 0;
     int settings = 0;
-    for i in 0..lines.len {
+    for i = 0 < lines.len; i++ {
         String line = lines[i];
         if line.len > 0 && line[0] == '[' {
             targets += 1;
@@ -6452,7 +6453,7 @@ When the compiler finds a problem it prints the place and the reason in one line
 // this program compiles; the message format is shown after it
 fn average(int[] values) {
     int total = 0;
-    for i in 0..values.len { total += values[i]; }
+    for i = 0 < values.len; i++ { total += values[i]; }
     if values.len == 0 { return 0; }
     return total / values.len;
 }
@@ -6505,7 +6506,7 @@ fnv main() {
         int inner = n + 1;       // lives only inside these braces
         jout << "inner = " << inner << "\n";
     }
-    for i in 0..3 {
+    for i = 0 < 3; i++ {
         int sq = i * i;          // a new sq for every turn
         jout << "sq = " << sq << "\n";
     }
@@ -6536,15 +6537,15 @@ A table with rows and columns can live in one array: the cell (row, col) is at `
 // a 3 x 3 table kept in one array: the cell (row, col) is at row * 3 + col
 fnv main() {
     int[] t = arr(9);
-    for r in 0..3 {
-        for c in 0..3 { t.push((r + 1) * (c + 1)); }
+    for r = 0 < 3; r++ {
+        for c = 0 < 3; c++ { t.push((r + 1) * (c + 1)); }
     }
-    for r in 0..3 {
-        for c in 0..3 { jout << t[r * 3 + c] << " "; }
+    for r = 0 < 3; r++ {
+        for c = 0 < 3; c++ { jout << t[r * 3 + c] << " "; }
         jout << "\n";
     }
     int diag = 0;
-    for k in 0..3 { diag += t[k * 3 + k]; }
+    for k = 0 < 3; k++ { diag += t[k * 3 + k]; }
     jout << "diagonal sum = " << diag << "\n";
 }
 
@@ -6582,7 +6583,7 @@ fn find(int[] a, int x) {
 
 fnv main() {
     int[] a = arr(8);
-    for i in 0..8 { a.push(i * 3); }
+    for i = 0 < 8; i++ { a.push(i * 3); }
     jout << find(a, 9) << " " << find(a, 10) << " " << find(a, 21) << "\n";
 }
 
@@ -6614,7 +6615,7 @@ fn collatz_steps(int n) {
 }
 
 fnv main() {
-    for n in 1..8 {
+    for n = 1 < 8; n++ {
         jout << "n = " << n << "  steps = " << collatz_steps(n) << "\n";
     }
 }
@@ -6662,7 +6663,7 @@ fn binary_steps(int n) {
 fnv main() {
     jout << "n          linear    binary\n";
     int n = 16;
-    for t in 0..5 {
+    for t = 0 < 5; t++ {
         jout << pad(stg(n), 10) << " " << pad(stg(linear_steps(n)), 9) << " " << binary_steps(n) << "\n";
         n = n * 16;
     }
@@ -6704,7 +6705,7 @@ fn pop(Stack s) {
 bool balanced(String t) {
     Stack s;
     s.items = arr(8);
-    for i in 0..t.len {
+    for i = 0 < t.len; i++ {
         char c = t[i];
         if c == '(' || c == '[' || c == '{' { push(s, (int)c); }
         else if c == ')' || c == ']' || c == '}' {
@@ -6761,8 +6762,8 @@ fn dequeue() {
 
 fnv main() {
     buf = arr(cap);
-    for i in 0..cap { buf.push(0); }
-    for i in 1..7 { jout << enqueue(i * 10) << " "; }       // the 5th and 6th do not fit
+    for i = 0 < cap; i++ { buf.push(0); }
+    for i = 1 < 7; i++ { jout << enqueue(i * 10) << " "; }       // the 5th and 6th do not fit
     jout << "\n";
     jout << dequeue() << " " << dequeue() << "\n";
     jout << enqueue(99) << " " << enqueue(98) << "\n";       // the freed places are used again
@@ -6832,7 +6833,7 @@ fnv main() {
     int root = 0 - 1;
     int[] data = arr(8);
     data.push(50); data.push(30); data.push(70); data.push(20); data.push(40); data.push(60); data.push(80);
-    for i in 0..data.len { root = insert(root, data[i]); }
+    for i = 0 < data.len; i++ { root = insert(root, data[i]); }
     inorder(root);
     jout << "\nheight " << height(root) << "\n";
 }
@@ -6864,16 +6865,16 @@ fnv main() {
     // edges: 0-1 0-2 1-3 2-3 3-4 (node 5 is alone)
     int[] ea = arr(8); int[] eb = arr(8);
     ea.push(0); eb.push(1); ea.push(0); eb.push(2); ea.push(1); eb.push(3); ea.push(2); eb.push(3); ea.push(3); eb.push(4);
-    for v in 0..n {
+    for v = 0 < n; v++ {
         start.push(nb.len);
-        for e in 0..ea.len {
+        for e = 0 < ea.len; e++ {
             if ea[e] == v { nb.push(eb[e]); }
             if eb[e] == v { nb.push(ea[e]); }
         }
     }
     start.push(nb.len);
     int[] dist = arr(8);
-    for v in 0..n { dist.push(0 - 1); }
+    for v = 0 < n; v++ { dist.push(0 - 1); }
     int[] queue = arr(8);
     queue.push(0);
     dist[0] = 0;
@@ -6881,12 +6882,12 @@ fnv main() {
     while qh < queue.len {
         int v = queue[qh];
         qh += 1;
-        for k in start[v]..start[v + 1] {
+        for k = start[v] < start[v + 1]; k++ {
             int w = nb[k];
             if dist[w] < 0 { dist[w] = dist[v] + 1; queue.push(w); }
         }
     }
-    for v in 0..n { jout << "node " << v << ": " << dist[v] << "\n"; }
+    for v = 0 < n; v++ { jout << "node " << v << ": " << dist[v] << "\n"; }
 }
 
 ```
@@ -6915,9 +6916,9 @@ Some problems are made of smaller copies of themselves that repeat. Dynamic prog
 fn lcs(String a, String b) {
     int w = b.len + 1;
     int[] t = arr((a.len + 1) * w);
-    for i in 0..(a.len + 1) * w { t.push(0); }
-    for i in 1..a.len + 1 {
-        for j in 1..b.len + 1 {
+    for i = 0 < (a.len + 1) * w; i++ { t.push(0); }
+    for i = 1 < a.len + 1; i++ {
+        for j = 1 < b.len + 1; j++ {
             if a[i - 1] == b[j - 1] { t[i * w + j] = t[(i - 1) * w + (j - 1)] + 1; }
             else {
                 int up = t[(i - 1) * w + j];
@@ -6933,7 +6934,7 @@ fn lcs(String a, String b) {
 fn coins(int amount) {
     int[] best = arr(amount + 1);
     best.push(0);
-    for x in 1..amount + 1 {
+    for x = 1 < amount + 1; x++ {
         int m = 1000000;
         if x >= 1 && best[x - 1] + 1 < m { m = best[x - 1] + 1; }
         if x >= 5 && best[x - 5] + 1 < m { m = best[x - 5] + 1; }
@@ -6992,8 +6993,8 @@ fn get(int k) {
 
 fnv main() {
     keys = arr(cap); vals = arr(cap); used = arr(cap);
-    for i in 0..cap { keys.push(0); vals.push(0); used.push(false); }
-    for i in 0..10 { put(i * 16 + 3, i * 100); }          // these keys all want the same place: collisions
+    for i = 0 < cap; i++ { keys.push(0); vals.push(0); used.push(false); }
+    for i = 0 < 10; i++ { put(i * 16 + 3, i * 100); }          // these keys all want the same place: collisions
     jout << get(3) << " " << get(35) << " " << get(147) << " " << get(4) << "\n";
     jout << "extra probes: " << probes << "\n";
 }
@@ -7020,7 +7021,7 @@ Sorting is the standard place to see Big-O at work. Insertion sort moves each it
 int cmp_count = 0;
 
 fnv insertion(int[] a) {
-    for i in 1..a.len {
+    for i = 1 < a.len; i++ {
         int x = a[i];
         int j = i - 1;
         while j >= 0 {
@@ -7048,13 +7049,13 @@ fnv merge_sort(int[] a, int[] tmp, int lo, int hi) {   // sorts a[lo .. hi)
     }
     while i < mid { tmp[k] = a[i]; i += 1; k += 1; }
     while j < hi { tmp[k] = a[j]; j += 1; k += 1; }
-    for q in lo..hi { a[q] = tmp[q]; }
+    for q = lo < hi; q++ { a[q] = tmp[q]; }
 }
 
 int[] make(int n) {
     int[] a = arr(n);
     int seed = 12345;
-    for i in 0..n { seed = (seed * 1103515245 + 12345) % 2147483648; a.push(seed % 1000); }
+    for i = 0 < n; i++ { seed = (seed * 1103515245 + 12345) % 2147483648; a.push(seed % 1000); }
     return a;
 }
 
@@ -7072,7 +7073,7 @@ fnv main() {
     jout << "insertion sort: " << c1 << " comparisons\n";
     jout << "merge sort:     " << c2 << " comparisons\n";
     bool same = true;
-    for i in 0..n { if a[i] != b[i] { same = false; } }
+    for i = 0 < n; i++ { if a[i] != b[i] { same = false; } }
     jout << "same result: " << same << "\n";
 }
 
@@ -7100,11 +7101,11 @@ The CPU is much faster than the memory. To hide the wait it reads memory in bloc
 fnv main() {
     int n = 512;
     float[] t = arr(n * n);
-    for i in 0..n * n { t.push((float)(i % 10)); }
+    for i = 0 < n * n; i++ { t.push((float)(i % 10)); }
     float by_rows = 0.0;
-    for r in 0..n { for c in 0..n { by_rows += t[r * n + c]; } }
+    for r = 0 < n; r++ { for c = 0 < n; c++ { by_rows += t[r * n + c]; } }
     float by_cols = 0.0;
-    for c in 0..n { for r in 0..n { by_cols += t[r * n + c]; } }
+    for c = 0 < n; c++ { for r = 0 < n; r++ { by_cols += t[r * n + c]; } }
     jout << by_rows << " " << by_cols << " " << (by_rows == by_cols) << "\n";
     jout << "bytes in a row: " << n * 4 << ", bytes between two numbers of a column: " << n * 4 << "\n";
 }
@@ -7149,7 +7150,7 @@ String part_of_day(int minute) {
 fnv main() {
     int day = 1;
     int minute = 5 * 60 + 30;
-    for tick in 0..8 {
+    for tick = 0 < 8; tick++ {
         jout << "day " << day << " " << clock_text(minute) << " " << part_of_day(minute) << "\n";
         minute += 180;
         if minute >= 24 * 60 { minute -= 24 * 60; day += 1; }
@@ -7185,9 +7186,9 @@ A 2D map is a grid of tiles. Keep it in one list: the tile at column `x`, row `y
 #define H 4
 
 fnv show(int[] map) {
-    for y in 0..H {
+    for y = 0 < H; y++ {
         String line = "";
-        for x in 0..W {
+        for x = 0 < W; x++ {
             int t = map[y * W + x];
             if t == 1 { line = line + "~"; }
             else if t == 2 { line = line + "#"; }
@@ -7206,8 +7207,8 @@ fn walkable(int[] map, int x, int y) {
 
 fnv main() {
     int[] map = arr(W * H);
-    for i in 0..W * H { map.push(0); }
-    for x in 0..W { map[x] = 2; }
+    for i = 0 < W * H; i++ { map.push(0); }
+    for x = 0 < W; x++ { map[x] = 2; }
     map[1 * W + 3] = 1;
     map[2 * W + 3] = 1;
     show(map);
@@ -7244,7 +7245,7 @@ fnv main() {
     String keys = "dddssaw";
     int x = 1;
     int y = 1;
-    for i in 0..keys.len {
+    for i = 0 < keys.len; i++ {
         char k = keys[i];
         int nx = x;
         int ny = y;
@@ -7290,7 +7291,7 @@ struct Item {
 }
 
 fnv add(Item[] bag, String name, int count, int price) {
-    for i in 0..bag.len {
+    for i = 0 < bag.len; i++ {
         if bag[i].name == name { bag[i].count += count; return; }
     }
     Item it;
@@ -7306,7 +7307,7 @@ fnv main() {
     add(bag, "potato", 2, 80);
     add(bag, "turnip", 4, 35);
     int total = 0;
-    for i in 0..bag.len {
+    for i = 0 < bag.len; i++ {
         jout << bag[i].name << " x" << bag[i].count << "\n";
         total += bag[i].count * bag[i].price;
     }
@@ -7345,7 +7346,7 @@ fnv main() {
     String name = "";
     Result<String[], Error> r = Fs::read_lines(path);
     String[] lines = r.take();
-    for i in 0..lines.len {
+    for i = 0 < lines.len; i++ {
         String[] kv = lines[i].split("=");
         if kv.len < 2 { continue; }
         String key = kv[0] + "";
@@ -7390,7 +7391,7 @@ fn roll(int sides) {
 fnv main() {
     seed = 42;
     String line = "";
-    for i in 0..10 { line = line + stg(roll(6)) + " "; }
+    for i = 0 < 10; i++ { line = line + stg(roll(6)) + " "; }
     jout << "ten dice: " << line << "\n";
     seed = 42;
     jout << "again:    first die is " << roll(6) << "\n";
@@ -7429,7 +7430,7 @@ fn main() {
         i += 1;
     }
     if name.len == 0 { jerr << "usage: hello [-n TIMES] NAME\n"; return 2; }
-    for k in 0..times { jout << "hello, " << name << "\n"; }
+    for k = 0 < times; k++ { jout << "hello, " << name << "\n"; }
     return 0;
 }
 
@@ -7463,7 +7464,7 @@ fnv main() {
     String[] crops = ["rice", "turnip", "bean"];
     int[] days = [90, 30, 60];
     Point home = {x: 4, y: 2};
-    for i in 0..crops.len { jout << crops[i] << " " << days[i] << " days\n"; }
+    for i = 0 < crops.len; i++ { jout << crops[i] << " " << days[i] << " days\n"; }
     jout << "home " << home.x << "," << home.y << "\n";
     days = [1, 2];                       // a new list for the same name
     jout << days.len << " " << fdiv(-7, 2) << "\n";
@@ -7490,7 +7491,7 @@ A function that takes an array **borrows** it: after the call the array is still
 ```jex
 #import <stdlib>
 
-int total(int[] a) { int s = 0; for i in 0..a.len { s += a[i]; } return s; }
+int total(int[] a) { int s = 0; for i = 0 < a.len; i++ { s += a[i]; } return s; }
 
 fnv main() {
     int[] bag = [3, 4, 5];

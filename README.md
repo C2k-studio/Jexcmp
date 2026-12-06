@@ -13,6 +13,8 @@ It is **self-hosting**: the compiler is written in Jex and rebuilds itself, byte
 > (`.jex` still works, and `.j` is a module). The compiler answers to three names, all the same program: `jexcmp`, `jexc` and the old `jexcmp`.
 > `jex` manages libraries (`jex install NAME`), and `ex` is the shell side. `jout`, `jin` and `jerr` need no `#import`. Nothing you wrote breaks.
 
+> **Start here.** [Learn hub](docs/LEARN_HUB.md): every lesson in order, one section for each part (the language, the machine and the kernel, the libraries, the tools and the app) · [the teaching map](docs/learn/MAP.md): from the first program to the kernel, the GPU and an emulator · [ภาษาไทย](docs/LEARN_HUB.th.md)
+
 ## Why it exists
 
 * **One person, one phone, no borrowed toolchain.** Every layer is ours: language, compiler, assembler, linker, standard library, the tools, the terminal app and the start of an operating system.
@@ -236,13 +238,13 @@ struct Point {
 
 fn sum(int a[]) {              // arrays arrive with their length: a.len
     int total = 0;
-    for i in 0..a.len { total += a[i]; }
+    for i = 0 < a.len; i++ { total += a[i]; }
     return total;
 }
 
 fnv main() {
     int numbers[4];
-    for i in 0..4 { numbers[i] = i * 10; }
+    for i = 0 < 4; i++ { numbers[i] = i * 10; }
     jout << "sum = " << sum(numbers) << "\n";
 
     Point p = {3.0, 4.0};

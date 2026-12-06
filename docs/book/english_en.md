@@ -9,9 +9,6 @@ Read the file name and the line number first, then go to that line. Read the wor
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "Read the line number first\n";
 }
@@ -31,9 +28,6 @@ Read the line number first
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << "error" << "\n";
 }
@@ -53,13 +47,10 @@ Read a line from left to right. Find the verb first: jout prints, int stores a n
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int count = 3;
     jout << count << "\n";
-    for i in 0..count { jout << "repeat " << i << "\n"; }
+    for i = 0 < count; i++ { jout << "repeat " << i << "\n"; }
 }
 ```
 
@@ -80,11 +71,8 @@ repeat 2
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
-for i in 0..2 { jout << "go " << i << "\n"; }
+for i = 0 < 2; i++ { jout << "go " << i << "\n"; }
 }
 ```
   Output: `go 0 / go 1`. The loop runs the body for i = 0 and for i = 1. It stops before 2.
@@ -102,9 +90,6 @@ Read the declaration from left to right: the type comes first, then the name, th
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int width = 4;
     int nums[3] = {10, 20, 30};
@@ -128,9 +113,6 @@ first 10
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int nums[2] = {7, 8};
 jout << nums[1] << "\n";
@@ -151,9 +133,6 @@ Read the condition as a question. For example, if count is less than 3 means: is
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int count = 2;
     if count < 3 { jout << "small\n"; } else { jout << "big\n"; }
@@ -174,9 +153,6 @@ small
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int n = 1;
 if n == 1 { jout << "one\n"; } else { jout << "other\n"; }
@@ -197,9 +173,6 @@ When you name a single value, use the singular, such as count or total. When you
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int score = 10;
     int scores[2] = {10, 20};
@@ -223,9 +196,6 @@ scores 20
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int scores[2] = {3, 4};
 jout << scores[0] + scores[1] << "\n";
@@ -246,9 +216,6 @@ Find the verb, the object and the condition in the sentence. Then write the cond
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int value = 7;
     if value < 10 { jout << value << "\n"; }
@@ -269,9 +236,6 @@ fnv main() {
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int v = 4;
 if v > 2 { jout << "more\n"; }
@@ -292,9 +256,6 @@ Write a short comment above a hard line, and say why it is there, not what the c
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     // 60 seconds make one minute
     int seconds = 60;
@@ -316,9 +277,6 @@ fnv main() {
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 // this line is not printed
 jout << "shown\n";
@@ -339,9 +297,6 @@ Choose a name that answers the question what is this for? Use a short English wo
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int first_score = 8;
     int total_score = first_score + 2;
@@ -363,9 +318,6 @@ total 10
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int count = 3;
 int total_count = count + 1;
@@ -387,9 +339,6 @@ Turn the adjective into a comparison. Big means greater than, small means less t
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int count = 0;
     if count == 0 { jout << "empty\n"; } else { jout << "not empty\n"; }
@@ -410,9 +359,6 @@ empty
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int n = 5;
 if n > 3 { jout << "big\n"; }
@@ -433,9 +379,6 @@ For a list of size 4 the first index is 0 and the last index is 3. The example p
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int nums[4] = {5, 6, 7, 8};
     jout << "first " << nums[0] << "\n";
@@ -458,9 +401,6 @@ last 8
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int a[3] = {2, 4, 6};
 jout << a[0] << "\n";
@@ -481,9 +421,6 @@ Find the question word first. Then decide what the answer must contain: a name, 
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int width = 6;
     jout << "What is the width? " << width << "\n";
@@ -504,9 +441,6 @@ What is the width? 6
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int x = 2;
 jout << "x is " << x << "\n";
@@ -527,9 +461,6 @@ For each condition, ask: which side is the true one? For each order, ask: which 
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int x = 1;
     jout << "before " << x << "\n";
@@ -553,9 +484,6 @@ after 6
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int n = 2;
 n = n * 3;
@@ -577,9 +505,6 @@ Look at the words around the word. In return 0; the word return sends back a val
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn twice(int v) {
     return v * 2;
 }
@@ -604,9 +529,6 @@ count 8
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn twice(int v) {
 return v * 2;
 }
@@ -630,9 +552,6 @@ Find the verb first. Then ask: what does the verb act on? The object is the answ
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int total = 0;
     int n = 5;
@@ -655,9 +574,6 @@ fnv main() {
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int a = 2;
 int b = 3;
@@ -680,9 +596,6 @@ Read the word first, then go to the place the message names. For unknown, check 
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int value = 9;
     jout << value << "\n";
@@ -703,9 +616,6 @@ fnv main() {
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int value = 9;
 jout << value << "\n";
@@ -726,9 +636,6 @@ Read the title, then the headings in order. Pick the heading that matches your q
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     // heading: printing
     jout << "printing is the first topic\n";
@@ -749,9 +656,6 @@ printing is the first topic
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 // heading: loops
 jout << "loops\n";

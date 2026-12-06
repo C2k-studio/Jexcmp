@@ -35,6 +35,9 @@
 | [10 สู่ kernel ของตัวเอง](learn/10-boot-and-kernel.md) | บูต bare metal บันไดทีละขั้น |
 | [11 ไฟล์และการเรียกระบบ](learn/11-files-and-calls.md) | โปรแกรมขอ kernel ทำงานอย่างไร: ไฟล์ โปรเซส ท่อ สัญญาณ |
 | [12 รีจิสเตอร์กับตัวจำลอง](learn/12-registers-and-simulator.md) | system register ของ ARM64 และ simu86 สำหรับดูข้างใน |
+| [แผนที่การเรียน](learn/MAP.md) (อังกฤษ) | **ตารางเดียวตั้งแต่โปรแกรมแรกถึง kernel, GPU, CPU และ emulator**: บทเรียนของเรา ไลบรารี และบทที่ยังต้องเขียน |
+| [บทเรียนจากข้างนอก](outside/README.th.md) | **ไม่ใช่ของเรา แยกไว้ต่างหาก:** บทเรียนฟรีของคนอื่นเรื่องเครื่อง การบูต kernel emulator และ JIT, GPU และไดรเวอร์ พร้อมบทของเราที่ใช้คู่กัน |
+| [เป้าหมายและโหมด](TARGET.th.md) · [English](TARGET.md) | แผนที่: hosted, ภาษาเปล่า, เครื่อง (`#target`), ไฟล์ดิบ ได้อะไรและขาดอะไร |
 | [Bare metal เจาะลึก](BARE.th.md) · [English](BARE.md) | โปรแกรมที่ไม่มีระบบปฏิบัติการ |
 | [สารบัญศัพท์ของ `Sys`](GLOSSARY.th.md) · [English](GLOSSARY.md) | ทุกชื่อของชั้นระบบและ system register ของ ARM64 เป็นภาษาง่าย |
 | [GPU เจาะลึก](GPU.md) | compute shader และเส้นทาง GPU |

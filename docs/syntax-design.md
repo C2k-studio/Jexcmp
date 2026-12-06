@@ -2557,7 +2557,7 @@ passed to a call (`f(row_of(3))`, and then `f([1, 2])`) is given back at the end
 the same array was shared and temporaries were never freed). To work out before building: every place that stores a lent array, and `move(x)` to
 hand an array over without a copy.
 
-## 130. Memory zones, pools and tasks: the words `arena`, `pool`, `async`, `await`, `spawn`, `chan` (designed by AI at user request, 2026-12-05: "เอาเป็นคำพิเศษหมดและ arena{} ได้ แต่ไวยากรณ์ออกแบบมาหน่อย"; adjustable; NOT built yet)
+## 130. Memory zones, pools and tasks: the words `arena`, `pool`, `async`, `await`, `spawn`, `chan` (designed by AI at user request, 2026-12-05: "เอาเป็นคำพิเศษหมดและ arena{} ได้ แต่ไวยากรณ์ออกแบบมาหน่อย"; adjustable; `pool` is built (1.2.45.0), the rest is NOT built yet)
 The owner chose special words (not a library) for all of these and accepted the name `arena`. This replaces the "no async" of section 54 and the "library first" recommendation of section 97. Aim: a program that runs for days keeps its memory flat (pool, arena), and many waiting jobs need no thread each (async). Each form is **close to the machine** (a bump pointer, a free list, a stack switch), **easy to read** (the place where a program waits or lets go of memory is written in the source), and uses a word that is known from another language.
 
 ### 130.1 `arena { ... }`: everything made inside is released together at the end
@@ -2587,6 +2587,8 @@ jout << bullets.used << " of " << bullets.cap << "\n";
 * `pool<T> name(n)` is a variable like an array: it owns its memory and gives it back when it goes out of scope (a global lives to the end). `take()` gives a place filled with zeros; `give(p)` takes it back (the free list is inside the places, no extra memory).
 * A pool never moves its places (a pointer stays good until `give`), never fragments, and never grows: a program that runs for days uses the same memory. `pool<T> name(n, grow)` allows more blocks of n places when it is full.
 * `-d`: `give` of a place twice, of a place of another pool, or a use after `give` is a panic with the place where it was taken.
+
+**Built (1.2.45.0):** `pool<T> name(n)` / `pool<T> name(n, grow)` for a variable of a function; `Pool<T>` of stdlib is the struct behind it. Differences from the text above: a `give` of a place twice or of a foreign place **throws** in every build (one bit per place is kept; not only with `-d`); a global pool is declared `pool<T> name;` and sized with `name.size(n, grow)` in `main` (a global cannot have an initial call); the method named `init` of a struct is the constructor, so the library uses `setup`.
 
 ### 130.3 `async`, `await`, `spawn`: many jobs that wait, without a thread each
 ```
@@ -2623,6 +2625,11 @@ async void consumer() { loop { Option<int> v = await jobs.recv(); if v.is_none()
 | pool | the type `pool<T> p(n)` with `take`/`give` | game engines, Rust `slab` | 3 | 3 (a free list) |
 | async | stack switch + `await` at each pause | Go goroutines (stacks), C# `await` words | 3 (visible pauses) | 2 (a small stack for each task) |
 | async | state machine (C#, Rust) | | 3 | 1 (a big transform of the compiler) |
+
+### 130.7 Owner decisions of 2026-12-06
+* The words stay as written: `async int f() { ... }` and `await` (no short forms such as `afn` or `aw`).
+* `select` is accepted: `select { v = jobs.recv() { ... } done.recv() { break; } after 100ms { ... } }` (the first ready branch runs; `after` is a time-out). Designed by AI at user request, adjustable.
+* The stack of a task: a default of 256 KB of reserved address space (pages come when used), and a task that is deep may ask for more. **How the request is written is NOT decided** (to propose when the owner asks).
 
 ### 130.6 What this costs (to decide before building)
 * **Six new reserved words** (`arena`, `pool`, `async`, `await`, `spawn`, `chan`). Names that use them today (the library has `Arena` and `Pool` in capitals: not affected; small letters in programs are) get a **warning for one release** ("`pool` becomes a word of the language; rename it"), then an error, like `str`.

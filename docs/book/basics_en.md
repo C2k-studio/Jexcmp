@@ -9,9 +9,6 @@ A computer works in three steps: it takes input, it processes the data, and it g
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int a = 2;
     int b = 3;
@@ -32,9 +29,6 @@ result 5
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int x = 6;
 jout << x * 7 << "\n";
@@ -46,9 +40,6 @@ jout << x * 7 << "\n";
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << 10 - 4 * 2 << "\n";
 }
@@ -67,9 +58,6 @@ Check each part one by one. If you can hit it with a hammer, it is hardware. If 
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     // this text is software: a program that the computer runs
     int speed = 3;
@@ -90,9 +78,6 @@ distance 12 km
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int speed = 3;
 jout << "km " << speed * 4 << "\n";
@@ -106,9 +91,6 @@ jout << "km " << speed * 4 << "\n";
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int n = 0;
 n += 5;
@@ -129,13 +111,10 @@ The CPU works in a repeating cycle: it fetches an instruction from memory, decod
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     // each turn of this loop is a few CPU instructions: fetch, decode, execute
     int total = 0;
-    for i in 1..5 {
+    for i = 1 < 5; i++ {
         total += i;
     }
     jout << "sum " << total << "\n";
@@ -154,12 +133,9 @@ sum 10
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int sum = 0;
-for i in 1..4 { sum += i; }
+for i = 1 < 4; i++ { sum += i; }
 jout << sum << "\n";
 }
 ```
@@ -181,9 +157,6 @@ When you declare a variable, the system reserves a cell in RAM for it. When you 
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int a = 10;
     int b = 20;
@@ -206,9 +179,6 @@ one int takes 8 bytes
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int x = 4;
 x = x * x;
@@ -235,7 +205,6 @@ Open the file with File::open and say the mode, Write or Read. Write with File::
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     i32 f = File::open("note.txt", FileMode::Write);
@@ -262,7 +231,6 @@ saved on disk
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
 char line[64];
@@ -293,9 +261,6 @@ Think in three boxes: where does the data come in, who handles it, and where doe
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     // output: the program sends text to the screen with jout
     int price = 25;
@@ -318,9 +283,6 @@ total 100
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int a = 4;
 int b = 5;
@@ -336,9 +298,6 @@ jout << "out " << a * b << "\n";
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << "a" << "b" << 3 << "\n";
 }
@@ -357,9 +316,6 @@ Look at each value the program keeps. Numbers and text that are stored are data.
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     String text = "42";
     int n = text.to_int();
@@ -381,9 +337,6 @@ fnv main() {
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 String s = "7";
 int n = s.to_int();
@@ -408,12 +361,9 @@ To change a number to binary, divide it by 2 again and again and keep the remain
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv show_bits(int n) {
     String s = "";
-    for i in 0..4 {
+    for i = 0 < 4; i++ {
         s.push((char)(48 + ((n >> (3 - i)) & 1)));
     }
     jout << s << "\n";
@@ -438,9 +388,6 @@ fnv main() {
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << (6 & 3) << "\n";
 }
@@ -451,9 +398,6 @@ jout << (6 & 3) << "\n";
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << (1 << 3) << "\n";
 }
@@ -474,9 +418,6 @@ Use (int)'A' to see the code of a letter, and (char) with a number to get the le
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     char c = 'A';
     jout << (int)c << "\n";
@@ -501,9 +442,6 @@ fnv main() {
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 char c = 'B';
 jout << (int)c << "\n";
@@ -517,9 +455,6 @@ jout << (int)c << "\n";
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 String w = "ab";
 jout << w.len << "\n";
@@ -540,7 +475,6 @@ When a program needs something from the machine, for example to read a file, it 
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     // the operating system answers: a variable that is not set gives an empty Option
@@ -564,7 +498,6 @@ the program asked the system for it
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
 Option<String> v = Env::get("J2K_SURELY_NOT_SET");
@@ -589,9 +522,6 @@ A path that does not start with a slash is a relative path. It starts from the f
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     String dir = "docs";
     String path = dir + "/" + "plan.txt";
@@ -611,9 +541,6 @@ docs/plan.txt has 13 characters
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 String a = "a";
 String p = a + "/" + "b.txt";
@@ -638,9 +565,6 @@ A URL such as http://example.com/a has three parts: the protocol (http), the hos
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     String url = "http://example.com/a";
     int at = url.find("://");
@@ -662,9 +586,6 @@ host and path example.com/a
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 String u = "https://x.io/p";
 jout << u.find("://") << "\n";
@@ -688,12 +609,9 @@ The steps are: write the code, compile it with jcmp, and run the file that was m
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     // this file becomes machine instructions; the program starts at main
-    for i in 1..4 {
+    for i = 1 < 4; i++ {
         jout << "instruction " << i << " runs\n";
     }
 }
@@ -713,11 +631,8 @@ instruction 3 runs
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
-for i in 1..3 { jout << i << "\n"; }
+for i = 1 < 3; i++ { jout << i << "\n"; }
 }
 ```
   Output: `1 / 2`. The loop for i in 1..3 gives 1 and 2. It stops before 3, as the language is set up to do.
@@ -738,14 +653,11 @@ First write the steps in plain words. Then test the steps with a small example, 
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int nums[5];
     nums[0] = 4; nums[1] = 9; nums[2] = 2; nums[3] = 7; nums[4] = 5;
     int best = nums[0];
-    for i in 1..5 {
+    for i = 1 < 5; i++ {
         if nums[i] > best { best = nums[i]; }
     }
     jout << "largest " << best << "\n";
@@ -764,12 +676,9 @@ largest 9
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int count = 0;
-for i in 0..3 { count += 1; }
+for i = 0 < 3; i++ { count += 1; }
 jout << count << "\n";
 }
 ```

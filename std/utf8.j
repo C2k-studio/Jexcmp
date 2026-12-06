@@ -1,8 +1,9 @@
-// utf8 0.1.0 -- text as characters, not bytes: count, read, cut, change case, and how many columns a text takes on a screen.   #import <utf8>   (license: MPL-2.0)
+// utf8 0.2.0 -- text as characters, not bytes: count, read, cut, change case, and how many columns a text takes on a screen.   #import <utf8>   (license: MPL-2.0)
 //   int n = Utf8::len("สวัสดี");              // 6 characters (the .len of a str is 18 bytes)
 //   int c = Utf8::at(s, 1);                   // the code point of the second character (U+0E27 is 3623)
 //   str t = Utf8::slice(s, 1, 4);             // the characters 1, 2 and 3 (not the bytes)
 //   str u = Utf8::upper("straße ñ é");        // letters of ASCII, Latin-1, Greek and Cyrillic (other letters stay as they are)
+//   int n2 = Utf8::count(s);  int[] cs = Utf8::chars(s);  str one = Utf8::text_at(s, 2);  int k = Utf8::cols(s, pos);   // count, all the code points, one character as a text, its columns
 //   int w = Utf8::text_width(s);              // the columns on a terminal: a Thai mark that sits over a letter takes 0, a Chinese character 2
 // A text that is not valid UTF-8 is read byte by byte (every bad byte is one character, U+FFFD); nothing stops or fails.
 // The functions work on a str and give new texts; positions are byte positions where the name says `pos`, character numbers everywhere else.
@@ -65,6 +66,28 @@ struct Utf8 {
         while p < s.len { p = Utf8::next(s, p); n += 1; }
         return n;
     }
+
+    // the same as len: how many characters (the name of option ก of the language: count, chars, at)
+    static int count(str s) { return Utf8::len(s); }
+
+    // all the characters as code points, in order: for c in Utf8::chars(s) { ... }
+    static int[] chars(str s) {
+        int[] r = arr(0);
+        int p = 0;
+        while p < s.len { r.push(Utf8::decode(s, p)); p = Utf8::next(s, p); }
+        return r;
+    }
+
+    // the character number index as a text of its own (the bytes of that one character), or "" when there is none
+    static str text_at(str s, int index) {
+        if index < 0 { return ""; }
+        int p = Utf8::pos_of(s, index);
+        if p >= s.len { return ""; }
+        return s.slice(p, Utf8::next(s, p));
+    }
+
+    // the columns of the character that starts at the byte position pos (0, 1 or 2): the one table for fcode, jsh, less and the others
+    static int cols(str s, int pos) { return Utf8::width(Utf8::decode(s, pos)); }
 
     // true when every byte belongs to a well formed character (overlong forms and the surrogates are not checked)
     static bool valid(str s) {
@@ -209,3 +232,4 @@ struct Utf8 {
         return r;
     }
 }
+

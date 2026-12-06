@@ -3783,10 +3783,135 @@ void sg_skip_angle(i64 kind) {
     }
 }
 
+// the word `pool` of the language (docs/syntax-design.md 130.2): the library struct Pool<T> of stdlib
+//   pool<Bullet> b(1000);        ->  Pool<Bullet> b = Pool<Bullet>::make(1000, 0);
+//   pool<Bullet> b(1000, grow);  ->  Pool<Bullet> b = Pool<Bullet>::make(1000, 1);
+//   pool<Bullet> b;              ->  Pool<Bullet> b;      (a global: its size comes with b.size(n, grow) in main)
+// the current token is `pool`; the text after it is read from the source, like the angle form of alloc
+bool pool_read(char^ ty, char^ nm, char^ ar, bool^ has_args) {
+    i64 k = 0;
+    while is_space(lc(k)) { k += 1; }
+    if lc(k) != '<' { return false; }
+    k += 1;
+    i64 d = 1;
+    i64 tn = 0;
+    while true {
+        i64 c = lc(k);
+        if c == 0 || c == 10 || tn >= 100 { return false; }
+        if c == '<' { d += 1; }
+        if c == '>' {
+            d -= 1;
+            if d == 0 { break; }
+        }
+        ty[tn] = c;
+        tn += 1;
+        k += 1;
+    }
+    ty[tn] = 0;
+    k += 1;
+    while is_space(lc(k)) { k += 1; }
+    i64 nn = 0;
+    while is_letter(lc(k)) || is_digit(lc(k)) || lc(k) == '_' {
+        if nn >= 60 { return false; }
+        nm[nn] = lc(k);
+        nn += 1;
+        k += 1;
+    }
+    nm[nn] = 0;
+    if nn == 0 { return false; }
+    while is_space(lc(k)) { k += 1; }
+    ar[0] = 0;
+    has_args[0] = false;
+    if lc(k) == ';' { return true; }
+    if lc(k) != '(' { return false; }
+    k += 1;
+    i64 depth = 1;
+    i64 an = 0;
+    while true {
+        i64 c2 = lc(k);
+        if c2 == 0 || c2 == 10 || an >= 150 { return false; }
+        if c2 == '(' { depth += 1; }
+        if c2 == ')' {
+            depth -= 1;
+            if depth == 0 { break; }
+        }
+        ar[an] = c2;
+        an += 1;
+        k += 1;
+    }
+    ar[an] = 0;
+    has_args[0] = true;
+    return true;
+}
+
+// true when the statement was replaced (the tokens of the form are skipped and its usual text is read next)
+bool pool_statement(bool top) {
+    if tok_kind != T_IDENT || !str_eq(@tok_text, "pool") { return false; }
+    if lookup_var(@tok_text) { return false; }               // a variable that is called pool
+    char ty[110];
+    char nm[64];
+    char ar[160];
+    bool has = false;
+    if !pool_read(@ty, @nm, @ar, @has) { return false; }
+    // `, grow` at the end of the arguments
+    i64 an = str_len(@ar);
+    char more = '0';
+    i64 e = an;
+    while e > 0 && is_space(ar[e - 1]) { e -= 1; }
+    if e >= 4 && ar[e - 4] == 'g' && ar[e - 3] == 'r' && ar[e - 2] == 'o' && ar[e - 1] == 'w' {
+        i64 b = e - 4;
+        while b > 0 && is_space(ar[b - 1]) { b -= 1; }
+        if b > 0 && ar[b - 1] == ',' {
+            more = '1';
+            b -= 1;
+            ar[b] = 0;
+        }
+    }
+    if top && has { die_help("a global pool has no size at its declaration", "write  pool<T> name;  here and  name.size(n, 0);  at the start of main"); }
+    sg_out[0] = 0;
+    append_text(@sg_out, "Pool<");
+    append_text(@sg_out, @ty);
+    append_text(@sg_out, "> ");
+    append_text(@sg_out, @nm);
+    if has {
+        append_text(@sg_out, " = Pool<");
+        append_text(@sg_out, @ty);
+        append_text(@sg_out, ">::make(");
+        append_text(@sg_out, @ar);
+        append_text(@sg_out, ", ");
+        char mo[2];
+        mo[0] = more;
+        mo[1] = 0;
+        append_text(@sg_out, @mo);
+        append_text(@sg_out, ")");
+    }
+    if str_len(@sg_out) > 390 { die("this pool form is too long"); }
+    // skip the tokens: pool < T > name ( ... )  or  pool < T > name
+    i64 depth = 0;
+    bool seen = false;
+    while true {
+        next();
+        if tok_kind == T_EOF { die("a ) was expected after pool<T> name("); }
+        if has {
+            if tok_is("(") { depth += 1; seen = true; }
+            if tok_is(")") {
+                depth -= 1;
+                if seen && depth == 0 { break; }
+            }
+        } else if tok_kind == T_IDENT && str_eq(@tok_text, @nm) {
+            break;
+        }
+    }
+    push_macro(@sg_out);
+    next();
+    return true;
+}
+
 // the current token is alloc, alloc0, free or grow at the start of a statement, followed by [ : the statement is replaced by its usual
 // form (without the ; that follows)
 bool sg_statement() {
     if tok_kind != T_IDENT { return false; }
+    if pool_statement(false) { return true; }
     i64 kind = 0 - 1;
     if str_eq(@tok_text, "alloc") { kind = 0; }
     else if str_eq(@tok_text, "alloc0") { kind = 1; }

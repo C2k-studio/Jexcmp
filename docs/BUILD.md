@@ -37,7 +37,7 @@ using stdlib;
 
 int main() {
     int t = 0;
-    for i in 0..10 { t += i; }
+    for i = 0 < 10; i++ { t += i; }
     jout << "tool sum " << t << "\n";
     return 0;
 }

@@ -8,9 +8,6 @@
 Install the compiler with the install command in the README of the project (use curl or wget, whichever you have). Then check it with jcmp -version.
 Create a file named hello.jex and write the code below.
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "Hello, Jex!\n";
 } 
@@ -19,9 +16,6 @@ Compile it with jcmp hello.jex -o hello and run it with ./hello. If you see Hell
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "Hello, Jex!\n";
     jout << "Second line\n";
@@ -41,9 +35,6 @@ Second line
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << "A\n";
 jout << "B\n";
@@ -73,9 +64,6 @@ This prints total 42.
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "A number: " << 42 << "\n";
     jout << "Two numbers: " << 3 << " and " << 4 << "\n";
@@ -97,9 +85,6 @@ Two numbers: 3 and 4
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << "x=" << 2 + 3 << "\n";
 }
@@ -128,9 +113,6 @@ String name = "Ann";
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int apples = 5;
     apples = apples + 2;
@@ -159,9 +141,6 @@ JAnn
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int a = 7;
 int b = 2;
@@ -176,9 +155,6 @@ jout << a / b << "\n";
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 double d = 3.0;
 jout << (int)d << "\n";
@@ -205,9 +181,6 @@ jout << (a >= 3 && b < 1) << "\n";
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int a = 7;
     int b = 2;
@@ -235,9 +208,6 @@ false
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << 17 % 5 << "\n";
 }
@@ -250,9 +220,6 @@ jout << 17 % 5 << "\n";
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int x = 10;
 jout << (x == 10) << "\n";
@@ -284,9 +251,6 @@ if score >= 90 {
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int score = 72;
     if score >= 90 {
@@ -318,9 +282,6 @@ good pass
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int n = -4;
 if n > 0 {
@@ -340,9 +301,6 @@ if n > 0 {
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int a = 3;
 if a > 1 {
@@ -365,7 +323,7 @@ if a > 1 {
 Use for when you know how many turns you need. Use while when you do not know the number of turns yet.
 ```jex
 int sum = 0;
-for k in 1..11 { sum += k; }
+for k = 1 < 11; k++ { sum += k; }
 jout << sum << "\n";
 int i = 1;
 while i <= 3 { i++; }
@@ -374,9 +332,6 @@ jout << i << "\n";
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int i = 1;
     while i <= 3 {
@@ -384,7 +339,7 @@ fnv main() {
         i++;
     }
     jout << "\n";
-    for k in 0..5 { jout << k * k << " "; }
+    for k = 0 < 5; k++ { jout << k * k << " "; }
     jout << "\n";
     for int j = 10; j > 0; j -= 3 { jout << j << " "; }
     jout << "\n";
@@ -405,11 +360,8 @@ fnv main() {
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
-for i in 0..5 {
+for i = 0 < 5; i++ {
     if i == 2 { continue; }
     jout << i << "\n";
 }
@@ -423,9 +375,6 @@ for i in 0..5 {
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int n = 6;
 int steps = 0;
@@ -449,8 +398,8 @@ jout << steps << "\n";
 
 The outer loop uses a row counter r. The inner loop uses a column counter c. Use two different names, so the counters do not clash.
 ```jex
-for r in 1..4 {
-    for c in 1..4 {
+for r = 1 < 4; r++ {
+    for c = 1 < 4; c++ {
         jout << r * c << " ";
     }
     jout << "\n";
@@ -459,16 +408,13 @@ for r in 1..4 {
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
-    for r in 1..4 {
-        for c in 1..4 { jout << r * c << " "; }
+    for r = 1 < 4; r++ {
+        for c = 1 < 4; c++ { jout << r * c << " "; }
         jout << "\n";
     }
-    for r in 1..4 {
-        for c in 1..4 {
+    for r = 1 < 4; r++ {
+        for c = 1 < 4; c++ {
             if c <= r { jout << "*"; }
         }
         jout << "\n";
@@ -493,13 +439,10 @@ fnv main() {
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int count = 0;
-for i in 0..3 {
-    for j in 0..2 { count += 1; }
+for i = 0 < 3; i++ {
+    for j = 0 < 2; j++ { count += 1; }
 }
 jout << count << "\n";
 }
@@ -552,9 +495,6 @@ Ann will be 31 next year
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int a = 4;
 int b = 2;
@@ -577,9 +517,6 @@ jout << "in " << a + b << "\n";
 
 Write the return type, the name, and the parameters, then return the value.
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn square(int x) {
     return x * x;
 }
@@ -592,9 +529,6 @@ When you pass a value into a function, the value is copied. A change to the para
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << factorial(5) << "\n";
     jout << square(7) << "\n";
@@ -623,9 +557,6 @@ fn square(int x) {
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << twice(4) << "\n";
 }
@@ -652,26 +583,23 @@ return n * 2;
 Declare the size, fill the places with a loop or one place at a time, then read them with a loop from 0 to len.
 ```jex
 int scores[5];
-for i in 0..5 { scores[i] = (i + 1) * 10; }
+for i = 0 < 5; i++ { scores[i] = (i + 1) * 10; }
 int total = 0;
-for i in 0..scores.len { total += scores[i]; }
+for i = 0 < scores.len; i++ { total += scores[i]; }
 jout << total << "\n";
 ```
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int scores[5];
-    for i in 0..5 { scores[i] = (i + 1) * 10; }
+    for i = 0 < 5; i++ { scores[i] = (i + 1) * 10; }
     int total = 0;
-    for i in 0..scores.len { total += scores[i]; }
+    for i = 0 < scores.len; i++ { total += scores[i]; }
     jout << "total " << total << "\n";
     int grid[2][3];
-    for r in 0..2 {
-        for c in 0..3 { grid[r][c] = r * 3 + c; }
+    for r = 0 < 2; r++ {
+        for c = 0 < 3; c++ { grid[r][c] = r * 3 + c; }
     }
     jout << grid[1][2] << "\n";
 }
@@ -690,9 +618,6 @@ total 150
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int a[3];
 a[0] = 2; a[1] = 4; a[2] = 6;
@@ -718,7 +643,7 @@ Count a letter by looking at each place with s[i] in a loop.
 ```jex
 String word = "banana";
 int count = 0;
-for i in 0..word.len {
+for i = 0 < word.len; i++ {
     if word[i] == 'a' { count++; }
 }
 jout << count << "\n";
@@ -726,9 +651,6 @@ jout << count << "\n";
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     String first = "Jex";
     String title = first + " basics";
@@ -756,9 +678,6 @@ same
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 String s = "ab";
 s.push('c');
@@ -792,9 +711,6 @@ fnv main() {
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 int total = 100;
 
 fn twice(int x) {
@@ -808,7 +724,7 @@ fnv main() {
         int inner = n + 1;
         jout << "inner = " << inner << "\n";
     }
-    for i in 0..3 {
+    for i = 0 < 3; i++ {
         int sq = i * i;
         jout << "sq = " << sq << "\n";
     }
@@ -832,13 +748,10 @@ sq = 4
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 int g = 10;
 
 fnv main() {
-for i in 0..2 {
+for i = 0 < 2; i++ {
     int x = i + g;
     jout << x << "\n";
 }
@@ -860,9 +773,6 @@ for i in 0..2 {
 
 Declare the struct with its fields and its methods, then make a value with braces that hold the values in order.
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct Rect {
     int w;
     int h;
@@ -879,9 +789,6 @@ fnv main() {
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct Rect {
     int w;
     int h;
@@ -917,9 +824,6 @@ fnv main() {
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct Point {
 int x;
 int y;
@@ -947,9 +851,6 @@ jout << p.x + p.y << "\n";
 
 Declare the list, then write a case with the enum name and a double colon, like Light::Red.
 ```jex
-#import <stdlib>
-using stdlib;
-
 enum class Light { Red, Yellow, Green };
 
 fnv say(Light l) {
@@ -967,9 +868,6 @@ fnv main() {
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 enum class Light { Red, Yellow, Green };
 
 fnv say(Light l) {
@@ -1006,9 +904,6 @@ three
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 enum class Heading { North, South };
 
 fnv main() {
@@ -1037,7 +932,6 @@ switch d {
 With a Result, use switch with the Ok and Err cases, or use ? to pass the error on.
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv show(Result<int, Error> r) {
     switch r {
@@ -1054,7 +948,6 @@ fnv main() {
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 Result<int, Error> parse(String s) {
     if s.len == 0 { return Result<int, Error>::Err(Error::make(ErrorKind::Invalid, "empty text")); }
@@ -1097,7 +990,6 @@ true
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
 Option<String> v = Env::get("J2K_SURELY_NOT_SET");
@@ -1124,9 +1016,6 @@ A missing semicolon gives a message that says the statement is not finished. Add
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     // the first error is the one to fix: this version compiles and prints
     int count = 5;
@@ -1146,9 +1035,6 @@ count 5
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int n = 2;
 jout << n * 3 << "\n";

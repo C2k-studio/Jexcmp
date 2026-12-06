@@ -9,20 +9,17 @@
 ```jex
 int n = 8;
 int steps = 0;
-for i in 0..n {
-    for j in 0..n { steps += 1; }
+for i = 0 < n; i++ {
+    for j = 0 < n; j++ { steps += 1; }
 }
 jout << steps << "\n";
 ```
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int n = 16;
-    for t in 0..3 {
+    for t = 0 < 3; t++ {
         int linear = n;
         int halving = 0;
         int m = n;
@@ -50,14 +47,11 @@ n 4096 linear 4096 halving 12
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int n = 4;
 int steps = 0;
-for i in 0..n {
-    for j in 0..n { steps += 1; }
+for i = 0 < n; i++ {
+    for j = 0 < n; j++ { steps += 1; }
 }
 jout << steps << "\n";
 }
@@ -87,12 +81,9 @@ jout << list.len << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int[] list = arr(4);
-    for i in 1..6 { list.push(i * i); }
+    for i = 1 < 6; i++ { list.push(i * i); }
     jout << "len " << list.len << "\n";
     jout << "first " << list[0] << " last " << list[list.len - 1] << "\n";
     list.pop();
@@ -114,9 +105,6 @@ after pop 4
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int[] a = arr(2);
 a.push(3);
@@ -149,9 +137,6 @@ jout << st[st.len - 1] << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 int[] st;
 
 fnv push(int x) { st.push(x); }
@@ -184,9 +169,6 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 int[] st;
 
 fnv main() {
@@ -222,9 +204,6 @@ buf.push(0); buf.push(0); buf.push(0);
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 int[] buf;
 int head = 0;
 int count = 0;
@@ -246,8 +225,8 @@ fn dequeue() {
 
 fnv main() {
     buf = arr(cap);
-    for i in 0..cap { buf.push(0); }
-    for i in 1..6 { jout << enqueue(i * 10) << " "; }
+    for i = 0 < cap; i++ { buf.push(0); }
+    for i = 1 < 6; i++ { jout << enqueue(i * 10) << " "; }
     jout << "\n";
     jout << dequeue() << " " << dequeue() << "\n";
 }
@@ -266,9 +245,6 @@ true true true true false
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 int[] buf;
 int head = 0;
 int cap = 3;
@@ -304,7 +280,6 @@ if ages.has("ann") { jout << ages.get("ann") << "\n"; }
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     Map<String, int> ages;
@@ -330,7 +305,6 @@ zed not found
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
 Map<String, int> m;
@@ -355,9 +329,6 @@ jout << m.get("x") << " " << m.len << "\n";
 
 กำหนด lo และ hi เป็นขอบของช่วง คำนวณ mid แล้วเปรียบเทียบ ทำซ้ำจนพบค่า หรือจนช่วงว่าง
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int[] a = arr(4);
     a.push(1); a.push(3); a.push(5); a.push(7);
@@ -370,9 +341,6 @@ fnv main() {
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn find(int[] a, int x) {
     int lo = 0;
     int hi = a.len - 1;
@@ -386,7 +354,7 @@ fn find(int[] a, int x) {
 
 fnv main() {
     int[] a = arr(8);
-    for i in 0..8 { a.push(i * 3); }
+    for i = 0 < 8; i++ { a.push(i * 3); }
     jout << find(a, 9) << " " << find(a, 10) << " " << find(a, 21) << "\n";
 }
 ```
@@ -403,12 +371,9 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int[] a = arr(5);
-for i in 0..5 { a.push(i * 2); }
+for i = 0 < 5; i++ { a.push(i * 2); }
 int lo = 0;
 int hi = a.len - 1;
 int mid = (lo + hi) / 2;
@@ -431,13 +396,10 @@ jout << a[mid] << "\n";
 
 เรียงแทรก: ดึงค่าที่ i ออกมา แล้วเลื่อนค่าที่มากกว่าไปทางขวา แล้ววางค่านั้นลงช่องที่ว่าง
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int[] a = arr(3);
     a.push(3); a.push(1); a.push(2);
-    for i in 1..a.len {
+    for i = 1 < a.len; i++ {
         int x = a[i];
         int j = i - 1;
         while j >= 0 && a[j] > x {
@@ -452,11 +414,8 @@ fnv main() {
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv insertion(int[] a) {
-    for i in 1..a.len {
+    for i = 1 < a.len; i++ {
         int x = a[i];
         int j = i - 1;
         while j >= 0 {
@@ -472,7 +431,7 @@ fnv main() {
     int[] a = arr(4);
     a.push(5); a.push(2); a.push(4); a.push(1);
     insertion(a);
-    for i in 0..a.len { jout << a[i] << "\n"; }
+    for i = 0 < a.len; i++ { jout << a[i] << "\n"; }
 }
 ```
 
@@ -491,13 +450,10 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int[] a = arr(3);
 a.push(3); a.push(1); a.push(2);
-for i in 1..a.len {
+for i = 1 < a.len; i++ {
     int x = a[i];
     int j = i - 1;
     while j >= 0 && a[j] > x {
@@ -525,9 +481,6 @@ jout << a[0] << a[1] << a[2] << "\n";
 
 เก็บโหนดในอาเรย์ key, left, right และใช้ดัชนีเป็นตัวชี้ เมื่อแทรก ให้เดินจากราก ไปซ้ายถ้าเล็กกว่า ไปขวาถ้าใหญ่กว่า จนพบช่องว่าง
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int[] key = arr(2);
     key.push(50); key.push(30);
@@ -539,9 +492,6 @@ fnv main() {
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 int[] key;
 int[] left;
 int[] right;
@@ -575,7 +525,7 @@ fnv main() {
     int root = 0 - 1;
     int[] data = arr(3);
     data.push(50); data.push(30); data.push(70);
-    for i in 0..data.len { root = insert(root, data[i]); }
+    for i = 0 < data.len; i++ { root = insert(root, data[i]); }
     inorder(root);
     jout << "\n";
 }
@@ -593,9 +543,6 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int[] a = arr(3);
 a.push(10); a.push(20); a.push(30);
@@ -618,9 +565,6 @@ jout << a[0] + a[2] << "\n";
 
 push ใส่ค่าท้ายอาเรย์แล้ว sift up คือสลับกับแม่ถ้าน้อยกว่า pop เอาค่าที่รากออก เอาค่าท้ายมาไว้ที่ราก แล้ว sift down คือสลับกับลูกที่เล็กที่สุดจนเสร็จ
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int[] h = arr(2);
     h.push(1); h.push(5);
@@ -630,9 +574,6 @@ fnv main() {
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 int[] h;
 
 fnv push(int x) {
@@ -683,9 +624,6 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int[] h = arr(3);
 h.push(2); h.push(7); h.push(4);
@@ -708,9 +646,6 @@ jout << h[0] + h[1] + h[2] << "\n";
 
 เก็บกราฟเป็นรายการเพื่อนบ้านของแต่ละโหนด เริ่มที่โหนดต้นทางในคิว ดึงโหนดออกมาทีละตัว และเพิ่มเพื่อนบ้านที่ยังไม่เจอพร้อมระยะ +1
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int[] dist = arr(2);
     dist.push(0); dist.push(0 - 1);
@@ -724,15 +659,12 @@ fnv main() {
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int n = 4;
     int[] ea = arr(3); int[] eb = arr(3);
     ea.push(0); eb.push(1); ea.push(1); eb.push(2); ea.push(0); eb.push(3);
     int[] dist = arr(n);
-    for v in 0..n { dist.push(0 - 1); }
+    for v = 0 < n; v++ { dist.push(0 - 1); }
     int[] queue = arr(n);
     queue.push(0);
     dist[0] = 0;
@@ -740,14 +672,14 @@ fnv main() {
     while qh < queue.len {
         int v = queue[qh];
         qh += 1;
-        for e in 0..ea.len {
+        for e = 0 < ea.len; e++ {
             int w = -1;
             if ea[e] == v { w = eb[e]; }
             if eb[e] == v { w = ea[e]; }
             if w >= 0 && dist[w] < 0 { dist[w] = dist[v] + 1; queue.push(w); }
         }
     }
-    for v in 0..n { jout << dist[v] << "\n"; }
+    for v = 0 < n; v++ { jout << dist[v] << "\n"; }
 }
 ```
 
@@ -766,9 +698,6 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int[] d = arr(3);
 d.push(0); d.push(0 - 1); d.push(0 - 1);
@@ -792,9 +721,6 @@ jout << d[1] << "\n";
 
 เขียนฟังก์ชันที่ทำเครื่องหมาย node แล้วเรียกตัวเองกับเพื่อนบ้านที่ยังไม่ถูกเยี่ยม การนับโหนดที่ไปถึงได้ทำได้ด้วยตัวนับที่เพิ่มขึ้นในแต่ละการเยี่ยม
 ```jex
-#import <stdlib>
-using stdlib;
-
 int count = 0;
 
 fnv visit(int v) {
@@ -810,9 +736,6 @@ fnv main() {
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 int n = 4;
 bool[] seen;
 int count = 0;
@@ -822,7 +745,7 @@ int[] eb;
 fnv visit(int v) {
     seen[v] = true;
     count += 1;
-    for e in 0..ea.len {
+    for e = 0 < ea.len; e++ {
         int w = -1;
         if ea[e] == v { w = eb[e]; }
         if eb[e] == v { w = ea[e]; }
@@ -832,7 +755,7 @@ fnv visit(int v) {
 
 fnv main() {
     seen = arr(n);
-    for i in 0..n { seen.push(false); }
+    for i = 0 < n; i++ { seen.push(false); }
     ea = arr(3); eb = arr(3);
     ea.push(0); eb.push(1); ea.push(1); eb.push(2); ea.push(0); eb.push(3);
     visit(0);
@@ -852,9 +775,6 @@ reached 4
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 int c = 0;
 
 fnv f(int n) {
@@ -884,28 +804,22 @@ jout << c << "\n";
 
 กำหนดความหมายของ dp[i] ให้ชัด เขียนสูตรที่ dp[i] พึ่งค่าที่เล็กกว่า แล้ววนจากค่าเริ่มต้นไปถึงค่าที่ต้องการ
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int[] dp = arr(4);
     dp.push(0); dp.push(1);
-    for i in 2..4 { dp.push(dp[i - 1] + dp[i - 2]); }
+    for i = 2 < 4; i++ { dp.push(dp[i - 1] + dp[i - 2]); }
     jout << dp[3] << "\n";
 }
 ```
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fn fib(int n) {
     if n < 2 { return n; }
     int[] dp = arr(n + 1);
     dp.push(0);
     dp.push(1);
-    for i in 2..n + 1 { dp.push(dp[i - 1] + dp[i - 2]); }
+    for i = 2 < n + 1; i++ { dp.push(dp[i - 1] + dp[i - 2]); }
     return dp[n];
 }
 
@@ -930,13 +844,10 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int a = 0;
 int b = 1;
-for i in 0..5 {
+for i = 0 < 5; i++ {
     int t = a + b;
     a = b;
     b = t;

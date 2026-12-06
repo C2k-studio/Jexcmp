@@ -923,6 +923,56 @@ struct Span<T> {
 
 Span<T> span<T>(T[] a, i64 lo, i64 hi);
 
+// Pool<T>: a fixed stock of equal things (bullets, particles, connections). The places are made once; take() gives one in a few
+// instructions (null when all are in use, unless the pool may grow), give(p) puts it back. A place never moves and never fragments, so a
+// program that runs for days uses the same memory. The free places form a list inside themselves (no extra memory for the list); one bit
+// for each place says if it is taken, so a give of a place twice or of a place of another pool is found at once (it throws).
+//   pool<Bullet> bullets(1000);         // the word `pool` of the language: the same as  Pool<Bullet> bullets = Pool<Bullet>::make(1000, 0);
+//   pool<Bullet> g;  ...  g.size(1000, 0);   // a global has no size at its declaration: it is given in main, once
+//   Bullet^ b = bullets.take();         // a place filled with zeros, or null
+//   bullets.give(b);
+//   jout << bullets.used << " of " << bullets.cap << "\n";
+// pool<T> name(n, grow) adds a block of n places when it is full. Do not call a method of a struct `init`: that name is the constructor.
+void pool_poke(i64 a, i64 v);
+i64 pool_peek(i64 a);
+
+struct Pool<T> {
+    i64 want;
+          // the places of a block
+    i64 more;
+          // 1: a new block when full
+    i64 stride;
+        // the bytes of a place (a multiple of 8, at least 8)
+    i64 head;
+          // the address of the first free place, 0 = none
+    i64 used;
+          // the places that are taken
+    i64 cap;
+           // all the places
+    i64[] blocks;
+      // the address of each block
+    i64[] bits;
+        // one bit for each place: 1 = taken
+
+    static Pool<T> make(i64 n, i64 grow);
+
+    // a pool that was declared with no size (a global: `pool<T> name;`) gets its places here, once, before the first take
+    void size(self, i64 n, i64 grow);
+
+    void setup(self);
+
+    bool add_block(self);
+
+    // the number of a place (block * places + place), or -1 when the address is not a place of this pool
+    i64 id_of(self, i64 a);
+
+    T^ take(self);
+
+    void give(self, T^ p);
+
+    void free(self);
+}
+
 // JSON: Json::parse(text) gives a document, a table of nodes; a node is a number (-1 means "none").
 //   JsonDoc doc = Json::parse(text)?;
 //   int name = doc.get(doc.root(), "name");          String s = doc.text(name);

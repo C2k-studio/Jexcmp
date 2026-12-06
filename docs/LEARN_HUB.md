@@ -35,6 +35,9 @@ One page that points to every tutorial of the project, in the order a person wou
 | [10 To your own kernel](learn/10-boot-and-kernel.md) | boot, bare metal, the ladder of steps |
 | [11 Files and system calls](learn/11-files-and-calls.md) | how a program asks the kernel: files, processes, pipes, signals |
 | [12 Registers and a simulator](learn/12-registers-and-simulator.md) | the system registers of ARM64, and simu86 to look inside |
+| [The teaching map](learn/MAP.md) | **one table from the first program to the kernel, the GPU, the CPU and an emulator**: our lesson, the library and what is still to be written |
+| [Outside lessons](outside/README.md) | **not ours, kept apart:** free lessons of others for the machine, booting a kernel, the emulator and the JIT, the GPU and drivers, each with the lesson of ours that comes with it |
+| [Targets and modes](TARGET.md) · [ไทย](TARGET.th.md) | the map: hosted, language only, machine (`#target`), raw file; what each gives and lacks |
 | [Bare metal in depth](BARE.md) · [ไทย](BARE.th.md) | programs with no operating system |
 | [Glossary of `Sys`](GLOSSARY.md) · [ไทย](GLOSSARY.th.md) | every name of the system layer and of the ARM64 system registers, in plain words |
 | [The GPU in depth](GPU.md) | compute shaders and the GPU path |

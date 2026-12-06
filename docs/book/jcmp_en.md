@@ -9,9 +9,6 @@ Write the file, then compile it with the name of the output after -o, and run th
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "compiled and running\n";
 }
@@ -31,9 +28,6 @@ compiled and running
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << "a" << "\n";
 jout << "b";
@@ -54,9 +48,6 @@ Put main in a .jex file. Put shared functions in a .j file and import them where
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "main is the start\n";
 }
@@ -76,9 +67,6 @@ main is the start
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << "start\n";
 }
@@ -98,9 +86,6 @@ Choose the type by the size of the value. When you store a value in a small type
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     i8 a = 100;
     i8 b = 100;
@@ -126,9 +111,6 @@ fnv main() {
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 i8 x = 127;
 int y = x + 1;
@@ -150,9 +132,6 @@ Use an unsigned type when the value can never be negative. Compare, divide and s
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     u8 b = 250;
     b += 10;
@@ -174,9 +153,6 @@ fnv main() {
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 u8 b = 255;
 b += 1;
@@ -198,9 +174,6 @@ Write a decimal number like 2.5 and it becomes a double. To divide two int value
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int n = 7;
     double half = (double)n / 2.0;
@@ -222,9 +195,6 @@ fnv main() {
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int a = 5;
 jout << (double)a / 2.0 << "\n";
@@ -245,9 +215,6 @@ Put the type in brackets before the value. The cast applies to the value right a
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     double x = 3.9;
     int whole = (int)x;
@@ -269,9 +236,6 @@ fnv main() {
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int n = -1;
 u32 back = (u32)n;
@@ -293,9 +257,6 @@ Write \n at the end of a line of text, or write nl after a value. The example sh
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "first\n";
     jout << "second" << nl;
@@ -317,9 +278,6 @@ second
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << "a" << nl;
 jout << "b" << "\n";
@@ -340,9 +298,6 @@ Go to the line first. Read the message and find the word that names the problem,
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int count = 3;
     jout << count << "\n";
@@ -363,9 +318,6 @@ fnv main() {
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int count = 3;
 jout << count << "\n";
@@ -386,9 +338,6 @@ Store the answer of a comparison in a bool, or write the comparison directly aft
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     bool ok = 7 > 3;
     if ok { jout << "yes\n"; }
@@ -412,9 +361,6 @@ zero
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 bool b = 2 == 2;
 if b { jout << "same\n"; }
@@ -435,9 +381,6 @@ Write a character in single quotes. Use char for a single character and a string
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     char letter = 'A';
     char next = letter + 1;
@@ -459,9 +402,6 @@ A B
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 char c = 'a';
 jout << c << "\n";
@@ -482,9 +422,6 @@ Use / to find how many times one number fits into another, and % to find what is
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int a = 17;
     jout << a / 5 << " " << a % 5 << "\n";
@@ -505,9 +442,6 @@ fnv main() {
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << 10 % 4 << "\n";
 }
@@ -527,9 +461,6 @@ Write the operator between two values. The example uses 6 and shows each operato
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int x = 6;
     jout << (x & 3) << " " << (x | 1) << " " << (x xor 5) << " " << (x << 2) << " " << (x >> 1) << "\n";
@@ -550,9 +481,6 @@ fnv main() {
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int y = 8;
 jout << (y >> 2) << "\n";
@@ -573,13 +501,10 @@ Declare the array with its size and optional values in braces. Use a for loop wi
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int sizes[4] = {2, 4, 6, 8};
     int sum = 0;
-    for i in 0..sizes.len { sum += sizes[i]; }
+    for i = 0 < sizes.len; i++ { sum += sizes[i]; }
     jout << "sum " << sum << " last " << sizes[3] << "\n";
 }
 ```
@@ -598,9 +523,6 @@ sum 20 last 8
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int a[3] = {1, 2, 3};
 jout << a.len << "\n";
@@ -621,9 +543,6 @@ Declare the fields with their types. Write methods that read self.x and self.y. 
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct Point {
     int x;
     int y;
@@ -653,9 +572,6 @@ fnv main() {
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 struct Box {
 int w;
 int h;
@@ -684,9 +600,6 @@ Declare the enum with its names. Write a function that takes the enum and uses s
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 enum class Way { North, South };
 
 fnv show(Way d) {
@@ -715,9 +628,6 @@ down
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 enum class Light { Red, Green };
 
 fnv main() {
@@ -743,14 +653,11 @@ Write #define NAME value after the imports and before main. Use the name where t
 **Example.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 #define MAX 5
 
 fnv main() {
     int total = 0;
-    for i in 0..MAX { total += i; }
+    for i = 0 < MAX; i++ { total += i; }
     jout << total << "\n";
 }
 ```
@@ -769,9 +676,6 @@ fnv main() {
 - Predict the output:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 #define N 3
 
 fnv main() {

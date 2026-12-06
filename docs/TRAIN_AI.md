@@ -59,13 +59,13 @@ void main() {
     double loss = n.fit(x, y, 4000, 0.1);
     Tensor o = n.predict(x);
     jout << "loss<0.001: " << (loss < 0.001) << "\n";
-    for i in 0..4 { jout << (o.d[i] > 0.5) << " "; }
+    for i = 0 < 4; i++ { jout << (o.d[i] > 0.5) << " "; }
     jout << "\n";
     n.save("_t506.jw");
     Network m = Network::load("_t506.jw");
     Tensor o2 = m.predict(x);
     bool same = true;
-    for i in 0..4 { double d = o2.d[i] - o.d[i]; if d > 0.000001 || d < 0.0 - 0.000001 { same = false; } }
+    for i = 0 < 4; i++ { double d = o2.d[i] - o.d[i]; if d > 0.000001 || d < 0.0 - 0.000001 { same = false; } }
     jout << "reloaded same: " << same << "\n";
     Fs::remove("_t506.jw");
 }
@@ -108,7 +108,7 @@ void main() {
     Tensor32 xs = Tensor32::from_list(4, 2, xv);
     Tensor32 ys = Tensor32::from_list(4, 1, yv);
     double last = 1.0;
-    for step in 0..3000 {
+    for step = 0 < 3000; step++ {
         int x = g.input(xs);
         int h = g.tanh(g.add(g.matmul(x, w1), b1));
         int o = g.sigmoid(g.add(g.matmul(h, w2), b2));
@@ -143,13 +143,13 @@ The steps inside the loop are the training pattern of every example below:
 Two rings of points are classified by two layers (`Linear`, `tanh`, `softmax_ce`). Each epoch shuffles the 60 rows (`shuffled(60, epoch + 1)`), takes batches of 20 (`gather`), and calls `g.clip(5.0)` and `g.adamw(Sched::cosine(epoch, total, 5, 0.05, 0.001), 0.001)` on every batch. An excerpt of the training loop (verbatim from the test):
 
 ```jex
-    for epoch in 0..total {
+    for epoch = 0 < total; epoch++ {
         int[] order = shuffled(60, epoch + 1);
         int b = 0;
         while b < 60 {
             int[] idx = arr(20);
             int[] bc = arr(20);
-            for q in 0..20 { idx.push(order[b + q]); bc.push(cls[order[b + q]]); }
+            for q = 0 < 20; q++ { idx.push(order[b + q]); bc.push(cls[order[b + q]]); }
             int h = g.tanh(g.apply(l1, g.input(xs.gather(idx))));
             int loss = g.softmax_ce(g.apply(l2, h), bc);
             if epoch == 0 && b == 0 { first = (double)g.value(loss).d[0]; }

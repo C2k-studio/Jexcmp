@@ -20,7 +20,7 @@ fn main() {
     String[] lines = Fs::read_lines(path).take();       // take(): the value, or stop with a message when the file cannot be read
     int words = 0;
     String longest = "";
-    for i in 0..lines.len {
+    for i = 0 < lines.len; i++ {
         words += lines[i].split(" ").len;
         if lines[i].len > longest.len { longest = lines[i] + ""; }
     }
@@ -79,7 +79,7 @@ fn main() {
     names.push("apple"); names.push("kiwi"); names.push("watermelon");
     double[] prices = arr(3);
     prices.push(1.5); prices.push(0.25); prices.push(12.0);
-    for i in 0..names.len {
+    for i = 0 < names.len; i++ {
         jout << pad(names[i], 12) << padl(fmt(prices[i], 2), 8) << "\n";
     }
     jout << tohex(255) << " " << tobin(10) << " " << Fmt::thousands(1234567) << " " << Fmt::percent(0.256, 1) << " " << Fmt::bytes(1536) << "\n";
@@ -114,7 +114,7 @@ fn main() {
     Player[] ps = arr(4);
     String[] names = arr(3);
     names.push("Mali"); names.push("Somchai"); names.push("Nok");
-    for i in 0..names.len {
+    for i = 0 < names.len; i++ {
         Player p;
         p.name = names[i] + "";
         p.score = (i * 7) % 5;
@@ -122,8 +122,8 @@ fn main() {
     }
     ps[0].add(10);
     // a bubble sort on the score, highest first
-    for a in 0..ps.len {
-        for b in 0..ps.len - 1 - a {
+    for a = 0 < ps.len; a++ {
+        for b = 0 < ps.len - 1 - a; b++ {
             if ps[b].score < ps[b + 1].score {
                 Player t = ps[b];
                 ps[b] = ps[b + 1];
@@ -131,7 +131,7 @@ fn main() {
             }
         }
     }
-    for i in 0..ps.len { jout << ps[i].describe() << "\n"; }
+    for i = 0 < ps.len; i++ { jout << ps[i].describe() << "\n"; }
     return 0;
 }
 ```
@@ -189,23 +189,23 @@ fn main() {
     String text = "the cat and the dog and the bird";
     Map<String, int> count;
     String[] words = text.split(" ");
-    for i in 0..words.len {
+    for i = 0 < words.len; i++ {
         if count.has(words[i]) { count.put(words[i], count.get(words[i]) + 1); }
         else { count.put(words[i], 1); }
     }
     String[] keys = count.keys_list();
     // sort the keys (a bubble sort: the list is short)
-    for a in 0..keys.len {
-        for b in 0..keys.len - 1 - a {
+    for a = 0 < keys.len; a++ {
+        for b = 0 < keys.len - 1 - a; b++ {
             if keys[b] > keys[b + 1] { String t = keys[b] + ""; keys[b] = keys[b + 1] + ""; keys[b + 1] = t; }
         }
     }
-    for i in 0..keys.len { jout << pad(keys[i], 6) << count.get(keys[i]) << "\n"; }
+    for i = 0 < keys.len; i++ { jout << pad(keys[i], 6) << count.get(keys[i]) << "\n"; }
     Set<int> seen;
     int dup = 0;
     int[] nums = arr(6);
     nums.push(3); nums.push(1); nums.push(3); nums.push(2); nums.push(1); nums.push(3);
-    for i in 0..nums.len { if !seen.add(nums[i]) { dup += 1; } }
+    for i = 0 < nums.len; i++ { if !seen.add(nums[i]) { dup += 1; } }
     jout << seen.len << " different, " << dup << " repeats\n";
     return 0;
 }
@@ -234,7 +234,7 @@ fn main() {
     JsonDoc doc = Json::parse(src).take();
     jout << doc.text(doc.get(doc.root(), "name")) << " " << doc.number(doc.get(doc.root(), "version")) << "\n";
     int tags = doc.get(doc.root(), "tags");
-    for i in 0..doc.len(tags) { jout << "tag " << doc.text(doc.at(tags, i)) << "\n"; }
+    for i = 0 < doc.len(tags); i++ { jout << "tag " << doc.text(doc.at(tags, i)) << "\n"; }
     jout << doc.dump(doc.root()).len << "\n";
     return 0;
 }
@@ -404,7 +404,7 @@ fn main() {
     String[] parts = t.split(" ");
     jout << parts.len << " words, the last is " << parts[parts.len - 1] << "\n";
     String r = "";
-    for i in 0..parts.len { r += parts[i].slice(0, 1); }
+    for i = 0 < parts.len; i++ { r += parts[i].slice(0, 1); }
     jout << r << "\n";
     jout << stg(42) + "/" + stg(7) << " " << "12".to_int() + 1 << "\n";
     return 0;
@@ -468,7 +468,7 @@ fn parse(String s) {
 fn main() {
     String[] inputs = arr(2);
     inputs.push("41"); inputs.push("");
-    for i in 0..inputs.len {
+    for i = 0 < inputs.len; i++ {
         defer { jout << "done with " << i << "\n"; }
         try {
             jout << parse(inputs[i]) + 1 << "\n";

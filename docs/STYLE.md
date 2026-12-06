@@ -4,9 +4,6 @@ Short is good when a person can still see what it does. These are the habits of 
 
 ## 1. Say a value in the text: `{ }` inside a string
 ```jex
-#import <stdlib>
-using stdlib;
-
 int main() {
     int n = 3;
     String name = "tea";
@@ -23,7 +20,6 @@ Not: `jout << "n=" << n << ", the next is " << n + 1 << ...`. (`{{` and `}}` wri
 ## 2. A default for a missing value: `.or(default)`
 ```jex
 #import <stdlib>
-using stdlib;
 
 int main() {
     String home = Env::get("J2K_NOT_SET_XYZ").or("/tmp");
@@ -41,7 +37,6 @@ Not an eight line `switch` to read an `Option`.
 ## 3. The smaller, the larger, the absolute value: `min` `max` `abs` `clamp`
 ```jex
 #import <stdlib>
-using stdlib;
 
 int main() {
     int w = 40;

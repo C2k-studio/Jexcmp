@@ -12,9 +12,6 @@ share the work. Every example here was compiled and run on the author's phone (A
 `p[i]` counts in elements (there is no `p + 1`).
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 int main() {
     int x = 10;
     int^ p = @x;
@@ -77,9 +74,6 @@ pointer to a function without `move` only lends it.
 `Mem::alloc(bytes)` and `Mem::free(p)` are the same heap called by name. The bracket forms are a shorter way to write `alloc` and `free`; `n` counts **elements**, not bytes.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 int main() {
     alloc[int^ p = 4];                      // 4 ints; the compiler frees p at the end of main
     p[0] = 3;
@@ -107,7 +101,6 @@ number for an error. `Error::reason(n)` says the error in words.
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 int main() {
     int fd = Sys::open_write("sys_example.txt");
@@ -135,7 +128,6 @@ true
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 int main() {
     int^ big = (int^)Sys::mmap(4096);
@@ -166,15 +158,12 @@ use a `Mutex` (`lock()`, `unlock()`; see the example in LANGUAGE.md "Threads and
 parts). Each iteration must be independent; no `break`, `return` or nested `#multithread` inside.
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 int squares[1000];
 
 int main() {
     int offset = 5;
     #multithread
-    for i in 0..1000 {
+    for i = 0 < 1000; i++ {
         squares[i] = i * i + offset;
     }
     jout << squares[999] << "\n";
@@ -203,7 +192,7 @@ int lock;
 int counter;
 
 void bump(void^ arg) {
-    for i in 0..500 {
+    for i = 0 < 500; i++ {
         while Atomic::cas(@lock, 0, 1) != 0 { }    // spin until it was 0 and is now 1
         counter += 1;
         Atomic::store(@lock, 0);                   // release

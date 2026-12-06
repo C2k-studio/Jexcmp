@@ -19,7 +19,7 @@ The CPU starts the next instructions before the first one is done (a pipeline), 
 #import <stdlib>
 int sum_to(int n) {
     int s = 0;
-    for i in 0..n { s += i; }
+    for i = 0 < n; i++ { s += i; }
     return s;
 }
 int main() { jout << sum_to(100) << "\n"; return 0; }

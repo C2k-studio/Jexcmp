@@ -6,6 +6,8 @@
 
 คอมไพเลอร์เขียนด้วย Jex เอง และคอมไพล์ตัวเองได้ (self-hosting) พัฒนาทั้งหมดบนมือถือ (ARM64, Termux)
 
+> **เริ่มที่นี่** [ศูนย์สารบัญบทเรียน](docs/LEARN_HUB.th.md): ทุกบทเรียนเรียงตามลำดับ แยกเป็นส่วน (ภาษา, เครื่องและ kernel, ไลบรารี, เครื่องมือและแอป) · [แผนที่การเรียน](docs/learn/MAP.md): จากโปรแกรมแรกถึง kernel, GPU และ emulator
+
 ## ติดตั้ง
 ต้องใช้เครื่อง Linux **ARM64** (มือถือที่มี Termux ได้) และ `curl` หรือ `wget` (Termux: `pkg install curl wget`)
 คอมไพเลอร์เป็นไฟล์เดียว ปล่อยเป็น [release](https://github.com/C2k-studio/Jexcmp/releases)
@@ -98,6 +100,7 @@ jcmp hi.jex -o hi && ./hi
 * รองรับเฉพาะ Linux **ARM64**
 
 ## เอกสาร
+* ศูนย์สารบัญบทเรียนทั้งหมด: [docs/LEARN_HUB.th.md](docs/LEARN_HUB.th.md)
 * บทเรียนทีละขั้น: [docs/TUTORIAL.th.md](docs/TUTORIAL.th.md) (ภาษาอังกฤษ: [docs/TUTORIAL.md](docs/TUTORIAL.md))
 * วิธีใช้และการ build/ทดสอบ: [docs/USAGE.md](docs/USAGE.md)
 * ทัวร์ภาษา: [docs/LANGUAGE.md](docs/LANGUAGE.md) (ภาษาอังกฤษ)

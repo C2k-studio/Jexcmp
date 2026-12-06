@@ -22,7 +22,7 @@ i64 collatz(i64 n) {
 }
 
 fnv main() {
-    for n in 1..8 { jout << n << ": " << collatz(n) << " steps\n"; }
+    for n = 1 < 8; n++ { jout << n << ": " << collatz(n) << " steps\n"; }
 }
 ```
 Entry: `main`. Data: one number `n` that changes. Verbs: `collatz`. By hand, `n = 3`: 3, 10, 5, 16, 8, 4, 2, 1 is 7 steps. Run it and see if your count is right.

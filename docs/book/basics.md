@@ -11,9 +11,6 @@
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int a = 2;
     int b = 3;
@@ -34,9 +31,6 @@ result 5
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int x = 6;
 jout << x * 7 << "\n";
@@ -48,9 +42,6 @@ jout << x * 7 << "\n";
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << 10 - 4 * 2 << "\n";
 }
@@ -70,9 +61,6 @@ jout << 10 - 4 * 2 << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     // this text is software: a program that the computer runs
     int speed = 3;
@@ -93,9 +81,6 @@ distance 12 km
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int speed = 3;
 jout << "km " << speed * 4 << "\n";
@@ -109,9 +94,6 @@ jout << "km " << speed * 4 << "\n";
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int n = 0;
 n += 5;
@@ -133,13 +115,10 @@ jout << n << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     // each turn of this loop is a few CPU instructions: fetch, decode, execute
     int total = 0;
-    for i in 1..5 {
+    for i = 1 < 5; i++ {
         total += i;
     }
     jout << "sum " << total << "\n";
@@ -158,12 +137,9 @@ sum 10
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int sum = 0;
-for i in 1..4 { sum += i; }
+for i = 1 < 4; i++ { sum += i; }
 jout << sum << "\n";
 }
 ```
@@ -186,9 +162,6 @@ jout << sum << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int a = 10;
     int b = 20;
@@ -211,9 +184,6 @@ one int takes 8 bytes
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int x = 4;
 x = x * x;
@@ -241,7 +211,6 @@ jout << x << "\n";
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     i32 f = File::open("note.txt", FileMode::Write);
@@ -268,7 +237,6 @@ saved on disk
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
 char line[64];
@@ -300,9 +268,6 @@ jout << line << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     // output: the program sends text to the screen with jout
     int price = 25;
@@ -325,9 +290,6 @@ total 100
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int a = 4;
 int b = 5;
@@ -343,9 +305,6 @@ jout << "out " << a * b << "\n";
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << "a" << "b" << 3 << "\n";
 }
@@ -365,9 +324,6 @@ jout << "a" << "b" << 3 << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     String text = "42";
     int n = text.to_int();
@@ -389,9 +345,6 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 String s = "7";
 int n = s.to_int();
@@ -417,12 +370,9 @@ jout << n * 6 << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv show_bits(int n) {
     String s = "";
-    for i in 0..4 {
+    for i = 0 < 4; i++ {
         s.push((char)(48 + ((n >> (3 - i)) & 1)));
     }
     jout << s << "\n";
@@ -447,9 +397,6 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << (6 & 3) << "\n";
 }
@@ -460,9 +407,6 @@ jout << (6 & 3) << "\n";
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << (1 << 3) << "\n";
 }
@@ -485,9 +429,6 @@ jout << (1 << 3) << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     char c = 'A';
     jout << (int)c << "\n";
@@ -512,9 +453,6 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 char c = 'B';
 jout << (int)c << "\n";
@@ -528,9 +466,6 @@ jout << (int)c << "\n";
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 String w = "ab";
 jout << w.len << "\n";
@@ -552,7 +487,6 @@ jout << w.len << "\n";
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
     // the operating system answers: a variable that is not set gives an empty Option
@@ -576,7 +510,6 @@ the program asked the system for it
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fnv main() {
 Option<String> v = Env::get("J2K_SURELY_NOT_SET");
@@ -602,9 +535,6 @@ jout << v.is_some() << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     String dir = "docs";
     String path = dir + "/" + "plan.txt";
@@ -624,9 +554,6 @@ docs/plan.txt has 13 characters
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 String d = "a";
 String p = d + "/" + "b.txt";
@@ -652,9 +579,6 @@ URL เช่น http://example.com/a แบ่งเป็นสามส่ว
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     String url = "http://example.com/a";
     int at = url.find("://");
@@ -676,9 +600,6 @@ host and path example.com/a
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 String u = "https://x.io/p";
 jout << u.find("://") << "\n";
@@ -703,12 +624,9 @@ jout << u.find("://") << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     // this file becomes machine instructions; the program starts at main
-    for i in 1..4 {
+    for i = 1 < 4; i++ {
         jout << "instruction " << i << " runs\n";
     }
 }
@@ -728,11 +646,8 @@ instruction 3 runs
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
-for i in 1..3 { jout << i << "\n"; }
+for i = 1 < 3; i++ { jout << i << "\n"; }
 }
 ```
   ผลลัพธ์ที่ได้: `1 / 2`. for i in 1..3 วนได้ 1 และ 2 โดยไม่รวม 3 ตามที่ภาษาตั้งไว้
@@ -754,14 +669,11 @@ for i in 1..3 { jout << i << "\n"; }
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int nums[5];
     nums[0] = 4; nums[1] = 9; nums[2] = 2; nums[3] = 7; nums[4] = 5;
     int best = nums[0];
-    for i in 1..5 {
+    for i = 1 < 5; i++ {
         if nums[i] > best { best = nums[i]; }
     }
     jout << "largest " << best << "\n";
@@ -780,12 +692,9 @@ largest 9
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int count = 0;
-for i in 0..3 { count += 1; }
+for i = 0 < 3; i++ { count += 1; }
 jout << count << "\n";
 }
 ```

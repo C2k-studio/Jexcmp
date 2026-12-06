@@ -680,6 +680,17 @@ void gen_item() {
         } else if is_letter(b[i]) {
             i64 k = gen_word(b, i, n, @word);
             i64 ti = gen_find_tpl(@word);
+            if ti < 0 && str_eq(@word, "pool") {
+                // the word pool of the language (pool<T> name ...): a use of Pool<T>, when a name follows the >
+                i64 q = gen_blanks(b, k, n);
+                if q < n && b[q] == '<' {
+                    i64 qe = gen_args(b, q, n, @args);
+                    if qe > 0 {
+                        i64 qn = gen_blanks(b, qe, n);
+                        if qn < n && is_letter(b[qn]) { ti = gen_find_tpl("Pool"); }
+                    }
+                }
+            }
             if ti >= 0 {
                 i64 nx = gen_blanks(b, k, n);
                 if nx < n && b[nx] == '<' {

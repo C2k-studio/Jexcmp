@@ -1061,8 +1061,71 @@ i64 mt_base;                 // loop_depth at its start
 // The body becomes a separate routine inside this function's code ("worker"); __Mt::run starts
 // several threads that each run it for a part of a..b. Variables of the enclosing function are
 // reached through x26 (the enclosing frame); variables made inside the body live in the worker's frame.
+// the counting loop of the owner, for i = a < b; i++ {  (docs/syntax-design.md 111), is read as  for i in a..b {  here
+// (the current token is `for`; the text after it is looked at before any token is taken)
+void mt_new_form() {
+    i64 k = 0;
+    while is_space(lc(k)) { k += 1; }
+    char nm[64];
+    i64 nn = 0;
+    while is_letter(lc(k)) || is_digit(lc(k)) || lc(k) == '_' {
+        if nn >= 60 { return; }
+        nm[nn] = lc(k);
+        nn += 1;
+        k += 1;
+    }
+    nm[nn] = 0;
+    if nn == 0 { return; }
+    while is_space(lc(k)) { k += 1; }
+    if lc(k) != '=' || lc(k + 1) == '=' { return; }
+    k += 1;
+    char ra[200];
+    char rb[200];
+    i64 an = 0;
+    i64 depth = 0;
+    while true {
+        i64 c = lc(k);
+        if c == 0 || c == ';' || c == '{' || c == 10 || an >= 190 { return; }
+        if c == '(' || c == '[' { depth += 1; }
+        if c == ')' || c == ']' { depth -= 1; }
+        if c == '<' && depth == 0 { break; }
+        ra[an] = c;
+        an += 1;
+        k += 1;
+    }
+    ra[an] = 0;
+    k += 1;
+    i64 bn = 0;
+    depth = 0;
+    while true {
+        i64 c2 = lc(k);
+        if c2 == 0 || c2 == '{' || c2 == 10 || bn >= 190 { return; }
+        if c2 == '(' || c2 == '[' { depth += 1; }
+        if c2 == ')' || c2 == ']' { depth -= 1; }
+        if c2 == ';' && depth == 0 { break; }
+        rb[bn] = c2;
+        bn += 1;
+        k += 1;
+    }
+    rb[bn] = 0;
+    char txt[420];
+    txt[0] = 0;
+    append_text(@txt, "for ");
+    append_text(@txt, @nm);
+    append_text(@txt, " in ");
+    append_text(@txt, @ra);
+    append_text(@txt, "..");
+    append_text(@txt, @rb);
+    // the tokens of the old text up to the ++ are taken; the { stays in the source
+    while !tok_is("++") && !tok_is("{") && tok_kind != T_EOF { next(); }
+    if !tok_is("++") { die("#multithread: the loop for i = a < b; i++ { ... } was expected"); }
+    push_macro(@txt);
+    next();
+}
+
 void parse_mt_for() {
     if mt_active == 1 { die("#multithread loops cannot be nested"); }
+    mt_new_form();
     i64 for_mark = lcount;
     i64 lworker = new_label();
     i64 lafter = new_label();
@@ -1070,11 +1133,11 @@ void parse_mt_for() {
     i64 lstep = new_label();
     i64 lend = new_label();
     next();                              // "for"
-    if tok_kind != T_IDENT || at_type() { die("#multithread needs a loop of the form  for i in a..b"); }
+    if tok_kind != T_IDENT || at_type() { die("#multithread needs a loop of the form  for i = a < b; i++ { ... }"); }
     char m_name[256];
     str_copy(@m_name, @tok_text, 256);
     next();
-    if !tok_is("in") { die("#multithread needs a loop of the form  for i in a..b"); }
+    if !tok_is("in") { die("#multithread needs a loop of the form  for i = a < b; i++ { ... }"); }
     next();
     // the range is worked out here, by the calling thread
     parse_expr();
@@ -3816,6 +3879,7 @@ void parse_struct() {
 
 void parse_top_item() {
     if tok_kind == T_IDENT && tok_is("asm") && asm_block_ahead() { read_asm_block(); return; }
+    pool_statement(true);                    // pool<T> name;  becomes  Pool<T> name;  (a global pool is sized in main with name.size(n, grow))
     fn_naked = 0;
     fn_noreturn = 0;
     fn_interrupt = 0;

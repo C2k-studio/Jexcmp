@@ -11,7 +11,7 @@ fnv main() {
     i64 freq = Sys::cntfrq_el0;                          // ticks in one second
     i64 t0 = Sys::cntvct_el0;                            // the counter now
     i64 sum = 0;
-    for i in 0..2000000 { sum += i % 7; }                // some work to measure
+    for i = 0 < 2000000; i++ { sum += i % 7; }                // some work to measure
     i64 t1 = Sys::cntvct_el0;
     i64 ticks = t1 - t0;
     jout << "the counter runs at " << freq << " ticks a second\n";

@@ -2,7 +2,7 @@
 
 A program for a board, for a kernel, or for the emulator `jemu --system` has no operating system under it: nobody opens files, hands out memory, prints text or ends the program for it. Jex can write such programs, and **the same words work**: `jout`, `jin`, `alloc`, `arr`, `String` and `Arena` run on a bare machine as they run on Linux, on top of a small lower layer (five calls) that `#target` fills with defaults and that you can write yourself. The core of the language knows no operating system, and the compiler never adds a hidden call, a hidden allocation or a hidden library to a program that does not use it.
 
-This chapter is the guide to the raw mode. The words themselves are in `LANGUAGE.md` (`#!library`, `naked`, `register { }`, `raw<>`, `interrupt`, `frame`); the decisions are in `syntax-design.md` section 120.
+The map of all the modes (hosted, language only, machine, raw file) is [TARGET](TARGET.md). This chapter is the guide to the raw mode. The words themselves are in `LANGUAGE.md` (`#!library`, `naked`, `register { }`, `raw<>`, `interrupt`, `frame`); the decisions are in `syntax-design.md` section 120.
 
 ## 1. Seven depths, and you choose the one you need
 

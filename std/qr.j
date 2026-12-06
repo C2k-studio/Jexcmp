@@ -1,4 +1,4 @@
-// qr 0.1.1 -- reads QR codes from a picture (a photo from the camera, a screenshot): the dots in, the text out.   #import <qr>   (license: MPL-2.0)
+// qr 0.2.0 -- reads QR codes from a picture (a photo from the camera, a screenshot): the dots in, the text out; and makes them: the text in, the dots out (Qr::make).   #import <qr>   (license: MPL-2.0)
 //   bool ok; String text = Qr::scan(im.px, im.w, im.h, @ok);        // im.px: 4 bytes for each dot, red green blue alpha (the Image of <png>)
 //   ok = false: no code was found or it could not be read (Qr::error() says which)
 // Versions 1 to 40, the four levels of error correction (Reed-Solomon, mistakes are repaired), the modes numeric, alphanumeric and bytes (UTF-8 text),
@@ -660,8 +660,336 @@ i64 qr_dist(i64 x1, i64 y1, i64 x2, i64 y2) {
     return (i64)(Math::sqrt(dx * dx + dy * dy) * 1000.0);
 }
 
+// ---------- making a code (the text in, the dots out): Qr::make(text, level) gives the size n, Qr::dark(x, y) the dots
+i64 qr_raw[31329];            // the data dots before the mask (1 dark)
+i64 qr_fv[31329];             // the value of the dots of the patterns (finders, timing, alignment, version)
+i64 qr_try[31329];            // the code with one mask
+i64 qr_best[31329];           // the best code so far
+i64 qr_bb[4000];              // the bits of the data, 8 in a byte
+i64 qr_bl = 0;                // how many bits
+i64 qr_cwd[4000];             // the bytes after the blocks and the correction
+i64 qr_size = 0;
+i64 qr_mask_used = 0;
+
+void qr_bits_add(i64 v, i64 nb) {
+    for i in 0..nb {
+        i64 bit = (v >> (nb - 1 - i)) & 1;
+        i64 byte = qr_bl / 8;
+        if qr_bl % 8 == 0 { qr_bb[byte] = 0; }
+        qr_bb[byte] = qr_bb[byte] | (bit << (7 - qr_bl % 8));
+        qr_bl += 1;
+    }
+}
+
+i64 qr_al_index(i64 c) {
+    String al = qr_alnum();
+    for k in 0..45 { if (al[k] & 255) == c { return k; } }
+    return 0 - 1;
+}
+
+// the data bytes of a version and a level (0 L, 1 M, 2 Q, 3 H)
+i64 qr_capacity(i64 ver, i64 level) {
+    String[] groups = qr_rs_rows[(ver - 1) * 4 + level].split(",");
+    i64 cap = 0;
+    for g in 0..groups.len {
+        String[] f = groups[g].split(":");
+        cap += f[0].to_int() * f[2].to_int();
+    }
+    return cap;
+}
+
+void qr_fv_set(i64 n, i64 x, i64 y, i64 v) { if x >= 0 && y >= 0 && x < n && y < n { qr_fv[y * n + x] = v; } }
+
+void qr_draw_patterns(i64 n, i64 ver) {
+    for i in 0..(n * n) { qr_fv[i] = 0; }
+    for k in 0..3 {
+        i64 ox = 0; i64 oy = 0;
+        if k == 1 { ox = n - 7; }
+        if k == 2 { oy = n - 7; }
+        for dy in 0..7 {
+            for dx in 0..7 {
+                i64 d = 0;
+                if dx == 0 || dx == 6 || dy == 0 || dy == 6 { d = 1; }
+                if dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4 { d = 1; }
+                qr_fv_set(n, ox + dx, oy + dy, d);
+            }
+        }
+    }
+    for i in 8..(n - 8) {
+        i64 d = 0;
+        if i % 2 == 0 { d = 1; }
+        qr_fv[6 * n + i] = d;
+        qr_fv[i * n + 6] = d;
+    }
+    if ver >= 2 {
+        String[] ap = qr_al_rows[ver - 1].split(",");
+        i64 cnt = ap.len;
+        for a in 0..cnt {
+            for b in 0..cnt {
+                if (a == 0 && b == 0) || (a == 0 && b == cnt - 1) || (a == cnt - 1 && b == 0) { continue; }
+                i64 ay = ap[a].to_int(); i64 ax = ap[b].to_int();
+                for dy in 0..5 {
+                    for dx in 0..5 {
+                        i64 d = 0;
+                        if dx == 0 || dx == 4 || dy == 0 || dy == 4 || (dx == 2 && dy == 2) { d = 1; }
+                        qr_fv[(ay - 2 + dy) * n + ax - 2 + dx] = d;
+                    }
+                }
+            }
+        }
+    }
+    qr_fv[(n - 8) * n + 8] = 1;                               // the one dark dot
+    if ver >= 7 {
+        i64 d = ver << 12;
+        for i in 0..6 { if ((d >> (17 - i)) & 1) != 0 { d = d xor (7973 << (5 - i)); } }
+        i64 bits = (ver << 12) | (d & 4095);
+        for i in 0..18 {
+            i64 bit = (bits >> i) & 1;
+            qr_fv[(n - 11 + i % 3) * n + i / 3] = bit;
+            qr_fv[(i / 3) * n + n - 11 + i % 3] = bit;
+        }
+    }
+}
+
+// the 15 bits of the format into the code in qr_try (the two copies)
+void qr_put_format(i64 n, i64 level, i64 mask) {
+    i64 eb = 1;
+    if level == 1 { eb = 0; }
+    if level == 2 { eb = 3; }
+    if level == 3 { eb = 2; }
+    i64 bits = qr_format_word((eb << 3) | mask);
+    for i in 0..15 {
+        i64 bit = (bits >> i) & 1;
+        if i <= 5 { qr_try[i * n + 8] = bit; }
+        else if i == 6 { qr_try[7 * n + 8] = bit; }
+        else if i == 7 { qr_try[8 * n + 8] = bit; }
+        else if i == 8 { qr_try[8 * n + 7] = bit; }
+        else { qr_try[8 * n + 14 - i] = bit; }
+        if i < 8 { qr_try[8 * n + n - 1 - i] = bit; }
+        else { qr_try[(n - 15 + i) * n + 8] = bit; }
+    }
+    qr_try[(n - 8) * n + 8] = 1;
+}
+
+i64 qr_line_at(i64 n, i64 dir, i64 a, i64 i) {
+    if dir == 0 { return qr_try[a * n + i]; }
+    return qr_try[i * n + a];
+}
+
+i64 qr_penalty(i64 n) {
+    i64 score = 0;
+    for dir in 0..2 {
+        for a in 0..n {
+            i64 run = 1;
+            for i in 1..n {
+                if qr_line_at(n, dir, a, i) == qr_line_at(n, dir, a, i - 1) { run += 1; }
+                else { if run >= 5 { score += run - 2; } run = 1; }
+            }
+            if run >= 5 { score += run - 2; }
+            for s in 0..(n - 10) {
+                bool pa = true; bool pb = true;
+                i64 ra[11]; ra[0] = 1; ra[1] = 0; ra[2] = 1; ra[3] = 1; ra[4] = 1; ra[5] = 0; ra[6] = 1; ra[7] = 0; ra[8] = 0; ra[9] = 0; ra[10] = 0;
+                for k in 0..11 {
+                    i64 v = qr_line_at(n, dir, a, s + k);
+                    if v != ra[k] { pa = false; }
+                    if v != ra[10 - k] { pb = false; }
+                }
+                if pa { score += 40; }
+                if pb { score += 40; }
+            }
+        }
+    }
+    for y in 0..(n - 1) {
+        for x in 0..(n - 1) {
+            i64 v = qr_try[y * n + x];
+            if qr_try[y * n + x + 1] == v && qr_try[(y + 1) * n + x] == v && qr_try[(y + 1) * n + x + 1] == v { score += 3; }
+        }
+    }
+    i64 dark = 0;
+    for i in 0..(n * n) { dark += qr_try[i]; }
+    i64 pct = dark * 100 / (n * n);
+    i64 k = pct - 50;
+    if k < 0 { k = 0 - k; }
+    score += (k / 5) * 10;
+    return score;
+}
+
+// the text in, the dots out: the size n (21 to 177), or 0 and Qr::error(). level 0 L, 1 M, 2 Q, 3 H
+i64 qr_make(String text, i64 level) {
+    qr_setup();
+    qr_err = "";
+    if level < 0 || level > 3 { level = 1; }
+    i64 len = text.len;
+    if len == 0 { qr_err = "there is no text to put in a code"; return 0; }
+    bool numeric = true; bool alnum = true;
+    for i in 0..len {
+        i64 c = text[i] & 255;
+        if c < 48 || c > 57 { numeric = false; }
+        if qr_al_index(c) < 0 { alnum = false; }
+    }
+    i64 mode = 2;
+    if alnum { mode = 1; }
+    if numeric { mode = 0; }
+    i64 databits = 8 * len;
+    if mode == 1 { databits = 11 * (len / 2) + 6 * (len % 2); }
+    if mode == 0 {
+        databits = 10 * (len / 3);
+        if len % 3 == 1 { databits += 4; }
+        if len % 3 == 2 { databits += 7; }
+    }
+    i64 ver = 0; i64 ccbits = 0;
+    for v in 1..41 {
+        ccbits = 8;
+        if mode == 0 { ccbits = 10; }
+        if mode == 1 { ccbits = 9; }
+        if v >= 10 {
+            ccbits = 16;
+            if mode == 0 { ccbits = 12; }
+            if mode == 1 { ccbits = 11; }
+        }
+        if v >= 27 {
+            ccbits = 16;
+            if mode == 0 { ccbits = 14; }
+            if mode == 1 { ccbits = 13; }
+        }
+        if 4 + ccbits + databits <= qr_capacity(v, level) * 8 { ver = v; break; }
+    }
+    if ver == 0 { qr_err = "the text is too long for a QR code"; return 0; }
+    i64 n = 17 + 4 * ver;
+    i64 cap = qr_capacity(ver, level);
+    // the bits of the data
+    qr_bl = 0;
+    if mode == 0 { qr_bits_add(1, 4); }
+    if mode == 1 { qr_bits_add(2, 4); }
+    if mode == 2 { qr_bits_add(4, 4); }
+    qr_bits_add(len, ccbits);
+    if mode == 0 {
+        i64 i = 0;
+        while i < len {
+            i64 take = len - i;
+            if take > 3 { take = 3; }
+            i64 v = 0;
+            for k in 0..take { v = v * 10 + ((text[i + k] & 255) - 48); }
+            i64 nb = 4;
+            if take == 2 { nb = 7; }
+            if take == 3 { nb = 10; }
+            qr_bits_add(v, nb);
+            i += take;
+        }
+    } else if mode == 1 {
+        i64 i = 0;
+        while i < len {
+            if i + 1 < len { qr_bits_add(qr_al_index(text[i] & 255) * 45 + qr_al_index(text[i + 1] & 255), 11); i += 2; }
+            else { qr_bits_add(qr_al_index(text[i] & 255), 6); i += 1; }
+        }
+    } else {
+        for i in 0..len { qr_bits_add(text[i] & 255, 8); }
+    }
+    i64 room = cap * 8 - qr_bl;
+    if room > 4 { room = 4; }
+    qr_bits_add(0, room);
+    while qr_bl % 8 != 0 { qr_bits_add(0, 1); }
+    i64 padk = 0;
+    while qr_bl / 8 < cap {
+        if padk % 2 == 0 { qr_bits_add(236, 8); } else { qr_bits_add(17, 8); }
+        padk += 1;
+    }
+    // the blocks and the correction bytes
+    String[] groups = qr_rs_rows[(ver - 1) * 4 + level].split(",");
+    i64 nb = 0;
+    i64 bt[200]; i64 bd[200]; i64 bo[200];
+    i64 off = 0;
+    for g in 0..groups.len {
+        String[] f = groups[g].split(":");
+        i64 cnt = f[0].to_int(); i64 tot = f[1].to_int(); i64 dat = f[2].to_int();
+        for q in 0..cnt { bt[nb] = tot; bd[nb] = dat; bo[nb] = off; off += dat; nb += 1; }
+    }
+    i64 ecn = bt[0] - bd[0];
+    i64^ ec = (i64^)Mem::alloc(nb * 256 * 8);
+    i64 gen[256];
+    for i in 0..ecn { gen[i] = 0; }
+    gen[ecn - 1] = 1;
+    i64 root = 1;
+    for i in 0..ecn {
+        for j in 0..ecn {
+            gen[j] = qr_mul(gen[j], root);
+            if j + 1 < ecn { gen[j] = gen[j] xor gen[j + 1]; }
+        }
+        root = qr_mul(root, 2);
+    }
+    for b in 0..nb {
+        for i in 0..ecn { ec[b * 256 + i] = 0; }
+        for i in 0..bd[b] {
+            i64 factor = qr_bb[bo[b] + i] xor ec[b * 256];
+            for k in 0..(ecn - 1) { ec[b * 256 + k] = ec[b * 256 + k + 1]; }
+            ec[b * 256 + ecn - 1] = 0;
+            for k in 0..ecn { ec[b * 256 + k] = ec[b * 256 + k] xor qr_mul(gen[k], factor); }
+        }
+    }
+    i64 maxd = 0;
+    for b in 0..nb { if bd[b] > maxd { maxd = bd[b]; } }
+    i64 nout = 0;
+    for i in 0..maxd { for b in 0..nb { if i < bd[b] { qr_cwd[nout] = qr_bb[bo[b] + i]; nout += 1; } } }
+    for i in 0..ecn { for b in 0..nb { qr_cwd[nout] = ec[b * 256 + i]; nout += 1; } }
+    Mem::free((char^)ec);
+    // the dots: the patterns, then the bytes in the zigzag of the standard
+    qr_draw_patterns(n, ver);
+    qr_mark_function(n, ver);
+    for i in 0..(n * n) { qr_raw[i] = 0; }
+    i64 bit = 0;
+    i64 total = nout * 8;
+    i64 right = n - 1;
+    while right >= 1 {
+        if right == 6 { right = 5; }
+        for vert in 0..n {
+            for j in 0..2 {
+                i64 x = right - j;
+                bool upward = ((right + 1) & 2) == 0;
+                i64 y = vert;
+                if upward { y = n - 1 - vert; }
+                if qr_f[y * n + x] == 0 && bit < total {
+                    qr_raw[y * n + x] = (qr_cwd[bit / 8] >> (7 - bit % 8)) & 1;
+                    bit += 1;
+                }
+            }
+        }
+        right -= 2;
+    }
+    // the mask with the lowest penalty
+    i64 best = 0 - 1; i64 bestmask = 0;
+    for mask in 0..8 {
+        for y in 0..n {
+            for x in 0..n {
+                i64 i = y * n + x;
+                if qr_f[i] == 1 { qr_try[i] = qr_fv[i]; }
+                else {
+                    i64 v = qr_raw[i];
+                    if qr_mask_hit(mask, y, x) { v = v xor 1; }
+                    qr_try[i] = v;
+                }
+            }
+        }
+        qr_put_format(n, level, mask);
+        i64 pen = qr_penalty(n);
+        if best < 0 || pen < best {
+            best = pen; bestmask = mask; qr_mask_used = mask;
+            for i in 0..(n * n) { qr_best[i] = qr_try[i]; }
+        }
+    }
+    for i in 0..(n * n) { qr_m[i] = qr_best[i]; }
+    qr_size = n;
+    return n;
+}
+
 struct Qr {
     static String error() { return qr_err; }
+
+    // makes the code of a text: the size n (21 to 177) or 0 (Qr::error() says why); level 0 L, 1 M, 2 Q, 3 H (about 7, 15, 25, 30 percent can be lost)
+    static i64 make(String text, i64 level) { return qr_make(text, level); }
+    // after make: the mask (0 to 7) that was chosen
+    static i64 mask() { return qr_mask_used; }
+    // after make: 1 when the dot (x, y) is dark
+    static i64 dark(i64 x, i64 y) { return qr_m[y * qr_size + x]; }
 
     static String scan(String px, i64 w, i64 h, bool^ ok) {
         ok[0] = false;

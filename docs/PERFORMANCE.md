@@ -101,19 +101,19 @@ int main() {
     float[] a = arr(n * n);
     float[] b = arr(n * n);
     float[] c = arr(n * n);
-    for i in 0..n * n { a.push((float)(i % 13) * 0.5); b.push((float)(i % 7) * 0.25); c.push(0.0); }
+    for i = 0 < n * n; i++ { a.push((float)(i % 13) * 0.5); b.push((float)(i % 7) * 0.25); c.push(0.0); }
     int which = 0;
     String[] av = Env::args();
     if av.len > 1 { which = av[1].to_int(); }
     if which == 0 {
-        for i in 0..n { for j in 0..n {
+        for i = 0 < n; i++ { for j = 0 < n; j++ {
             float s = 0.0;
-            for k in 0..n { s = s + a[i * n + k] * b[k * n + j]; }
+            for k = 0 < n; k++ { s = s + a[i * n + k] * b[k * n + j]; }
             c[i * n + j] = s;
         } }
     } else if which == 1 {
-        for i in 0..n {
-            for k in 0..n {
+        for i = 0 < n; i++ {
+            for k = 0 < n; k++ {
                 float av = a[i * n + k];
                 int ci = i * n;
                 int bk = k * n;
@@ -157,7 +157,7 @@ void kern(float^ a, float^ b, float^ c, int n) {
             f32x4 c30 = {0.0, 0.0, 0.0, 0.0}; f32x4 c31 = {0.0, 0.0, 0.0, 0.0};
             int ai = i * n;
             int bj = j;
-            for k in 0..n {
+            for k = 0 < n; k++ {
                 f32x4 b0 = f32x4::load(b, bj);
                 f32x4 b1 = f32x4::load(b, bj + 4);
                 float a0 = a[ai + k];
@@ -184,7 +184,7 @@ int main() {
     float^ fa = (float^)Mem::alloc(n * n * 4);
     float^ fb = (float^)Mem::alloc(n * n * 4);
     float^ fc = (float^)Mem::alloc(n * n * 4);
-    for i in 0..n * n { fa[i] = (float)(i % 13) * 0.5; fb[i] = (float)(i % 7) * 0.25; fc[i] = 0.0; }
+    for i = 0 < n * n; i++ { fa[i] = (float)(i % 13) * 0.5; fb[i] = (float)(i % 7) * 0.25; fc[i] = 0.0; }
     int t0 = Time::mono_ns();
     kern(fa, fb, fc, n);
     int t1 = Time::mono_ns();

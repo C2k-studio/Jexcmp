@@ -8,28 +8,28 @@ The simplest manager keeps a map of the blocks. To allocate, find a run of free 
 ```jex
 // A memory manager in a few lines: 16 blocks of memory, a map that says which are used, "allocate" finds a free run.
 fnv show(bool[] used) {
-    for i in 0..used.len { if used[i] { jout << "#"; } else { jout << "."; } }
+    for i = 0 < used.len; i++ { if used[i] { jout << "#"; } else { jout << "."; } }
     jout << "\n";
 }
 
 i64 alloc(bool[] used, i64 want) {                 // the first run of `want` free blocks, or -1
     i64 run = 0;
-    for i in 0..used.len {
+    for i = 0 < used.len; i++ {
         if used[i] { run = 0; } else { run += 1; }
         if run == want {
             i64 start = i - want + 1;
-            for j in start..(i + 1) { used[j] = true; }
+            for j = start < (i + 1); j++ { used[j] = true; }
             return start;
         }
     }
     return 0 - 1;
 }
 
-fnv release(bool[] used, i64 start, i64 n) { for j in start..(start + n) { used[j] = false; } }
+fnv release(bool[] used, i64 start, i64 n) { for j = start < (start + n); j++ { used[j] = false; } }
 
 fnv main() {
     bool[] used = arr(16);
-    for i in 0..16 { used.push(false); }
+    for i = 0 < 16; i++ { used.push(false); }
     i64 a = alloc(used, 4);  show(used);
     i64 b = alloc(used, 6);  show(used);
     release(used, a, 4);     show(used);
@@ -58,7 +58,7 @@ fnv main() {
     table.push(7); table.push(2); table.push(0 - 1); table.push(5);
     i64[] ask = arr(4);
     ask.push(100); ask.push(4096 + 8); ask.push(2 * 4096 + 1); ask.push(3 * 4096 + 4095);
-    for i in 0..ask.len {
+    for i = 0 < ask.len; i++ {
         i64 v = ask[i];
         i64 page = v / page_size;
         i64 offset = v % page_size;

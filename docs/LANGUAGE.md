@@ -39,6 +39,8 @@ Statements end with `;`. Blocks use `{ }` and are always required. `//` and `/* 
 | `double`, `float` | floating point (64 / 32 bit); `flt` is the short name of `float` |
 | `T^`    | pointer to `T`  (`void^` = pointer to anything) |
 
+**Text and Unicode:** a `String` is UTF-8 bytes and `char` is one byte; `s.len` counts bytes. To work with letters (Thai, accents, emoji) use the library `utf8` (`#import <utf8>`): `Utf8::count(s)` (characters), `Utf8::chars(s)` (all the code points), `Utf8::at(s, i)` / `Utf8::text_at(s, i)` (the i-th character as a code / as a text), `Utf8::slice`, and `Utf8::cols(s, pos)` / `Utf8::text_width(s)` (the columns on a terminal: a Thai mark takes 0, a wide letter 2). Nothing else of the language changes (decision of the owner, 2026-12-06).
+
 Rules that catch bugs early:
 
 * `bool` is not a number: `if x` with an `int` is an error — write `if x != 0`.
@@ -166,7 +168,7 @@ fnv main() {
     while n < 3 { n++; }
 
     for int i = 0; i < 10; i += 2 { if i == 6 { break; } }   // C-style
-    for i in 0..5 { jout << i << " "; }                      // 0,1,2,3,4 (end excluded)
+    for i = 0 < 5; i++ { jout << i << " "; }                      // 0,1,2,3,4 (end excluded)
     jout << "\n";
     for i = 0 < 5; i++ { jout << i << " "; }               // the counting loop: i is an int, 0,1,2,3,4; the bound is worked out once
     jout << "\n";
@@ -297,13 +299,13 @@ A function can have any number of array parameters (`int dot(int a[], int b[])`)
 ```jex
 fn sum(int a[]) {                  // an array parameter arrives with its length
     int s = 0;
-    for i in 0..a.len { s += a[i]; }
+    for i = 0 < a.len; i++ { s += a[i]; }
     return s;
 }
 
 fnv main() {
     int v[5];                        // not cleared
-    for i in 0..5 { v[i] = i + 1; }
+    for i = 0 < 5; i++ { v[i] = i + 1; }
     int grid[3][4];                  // up to 3 dimensions
     grid[1][2] = 7;
     char name[] = "Jex";             // size counted for you (includes the 0 at the end)
@@ -325,13 +327,13 @@ Strings are `char` arrays ending in 0. Escapes: `\n \t \r \0 \\ \" \'`.
 ```jex
 fn sum(int[] a) {                      // passed by reference: the callee sees the same array
     int s = 0;
-    for i in 0..a.len { s += a[i]; }
+    for i = 0 < a.len; i++ { s += a[i]; }
     return s;
 }
 
 fnv main() {
     int[] list = arr(4);                // T[] : room for 4 elements, length 0
-    for i in 1..11 { list.push(i * i); }   // it grows when full
+    for i = 1 < 11; i++ { list.push(i * i); }   // it grows when full
     jout << list.len << " " << sum(list) << " " << list.pop() << "\n";   // 10 385 100
     list.resize(3);                     // length 3 (new elements are zero)
     list[1] = 42;
@@ -462,7 +464,8 @@ ages.put("ann", 31);
 ages.put("bob", 25);
 jout << ages.get("bob") << ages.has("zed") << ages.len << "\n";   // get throws "key not found"
 ages.remove("ann");
-for k in ages.keys_list() { jout << k << "=" << ages.get(k) << "\n"; }   // values_list() too
+String[] ks = ages.keys_list();
+for i = 0 < ks.len; i++ { jout << ks[i] << "=" << ages.get(ks[i]) << "\n"; }   // values_list() too
 
 Set<int> seen;
 if seen.add(3) { jout << "new\n"; }     // add says whether it was new
@@ -489,7 +492,7 @@ fnv main() {
     grid[2].push(9);                // grid[i] is the row itself
     grid[0][0] = 7;
     int sum = 0;
-    for r in grid { for x in r { sum += x; } }
+    for r = 0 < grid.len; r++ { for x = 0 < grid[r].len; x++ { sum += grid[r][x]; } }
     jout << grid.len << " " << grid[0].len << " " << grid[1].len << " " << sum << "\n";
 }
 ```
@@ -546,7 +549,7 @@ A `-d` build reports at the end of `main` how many blocks were never freed (and 
 ```jex
 fn main() {
     alloc<int n>(50);                      // int^ n, 50 ints; n owns them
-    for i in 0..50 { n[i] = i * i; }
+    for i = 0 < 50; i++ { n[i] = i * i; }
     jout << n[7] << "\n";                   // 49
     free<n>;
     return 0;
@@ -600,7 +603,7 @@ align(128) interrupt fnv on_irq() { ... }       // starts at an address that is 
 
 fn work(int n) {
     int acc @ x20 = 0;                   // lives in x20 for the whole function, also across calls
-    for i in 0..n { acc += i; }
+    for i = 0 < n; i++ { acc += i; }
     Reg::x18 = acc;                      // normal code can read / write x18 and the reserved registers
     register {                           // the statements of the low level, with the bare names x0 .. x30
         x1 = x18;
@@ -741,6 +744,27 @@ Bit::popcount(x)     // how many bits are 1
 Bit::rotl(x, k)      // the bits turned left by k places (k is taken modulo 64); Bit::rotr turns right
 Bit::bswap(x)        // the 8 bytes in the other order
 ```
+
+
+## Pools
+
+A pool is a fixed stock of equal places, made once. It suits objects that come and go in great numbers (bullets, particles, connections): taking a place costs a few instructions, a place never moves and never fragments the memory, so a program that runs for days keeps its memory flat.
+
+```jex
+#import <stdlib>
+
+struct Bullet { double x; i64 life; }
+
+fnv main() {
+    pool<Bullet> bullets(1000);          // 1000 places, made here, given back at the end of the block
+    Bullet^ b = bullets.take();          // one place filled with zeros; null when all are in use
+    b^.life = 60;
+    jout << bullets.used << " of " << bullets.cap << "\n";     // 1 of 1000
+    bullets.give(b);                     // the place goes back to the stock
+}
+```
+
+`pool<T> name(n, grow)` adds a block of `n` places whenever the pool is full. A `give` of a place that was already given, or that belongs to another pool, throws. The pointer from `take` does not own its place: the pool does. A global pool has no size at its declaration: write `pool<T> name;` and `name.size(n, grow);` at the start of `main`. `pool` is the word of the language for the library struct `Pool<T>`; the methods are `take`, `give`, `size` and `free`, the fields `used` and `cap`.
 
 ## Pointers
 
@@ -1094,7 +1118,7 @@ int counter;
 Mutex mu;
 
 fnv work(void^ arg) {                  // a thread runs a function  void f(void^ arg)
-    for i in 0..1000 {
+    for i = 0 < 1000; i++ {
         mu.lock();                      // only one thread at a time between lock and unlock
         counter += 1;
         mu.unlock();
@@ -1126,7 +1150,7 @@ int squares[1000];
 fnv main() {
     int offset = 5;
     #multithread
-    for i in 0..1000 {                  // the iterations are shared among the machine's cores
+    for i = 0 < 1000; i++ {                  // the iterations are shared among the machine's cores
         squares[i] = i * i + offset;    // every iteration must be independent of the others
     }
     jout << squares[999] << "\n";       // 998006
@@ -1395,7 +1419,7 @@ v.store(@a[0], 4);                        // a[4] = v.x, a[5] = v.y
 fn main() {
     i8[] a = arr(16);
     i8[] b = arr(16);
-    for i in 0..16 { a.push((i8)(i + 1)); b.push((i8)2); }
+    for i = 0 < 16; i++ { a.push((i8)(i + 1)); b.push((i8)2); }
     i8x16 x = i8x16::load(@a[0], 0);
     i8x16 y = i8x16::load(@b[0], 0);
     i32x4 d = x.dot(y);                 // four sums of four products
@@ -1501,7 +1525,7 @@ i64 sq(i64 v) { return v * v; }
 
 i64 main() {
     reg<i64 x20> acc = 0;
-    for i in 0..5 { acc += sq(i); }
+    for i = 0 < 5; i++ { acc += sq(i); }
     jout << acc << "\n";
     return 0;
 }
@@ -1523,7 +1547,7 @@ using stdlib;
 fnv main() {
     char^ text = "123456789";
     int crc = 0xFFFFFFFF;
-    for i in 0..9 { crc = Cpu::crc32_u8(crc, text[i] & 255); }
+    for i = 0 < 9; i++ { crc = Cpu::crc32_u8(crc, text[i] & 255); }
     jout << ((crc xor 0xFFFFFFFF) & 0xFFFFFFFF) << "\n";
 }
 ```

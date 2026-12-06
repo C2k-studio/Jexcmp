@@ -18,7 +18,7 @@ void main() {
     jout << "n = " << n << ", " << s + "!" << ", " << ok << "\n";
     // if / loops
     if n == 3 { jout << "three\n"; } else if n == 4 { jout << "four\n"; } else { jout << "other\n"; }
-    for i in 0..3 { jout << i << " "; }
+    for i = 0 < 3; i++ { jout << i << " "; }
     jout << "\n";
     int k = 0;
     while k < 3 { k += 1; }

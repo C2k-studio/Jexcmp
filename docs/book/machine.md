@@ -9,12 +9,9 @@
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int sum = 0;
-    for i in 1..1001 { sum += i; }
+    for i = 1 < 1001; i++ { sum += i; }
     jout << "sum " << sum << "\n";
 }
 ```
@@ -31,12 +28,9 @@ sum 500500
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int sum = 0;
-for i in 1..11 { sum += i; }
+for i = 1 < 11; i++ { sum += i; }
 jout << sum << "\n";
 }
 ```
@@ -58,9 +52,6 @@ jout << sum << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     jout << "char " << sizeof(char) << " int " << sizeof(int) << "\n";
     jout << "float " << sizeof(float) << " double " << sizeof(double) << "\n";
@@ -83,9 +74,6 @@ array of 100 floats: 400 bytes
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 jout << sizeof(float) * 10 << "\n";
 }
@@ -108,9 +96,6 @@ jout << sizeof(float) * 10 << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int x = 1;
     int^ p = @x;
@@ -136,9 +121,6 @@ a[1] through the pointer: 7
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int v = 2;
 int^ p = @v;
@@ -164,17 +146,14 @@ jout << v << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int n = 4;
     int[] t = arr(n * n);
-    for i in 0..n * n { t.push(i); }
+    for i = 0 < n * n; i++ { t.push(i); }
     int by_rows = 0;
-    for r in 0..n { for c in 0..n { by_rows += t[r * n + c]; } }
+    for r = 0 < n; r++ { for c = 0 < n; c++ { by_rows += t[r * n + c]; } }
     int by_cols = 0;
-    for c in 0..n { for r in 0..n { by_cols += t[r * n + c]; } }
+    for c = 0 < n; c++ { for r = 0 < n; r++ { by_cols += t[r * n + c]; } }
     jout << "rows " << by_rows << " cols " << by_cols << "\n";
     jout << "same " << (by_rows == by_cols) << "\n";
 }
@@ -193,14 +172,11 @@ same true
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int[] t = arr(4);
 t.push(1); t.push(2); t.push(3); t.push(4);
 int s = 0;
-for i in 0..4 { s += t[i]; }
+for i = 0 < 4; i++ { s += t[i]; }
 jout << s << "\n";
 }
 ```
@@ -222,17 +198,14 @@ jout << s << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int n = 8;
     int[] a = arr(n);
-    for i in 0..n { a.push(i * 2); }
+    for i = 0 < n; i++ { a.push(i * 2); }
     int walk = 0;
-    for i in 0..n { walk += a[i]; }
+    for i = 0 < n; i++ { walk += a[i]; }
     int jump = 0;
-    for i in 0..n { jump += a[(i * 3) % n]; }
+    for i = 0 < n; i++ { jump += a[(i * 3) % n]; }
     jout << "walk " << walk << " jump " << jump << "\n";
 }
 ```
@@ -249,14 +222,11 @@ walk 56 jump 56
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int[] a = arr(3);
 a.push(5); a.push(6); a.push(7);
 int s = 0;
-for i in 0..3 { s += a[(i * 2) % 3]; }
+for i = 0 < 3; i++ { s += a[(i * 2) % 3]; }
 jout << s << "\n";
 }
 ```
@@ -278,15 +248,12 @@ jout << s << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int n = 10;
     int[] a = arr(n);
-    for i in 0..n { a.push(i); }
+    for i = 0 < n; i++ { a.push(i); }
     int count = 0;
-    for i in 0..n {
+    for i = 0 < n; i++ {
         if a[i] >= 5 { count += 1; }
     }
     jout << "count " << count << "\n";
@@ -305,12 +272,9 @@ count 5
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int count = 0;
-for i in 0..6 {
+for i = 0 < 6; i++ {
     if i % 2 == 0 { count += 1; }
 }
 jout << count << "\n";
@@ -386,16 +350,13 @@ jout << (a + a).sum() << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 int grid[100];
 int near[100];
 
 fnv main() {
-    for i in 0..100 { if i % 3 == 0 { grid[i] = 1; } else { grid[i] = 0; } }
-    for y in 1..9 {
-        for x in 1..9 {
+    for i = 0 < 100; i++ { if i % 3 == 0 { grid[i] = 1; } else { grid[i] = 0; } }
+    for y = 1 < 9; y++ {
+        for x = 1 < 9; x++ {
             int c = 0;
             if grid[(y - 1) * 10 + x] == 1 { c += 1; }
             if grid[(y + 1) * 10 + x] == 1 { c += 1; }
@@ -405,7 +366,7 @@ fnv main() {
         }
     }
     int total = 0;
-    for i in 0..100 { total += near[i]; }
+    for i = 0 < 100; i++ { total += near[i]; }
     jout << total << " " << near[55] << "\n";
 }
 ```
@@ -433,9 +394,6 @@ fnv main() {
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     double x = 0.1 + 0.2;
     jout << (x == 0.3) << " " << x << "\n";
@@ -460,9 +418,6 @@ close enough
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 double a = 0.5 + 0.25;
 jout << (a == 0.75) << "\n";
@@ -486,9 +441,6 @@ jout << (a == 0.75) << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     double a = 2.0;
     double b = 3.0;
@@ -512,9 +464,6 @@ true
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 double x = 4.0 * 2.0 + 1.0;
 jout << x << "\n";
@@ -546,7 +495,7 @@ using cpu::thread;
 int counter;
 
 fnv work(void^ arg) {
-    for i in 0..10000 { Atomic::add(@counter, 1); }
+    for i = 0 < 10000; i++ { Atomic::add(@counter, 1); }
 }
 
 fnv main() {
@@ -572,9 +521,6 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int n = 0;
 Atomic::add(@n, 5);
@@ -600,18 +546,15 @@ jout << n << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int n = 2;
     int[] a = arr(4); int[] b = arr(4); int[] c = arr(4);
     a.push(1); a.push(2); a.push(3); a.push(4);
     b.push(5); b.push(6); b.push(7); b.push(8);
-    for i in 0..4 { c.push(0); }
-    for i in 0..n {
-        for j in 0..n {
-            for k in 0..n {
+    for i = 0 < 4; i++ { c.push(0); }
+    for i = 0 < n; i++ {
+        for j = 0 < n; j++ {
+            for k = 0 < n; k++ {
                 c[i * n + j] += a[i * n + k] * b[k * n + j];
             }
         }
@@ -634,9 +577,6 @@ fnv main() {
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int a = 2;
 int b = 3;
@@ -661,25 +601,22 @@ jout << a * b + a << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int n = 3;
     int[] a = arr(9); int[] b = arr(9); int[] c1 = arr(9); int[] c2 = arr(9);
-    for i in 0..9 { a.push(i + 1); b.push(9 - i); c1.push(0); c2.push(0); }
-    for i in 0..n {
-        for j in 0..n {
-            for k in 0..n { c1[i * n + j] += a[i * n + k] * b[k * n + j]; }
+    for i = 0 < 9; i++ { a.push(i + 1); b.push(9 - i); c1.push(0); c2.push(0); }
+    for i = 0 < n; i++ {
+        for j = 0 < n; j++ {
+            for k = 0 < n; k++ { c1[i * n + j] += a[i * n + k] * b[k * n + j]; }
         }
     }
-    for i in 0..n {
-        for k in 0..n {
-            for j in 0..n { c2[i * n + j] += a[i * n + k] * b[k * n + j]; }
+    for i = 0 < n; i++ {
+        for k = 0 < n; k++ {
+            for j = 0 < n; j++ { c2[i * n + j] += a[i * n + k] * b[k * n + j]; }
         }
     }
     bool same = true;
-    for i in 0..9 { if c1[i] != c2[i] { same = false; } }
+    for i = 0 < 9; i++ { if c1[i] != c2[i] { same = false; } }
     jout << "same " << same << "\n";
     jout << c2[0] << " " << c2[8] << "\n";
 }
@@ -698,13 +635,10 @@ same true
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int s = 0;
-for i in 0..2 {
-    for k in 0..3 { s += 1; }
+for i = 0 < 2; i++ {
+    for k = 0 < 3; k++ { s += 1; }
 }
 jout << s << "\n";
 }
@@ -727,21 +661,18 @@ jout << s << "\n";
 **ตัวอย่าง.**
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
     int n = 4;
     int bs = 2;
     int[] a = arr(16); int[] b = arr(16); int[] c = arr(16);
-    for i in 0..16 { a.push(i % 5); b.push((i * 3) % 7); c.push(0); }
+    for i = 0 < 16; i++ { a.push(i % 5); b.push((i * 3) % 7); c.push(0); }
     int ii = 0;
     while ii < n {
         int jj = 0;
         while jj < n {
-            for i in ii..ii + bs {
-                for k in 0..n {
-                    for j in jj..jj + bs { c[i * n + j] += a[i * n + k] * b[k * n + j]; }
+            for i = ii < ii + bs; i++ {
+                for k = 0 < n; k++ {
+                    for j = jj < jj + bs; j++ { c[i * n + j] += a[i * n + k] * b[k * n + j]; }
                 }
             }
             jj += bs;
@@ -749,13 +680,13 @@ fnv main() {
         ii += bs;
     }
     int plain = 0;
-    for i in 0..n {
-        for j in 0..n {
-            for k in 0..n { plain += a[i * n + k] * b[k * n + j]; }
+    for i = 0 < n; i++ {
+        for j = 0 < n; j++ {
+            for k = 0 < n; k++ { plain += a[i * n + k] * b[k * n + j]; }
         }
     }
     int total = 0;
-    for i in 0..16 { total += c[i]; }
+    for i = 0 < 16; i++ { total += c[i]; }
     jout << "blocked total " << total << "\n";
     jout << "plain total " << plain << "\n";
 }
@@ -774,12 +705,9 @@ plain total 339
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int total = 0;
-for i in 0..4 {
+for i = 0 < 4; i++ {
     if i % 2 == 0 { total += i; }
 }
 jout << total << "\n";
@@ -804,20 +732,19 @@ jout << total << "\n";
 
 ```jex
 #import <stdlib>
-using stdlib;
 
 fn work(int[] a) {
     int s = 0;
-    for i in 0..a.len { s += a[i] * 3; }
+    for i = 0 < a.len; i++ { s += a[i] * 3; }
     return s;
 }
 
 fnv main() {
     int[] a = arr(1000);
-    for i in 0..1000 { a.push(i % 10); }
+    for i = 0 < 1000; i++ { a.push(i % 10); }
     int best = 0;
     int check = 0;
-    for run in 0..5 {
+    for run = 0 < 5; run++ {
         int t0 = Time::mono_ns();
         check = work(a);
         int dt = Time::mono_ns() - t0;
@@ -841,9 +768,6 @@ checksum: 13500
 - ทายผลลัพธ์ของโค้ด:
 
 ```jex
-#import <stdlib>
-using stdlib;
-
 fnv main() {
 int a = 4;
 int b = a * 3;

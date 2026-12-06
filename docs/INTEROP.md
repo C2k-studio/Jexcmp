@@ -22,14 +22,14 @@ export int count_char(char^ s, char c) {
 }
 export int sum_ints(int^ p, int n) {
     int t = 0;
-    for i in 0..n { t = t + p[i]; }
+    for i = 0 < n; i++ { t = t + p[i]; }
     return t;
 }
 export void scale_doubles(double^ p, int n, double k) {
-    for i in 0..n { p[i] = p[i] * k; }
+    for i = 0 < n; i++ { p[i] = p[i] * k; }
 }
 export int fill_squares(int^ out, int n) {
-    for i in 0..n { out[i] = i * i; }
+    for i = 0 < n; i++ { out[i] = i * i; }
     return n;
 }
 ```
