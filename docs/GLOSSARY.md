@@ -141,6 +141,7 @@ A program writes the **word**, never the number: `Sys::open(path, OPEN_WRITE | O
 | `OPEN_NOCTTY` | 256 | do not take this terminal as the one of the session |
 | `OPEN_DIR` `OPEN_PATH` `OPEN_CLOEXEC` | 16384 2097152 524288 | must be a folder; only the name (also what cannot be read); close it when a new program starts |
 | `MODE_FILE` `MODE_DIR` `MODE_PRIVATE` `MODE_PROGRAM` | 420 493 384 493 | the rights of a new file (rw-r--r--), folder (rwxr-xr-x), private file (rw-------), program (rwxr-xr-x) |
+| `STAT_MODE_AT` | 16 (ARM64), 24 (x86-64) | the byte of the answer of `stat` where the type and the rights of a file are (a 32-bit number); the layout of that answer differs between machines |
 | `SEEK_START` `SEEK_HERE` `SEEK_END` | 0 1 2 | count the place from the start / from where you are / from the end |
 | `FD_HERE` | -100 | a name is counted from the folder you are in |
 | `WAIT_NOW` | 1 | look at a child without waiting for it |

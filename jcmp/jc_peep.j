@@ -677,7 +677,7 @@ i64 rot_label_num(i64 p, i64 e) {
 }
 
 void rot_run() {
-    if x_target == 32 { return; }
+    if (x_target == 32 || x_target == 64) { return; }
     i64 total = 0;
     i64 i = 0;
     i64 maxl = 0;

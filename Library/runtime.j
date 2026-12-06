@@ -87,6 +87,7 @@
 // the rights of a new file or folder (octal 0644, 0755, 0600, 0755)
 #define MODE_FILE 420
 #define MODE_DIR 493
+#define STAT_MODE_AT 16              // where the type and rights of a file are in the answer of stat (a 32-bit number at this byte)
 #define MODE_PRIVATE 384
 #define MODE_PROGRAM 493
 // where a seek counts from: the start, the place now, the end

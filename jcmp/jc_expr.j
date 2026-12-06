@@ -2192,8 +2192,8 @@ void compute_reach() {
             j += 1;
         }
     }
-    if x_target == 32 {
-        // the ARM32 target: the routines of std/rt_a32.j are called by the back end, not by the program
+    if x_target == 32 || x_target == 64 {
+        // the ARM32 and x86-64 targets: the routines of std/rt_a32.j are called by the back end, not by the program
         k = 0;
         while k < fcount {
             char^ fnm = @fname + k * 64;
@@ -6578,8 +6578,8 @@ void emit_free_thunks() {
             append_text(@sf, "__free");
             emit_str(@tn);
             emit_line(":");
-            if x_target == 32 {
-                // a whole function (the ARM32 back end makes functions that have a frame)
+            if x_target == 32 || x_target == 64 {
+                // a whole function (the ARM32 and x86-64 back ends make functions that have a frame)
                 emit_line("sub sp, sp, #0000032");
                 emit_line("str x29, [sp, #0]");
                 emit_line("str x30, [sp, #8]");

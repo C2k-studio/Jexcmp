@@ -165,6 +165,23 @@ struct Sys {
     static i64 getsockopt(i64 fd, i64 level, i64 name, void^ value, void^ len);
 }
 
+// Signal: what a program does when it is told to stop (Ctrl-C, `kill`), without writing a sigaction by hand.
+//   Signal::watch(SIG_TERM); Signal::watch(SIG_INT);          // from now on these signals do not kill the program
+//   while !Signal::caught(SIG_TERM) && !Signal::caught(SIG_INT) { ...work... }     // caught() tells once, then clears
+//   ...save, close, leave.
+// Signal::ignore(sig) lets the signal pass without effect (SIG_PIPE: a write to a closed pipe gives an error, not a death);
+// Signal::restore(sig) puts the usual behaviour back. SIG_KILL and SIG_STOP cannot be caught. A waiting call (read, sleep) is
+// cut short by a watched signal: it comes back with an error (ERR_INTR), so the loop above is reached.
+i64 std_sig_seen[65];
+                                   // 1 when the signal came and was not asked for yet
+void std_sig_mark(i64 sig);
+struct Signal {
+    static i64 watch(i64 sig);
+    static i64 ignore(i64 sig);
+    static i64 restore(i64 sig);
+    static bool caught(i64 sig);
+}
+
 // Option<T> and Result<T,E>: a value that may be missing, or an operation that may fail, as a value.
 //   Option<int> a = Option<int>::Some(5);   Option<int> b = Option<int>::None;
 //   Result<int, Error> r = parse(text);     int n = parse(text)?;      (? returns the error to the caller)

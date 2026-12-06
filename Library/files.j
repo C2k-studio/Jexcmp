@@ -155,7 +155,7 @@ struct Dir {
     static bool exists(String path) {
         i64 st[18];
         if Sys::stat(path.c(), @st) != 0 { return false; }       // newfstatat
-        return (st[2] & 4294967295 & 61440) == 16384;                          // st_mode is a folder
+        return (st[STAT_MODE_AT / 8] & 4294967295 & 61440) == 16384;           // st_mode is a folder (its place differs between machines)
     }
     static Result<i64, Error> make(String path) {
         i64 r = Sys::mkdir(path.c(), MODE_DIR);

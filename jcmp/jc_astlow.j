@@ -326,7 +326,7 @@ i64 as1_intrin(char^ nm) {
 bool as1_special(char^ nm) {
     if as1_intrin(nm) != 0 { return false; }
     if as1_prefix(nm, "Bit__") { return true; }
-    if x_target == 32 { return nm[0] == '_' && nm[1] == '_' && !str_eq(nm, "__panic"); }          // on ARM32 Atomic / Cpu / Cache / Mem::barrier are calls of the library functions
+    if (x_target == 32 || x_target == 64) { return nm[0] == '_' && nm[1] == '_' && !str_eq(nm, "__panic"); }          // on ARM32 Atomic / Cpu / Cache / Mem::barrier are calls of the library functions
     if as1_prefix(nm, "Cpu__") || as1_prefix(nm, "Cache__") || as1_prefix(nm, "Atomic__") { return true; }
     if as1_prefix(nm, "Mem__bar") { return true; }
     if str_eq(nm, "__panic") { return false; }          // a function of the prelude: a call
@@ -383,7 +383,7 @@ i64 as1_fps(i64 fi, i64 k) {
 
 // how many registers the arguments of a call may take: 8 for ARM64 (x0 .. x7); the ARM32 target passes them in the frame, so more (v1 .. v24)
 i64 as1_maxregs() {
-    if x_target == 32 { return 24; }
+    if (x_target == 32 || x_target == 64) { return 24; }
     return 8;
 }
 
@@ -811,7 +811,7 @@ bool as1_expr(i64 n) {
             return opt_debug == 0 && sc >= 1 && sc <= 7;
         }
         if bo == 29 || bo == 30 {
-            if x_target != 32 || opt_debug == 1 { return false; }
+            if (x_target != 32 && x_target != 64) || opt_debug == 1 { return false; }
             i64 tcnt = 0;
             i64 te = a1;
             while te != 0 {
@@ -824,7 +824,7 @@ bool as1_expr(i64 n) {
         }
         if bo >= 31 && bo <= 47 {
             // the instructions of the CPU (ARM32 only: the text path has them for ARM64): no argument, the cache ones take an address
-            if x_target != 32 || opt_debug == 1 { return false; }
+            if (x_target != 32 && x_target != 64) || opt_debug == 1 { return false; }
             i64 want2 = 0;
             if bo >= 44 && bo != 47 { want2 = 1; }
             i64 cnt2 = 0;
@@ -838,7 +838,7 @@ bool as1_expr(i64 n) {
         }
         if bo >= 20 && bo <= 28 {
             // the atomic built-ins: whole numbers and pointers; only for a target that has no inline sequence for them in the text path
-            if x_target != 32 || opt_debug == 1 { return false; }
+            if (x_target != 32 && x_target != 64) || opt_debug == 1 { return false; }
             i64 want = 2;
             if bo == 20 { want = 3; }
             if bo == 27 { want = 1; }

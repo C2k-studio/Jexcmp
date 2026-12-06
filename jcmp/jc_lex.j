@@ -307,6 +307,7 @@ void read_asm_block() {
 
 void predefine_constants() {
     if x_target == 32 { add_define("ARCH", "\"arm32\""); add_define("POINTER_BITS", "32"); }
+    else if x_target == 64 { add_define("ARCH", "\"x64\""); add_define("POINTER_BITS", "64"); }
     else { add_define("ARCH", "\"arm64\""); add_define("POINTER_BITS", "64"); }
     char vq[64];
     str_copy(@vq, "\"", 64);
@@ -1417,7 +1418,7 @@ void lex_init(char^ path) {
     cur_line_start = 0;
     inc_count = 0;
     set_err_file(0);
-    push_prelude();                      // Mem and the dynamic array routines come first
+    if x_target == 64 { push_prelude_x64(); } else { push_prelude(); }          // Mem and the dynamic array routines come first
 }
 
 

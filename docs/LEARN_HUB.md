@@ -33,6 +33,8 @@ One page that points to every tutorial of the project, in the order a person wou
 | [8 What an OS does](learn/08-os-idea.md) | the scheduler, the timer, the context switch |
 | [9 Memory](learn/09-memory.md) | allocation, pages, page faults |
 | [10 To your own kernel](learn/10-boot-and-kernel.md) | boot, bare metal, the ladder of steps |
+| [11 Files and system calls](learn/11-files-and-calls.md) | how a program asks the kernel: files, processes, pipes, signals |
+| [12 Registers and a simulator](learn/12-registers-and-simulator.md) | the system registers of ARM64, and simu86 to look inside |
 | [Bare metal in depth](BARE.md) · [ไทย](BARE.th.md) | programs with no operating system |
 | [Glossary of `Sys`](GLOSSARY.md) · [ไทย](GLOSSARY.th.md) | every name of the system layer and of the ARM64 system registers, in plain words |
 | [The GPU in depth](GPU.md) | compute shaders and the GPU path |

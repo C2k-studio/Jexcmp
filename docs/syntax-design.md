@@ -2247,7 +2247,7 @@ Rule of three: borrowed from other languages / easy for a person / easy for the 
 | **C** only virtual structs | no new word: a base struct with `virtual void speak(self);` (no body = must be overridden) is the interface; a struct can still have one base | C++ abstract classes | no new idea, but one base only (no "implements two") | already built (vtable of 1.2.0.0) |
 Recommendation: **A** (explicit, checked, no hidden surprise; multiple interfaces per struct). C is the cheap first step if the owner wants it sooner.
 
-## 97. Concurrency forms (proposal, NOT decided; today: `Thread`, `Mutex`, `Atomic` in `<cpu>`)
+## 97. Concurrency forms (proposal; superseded by section 130 for `async`/`await`/`spawn`/`chan`; today: `Thread`, `Mutex`, `Atomic` in `<cpu>`)
 * **A library first (no new syntax):** `Task<T> t = Task::run(f, arg); T r = t.wait();` on a thread pool, and `Channel<T>` (`send`, `receive`, `close`). Easy to read, easy for the machine (threads), no change to the compiler.
 * **B keywords `async` / `await`** (C#, JS, Rust, Python): a function marked `async` returns a `Task<T>`, `await` waits without blocking a pool thread; needs the compiler to turn the function into a state machine (a big step).
 * **C coroutines `yield`** (Python, Lua, Kotlin): the function pauses itself; also a state machine.
@@ -2556,3 +2556,75 @@ A function that **keeps** an array that it was lent (stores it in a struct field
 passed to a call (`f(row_of(3))`, and then `f([1, 2])`) is given back at the end of the statement. Not built yet (a change of behaviour: until now
 the same array was shared and temporaries were never freed). To work out before building: every place that stores a lent array, and `move(x)` to
 hand an array over without a copy.
+
+## 130. Memory zones, pools and tasks: the words `arena`, `pool`, `async`, `await`, `spawn`, `chan` (designed by AI at user request, 2026-12-05: "เอาเป็นคำพิเศษหมดและ arena{} ได้ แต่ไวยากรณ์ออกแบบมาหน่อย"; adjustable; NOT built yet)
+The owner chose special words (not a library) for all of these and accepted the name `arena`. This replaces the "no async" of section 54 and the "library first" recommendation of section 97. Aim: a program that runs for days keeps its memory flat (pool, arena), and many waiting jobs need no thread each (async). Each form is **close to the machine** (a bump pointer, a free list, a stack switch), **easy to read** (the place where a program waits or lets go of memory is written in the source), and uses a word that is known from another language.
+
+### 130.1 `arena { ... }`: everything made inside is released together at the end
+```
+loop {                                   // one frame of a game, one request of a server
+    arena {
+        String[] words = text.split(" ");        // made in the arena
+        Item[] items = arr(100);                 // made in the arena
+        ...
+    }                                            // here: the whole arena is given back at once (one pointer reset)
+}
+```
+* Inside the block every `arr`, `String` made by an operation, `new` and struct that frees itself takes its memory from a **bump region** (a pointer that only moves forward: the fastest allocation there is). A `free` or the end of life of such a value inside the block does nothing.
+* At the end of the block (also on `return`, `break`, `continue` and a thrown error) the region is reset. It keeps one chunk for the next time, so a loop that opens an arena every turn does not touch the system at all; it gives chunks back above the first one.
+* `arena(size) { }` sets the first chunk (`arena(64k)`); more chunks are added when it fills. Blocks nest: the inner one ends first.
+* **What may not leave:** a value made inside must not be stored in a variable, field, array or global that lives outside, and must not be returned. The compiler refuses a store it can see (`error: a value of the arena is stored outside; write keep(x) to copy it out`). `keep(x)` makes a copy in the heap outside the block (`outside_total = keep(total_text);`). A pointer that escapes in a way the compiler cannot see is caught by a `-d` build (the memory of an ended arena is filled with 221 and unmapped).
+* An arena is per thread (each thread has its own current arena).
+
+### 130.2 `pool<T>`: a fixed stock of equal things (bullets, particles, connections)
+```
+pool<Bullet> bullets(1000);              // 1000 places made once, here
+Bullet^ b = bullets.take();              // one place, in a few instructions; null when all are in use (it never grows by itself)
+b.x = 10;
+bullets.give(b);                         // the place goes back to the stock
+jout << bullets.used << " of " << bullets.cap << "\n";
+```
+* `pool<T> name(n)` is a variable like an array: it owns its memory and gives it back when it goes out of scope (a global lives to the end). `take()` gives a place filled with zeros; `give(p)` takes it back (the free list is inside the places, no extra memory).
+* A pool never moves its places (a pointer stays good until `give`), never fragments, and never grows: a program that runs for days uses the same memory. `pool<T> name(n, grow)` allows more blocks of n places when it is full.
+* `-d`: `give` of a place twice, of a place of another pool, or a use after `give` is a panic with the place where it was taken.
+
+### 130.3 `async`, `await`, `spawn`: many jobs that wait, without a thread each
+```
+async int fetch_size(String url) {
+    Conn c = await Net::connect(url);          // while it waits, other tasks run
+    String text = await c.read_all();
+    return text.len;
+}
+
+fnv main() {
+    Task<int> a = spawn fetch_size("https://a.example");     // starts at once, runs on the scheduler
+    Task<int> b = spawn fetch_size("https://b.example");
+    jout << await a << " " << await b << "\n";                // both were fetched at the same time
+}
+```
+* `async` before a function type says the function **may wait** (it may contain `await`). `spawn f(args)` starts it as a task and gives a `Task<T>` at once; `await t` gives its value and waits if it is not ready. `await` is written at **every place where a task can be paused**, so a reader sees the pauses; in an ordinary function (`main`) `await` blocks that thread until the task is done (the scheduler runs while it waits).
+* **How it is made (machine-easy):** not a rewrite of the function into a state machine. Each task gets its **own small stack** (64 KB of address space, the pages come when used, a guard page below) and a pause is a **stack switch** (save a few registers, load the others): the same idea as the scheduler of chapter 8 of the lessons. One scheduler thread runs the tasks and waits for events with `epoll` (files, sockets, timers). Tasks of one scheduler never run at the same moment, so they need no `Mutex` among them. More scheduler threads (a task on every core) are a later step.
+* What can be awaited: a `Task<T>`, `Wait::ms(n)`, `Wait::readable(fd)`, `Wait::writable(fd)`, and the operations of the library that wait (`Net`, `Conn`, `chan`). The library adds the `async` versions; the blocking ones stay for ordinary programs.
+* `await` outside a task or an ordinary function that has no scheduler: the first `await` or `spawn` starts the scheduler.
+
+### 130.4 `chan<T>`: a queue between tasks
+```
+chan<int> jobs(16);                      // holds up to 16 values
+async void producer() { for i in 0..100 { await jobs.send(i); } jobs.close(); }
+async void consumer() { loop { Option<int> v = await jobs.recv(); if v.is_none() { break; } ... } }
+```
+* `send` waits when the queue is full, `recv` waits when it is empty and gives `None` when it is closed and empty. `chan<T> c(0)` is a hand-over (both sides meet). The existing library `Channel<T>` (for threads, section 97 A) stays.
+
+### 130.5 Choices and scores (rule of three: borrowed, human-easy, machine-easy; 3 is best)
+| piece | chosen form | borrowed | human | machine |
+|---|---|---|---|---|
+| arena | a block `arena { }` (a bump region, reset at the end) | C++ `pmr`, Zig, Odin `context.allocator` + a block like `defer` | 3 (the lifetime is the block, written) | 3 (a pointer reset) |
+| arena | the other way: a value `Arena a; a.alloc()` (a library) | Zig, C | 2 (you must pass it around) | 3 |
+| pool | the type `pool<T> p(n)` with `take`/`give` | game engines, Rust `slab` | 3 | 3 (a free list) |
+| async | stack switch + `await` at each pause | Go goroutines (stacks), C# `await` words | 3 (visible pauses) | 2 (a small stack for each task) |
+| async | state machine (C#, Rust) | | 3 | 1 (a big transform of the compiler) |
+
+### 130.6 What this costs (to decide before building)
+* **Six new reserved words** (`arena`, `pool`, `async`, `await`, `spawn`, `chan`). Names that use them today (the library has `Arena` and `Pool` in capitals: not affected; small letters in programs are) get a **warning for one release** ("`pool` becomes a word of the language; rename it"), then an error, like `str`.
+* **Order of work (each step has tests and a commit):** (1) `pool<T>` (a type of the compiler plus a free list); (2) `arena` blocks: current-arena of the allocator `Mem` (bump), the check of stores, `keep`; (3) `chan<T>` and `async`/`spawn`/`await` with stack switching on ARM64, then ARM32; (4) the libraries that wait (`Net`, timers) in `async` form; (5) `Mem::stats` and the soak test of plan M.
+* Open (for the owner, in `docs/open-questions.md`): the size of a task stack (64 KB, can it grow?), whether `spawn` may also start on another thread, a `select` over several `chan`.

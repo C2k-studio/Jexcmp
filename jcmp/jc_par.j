@@ -86,7 +86,7 @@ i64 par_cores() {
 
 // how many processes for a pass over the text of out_buf
 i64 par_decide() {
-    if par_jobs == 1 || x_target == 32 || ir_mode != 2 || par_n != 0 { return 1; }
+    if par_jobs == 1 || x_target == 32 || x_target == 64 || ir_mode != 2 || par_n != 0 { return 1; }
     if out_len < 600000 { return 1; }                       // a small program is faster on one core
     i64 n = par_jobs;
     if n <= 0 { n = par_cores(); }

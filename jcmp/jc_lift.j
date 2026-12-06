@@ -18,6 +18,7 @@ i64 lf_blk[8192];
 i64 lf_nlab;
 i64 lf_leader[65536];             // 1: the line starts a block (and the number of the block, from 1)
 i64 lf_depth_at[IR_MAXB];         // the depth of the stack at the start of each block (-1: not known yet)
+i64 lf_args[16];                  // the arguments of the call that is being made
 i64 lf_depth;                     // the depth of the stack now (bytes below the frame pointer)
 i64 lf_inbody;                    // 1: the lines are the body of a defer
 i64 lf_isent[IR_MAXB];            // 1: the block is called locally (a defer body), ARM32 only
@@ -236,7 +237,7 @@ bool lf_starts(i64 idx, char^ t) {
 i64 lf_naked;                     // 1: the function is naked (ARM32: lifted like the others, with no frame; `ret` returns v1)
 // a line that holds no instruction: the hint line ";H ...", the markers ";N" ";NB" ";NE" of the low level statements
 bool lf_marker(i64 idx) {
-    return lf_starts(idx, ";H") || (x_target == 32 && lf_starts(idx, ";N"));          // on ARM64 a function with them stays text (the instructions are the ones written)
+    return lf_starts(idx, ";H") || ((x_target == 32 || x_target == 64) && lf_starts(idx, ";N"));          // on ARM64 a function with them stays text (the instructions are the ones written)
 }
 
 
@@ -654,6 +655,37 @@ i64 lf_line(i64 idx) {
         if pt_m[0] == 's' { ir_w[e] = 1; }
         return 1;
     }
+    // x86-64: crc32b/h/w/x and crc32cb/ch/cw/cx wD, wN, xM: the CRC of the bytes of M added to N (IR_ATOMIC codes 48 .. 55: the loop is made by the back end)
+    if x_target == 64 && pt_no[0] == 3 && pt_m[0] == 'c' && pt_m[1] == 'r' && pt_m[2] == 'c' && pt_m[3] == '3' && pt_m[4] == '2' {
+        i64 cc = 48;
+        i64 cp = 5;
+        if pt_m[5] == 'c' { cc = 52; cp = 6; }
+        char cs = pt_m[cp];
+        if cs == 'h' { cc += 1; } else if cs == 'w' { cc += 2; } else if cs == 'x' { cc += 3; }
+        else if cs != 'b' { return lf_fail("a crc32 instruction that is not understood"); }
+        i64 cr0 = pt_regno(0, 0, 'w'); if cr0 < 0 { cr0 = pt_regno(0, 0, 'x'); }
+        i64 cr1 = pt_regno(0, 1, 'w'); if cr1 < 0 { cr1 = pt_regno(0, 1, 'x'); }
+        i64 cr2 = pt_regno(0, 2, 'w'); if cr2 < 0 { cr2 = pt_regno(0, 2, 'x'); }
+        if cr0 < 0 || cr1 < 0 || cr2 < 0 { return lf_fail("a crc32 instruction with operands that are not understood"); }
+        i64 cev = ir_add(IR_ATOMIC, lf_x(cr0), 0, 0, 0, cc);
+        lf_args[0] = lf_x(cr1);
+        lf_args[1] = lf_x(cr2);
+        ir_set_args(cev, 2, @lf_args);
+        return 1;
+    }
+    // x86-64: an atomic operation (see lf_atomics): the old value of the word is in x3, x4 (the status of the store) is 0
+    if x_target == 64 && pt_mn(0, "atomic") && pt_no[0] == 1 && lf_imm(0, 0) {
+        i64 acode = lf_val;
+        i64 aev = ir_add(IR_ATOMIC, lf_x(3), 0, 0, 0, acode);
+        i64 an = 2;
+        if acode == 20 { an = 3; }
+        lf_args[0] = lf_x(0);
+        lf_args[1] = lf_x(1);
+        lf_args[2] = lf_x(2);
+        ir_set_args(aev, an, @lf_args);
+        ir_add(IR_CONST, lf_x(4), 0, 0, 1, 0);
+        return 1;
+    }
     // memory
     i64 width = 0;
     bool is_load = false;
@@ -668,6 +700,15 @@ i64 lf_line(i64 idx) {
     else if pt_mn(0, "strb") { width = 1; }
     else if pt_mn(0, "strh") { width = 2; }
     else if pt_mn(0, "strw") { width = 4; }
+    // x86-64: a store-release / load-acquire is a plain store / load (the CPU orders stores and loads that way already)
+    else if x_target == 64 && pt_mn(0, "stlr") { width = 8; }
+    else if x_target == 64 && pt_mn(0, "stlrw") { width = 4; }
+    else if x_target == 64 && pt_mn(0, "stlrh") { width = 2; }
+    else if x_target == 64 && pt_mn(0, "stlrb") { width = 1; }
+    else if x_target == 64 && pt_mn(0, "ldar") { width = 8; is_load = true; }
+    else if x_target == 64 && pt_mn(0, "ldarw") { width = 4; is_load = true; }
+    else if x_target == 64 && pt_mn(0, "ldarh") { width = 2; is_load = true; }
+    else if x_target == 64 && pt_mn(0, "ldarb") { width = 1; is_load = true; }
     if width != 0 {
         if pt_no[0] != 2 || !lf_mem(0, 1) { return lf_fail_line("memory access", idx); }
         i64 vr = 0;
@@ -681,7 +722,13 @@ i64 lf_line(i64 idx) {
         }
         i64 base = 0;
         i64 off = lf_moff;
-        if lf_mbase == 29 && lf_moff >= lf_frame { return lf_fail("reads an argument that was passed on the stack (more than 8 arguments)"); }
+        if lf_mbase == 29 && lf_moff >= lf_frame {
+            // an argument 9 or later: the caller pushed every argument in a slot of 16 bytes (the last one is the lowest), the frame of this function is below them
+            i64 sn = lf_stack_arg(lf_moff - lf_frame);
+            if x_target != 64 || !is_load || width != 8 || !pt_isreg(0, 0) || sn < 8 { return lf_fail("reads an argument that was passed on the stack (more than 8 arguments)"); }
+            ir_add(IR_PARAM, vr, 0, 0, 0, sn);
+            return 1;
+        }
         if lf_mbase == 31 {
             base = fp;
             off = lf_moff - lf_depth;
@@ -846,7 +893,7 @@ i64 lf_line(i64 idx) {
         return 1;
     }
     // ucvtf dN, xN (ARM32 only): hi * 2^32 + lo, both halves are exact, so the one rounding is the right one
-    if pt_mn(0, "ucvtf") && pt_no[0] == 2 && pt_regno(0, 0, 'd') >= 0 && pt_regno(0, 1, 'x') >= 0 && x_target == 32 {
+    if pt_mn(0, "ucvtf") && pt_no[0] == 2 && pt_regno(0, 0, 'd') >= 0 && pt_regno(0, 1, 'x') >= 0 && (x_target == 32 || x_target == 64) {
         i64 uh = ir_vreg(0);
         i64 ul = ir_vreg(0);
         i64 uc = ir_vreg(0);
@@ -873,7 +920,7 @@ i64 lf_line(i64 idx) {
     if pt_mn(0, "adr") && pt_no[0] == 2 && pt_isreg(0, 0) {
         if lf_label_of(0, 1) >= 0 {
             i64 abk = lf_block_of_label(lf_label_of(0, 1));
-            bool abok = x_target == 32 && abk >= 0;
+            bool abok = (x_target == 32 || x_target == 64) && abk >= 0;
             if abok { abok = lf_isent[abk] == 1; }
             if !abok { return lf_fail("the address of a label inside the function (a defer or a loop body)"); }
             lf_depth_at[abk] = 64;
@@ -897,7 +944,18 @@ i64 lf_line(i64 idx) {
 }
 
 // the arguments of every call: x0..x7 (what the callee reads is not known here)
-i64 lf_args[8];
+i64 lf_xargs[16];
+i64 lf_fi;                              // the index of the function that is lifted (find_func of its name), -1 when it is not known
+// the number of the argument that is in the slot at `rel` bytes above the frame of the function that is lifted; -1 when it is not known
+i64 lf_stack_arg(i64 rel) {
+    if lf_fi < 0 || rel < 0 || rel % 16 != 0 { return 0 - 1; }
+    i64 n = fnpar[lf_fi] + fself[lf_fi];
+    if n <= 8 || n > 16 { return 0 - 1; }
+    i64 k = n - 1 - rel / 16;
+    if k < 8 || k >= n { return 0 - 1; }
+    return k;
+}
+
 void lf_set_call_args(i64 e) {
     i64 k = 0;
     while k < 8 {
@@ -979,10 +1037,58 @@ i64 lf_find_blocks() {
     return 1;
 }
 
+// x86-64: the loops of load-exclusive / store-exclusive that the text path writes for __cas, __xchg and __fetch_* become one line "atomic #code"
+// (the codes of IR_ATOMIC: 20 cas, 21 xchg, 22 add, 23 sub, 24 and, 25 or, 26 xor); the other lines of the loop become hint lines that are skipped.
+void lf_put_line(i64 idx, char^ t) {
+    i64 b = idx * 64;
+    i64 i = 0;
+    while t[i] != 0 && i < 62 {
+        pt_txt[b + i] = t[i];
+        i += 1;
+    }
+    pt_txt[b + i] = 0;
+}
+
+void lf_atomics() {
+    i64 i = 1;
+    while i + 8 < pt_n {
+        if lf_starts(i, "ldaxr x3, [x0]") && lf_label_line(i - 1) >= 0 {
+            i64 code = 0;
+            i64 last = 0 - 1;
+            if lf_starts(i + 1, "cmp x3, x1") && lf_starts(i + 2, "b.ne L") && lf_starts(i + 3, "stlxr w4, x2, [x0]") && lf_starts(i + 4, "cmp x4, 0") && lf_starts(i + 5, "b.ne L")
+               && lf_label_line(i + 6) >= 0 && lf_starts(i + 7, "dmb ish") { code = 20; last = i + 7; }
+            else if lf_starts(i + 1, "stlxr w4, x1, [x0]") && lf_starts(i + 2, "cmp x4, 0") && lf_starts(i + 3, "b.ne L") && lf_label_line(i + 4) >= 0 && lf_starts(i + 5, "dmb ish") { code = 21; last = i + 5; }
+            else if lf_starts(i + 2, "stlxr w4, x5, [x0]") && lf_starts(i + 3, "cmp x4, 0") && lf_starts(i + 4, "b.ne L") && lf_label_line(i + 5) >= 0 && lf_starts(i + 6, "dmb ish") {
+                if lf_starts(i + 1, "add x5, x3, x1") { code = 22; }
+                if lf_starts(i + 1, "sub x5, x3, x1") { code = 23; }
+                if lf_starts(i + 1, "and x5, x3, x1") { code = 24; }
+                if lf_starts(i + 1, "orr x5, x3, x1") { code = 25; }
+                if lf_starts(i + 1, "eor x5, x3, x1") { code = 26; }
+                last = i + 6;
+            }
+            if code != 0 {
+                if code == 20 { lf_put_line(i - 1, "atomic #20"); }
+                else if code == 21 { lf_put_line(i - 1, "atomic #21"); }
+                else if code == 22 { lf_put_line(i - 1, "atomic #22"); }
+                else if code == 23 { lf_put_line(i - 1, "atomic #23"); }
+                else if code == 24 { lf_put_line(i - 1, "atomic #24"); }
+                else if code == 25 { lf_put_line(i - 1, "atomic #25"); }
+                else { lf_put_line(i - 1, "atomic #26"); }
+                i64 q = i;
+                while q <= last { lf_put_line(q, ";H"); q += 1; }
+                i = last;
+            }
+        }
+        i += 1;
+    }
+}
+
 i64 lf_function(char^ name) {
     lf_why[0] = 0;
+    lf_fi = find_func(name);
+    if x_target == 64 { lf_atomics(); }
     lf_naked = 0;
-    if x_target == 32 && pt_n >= 3 && lf_starts(1, ";N") { lf_naked = 1; }
+    if (x_target == 32 || x_target == 64) && pt_n >= 3 && lf_starts(1, ";N") { lf_naked = 1; }
     lf_epi_line = 0 - 1;
     if lf_naked == 1 {
         // a naked function (ARM32): no prologue, no epilogue, no frame; the statements are lifted as they are, `ret` returns x0
@@ -1018,7 +1124,7 @@ i64 lf_function(char^ name) {
         lf_isent[ek] = 0;
         ek += 1;
     }
-    if x_target == 32 {
+    if x_target == 32 || x_target == 64 {
         // the blocks that are the target of `bl L` or `adr xN, L` (the bodies of defer)
         i64 ei = lf_body_start;
         while ei < lf_total {
@@ -1158,7 +1264,7 @@ i64 lf_function(char^ name) {
         }
         if pt_mn(0, "bl") && pt_no[0] == 1 && lf_label_of(0, 0) >= 0 {
             i64 lcb0 = lf_block_of_label(lf_label_of(0, 0));
-            bool lcok = x_target == 32 && lcb0 >= 0;
+            bool lcok = (x_target == 32 || x_target == 64) && lcb0 >= 0;
             if lcok { lcok = lf_isent[lcb0] == 1; }
             if !lcok { return lf_fail("a call of a label inside the function (a defer)"); }
             i64 lcb = lf_block_of_label(lf_label_of(0, 0));
@@ -1196,7 +1302,7 @@ i64 lf_function(char^ name) {
             i += 1;
             continue;
         }
-        if pt_mn(0, "ret") && x_target == 32 && lf_inbody == 1 {
+        if pt_mn(0, "ret") && (x_target == 32 || x_target == 64) && lf_inbody == 1 {
             lf_inbody = 0;
             ir_add(IR_LRET, 0, lf_x(30), 0, 0, 0);
             fell = false;
@@ -1218,13 +1324,36 @@ i64 lf_function(char^ name) {
                 bool regs_only = fn[0] == 'j' && fn[1] == '2' && fn[2] == 'k' && fn[3] == '_';
                 i64 ff = find_func(@fn);
                 if ff >= 0 && fnpar[ff] + fself[ff] <= 5 && farr[ff] == 0 { regs_only = true; }
+                if !regs_only && x_target == 64 && ff >= 0 && farr[ff] == 0 && fnpar[ff] + fself[ff] > 8 && fnpar[ff] + fself[ff] <= 16 { regs_only = true; }          // x86-64: the extra arguments are made call arguments below
                 if !regs_only { return lf_fail("a call with arguments on the stack (more than 8)"); }
+            }
+            i64 nstack = 0;
+            if x_target == 64 {
+                i64 fsa = find_func(@fn);
+                if fsa >= 0 && farr[fsa] == 0 && fnpar[fsa] + fself[fsa] > 8 && fnpar[fsa] + fself[fsa] <= 16 && i + 1 < lf_total && lf_starts(i + 1, "add sp, sp, #") {
+                    // the arguments 9 and later are in the slots that were pushed (slot 16 * (n - 1 - k) above sp): they are read before the call and become call arguments
+                    i64 na = fnpar[fsa] + fself[fsa];
+                    i64 ka = 8;
+                    while ka < na {
+                        i64 av = ir_vreg(0);
+                        i64 le = lf_emit(IR_LOAD, av, lf_fp, 0, 0, 16 * (na - 1 - ka) - lf_depth);
+                        ir_w[le] = 8;
+                        lf_xargs[ka] = av;
+                        ka += 1;
+                    }
+                    nstack = na;
+                }
             }
             i64 ce = ir_add(IR_CALL, lf_x(0), 0, 0, 0, ir_name_index(@fn));
             lf_set_call_args(ce);
+            if nstack > 0 {
+                i64 ka2 = 8;
+                while ka2 < nstack { lf_args[ka2] = lf_xargs[ka2]; ka2 += 1; }
+                ir_set_args(ce, nstack, @lf_args);
+            }
             // the registers that the callee does not read are no arguments (so a dead set-up of x2 .. x7 before the call is dead code):
             // __flush reads none, a function reads its parameters, self and the hidden address of a struct result (-irdbg 4611686018427387904: all eight)
-            if x_target != 32 && (ir_opt & 4611686018427387904) == 0 {
+            if x_target != 32 && (ir_opt & 4611686018427387904) == 0 && nstack == 0 {
                 i64 nac = 8;
                 if str_eq(@fn, "__flush") { nac = 0; }
                 else {
@@ -2654,7 +2783,7 @@ void ir_run_loop() {
     while i < out_len {
         i64 en = rg_end(i);
         if par_open >= 0 && !rg_is_func(i) { par_close_open(); }
-        if x_target == 32 && !rg_is_func(i) && rg_is_naked(i) {
+        if (x_target == 32 || x_target == 64) && !rg_is_func(i) && rg_is_naked(i) {
             // a naked function (the low level of the language): lifted with no frame
             i64 pn = en + 1;
             while pn < out_len {
@@ -2668,9 +2797,9 @@ void ir_run_loop() {
             }
             ir_stat_fn[nn2] = 0;
             if lf_load(i, pn) && lf_function(@ir_stat_fn) == 1 {
-                a32_function();
+                if x_target == 32 { a32_function(); } else { x64_function(); }
             } else {
-                a32_unlifted(@ir_stat_fn, @lf_why);
+                if x_target == 32 { a32_unlifted(@ir_stat_fn, @lf_why); } else { x64g_unlifted(@ir_stat_fn, @lf_why); }
             }
             i = pn;
             continue;
@@ -2715,7 +2844,7 @@ void ir_run_loop() {
                     if ir_mode == 1 { ir_say("not lifted: ", @ir_stat_fn, ""); ir_say("    ", "a line is too long", ""); }
                 }
             }
-            if ok && x_target == 32 {
+            if ok && (x_target == 32 || x_target == 64) {
                 lf_lifted += 1;
                 // the passes do not know the atomic operations and the local calls of the ARM32 target: such a function is left as it is
                 bool a32_plain = true;
@@ -2734,13 +2863,16 @@ void ir_run_loop() {
                     ir_print();
                     syscall(64, 2, @ir_pbuf, ir_plen);
                 }
-                a32_function();
+                if x_target == 32 { a32_function(); } else { x64_function(); }
                 i = p;
                 continue;
             }
             if x_target == 32 {
                 // the function cannot be lifted to the IR: it is known, not made (said when something that is made calls it)
                 if done { a32_unlifted(@ir_stat_fn, @lf_why); } else { a32_unlifted(@ir_stat_fn, "its end was not found"); }
+            }
+            if x_target == 64 {
+                if done { x64g_unlifted(@ir_stat_fn, @lf_why); } else { x64g_unlifted(@ir_stat_fn, "its end was not found"); }
             }
             if ok {
                 lf_lifted += 1;

@@ -3,7 +3,7 @@
 // Use:    jcmp1 input.jk -o program
 // the version of the compiler (also in the file VERSION; release.sh checks that they agree)
 #allow syscall                         // the compiler is the layer under Sys: it calls the system by number on purpose
-#define JCMP_VERSION "1.2.42.0"
+#define JCMP_VERSION "1.2.43.0"
 #define JCMP_ABI 1                  // the number that the compiler and its Library folder must share (Library/ABI); raise it only when they stop fitting together
 
 #import "jc_base"
@@ -22,6 +22,7 @@
 #import "jc_par"
 #import "jc_astlow"
 #import "jc_a32"
+#import "jc_x64g"
 #import "jc_vec"
 #import "jc_peep"
 #import "jc_cache"
@@ -545,8 +546,15 @@ void main() {
                 ir_pre = 0;
                 inl_off = 1;
                 x_nocache = 1;
+            } else if str_eq(arg(ai), "x64") {
+                x_target = 64;
+                ir_mode = 2;
+                ir_opt = 1 | 4 | 8 | 32 | 64 | 128 | 4096 | 32768 | 67108864 | 8388608 | 268435456 | 1073741824;          // as for ARM32: the passes that need no register allocation
+                ir_pre = 0;
+                inl_off = 1;
+                x_nocache = 1;
             } else if !str_eq(arg(ai), "arm64") {
-                write_err("jexcmp: -target takes arm64 (the default) or arm32\n");
+                write_err("jexcmp: -target takes arm64 (the default), arm32 or x64\n");
                 syscall(93, 1);
             }
         } else if str_eq(a, "-xdirect") {
@@ -995,6 +1003,7 @@ void main() {
     tm_stage("nr + first peephole");
     if ir_mode > 0 { ir_run(); }
     if x_target == 32 { a32_finish(out_elf); }
+    if x_target == 64 { x64_finish(out_elf); }
     tm_stage("ir");
     if x_time == 1 { write_err("    (expressions out of loops: "); write_err_int(lc_us / 1000); write_err(" ms, "); write_err_int(lc_calls); write_err(" functions, "); write_err_int(lc_moved); write_err(" instructions moved)\n"); }
     if opt_peep == 1 { peep_run(); }

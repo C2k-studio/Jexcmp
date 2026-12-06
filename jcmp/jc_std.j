@@ -63,3 +63,22 @@ void push_prelude() {
     cur_line = 1;
     cur_line_start = 0;
 }
+
+// push_prelude(): the runtime, read in front of every program: heap + panic, hardware (Cpu Atomic Cache Bit), Mem, dynamic arrays, String, keyboard input, threads.
+void push_prelude_x64() {
+    if lx_depth >= 15 { die("imports nested too deeply"); }
+    stk_pos[lx_depth] = cur_pos;
+    stk_line[lx_depth] = cur_line;
+    stk_ls[lx_depth] = cur_line_start;
+    stk_len[lx_depth] = cur_len;
+    str_copy(@lvl_name + (lx_depth + 1) * 128, @lvl_name + lx_depth * 128, 128);
+    lx_depth += 1;
+    lvl_lib[lx_depth] = 1;
+    cur_base = lx_depth * 524288;
+    cur_len = 0;
+    ext_put("runtime_x64");
+    src_bufs[cur_base + cur_len] = 0;
+    cur_pos = 0;
+    cur_line = 1;
+    cur_line_start = 0;
+}

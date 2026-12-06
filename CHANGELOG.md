@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.43.0 (2026-12-06)
+* **Added (experimental): `jexcmp -target x64`** writes a program for Linux on x86-64 (ELF64; no libc). 348 of the 397 programs of the test suite that have an expected output give the same output on `qemu-x86_64` as on ARM64, and the compiler built for x86-64 builds the compiler with the same bytes as the native one. Works now: more than 8 arguments, `defer` (also when a `throw` unwinds), naked functions and named blocks, the atomic loops of the text path (jobs, tasks, threads), store-release / load-acquire, the vector operations mul / compare / ushl / sdot. Not yet: register allocation (slow code), the SIGSEGV message, ARM-only instructions written by hand (cls, flags, crc32 of the cpu library, ARM32 raw words). See docs/design/41-x86-64-backend.md.
+* **Added:** the message of a stack that ran out is its own ("stack overflow ...", exit 139), apart from a null pointer ("segmentation fault ..."); the handler is now always installed with the signal information (also without `-d`). Test t702.
+* **Added:** `Signal::watch / caught / ignore / restore` (std/sys.j): stop a program cleanly on Ctrl-C or `kill` (test t701).
+
 ## 1.2.42.0 (2026-12-05)
 * **Removed (as announced two releases ago):** the call `str(x)` is an error now; write `stg(x)` (`str` is still the short name of the type String, and a method called `str` stays). All tools and libraries of the project were changed first.
 * **Added: the words of the machine.** The numbers of the system calls and the values of flags, signals and errors are in one table of the target (`std/sys_linux_arm64.j`, read in front of every program): `SYS_*`, `OPEN_WRITE | OPEN_CREATE | OPEN_TRUNC`, `MODE_FILE`, `SEEK_END`, `SIG_TERM`, `ERR_NOENT`, `TTY_*`, `MEM_*`, `NET_*`. `Sys` and the whole library use the words; a port to another machine is another file with the same words (`std/sys_linux_x64.j` is the table of Linux x86-64; `tools/tables_check.py` checks that the tables have the same words). Test t699.

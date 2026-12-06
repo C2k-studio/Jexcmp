@@ -20,10 +20,26 @@ unit_names = ["core", "number", "text", "files", "system", "time", "data", "cryp
 files = [f for u in units for f in u]
 import os
 os.makedirs("Library", exist_ok=True)
+import re as _re0
+def x64_universal():
+    # the table of x86-64 with the numbers of the CALLS of the ARM64 table: the runtime and the library are written with these numbers and the
+    # x86-64 back end turns them into the numbers of x86-64 (jcmp/jc_x64sys.j, tools/gen_sysmap.py); the other words (flags, errors ...) are those of x86-64
+    arm = {}
+    for line in open("std/sys_linux_arm64.j"):
+        m = _re0.match(r"#define SYS_(\w+)\s+(\d+)", line)
+        if m: arm[m.group(1)] = m.group(2)
+    out = []
+    for line in open("std/sys_linux_x64.j").read().split("\n"):
+        m = _re0.match(r"(#define SYS_)(\w+)(\s+)(\d+)(.*)", line)
+        if m and m.group(2) in arm: line = m.group(1) + m.group(2) + m.group(3) + arm[m.group(2)] + m.group(5)
+        out.append(line + "\n")
+    return "".join(out)
 def libtext(fs):
     # exactly the lines that put() writes: every line of every file, and a line for the empty piece after the last newline
     out = []
     for f in fs:
+        if f == "sys_linux_x64_u":
+            out.append(x64_universal()); continue
         for line in open("std/%s.j" % f).read().split("\n"):
             out.append(line + "\n")
     return "".join(out)
@@ -79,9 +95,10 @@ for lib in ("simd", "quat", "complex", "stats", "canvas", "screen", "xtorch", "d
         elif old.rstrip("\n") != t.rstrip("\n"):
             print("gen_std: %s not copied to Jcmp-libs: it has version %s there and %s here, with other text (raise the version in std/%s.j, or take the published file into std/)" % (lib, ".".join(map(str, lib_version(old, lib))), ".".join(map(str, lib_version(t, lib))), lib))
 text += gen("push_prelude", ["sys_linux_arm64", "rt_heap", "rt_hw", "rt_mem", "rt_arr", "rt_str", "rt_in", "rt_fp", "rt_mt", "rt_a32"], "push_prelude(): the runtime, read in front of every program: heap + panic, hardware (Cpu Atomic Cache Bit), Mem, dynamic arrays, String, keyboard input, threads.", "runtime")
+text += gen("push_prelude_x64", ["sys_linux_x64_u", "rt_heap", "rt_hw", "rt_mem", "rt_arr", "rt_str", "rt_in", "rt_fp", "rt_mt", "rt_a32"], "push_prelude(): the runtime, read in front of every program: heap + panic, hardware (Cpu Atomic Cache Bit), Mem, dynamic arrays, String, keyboard input, threads.", "runtime_x64")
 open("jcmp/jc_std.j", "w").write("\n".join(text))
 # a file of Library that is not written now is a library that went away (it is downloaded now): delete it
-keep = set(["VERSION"] + [n + ".j" for n in unit_names + ["runtime", "cpu", "vector", "matrix"]])
+keep = set(["VERSION"] + [n + ".j" for n in unit_names + ["runtime", "runtime_x64", "cpu", "vector", "matrix"]])
 for f in os.listdir("Library"):
     if f not in keep:
         os.remove(os.path.join("Library", f))

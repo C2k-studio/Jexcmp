@@ -1,7 +1,8 @@
-# Jexcmp 1.2.42.0
+# Jexcmp 1.2.43.0
 
 Jexcmp is a self-hosting compiler for the Jex language that writes Linux ARM64 executables directly.
 
+**1.2.43.0:** `jexcmp -target x64` (experimental) writes Linux x86-64 programs without libc: 348 programs of the suite give the same output as on ARM64, and the compiler builds itself on x86-64 with the same bytes. A stack overflow has its own message; `Signal::watch / caught / ignore / restore` stop a program cleanly on Ctrl-C. A known bug: `g = text.split("\n")` into a global array can crash with the optimiser (write the split in a function).
 **1.2.42.0:** `str(x)` is removed (write `stg(x)`). The numbers of the system calls and the values of flags, signals and errors are words now (`OPEN_WRITE`, `SIG_TERM`, `ERR_NOENT` ...), in one table of the target; `Sys` has plain names for the terminal, the pseudo terminal, the processes, the files and the sockets (see `docs/GLOSSARY.md`); `Term::raw_on` and `Term::key` read the keyboard key by key. A first step to x86-64 (an encoder checked against llvm-mc). A learn hub lists every lesson. Please update with the libraries of the project: they use the new words.
 **1.2.41.14:** a list after `return` makes a new array for the caller: `return [a, b];`, `return [];`, rows `return [[1, 2], []];`.
 **1.2.41.13:** please update: an imported file with a value in a text (`"{x}"`) near its end did not compile (all earlier releases). A `local` name now belongs to its file only (other files may use the same word). `jexcmp -update` and `install.sh` work with `jurl` (exshell).

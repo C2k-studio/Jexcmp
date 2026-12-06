@@ -33,6 +33,8 @@
 | [8 OS ทำอะไร](learn/08-os-idea.md) | scheduler, timer, context switch |
 | [9 หน่วยความจำ](learn/09-memory.md) | การจอง หน้า page fault |
 | [10 สู่ kernel ของตัวเอง](learn/10-boot-and-kernel.md) | บูต bare metal บันไดทีละขั้น |
+| [11 ไฟล์และการเรียกระบบ](learn/11-files-and-calls.md) | โปรแกรมขอ kernel ทำงานอย่างไร: ไฟล์ โปรเซส ท่อ สัญญาณ |
+| [12 รีจิสเตอร์กับตัวจำลอง](learn/12-registers-and-simulator.md) | system register ของ ARM64 และ simu86 สำหรับดูข้างใน |
 | [Bare metal เจาะลึก](BARE.th.md) · [English](BARE.md) | โปรแกรมที่ไม่มีระบบปฏิบัติการ |
 | [สารบัญศัพท์ของ `Sys`](GLOSSARY.th.md) · [English](GLOSSARY.md) | ทุกชื่อของชั้นระบบและ system register ของ ARM64 เป็นภาษาง่าย |
 | [GPU เจาะลึก](GPU.md) | compute shader และเส้นทาง GPU |

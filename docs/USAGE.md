@@ -38,6 +38,7 @@ jexcmp input.jex output                    (the second name is the program; if i
 | `-noir`            | skip the optimiser that works on the intermediate form (same use) |
 | `-norot`           | do not move the test of a loop to the bottom (for looking for a fault) |
 | `-target arm32`    | write a 32-bit ARM program (ELF32) instead of an ARM64 one; `-target arm64` is the default. See "32-bit ARM" below |
+| `-target x64`      | (experimental) write a program for Linux on x86-64 (ELF64, no libc); it runs on a PC, or on `qemu-x86_64` / `simu86` on a phone. The code is plain (no register allocation yet) |
 | `-d`               | debug build: array index checks. A bad index prints `runtime error: index out of bounds, array size is N` and the program exits with code 134 |
 
 Exit code of `jexcmp`: 0 = success (warnings may have been printed), 1 = error.

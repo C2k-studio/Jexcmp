@@ -1088,7 +1088,7 @@ void parse_mt_for() {
     emit_line("ldr x2, [sp, #0]");
     emit_line("add sp, sp, #16");
     emit_line("mov x1, x29");
-    bool mt_cut = x_target == 32 && pass_no == 3;
+    bool mt_cut = (x_target == 32 || x_target == 64) && pass_no == 3;
     char mt_name[64];
     str_copy(@mt_name, "__mtw_", 64);
     mt_name[6] = 'a' + (mt_seq / 100) % 10;
@@ -3245,7 +3245,7 @@ void parse_function() {
     fn_ls = err_ls;
     if cur_is_main == 1 && req_cpu != 0 { rt_call("Cpu__require_check"); }                // #require cpu "...": stop at once when the CPU lacks the extension
     if cur_is_main == 1 && opt_debug == 1 { rt_call("Mem__debug_on"); }       // the checks of the heap are on
-    if cur_is_main == 1 && x_target == 32 && pass_no >= 2 { emit_vtable_fill(); }           // ARM32: the tables of the virtual methods are filled here (the start only copies numbers)
+    if cur_is_main == 1 && (x_target == 32 || x_target == 64) && pass_no >= 2 { emit_vtable_fill(); }           // ARM32: the tables of the virtual methods are filled here (the start only copies numbers)
     if abs_body_ok == 1 && tok_is(";") {
         // a virtual method without a body (always in an itf): a body that stops the program with a message is made here
         push_macro("{ throw \"a method without a body was called\"; }");
@@ -3263,7 +3263,7 @@ void parse_function() {
             next();
         }
     }
-    if pass_no == 3 && f_skip == 0 && f_naked == 0 && f_interrupt == 0 && !(cur_is_main == 1 && req_cpu != 0) && !(cur_is_main == 1 && x_target == 32 && any_virtual() == 1) && (ast_report != 0 || ast_lower_on != 0) && (lvl_lib[lx_depth] == 0 || x_target == 32) { ast_probe(f_idx); }
+    if pass_no == 3 && f_skip == 0 && f_naked == 0 && f_interrupt == 0 && !(cur_is_main == 1 && req_cpu != 0) && !(cur_is_main == 1 && (x_target == 32 || x_target == 64) && any_virtual() == 1) && (ast_report != 0 || ast_lower_on != 0) && (lvl_lib[lx_depth] == 0 || (x_target == 32 || x_target == 64)) { ast_probe(f_idx); }
     parse_block();
     ow_site = 5;
     ow_id = 0;
@@ -4016,11 +4016,33 @@ void emit_segv_handler() {
     i64 n = str_len(@segv_text);
     emit_line("j2k_segv:");
     emit_line("sub sp, sp, #128");
-    if opt_debug == 1 {
-        emit_line("mov x20, x1");              // the siginfo and the saved state (a -d build asks for them: SA_SIGINFO)
-        emit_line("mov x21, x2");
-    }
+    emit_line("mov x20, x1");                  // the siginfo and the saved state (SA_SIGINFO)
+    emit_line("mov x21, x2");
     rt_call("__flush");
+    // an address near the stack pointer (64 KB either side) = the stack ran out; anything else = a null pointer, a freed block, read-only data
+    emit_line("ldr x5, [x21, #432]");
+    emit_line("ldr x6, [x20, #16]");
+    emit_line("sub x7, x6, x5");
+    emit_line("mov x9, 65536");
+    emit_line("add x7, x7, x9");
+    emit_line("mov x9, 131072");
+    emit_line("cmp x7, x9");
+    emit_line("b.hs j2k_segv_plain");
+    str_copy(@segv_text, "runtime error: stack overflow (a function calls itself too deep, or an array on the stack is too big)\n", 120);
+    i64 n2 = str_len(@segv_text);
+    emit_text_chunks(@segv_text, n2);
+    emit_line("mov x0, 2");
+    emit_line("add x1, sp, #0");
+    emit_str("mov x2, ");
+    emit_int(n2);
+    emit_nl();
+    emit_line("mov x8, 64");
+    emit_line("svc 0");
+    emit_line("b j2k_segv_tail");
+    emit_line("j2k_segv_plain:");
+    str_copy(@segv_text, "runtime error: segmentation fault (null pointer, or a write to read-only data)\n", 120);
+    if opt_debug == 1 { str_copy(@segv_text, "runtime error: segmentation fault (null pointer, a memory block used after free or past its end, or a write to read-only data)\n", 160); }
+    n = str_len(@segv_text);
     emit_text_chunks(@segv_text, n);
     emit_line("mov x0, 2");
     emit_line("add x1, sp, #0");
@@ -4029,6 +4051,7 @@ void emit_segv_handler() {
     emit_nl();
     emit_line("mov x8, 64");
     emit_line("svc 0");
+    emit_line("j2k_segv_tail:");
     if opt_debug == 1 {
         // where it happened: "  pc 0x..." and "  address 0x..." (16 hexadecimal digits each)
         emit_segv_hex("  pc 0x", 7, "ldr x5, [x21, #440]", 1);
@@ -4079,7 +4102,7 @@ void emit_vtable_fill() {
 }
 
 void emit_global_init() {
-    if x_target != 32 { emit_vtable_fill(); }
+    if (x_target != 32 && x_target != 64) { emit_vtable_fill(); }
     i64 i = 0;
     while i < ginit_count {
         ins_n("mov x9, ", ginit_val[i]);
@@ -4478,7 +4501,7 @@ void emit_start_stub() {
     emit_line("sub sp, sp, #64");
     emit_line("adr x0, j2k_segv");
     emit_line("str x0, [sp, #0]");
-    if opt_debug == 1 { emit_line("mov x0, 134217732"); } else { emit_line("mov x0, 134217728"); }     // SA_ONSTACK (and SA_SIGINFO in a -d build)
+    emit_line("mov x0, 134217732");          // SA_ONSTACK | SA_SIGINFO: the handler tells a stack that ran out from a null pointer     // SA_ONSTACK (and SA_SIGINFO in a -d build)
     emit_line("str x0, [sp, #8]");
     emit_line("mov x0, 0");
     emit_line("str x0, [sp, #16]");
