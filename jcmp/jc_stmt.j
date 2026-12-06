@@ -1196,6 +1196,7 @@ void parse_mt_for() {
 
 // cout << a << b << ...;   (one number alone also ends the line)
 void parse_cout() {
+    need_std("jout (printing)");
     used_print = 1;
     check_io_std();
     i64 c_count = 0;
@@ -1326,6 +1327,7 @@ void read_into_object(i64 is_f) {
 }
 
 void parse_cin() {
+    need_std("jin (reading the keyboard)");
     check_io_std();
     i64 is_f = 0;
     if tok_is("cinf") {
@@ -2169,6 +2171,7 @@ void try_regs(char^ op, i64 at) {
 
 // try { ... } catch (e) { ... }     e is the text that was thrown (a char^)
 void parse_try() {
+    need_std("try / catch");
     used_try = 1;
     next();                              // "try"
     i64 lcatch = new_label();
@@ -2207,6 +2210,7 @@ void parse_try() {
 
 // throw "text";   (the nearest catch gets the text; nothing to catch = the program stops)
 void parse_throw() {
+    need_std("throw");
     used_try = 1;
     fn_returns = 1;
     next();                              // "throw"
@@ -3315,7 +3319,7 @@ void parse_function() {
             emit_line("ldr x0, [sp, #0]");
             emit_line("add sp, sp, #16");
         }
-        if !(tg_on == 1 && used_print == 0) {
+        if !(tg_on == 1 && used_print == 0) && x_nostd == 0 {
             push_x0();                   // the exit code: the buffered output goes out first
             rt_call("__flush");
             emit_line("ldr x0, [sp, #0]");
@@ -3328,7 +3332,7 @@ void parse_function() {
             // the body ended without a return: that is an error at run time (a normal return jumps over this)
             emit_line("bl j2k_noret");
             used_noret = 1;
-            note_call("__panic");
+            if x_nostd == 0 { note_call("__panic"); }
         }
         place_label(ret_label);
         if f_interrupt == 1 {
@@ -3950,12 +3954,24 @@ void parse_program() {
 // a function ended without return (the value would be junk): throw
 void emit_noret_helper() {
     emit_line("j2k_noret:");
+    if x_nostd == 1 {                                  // no runtime to say it: the program ends with the code 252
+        emit_line("mov x0, 252");
+        emit_line("mov x8, 94");
+        emit_line("svc 0");
+        return;
+    }
     place_text("a function ended without returning a value", 42);
     emit_line("b __panic");
 }
 
 void emit_divzero_helper() {
     emit_line("j2k_divzero:");
+    if x_nostd == 1 {                                  // no runtime to say it: the program ends with the code 254
+        emit_line("mov x0, 254");
+        emit_line("mov x8, 94");
+        emit_line("svc 0");
+        return;
+    }
     place_text("division by zero", 16);
     emit_line("b __panic");
 }
@@ -4018,7 +4034,7 @@ void emit_segv_handler() {
     emit_line("sub sp, sp, #128");
     emit_line("mov x20, x1");                  // the siginfo and the saved state (SA_SIGINFO)
     emit_line("mov x21, x2");
-    rt_call("__flush");
+    if x_nostd == 0 { rt_call("__flush"); }          // (-nostd: no runtime, nothing was buffered)
     // an address near the stack pointer (64 KB either side) = the stack ran out; anything else = a null pointer, a freed block, read-only data
     emit_line("ldr x5, [x21, #432]");
     emit_line("ldr x6, [x20, #16]");
@@ -4356,7 +4372,7 @@ void emit_target_stub() {
     if str_eq(kname, "j2k_kernel") {
         if fvoid[kf] == 1 { emit_line("mov x0, 0"); }          // a function without a result ends the machine with 0
         i64 ff = find_func("__flush");
-        if ff >= 0 && freach[ff] == 1 {
+        if ff >= 0 && freach[ff] == 1 && x_nostd == 0 {
             emit_line("mov x19, x0");
             emit_line("bl __flush");                            // what jout kept goes out
             emit_line("mov x0, x19");

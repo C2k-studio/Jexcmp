@@ -63,6 +63,8 @@ i64 x64g_sysno(i64 n) {
     if n == 242 { return 288; }
     if n == 260 { return 61; }
     if n == 278 { return 318; }
+    if n == 400 { return 400; }
+    if n == 401 { return 401; }
     return n;
 }
 
@@ -129,5 +131,7 @@ i64 x64g_known(i64 k) {
     if k == 58 { return 242; }
     if k == 59 { return 260; }
     if k == 60 { return 278; }
+    if k == 61 { return 400; }
+    if k == 62 { return 401; }
     return 0;
 }

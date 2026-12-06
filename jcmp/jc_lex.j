@@ -185,6 +185,10 @@ void tg_read_block() {
         adv();
     }
     tg_name[k] = 0;
+    if str_eq(@tg_name, "bare") {                      // #target bare: the language only, no runtime (nostd_marker saw it); the rest of the line is ignored
+        while lc(0) == 32 || lc(0) == 9 { adv(); }
+        if lc(0) != '{' { x_nostd = 1; while lc(0) != 10 && lc(0) != 0 { adv(); } return; }
+    }
     tg_skip();
     if lc(0) != '{' { die_help("a { was expected after the name of the target", "write  #target virt { entry 0x40000000; ram 0x40100000 1M; stack 64K; }"); }
     adv();
@@ -1418,9 +1422,27 @@ void lex_init(char^ path) {
     cur_line_start = 0;
     inc_count = 0;
     set_err_file(0);
-    if x_target == 64 { push_prelude_x64(); } else { push_prelude(); }          // Mem and the dynamic array routines come first
+    nostd_marker();
+    if x_nostd == 1 {
+        // no runtime: the program is the language only (core); features that need the standard library are errors where they are written
+    } else if x_target == 64 { push_prelude_x64(); } else { push_prelude(); }          // Mem and the dynamic array routines come first
 }
 
+
+// the first lines of the file say `#!nostd` or `#target bare`: the runtime is not read (this has to be known before the first token)
+void nostd_marker() {
+    i64 at = 0;
+    i64 lines = 0;
+    while at < cur_len && lines < 6 {
+        i64 e = at;
+        while e < cur_len && src_bufs[e] != 10 { e += 1; }
+        if e - at >= 7 && src_bufs[at] == '#' && src_bufs[at + 1] == '!' && src_bufs[at + 2] == 'n' && src_bufs[at + 3] == 'o' && src_bufs[at + 4] == 's' && src_bufs[at + 5] == 't' && src_bufs[at + 6] == 'd' { x_nostd = 1; }
+        if e - at >= 12 && src_bufs[at] == '#' && src_bufs[at + 1] == 't' && src_bufs[at + 2] == 'a' && src_bufs[at + 3] == 'r' && src_bufs[at + 4] == 'g' && src_bufs[at + 5] == 'e' && src_bufs[at + 6] == 't' && src_bufs[at + 7] == ' '
+           && src_bufs[at + 8] == 'b' && src_bufs[at + 9] == 'a' && src_bufs[at + 10] == 'r' && src_bufs[at + 11] == 'e' { x_nostd = 1; }
+        at = e + 1;
+        lines += 1;
+    }
+}
 
 // ---------------------------------------------------------------- import std
 // append one line of text to the current level's buffer
@@ -1979,7 +2001,13 @@ bool show_library(char^ name) {
     return true;
 }
 
+// with -nostd (or #!nostd, #target bare) nothing of the standard library is read: what needs it is an error where it is written
+void need_std(char^ what) {
+    if x_nostd == 1 { die_help("this needs the standard library, which this file leaves out (-nostd / #!nostd / #target bare)", what); }
+}
+
 void import_library(char^ name, char^ rel) {
+    if x_nostd == 1 { die_name("a library cannot be imported with -nostd (the language only; no standard library)", name); }
     if str_eq(name, "stdlib") || str_eq(name, "std") {
         if str_eq(name, "std") && import_warned == 0 {
             import_warned = 1;
@@ -2848,7 +2876,13 @@ void next() {
                 next();
                 return;
             }
-            if !str_eq(@mk, "library") { die("unknown marker after '#!' (the known ones are  #!library  and  #!using asm )"); }
+            if str_eq(@mk, "nostd") {                        // #!nostd : no runtime and no library (already known: see nostd_marker)
+                x_nostd = 1;
+                while lc(0) != 10 && lc(0) != 0 { adv(); }
+                next();
+                return;
+            }
+            if !str_eq(@mk, "library") { die("unknown marker after '#!' (the known ones are  #!library, #!nostd  and  #!using asm )"); }
             bare_mode = 1;
             while lc(0) != 10 && lc(0) != 0 { adv(); }
             next();

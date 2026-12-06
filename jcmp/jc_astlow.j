@@ -3627,7 +3627,7 @@ void gl_expr(i64 n) {
     }
     if k == AK_BUILTIN && at_val[n] == 8 {
         // syscall: the arguments wait in cells, then x8 = the number, x0 .. = the arguments
-        if at_a[n] != 0 && at_kind[at_a[n]] == AK_NUM && (at_val[at_a[n]] == 93 || at_val[at_a[n]] == 94) {
+        if at_a[n] != 0 && at_kind[at_a[n]] == AK_NUM && (at_val[at_a[n]] == 93 || at_val[at_a[n]] == 94) && x_nostd == 0 {
             gl_ensure();
             i64 sfc = ir_add(IR_CALL, 1, 0, 0, 0, ir_name_index("__flush"));      // exit / exit_group by number: the output goes out first
             ir_set_args(sfc, 0, @gl_args);
@@ -5503,7 +5503,9 @@ void gl_stmt(i64 n) {
             gl_rt2("__Arr__make", 2);
         } else if at_kind[dv2] == AK_NUM {
             ir_add(IR_CONST, 1, 0, 0, 0, 0);
-        } else if at_kind[dv2] == AK_CALL {
+        } else if at_kind[dv2] == AK_METHOD && at_val[dv2] == 2000020 {
+            gl_split(dv2);                                  // text.split(sep): a new list of Strings (it was loaded as a place: a crash)
+        } else if at_kind[dv2] == AK_CALL || at_kind[dv2] == AK_METHOD {
             gl_call(dv2);
         } else {
             gl_pload(dv2);
@@ -6243,7 +6245,7 @@ i64 ast_lower_body(i64 ti, char^ name) {
         }
         gl_place(gl_ret);
         // the buffered output goes out first (the exit code waits in a temporary)
-        if !(tg_on == 1 && used_print == 0) {
+        if !(tg_on == 1 && used_print == 0) && x_nostd == 0 {
             gl_store(30, gl_cell(gl_depth), 1);
             i64 fl_c = ir_add(IR_CALL, 1, 0, 0, 0, ir_name_index("__flush"));
             ir_set_args(fl_c, 0, @gl_args);

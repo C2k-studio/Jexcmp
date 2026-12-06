@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.44.0 (2026-12-06)
+* **Added: `-nostd`** (also `#!nostd` or `#target bare` as one of the first lines of a file): the program is the language only, with no runtime and no library; `jout`, `String`, `arr`, `try` and `#import` are errors that say they need the standard library. A program of a few lines is under 1 KB. Tests t704 - t710. (The first step of the three layers core / stdlib / system, docs/design/42-cstd.md.)
+* **Fixed (x86-64):** the table of Linux x86-64 lacked `SYS_JARIC_FRAME` and `SYS_JARIC_TOUCH`, so a program that imports `gamej` did not build with `-target x64`.
+* **Fixed:** `g = text.split("\n");` into a global list (or any place that already exists) crashed with a segmentation fault in a small function (the tree lowering loaded the call as a place). Test t703.
+
 ## 1.2.43.0 (2026-12-06)
 * **Added (experimental): `jexcmp -target x64`** writes a program for Linux on x86-64 (ELF64; no libc). 348 of the 397 programs of the test suite that have an expected output give the same output on `qemu-x86_64` as on ARM64, and the compiler built for x86-64 builds the compiler with the same bytes as the native one. Works now: more than 8 arguments, `defer` (also when a `throw` unwinds), naked functions and named blocks, the atomic loops of the text path (jobs, tasks, threads), store-release / load-acquire, the vector operations mul / compare / ushl / sdot. Not yet: register allocation (slow code), the SIGSEGV message, ARM-only instructions written by hand (cls, flags, crc32 of the cpu library, ARM32 raw words). See docs/design/41-x86-64-backend.md.
 * **Added:** the message of a stack that ran out is its own ("stack overflow ...", exit 139), apart from a null pointer ("segmentation fault ..."); the handler is now always installed with the signal information (also without `-d`). Test t702.

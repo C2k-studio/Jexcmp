@@ -239,6 +239,7 @@ i64 used_noret;              // 1 if a function can end without a return: the 'm
 i64 used_divz;               // 1 if a division was emitted: the 'division by zero' routine is added
 i64 used_oob;                // 1 if a bounds check was emitted: the error routine is added
 i64 pass_no;                 // 1 = learn declarations, 2 = check and note calls, 3 = generate code
+i64 x_nostd;                    // 1: -nostd, #!nostd or #target bare: no runtime and no library are read; what needs them is an error (docs/design/42-cstd.md)
 i64 bare_mode;               // 1: the file starts with #!library: nothing is added, the file is the program (the first instruction is the entry)
 
 // ------------------------------------------------------------------- files

@@ -69,6 +69,8 @@
 #define SYS_ACCEPT 288
 #define SYS_WAIT 61
 #define SYS_RANDOM 318
+#define SYS_JARIC_FRAME 400          // the calls of the Jaric kernel (not Linux: on a plain Linux they fail with ENOSYS)
+#define SYS_JARIC_TOUCH 401
 
 // ---- how a file is opened: add the ones you need with |   (OPEN_WRITE | OPEN_CREATE | OPEN_TRUNC: write a new or an emptied file)
 #define OPEN_READ 0

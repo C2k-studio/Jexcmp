@@ -231,3 +231,21 @@ Files, the network, the clock and `Env` are calls of an operating system: they a
 A program with a `#target` is tested in the emulator before a board: `jemu --system prog.elf` loads the ELF file, runs it on the machine of Jaric (UART at `0x09000000`, exit device at `0x09100000`, RAM from `0x40000000`), and its exit code is the result of `main`. The tests `K0`, `K0b` ... `K7` of Jaric (`os/kernel/test.sh`) run this way. A board needs the numbers of its own memory map in the `#target` block and `format bin;`.
 
 The compiler makes ARM64 code for these programs. The ARM32 / Thumb-2 target of a board and x86_64 come later.
+
+
+## 11. The language only: `-nostd`, `#!nostd`, `#target bare`
+Without a `#target` board you can still leave out everything that is not the language: the runtime (the heap, `String`, the dynamic arrays, `jout`, `try`) and the libraries. Write `#!nostd` (or `#target bare`) as one of the first lines of the file, or compile with `-nostd`:
+
+```jex
+#!nostd
+struct P { i64 x; i64 y; }
+i64 main() {
+    P p;
+    p.x = 3;
+    p.y = 4;
+    char^ msg = "no runtime\n";
+    syscall(64, 1, msg, 11);          // the system itself: write(1, msg, 11)
+    return p.x * p.y;                 // the exit code
+}
+```
+What works: numbers, `bool`, `double`, structs, arrays on the stack, pointers, functions, loops, `syscall(...)`, the words of the machine (`Cpu::`, `Atomic::`, `raw<>`, `asm {}`). What is an error, with the message "this needs the standard library, which this file leaves out": `jout` / `jin`, `String`, `arr`, `alloc`, `try` / `throw`, `#import`. The program is a few hundred bytes. A division by zero stops it with the code 254, a function that ends without a result with 252. Layers: this is the **core** of `docs/design/42-cstd.md`; the standard library is above it. With a `#target` board the same words apply (the board adds the start code and the memory).

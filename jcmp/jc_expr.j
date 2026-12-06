@@ -2372,21 +2372,23 @@ void gen_call() {
         if n < 1 || n > 7 { die("syscall takes 1 to 7 arguments"); }
         if allow_syscall == 0 { warn("syscall(number, ...) calls the system by a number that belongs to one machine; use Sys::open, Sys::read ... (Sys::call(number, ...) when Sys has no function for it), or write #allow syscall at the top of the program", "syscall"); }
         // exit / exit_group (93, 94): the buffered output goes out first (the number and the exit code wait on the stack)
-        i64 lsf = new_label();
-        i64 lsg = new_label();
-        emit_line("cmp x0, 93");
-        emit_str("b.eq L"); emit_int(lsf); emit_nl();
-        emit_line("cmp x0, 94");
-        emit_str("b.ne L"); emit_int(lsg); emit_nl();
-        place_label(lsf);
-        emit_line("sub sp, sp, #16");
-        emit_line("str x0, [sp, #0]");
-        emit_line("str x1, [sp, #8]");
-        rt_call("__flush");
-        emit_line("ldr x0, [sp, #0]");
-        emit_line("ldr x1, [sp, #8]");
-        emit_line("add sp, sp, #16");
-        place_label(lsg);
+        if x_nostd == 0 {                                   // (-nostd: there is no buffered output to send)
+            i64 lsf = new_label();
+            i64 lsg = new_label();
+            emit_line("cmp x0, 93");
+            emit_str("b.eq L"); emit_int(lsf); emit_nl();
+            emit_line("cmp x0, 94");
+            emit_str("b.ne L"); emit_int(lsg); emit_nl();
+            place_label(lsf);
+            emit_line("sub sp, sp, #16");
+            emit_line("str x0, [sp, #0]");
+            emit_line("str x1, [sp, #8]");
+            rt_call("__flush");
+            emit_line("ldr x0, [sp, #0]");
+            emit_line("ldr x1, [sp, #8]");
+            emit_line("add sp, sp, #16");
+            place_label(lsg);
+        }
         emit_line("mov x8, x0");
         i64 i = 1;
         while i < n {
@@ -4310,6 +4312,7 @@ void str_flush(i64 t0, i64 keep) {
 }
 
 void rt_call(char^ name) {
+    if x_nostd == 1 && find_func(name) < 0 { need_std(name); }
     note_call(name);
     emit_str("bl ");
     emit_line(name);
@@ -5543,7 +5546,7 @@ void emit_divzero_check() {
     emit_line("bl j2k_divzero");
     place_label(lok);
     used_divz = 1;
-    note_call("__panic");
+    if x_nostd == 0 { note_call("__panic"); }
 }
 
 // the magic number of the division by the constant d (Hacker's Delight, chapter 10): M as a signed 64-bit number in div_mg_m and the shift

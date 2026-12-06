@@ -1,9 +1,0 @@
-#import <stdlib>
-using stdlib;
-String[] g;
-i64 main() {
-    String text = "a\nb\nc\n";
-    g = text.split("\n");
-    jout << g.len << "\n";
-    return 0;
-}
