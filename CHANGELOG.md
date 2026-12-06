@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.45.0 (2026-12-06)
+* **Added: `pool<T>`**: `pool<Bullet> bullets(1000);` (or `bullets(1000, grow)`) is a fixed stock of equal places: `take`, `give`; a place never moves; a give twice or a foreign place is found and throws. Library form `Pool<T>` in `std/collections.j`. A global pool has no size at its declaration and says so. Tests t712, t713.
+* **Added: `#multithread`** takes the counting loop `for i = a < b; i++ { ... }` (the old range form still works). Test t714.
+* **Added to the standard library:** `utf8` 0.2.0 (`count`, `chars`, `text_at`, `cols`) and `qr` 0.2.0 (`Qr::make`). Test t711.
+* **Fixed (x86-64):** the table of Linux x86-64 has `SYS_JARIC_FRAME` and `SYS_JARIC_TOUCH`, so `gamej` builds with `-target x64`.
+* **Docs:** every example uses the counting loop and asks only for the imports it uses (`tools/loop_migrate.py`, `tools/docimports.py`); new `docs/TARGET.md` (map of the modes); `docs/API.md` regenerated.
+
 ## 1.2.44.0 (2026-12-06)
 * **Added: `-nostd`** (also `#!nostd` or `#target bare` as one of the first lines of a file): the program is the language only, with no runtime and no library; `jout`, `String`, `arr`, `try` and `#import` are errors that say they need the standard library. A program of a few lines is under 1 KB. Tests t704 - t710. (The first step of the three layers core / stdlib / system, docs/design/42-cstd.md.)
 * **Fixed (x86-64):** the table of Linux x86-64 lacked `SYS_JARIC_FRAME` and `SYS_JARIC_TOUCH`, so a program that imports `gamej` did not build with `-target x64`.
