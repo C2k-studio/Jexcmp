@@ -481,8 +481,8 @@ fnv main() {
     jin >> name >> age;
     jout << name << " will be " << age + 1 << " next year\n";
 }
-input: Ann 30
 ```
+Input: `Ann 30`
 
 ```
 Ann will be 31 next year

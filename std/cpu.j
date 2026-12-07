@@ -69,8 +69,10 @@ struct Thread {
         i64^ cb = self.cb;
         if (i64)cb == 0 { throw "join: this is not a running or finished thread"; }
         if cb[3] != 0 { throw "cannot join a detached thread"; }
-        while cb[0] != 0 {
-            Sys::futex(cb, 0, cb[0]);                // futex wait (not the private kind: the kernel wakes the shared one at thread exit)
+        while true {
+            i64 t = cb[0];                           // read once: if the thread ends between the test and the call, futex(.., t) finds a changed word and returns
+            if t == 0 { break; }
+            Sys::futex(cb, 0, t);                    // futex wait (not the private kind: the kernel wakes the shared one at thread exit)
         }
         Sys::munmap((void^)cb[1], cb[2]);                            // give the stack back
         Mem::free(cb);

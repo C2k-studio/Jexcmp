@@ -689,7 +689,7 @@ fn write(int fd, char^ buf, int n) { return Syscall::call(64, fd, buf, n); }    
 
 *Names taken by the library:* `Bit`, `Cpu`, `Atomic`, `Cache` and `Mem` are structs of the prelude, so a program cannot define a struct with one of these names (`Reg`, `Sys`, `Syscall`-like `abi` names and `device` names are yours to choose, but not `Reg` or `Sys`).
 
-### The CPU by name: `Cpu::`, `Atomic::`, `Cache::`, `Mem::barrier` (0.9.78)
+### The CPU by name: `Cpu::`, `Atomic::`, `Cache::`, `barrier` (0.9.78)
 
 Each is one instruction (or a short loop) where the call is, no call is made; they work in every function.
 
@@ -701,7 +701,7 @@ Atomic::add(@n, 1);                // returns the value it had before; sub, swap
 Atomic::cas(@lock, 0, 1);          // compare and swap: returns the value it had; it was changed if that is the old one you gave
 int v = Atomic::load(@n);          // ldar            Atomic::store(@n, 5);   // stlr
 
-Mem::barrier();  Mem::barrier_read();  Mem::barrier_write();  Mem::barrier_full();       // dmb ish / ishld / ishst, dsb sy
+barrier();  barrier_read();  barrier_write();  barrier_full();       // dmb ish / ishld / ishst, dsb sy   (using stdlib::mem;)
 Cache::clean(p);  Cache::invalidate(p);  Cache::clean_invalidate(p);  Cache::zero(p);     // dc cvac / ivac / civac / zva
 ```
 
@@ -729,7 +729,7 @@ naked fn sum_to(int n) {
 }
 ```
 
-Statements: `R = number;` `R = R2;` `R = R2 op R3;` `R = R2 op number;` `R op= R2;` (op: `+ - * / & | xor << >> >>>`, `>>` keeps the sign, `>>>` does not), `R = ~R2;`, loads and stores `R = [B + off];` `R = u8[B + off];` (`u8 u16 u32 i8 i16 i32`) `[B + off] = R;`, `R = Bit::clz(R2);` (`clz ctz popcount bswap rbit`), `ret;` `goto label;` `label:` `call name;` `tail name;` `svc(n);` `if R == R2 goto label;` (`== != < <= > >=`, a number is allowed on the right) `if R.bit(n) goto label;` `if !R.bit(n) goto label;` `R = Sys::name;` and `Sys::name = R;` (system registers: `mrs` and `msr`), `Cpu::wait();` `Cpu::event();` `Cpu::send_event();` `Cpu::yield();` `Cpu::nop();` `Cpu::isb();` `Cpu::dsb();` `Cpu::dmb();` `Cpu::eret();` `Cpu::brk(n);` and `Cpu::inst("name", a, b)` for any instruction the assembler knows, with registers, numbers and labels as operands.
+Statements: `R = number;` `R = R2;` `R = R2 op R3;` `R = R2 op number;` `R op= R2;` (op: `+ - * / & | xor << >> >>>`, `>>` keeps the sign, `>>>` does not), `R = ~R2;`, loads and stores `R = [B + off];` `R = u8[B + off];` (`u8 u16 u32 i8 i16 i32`) `[B + off] = R;`, `R = Bit::clz(R2);` (`clz ctz popcount bswap rbit`), `ret;` `goto label;` `label:` `call name;` `tail name;` `svc(n);` `if R == R2 goto label;` (`== != < <= > >=`, a number is allowed on the right) `if R.bit(n) goto label;` `if !R.bit(n) goto label;` `R = Sys::name;` and `Sys::name = R;` (system registers: `mrs` and `msr`), `Cpu::wait();` `Cpu::event();` `Cpu::send_event();` `Cpu::yield();` `Cpu::nop();` `Cpu::isb();` `Cpu::dsb();` `Cpu::dmb();` `Cpu::eret();` `Cpu::svc(n);` `Cpu::brk(n);` and `Cpu::inst("name", a, b)` for any instruction the assembler knows, with registers, numbers and labels as operands.
 
 Registers are written `Reg::x0` .. `Reg::x30`, `Reg::sp`, `Reg::lr`, `Reg::fp`, `Reg::zero`, or by role `Reg::arg0` .. `Reg::arg7`, `Reg::ret`; inside a naked function the bare names `x0` .. `x30`, `sp`, `lr`, `fp` are allowed too. A number that does not fit an instruction is loaded into `x17` first. The parameters of a naked function are only counted; the caller passes them in `x0 .. x7` as always. Design: `docs/syntax-design.md` 63, `docs/design/08-asm-replacement.md`.
 

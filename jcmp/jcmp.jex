@@ -3,7 +3,7 @@
 // Use:    jcmp1 input.jk -o program
 // the version of the compiler (also in the file VERSION; release.sh checks that they agree)
 #allow syscall                         // the compiler is the layer under Sys: it calls the system by number on purpose
-#define JCMP_VERSION "1.2.45.0"
+#define JCMP_VERSION "1.2.46.0"
 #define JCMP_ABI 1                  // the number that the compiler and its Library folder must share (Library/ABI); raise it only when they stop fitting together
 
 #import "jc_base"
@@ -124,10 +124,10 @@ void help() {
 // of keeping its own list by hand. "kw" a keyword or a bare low-level word, "ty" a type, "fn" a name of the prelude (Sys, Mem, jout ...),
 // "drt" a directive (# at the start of a line).
 void words_dump() {
-    char^ kw = "if else while for in return break continue switch case default struct enum class itf using module import defer try catch throw new delete true false null sizeof export operator loop local fn fnv fnf fnd move view xor shl shr self test naked frame interrupt align abi device register clobber raw asm reg goto";
+    char^ kw = "pool if else while for in return break continue switch case default struct enum class itf using module import defer try catch throw new delete true false null sizeof export operator loop local fn fnv fnf fnd move view xor shl shr self test naked frame interrupt align abi device register clobber raw asm reg goto";
     char^ ty = "int i64 i32 i16 i8 u8 u16 u32 u64 double float flt f32 f64 bool char void str String f32x4 f64x2 i32x4 i64x2 i8x16 vec2 vec3 vec4 mat3 mat4";
-    char^ fnn = "jout jin jerr nl stg arr Mem Fs Dir Env Sys Reg Syscall Bit Cpu Atomic Cache";
-    char^ drt = "#import #if #reserve #multithread";
+    char^ fnn = "jout jin jerr nl stg arr alloc free Mem Fs Dir Env Sys Reg Syscall Bit Cpu Atomic Cache Pool";
+    char^ drt = "#import #if #reserve #multithread #target #start #define #!library #!nostd";
     words_dump_one("kw", kw);
     words_dump_one("ty", ty);
     words_dump_one("fn", fnn);

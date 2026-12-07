@@ -106,9 +106,11 @@ fn main() {
 
 ## 6. Instructions of the CPU
 
+**`svc` in a raw program.** In a `#target` program the plain statement `svc(n)` is the way the *runtime* asks the system (the program calls a small piece of code that writes to the console or ends the machine). To raise the **real exception** `svc` (a program that asks its kernel, or a test of your vector table) write `Cpu::svc(n);` in a `naked` function: it is the instruction `svc #n`, and the handler sees the class `0x15` in `Sys::esr_el1`.
+
 * `Cpu::irq_off()` / `Cpu::irq_on()` (the interrupts of this core), `Cpu::irq_state()` / `Cpu::irq_restore(s)` (keep the state before `irq_off`, give it back after), `Cpu::read_sysreg(vbar_el1)` / `Cpu::write_sysreg(vbar_el1, table)` (the register is a word, the compiler writes `mrs` / `msr`).
 * `Cpu::wait()` (`wfi`), `Cpu::event()`, `Cpu::send_event()`, `Cpu::nop()`, `Cpu::isb()`, `Cpu::counter()` (the system counter), `Cpu::id()` (the number of the core), `Cpu::speculation_barrier()`.
-* `Atomic::`, `Cache::` (clean, invalidate, prefetch) and `Mem::barrier*()` are in the core library; they ask no system.
+* `Atomic::`, `Cache::` (clean, invalidate, prefetch) and `barrier*()` (see [MEMORY](MEMORY.md)) are in the core library; they ask no system.
 * The system registers of the CPU are names in the `Sys::` space: `Sys::vbar_el1 = x0;` writes the register `VBAR_EL1` (also `elr_el1`, `spsr_el1`, `esr_el1`, `far_el1`, `sp_el0`, `daif`, `mair_el1`, ... and the general form `s3_0_c12_c0_0`). They are statements of a `naked` function or a `register { }` block.
 * `interrupt fnv timer() { }`: a handler that saves `x0` .. `x18` and ends with `eret`. The table of vectors is a `naked` function that you write (16 entries of 128 bytes, `align(2048)`); the kernels K1 - K7 of Jaric (`os/kernel`) show the whole path: exceptions, a timer, the MMU, tasks, user programs, a disk.
 
@@ -249,3 +251,11 @@ i64 main() {
 }
 ```
 What works: numbers, `bool`, `double`, structs, arrays on the stack, pointers, functions, loops, `syscall(...)`, the words of the machine (`Cpu::`, `Atomic::`, `raw<>`, `asm {}`). What is an error, with the message "this needs the standard library, which this file leaves out": `jout` / `jin`, `String`, `arr`, `alloc`, `try` / `throw`, `#import`. The program is a few hundred bytes. A division by zero stops it with the code 254, a function that ends without a result with 252. Layers: this is the **core** of `docs/design/42-cstd.md`; the standard library is above it. With a `#target` board the same words apply (the board adds the start code and the memory).
+
+
+## 12. Where do the numbers come from? (and do I need hexadecimal?)
+**Hexadecimal, a little.** An address is a number, and it is written in base 16 (`0x40000000`) because one hex digit is exactly 4 bits, so you can see the bits: `0x10` is 16, `0x1000` is 4096 (one page), `0x100000` is 1 MB, `0x40000000` is 1 GB (the bit 30). The same address in decimal, `1073741824`, hides all of that. What you need: read and write a hex number, know these four values, and use `&`, `|`, `<<`, `>>` ([lesson 1](learn/01-computer-and-bits.md)). Nothing more at the start.
+
+**Why `0x40000000`?** Because that is where the machine put its memory, not because we chose it. The board `virt` has a **memory map**: the devices are in the low addresses (the serial port at `0x09000000`) and the RAM starts at `0x40000000` (these two are the numbers of the board `virt` of qemu; the exit device, the disk and the screen are our own). The program must be loaded where the RAM is, so `entry` is that address. **`simu86 map` (or `/map` at its prompt) prints the whole map** with the registers of every device. **Another board has other numbers**, and you find them in the manual of that board (the page "memory map"): you copy them into `#target`. The numbers never come from the language; they come from the hardware.
+
+**How to read a `#target` line:** `entry 0x40000000` (the first instruction is here), `ram 0x40100000 1M` (the free memory starts here and is 1 MB; the first 1 MB, up to `0x40100000`, holds the program), `stack 64K` (the stack gets 64 KB), `console 0x09000000` (the serial port), `exit 0x09100000` (writing here ends the machine).

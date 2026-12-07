@@ -5,8 +5,8 @@
 ## Books and courses
 | page | what it gives | our lesson that comes with it |
 |---|---|---|
-| [Operating Systems: Three Easy Pieces](https://pages.cs.wisc.edu/~remzi/OSTEP/) (searched) | a free book: virtualization, concurrency, persistence | [8 What an OS does](08-os-idea.md), [9 Memory](09-memory.md) |
-| [xv6 book (MIT)](https://pdos.csail.mit.edu/6.828/2018/xv6.html) (searched) | a small Unix-like kernel read line by line: traps, system calls, interrupts, drivers, locking, scheduling | [10 To your own kernel](10-boot-and-kernel.md) |
+| [Operating Systems: Three Easy Pieces](https://pages.cs.wisc.edu/~remzi/OSTEP/) (searched) | a free book: virtualization, concurrency, persistence | [8 What an OS does](../learn/08-os-idea.md), [9 Memory](../learn/09-memory.md) |
+| [xv6 book (MIT)](https://pdos.csail.mit.edu/6.828/2018/xv6.html) (searched) | a small Unix-like kernel read line by line: traps, system calls, interrupts, drivers, locking, scheduling | [10 To your own kernel](../learn/10-boot-and-kernel.md) |
 | [xv6 for RISC-V (book)](https://xv6-guide.github.io/xv6-riscv-book) (searched) | the same book for a modern machine | same |
 | The OSDev wiki (osdev.org) (known) | the pages that hobby kernel authors use: boot, memory, interrupts, drivers | 10 |
 | "Writing an OS in Rust" by Philipp Oppermann (known) | a kernel written step by step in a modern language (x86-64): the same steps as our ladder | 10, [Bare metal in depth](../BARE.md) |

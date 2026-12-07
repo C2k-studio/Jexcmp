@@ -143,6 +143,7 @@ The whole file (`mk.jex`, the same `main` as `gemm.jex`):
 
 ```jex
 #import <stdlib>
+using stdlib::mem;
 #import <simd>
 #import <time>
 // C = A*B, 4x8 register block: 8 accumulators; per k: 2 loads of B (8 floats), 4 numbers of A, 8 multiply-adds
@@ -181,9 +182,9 @@ void kern(float^ a, float^ b, float^ c, int n) {
 }
 int main() {
     int n = 512;
-    float^ fa = (float^)Mem::alloc(n * n * 4);
-    float^ fb = (float^)Mem::alloc(n * n * 4);
-    float^ fc = (float^)Mem::alloc(n * n * 4);
+    float^ fa = (float^)alloc(n * n * 4);
+    float^ fb = (float^)alloc(n * n * 4);
+    float^ fc = (float^)alloc(n * n * 4);
     for i = 0 < n * n; i++ { fa[i] = (float)(i % 13) * 0.5; fb[i] = (float)(i % 7) * 0.25; fc[i] = 0.0; }
     int t0 = Time::mono_ns();
     kern(fa, fb, fc, n);

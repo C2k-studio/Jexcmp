@@ -4142,7 +4142,7 @@ bool pt_is_storeish(i64 s) {
         while pt_o[o + i] != 0 && pt_o[o + i] != ',' { i += 1; }
         if pt_o[o + i] == ',' && pt_o[o + i + 1] == ' ' && (pt_o[o + i + 2] == 'x' || pt_o[o + i + 2] == 'w') { return false; }
     }
-    if pt_mn(s, "bl") || pt_mn(s, "blr") || pt_mn(s, "svc") || pt_mn(s, "dmb") || pt_mn(s, "dsb") || pt_mn(s, "isb") || pt_mn(s, "swp") { return true; }
+    if pt_mn(s, "bl") || pt_mn(s, "blr") || pt_mn(s, "svc") || pt_mn(s, "svcr") || pt_mn(s, "dmb") || pt_mn(s, "dsb") || pt_mn(s, "isb") || pt_mn(s, "swp") { return true; }
     if pt_m[m] == 's' && pt_m[m + 1] == 't' { return true; }
     if pt_m[m] == 'l' && pt_m[m + 1] == 'd' && (pt_m[m + 2] == 'x' || pt_m[m + 2] == 'a') { return true; }
     if pt_m[m] == 'c' && pt_m[m + 1] == 'a' && pt_m[m + 2] == 's' { return true; }

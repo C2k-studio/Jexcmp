@@ -283,7 +283,7 @@ aGVsbG8= 68656c6c6f
 <a id="cpu"></a>
 ## Threads and atomics: `#import <cpu>`
 
-`Thread` runs a function at the same time as the others (`create`, `join`, `detach`). `Atomic::` operations (`add`, `cas`, `load`, `store`) change a shared number in one step that nobody can break; `Mem::barrier()` orders memory accesses. The CPU level has its own lessons in the tutorial (34 for threads and atomics, 42 to 46 for locks, queues and context switches).
+`Thread` runs a function at the same time as the others (`create`, `join`, `detach`). `Atomic::` operations (`add`, `cas`, `load`, `store`) change a shared number in one step that nobody can break; `barrier()` orders memory accesses. The CPU level has its own lessons in the tutorial (34 for threads and atomics, 42 to 46 for locks, queues and context switches).
 
 ```jex
 #import <stdlib>

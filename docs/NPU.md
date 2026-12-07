@@ -13,15 +13,16 @@ executable by itself.
 
 ```jex
 #import <stdlib>
+using stdlib::mem;
 #import <npu>
 // one layer with fixed weights on the NPU, checked against the CPU
 int main() {
     if !Npu::available() { jout << "no NPU here: the CPU does the layer\n"; return 0; }
     int m = 8; int k = 16; int n = 8;
-    float^ w = (float^)Mem::alloc(n * k * 4);       // n x k weights, row i = the weights of output i
-    float^ bias = (float^)Mem::alloc(n * 4);
-    float^ x = (float^)Mem::alloc(m * k * 4);
-    float^ y = (float^)Mem::alloc(m * n * 4);
+    float^ w = (float^)alloc(n * k * 4);       // n x k weights, row i = the weights of output i
+    float^ bias = (float^)alloc(n * 4);
+    float^ x = (float^)alloc(m * k * 4);
+    float^ y = (float^)alloc(m * n * 4);
     for i = 0 < n * k; i++ { w[i] = (float)(i % 5) * 0.25 - 0.5; }
     for i = 0 < n; i++ { bias[i] = (float)i * 0.5; }
     for i = 0 < m * k; i++ { x[i] = (float)(i % 7) * 0.25; }

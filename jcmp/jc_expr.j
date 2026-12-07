@@ -164,6 +164,31 @@ i64 emenum[8192];
 i64 emcount;
 i64 us_g[256];                // "using Struct" at file level
 i64 us_l[256];                // ... inside the current function
+// "using stdlib::alloc;" : one function of the standard library opens alone (the others of its struct stay closed)
+i64 us1_n;
+i64 us1_loc[64];              // 1 = inside a function (closes with it)
+char us1_name[4096];          // 64 x 64
+
+// the full name (Struct__name) of a function that `using stdlib::name;` opened, or false
+bool us1_resolve(char^ name, char^ out) {
+    i64 i = 0;
+    while i < us1_n {
+        if str_eq(@us1_name + i * 64, name) {
+            char^ sts[6];
+            sts[0] = "Mem"; sts[1] = "Sys"; sts[2] = "Str"; sts[3] = "Math"; sts[4] = "File"; sts[5] = "Cpu";
+            i64 k = 0;
+            while k < 6 {
+                str_copy(out, sts[k], 64);
+                str_copy(out + str_len(out), "__", 4);
+                str_copy(out + str_len(out), name, 100);
+                if find_func(out) >= 0 { return true; }
+                k += 1;
+            }
+        }
+        i += 1;
+    }
+    return false;
+}
 // ---------------------------------------------------------------- modules of the library: Namespace::module.function
 // The names of the library have three layers (docs/syntax-design.md 77): `Fs::fs.read(p)`. `using Fs;` takes the namespace away
 // (`fs.read(p)`), `using Fs::fs.read;` makes only that function available. A row: the namespace, the module, the struct that holds it.
@@ -1855,6 +1880,10 @@ void resolve_callee() {
             }
         }
         k += 1;
+    }
+    if found < 0 {
+        char rc_u1[256];
+        if us1_resolve(@id_name, @rc_u1) { str_copy(@id_name, @rc_u1, 256); return; }
     }
     if found >= 0 {
         char rc_one[256];

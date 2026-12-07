@@ -1,6 +1,8 @@
-# Jexcmp 1.2.45.0
+# Jexcmp 1.2.46.0
 
 Jexcmp is a self-hosting compiler for the Jex language that writes Linux ARM64 executables directly.
+
+**1.2.46.0:** `Cpu::svc(n);` is the real `svc` instruction in a `#target` program (a kernel can raise a system-call exception); the list of words for editors is complete (`pool`, `alloc`, `#target` ...). `using stdlib::alloc;` opens one function of the standard library alone, and `using stdlib::cpu;` the words of the processor (as `using stdlib::mem;` did for memory): the memory and CPU words need no separate import. New reference `docs/MEMORY.md`. Eight new lessons in the learn hub (interrupts, a processor that is a program, a JIT, the MMU, x86-64 in bytes, drivers, the GPU from the driver up, power and low resources), each with a working example and a Thai twin.
 
 **1.2.45.0:** new word `pool`: `pool<Bullet> bullets(1000);` is a fixed stock of equal places (`take`, `give`; a place never moves; a give twice is found). `#multithread` takes the new counting loop. The libraries `utf8` (count, chars, text_at, cols) and `qr` (makes QR codes) are in the compiler. The documents were brought up to the language: the counting loop `for i = 0 < n; i++` everywhere, no needless `using stdlib`; a map of the modes (`docs/TARGET.md`).
 **1.2.44.0:** new `-nostd` (also `#!nostd` or `#target bare` at the top of a file): a program that is the language only, with no runtime and no library (under 1 KB; `jout`, `String`, `arr`, `try`, `#import` say they need the standard library). Fixed: `g = text.split("\n")` into a global array crashed with the optimiser (the known bug of 1.2.43.0).

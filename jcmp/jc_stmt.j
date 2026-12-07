@@ -1644,6 +1644,16 @@ void parse_using() {
             else if tok_is("str") { us_s = find_struct("Str"); }
             else if tok_is("sys") { us_s = find_struct("Sys"); }
             else if tok_is("math") { us_s = find_struct("Math"); }
+            else if tok_is("cpu") { us_s = find_struct("Cpu"); }
+            else if tok_kind == T_IDENT {
+                // using stdlib::alloc;  one function of the library opens alone
+                char u1full[256];
+                if us1_n >= 63 { die("too many single functions in use"); }
+                str_copy(@us1_name + us1_n * 64, @tok_text, 64);
+                us1_loc[us1_n] = cur_in_func;
+                us1_n += 1;
+                if pass_no >= 2 && !us1_resolve(@tok_text, @u1full) { die_name("unknown std module or function", @tok_text); }
+            }
             else { die_name("unknown std module", @tok_text); }
             next();
         } else {
@@ -3070,6 +3080,18 @@ void parse_function() {
         us_l[ue_i] = 0;
         um_l[ue_i] = 0;
         ue_i += 1;
+    }
+    {                                        // the single functions of the standard library opened inside the previous function close with it
+        i64 w1 = 0;
+        i64 r1 = 0;
+        while r1 < us1_n {
+            if us1_loc[r1] == 0 {
+                if w1 != r1 { str_copy(@us1_name + w1 * 64, @us1_name + r1 * 64, 64); us1_loc[w1] = 0; }
+                w1 += 1;
+            }
+            r1 += 1;
+        }
+        us1_n = w1;
     }
     ue_i = 0;
     while ue_i < uf_n {                      // the functions opened inside the previous function close with it

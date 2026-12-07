@@ -185,6 +185,7 @@ pipeline whose `n` storage buffers are bound with `bind(i, buffer)` and run with
 ```jex
 #import <stdlib>
 #import <vulkan>
+using stdlib::alloc;
 int main() {
     Vk vk = Vk::open();
     if !vk.ok { jout << vk.log << "\n"; return 1; }
@@ -193,9 +194,9 @@ int main() {
     VkBuf a = vk.make_buffer(n * 4);
     VkBuf b = vk.make_buffer(n * 4);
     VkBuf c = vk.make_buffer(n * 4);
-    float^ x = (float^)Mem::alloc(n * 4);
-    float^ y = (float^)Mem::alloc(n * 4);
-    float^ z = (float^)Mem::alloc(n * 4);
+    float^ x = (float^)alloc(n * 4);
+    float^ y = (float^)alloc(n * 4);
+    float^ z = (float^)alloc(n * 4);
     for i = 0 < n; i++ { x[i] = (float)i; y[i] = 0.5; z[i] = 0.0; }
     a.upload(x, n);
     b.upload(y, n);

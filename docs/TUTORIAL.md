@@ -1296,7 +1296,7 @@ Output:
 30000
 ```
 
-`Atomic::` also has `cas` (change a value only if it is what you expect), `swap`, `load`, `store`, `bit_or` and others, and `Mem::barrier()` orders the memory accesses of one thread against the others.
+`Atomic::` also has `cas` (change a value only if it is what you expect), `swap`, `load`, `store`, `bit_or` and others, and `barrier()` orders the memory accesses of one thread against the others.
 
 ## Lesson 35. Registers: the register block
 

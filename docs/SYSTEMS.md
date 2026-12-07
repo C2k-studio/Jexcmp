@@ -1,7 +1,7 @@
 # Low-level programming: pointers, memory, the system, threads, atomics
 
 Jex gives you the machine under the language, in small steps: a pointer is a number that is an address,
-`Mem::` and `Sys::` are named calls to the heap and the kernel, and threads, atomics and `#multithread`
+`alloc`/`free` and `Sys::` are named calls to the heap and the kernel, and threads, atomics and `#multithread`
 share the work. Every example here was compiled and run on the author's phone (ARM64, Termux,
 2026-11-05). The lower layers (`device`, `register { }`, `abi`, `naked`) are in
 [LANGUAGE.md](LANGUAGE.md); they need hardware or kernel code and were not run here.
@@ -71,7 +71,7 @@ pointer to a function without `move` only lends it.
 
 ## 3. The bracket forms of `alloc` and `free`
 
-`Mem::alloc(bytes)` and `Mem::free(p)` are the same heap called by name. The bracket forms are a shorter way to write `alloc` and `free`; `n` counts **elements**, not bytes.
+`alloc(bytes)` and `free(p)` are the heap called by name (`using stdlib::mem;` opens them; see [MEMORY](MEMORY.md)). The bracket forms are a shorter way to write `alloc` and `free`; `n` counts **elements**, not bytes.
 
 ```jex
 int main() {

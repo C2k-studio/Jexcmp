@@ -11,7 +11,7 @@
 //   R = [B + off];  R = u8[B + off];  u16 u32 i8 i16 i32    [B + off] = R;  u8[B + off] = R;  u16 u32     (off: a number, or + R2)
 //   R = Sys::name;   Sys::name = R;     (mrs / msr)      R = Flags::c;  (also z n v: the flag as 0 or 1)      ret;   goto label;   label:   call name;   tail name;   svc(n);
 //   if R == R2 goto label;   if R < number goto label;  (== != < <= > >=)   if R.bit(n) goto label;   if !R.bit(n) goto label;
-//   Cpu::wait();  Cpu::event();  Cpu::send_event();  Cpu::yield();  Cpu::nop();  Cpu::isb();  Cpu::dsb();  Cpu::dmb();  Cpu::eret();  Cpu::brk(n);
+//   Cpu::wait();  Cpu::event();  Cpu::send_event();  Cpu::yield();  Cpu::nop();  Cpu::isb();  Cpu::dsb();  Cpu::dmb();  Cpu::eret();  Cpu::svc(n);  Cpu::brk(n);
 //   Cpu::inst("name", a, b ...) : any instruction of the assembler, with registers and numbers as operands
 // R is  Reg::x0 .. Reg::x30, Reg::sp, Reg::lr, Reg::fp, Reg::zero, the roles Reg::arg0 .. Reg::arg7, Reg::ret; inside a naked function the
 // bare names x0 .. x30, sp, lr, fp are allowed too.
@@ -423,7 +423,7 @@ void nk_cpu() {
     }
     expect("(");
     i64 arg = 0;
-    if str_eq(@name, "brk") {
+    if str_eq(@name, "brk") || str_eq(@name, "svc") {
         arg = nk_num();
     }
     expect(")");
@@ -440,8 +440,12 @@ void nk_cpu() {
         str_copy(@nk_line, "brk ", 256);
         append_int(@nk_line, arg);
         nk_emit(@nk_line);
+    } else if str_eq(@name, "svc") {                    // the real instruction `svc #n`: in a #target program plain svc(n) is a call of the runtime shim
+        str_copy(@nk_line, "svcr ", 256);
+        append_int(@nk_line, arg);
+        nk_emit(@nk_line);
     } else {
-        die_name("this is not a Cpu:: function of the low level (wait event send_event yield nop isb dsb dmb eret brk inst)", @name);
+        die_name("this is not a Cpu:: function of the low level (wait event send_event yield nop isb dsb dmb eret brk svc inst)", @name);
     }
 }
 

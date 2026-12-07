@@ -1968,6 +1968,7 @@ void as_instruction() {
     if as_mn_is("bl") { as_ci -= 1; as_h_branch(); return; }
     if as_mn_is("ret") { as_put32(0xD65F03C0); return; }
     if as_mn_is("svc") { as_h_svc(); return; }
+    if as_mn_is("svcr") { as_h_imm16(0xD4000001); return; }                  // always the instruction (svc is the runtime shim in a #target program)
     if as_mn_is("fadd") { as_h_fp3(0x1E602800, 0x1E202800); return; }
     if as_mn_is("fmadd") { as_h_fp4(0x1F400000); return; }
     if as_mn_is("fmsub") { as_h_fp4(0x1F408000); return; }

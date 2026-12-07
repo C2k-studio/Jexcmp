@@ -33,8 +33,18 @@
 | [8 OS ทำอะไร](learn/08-os-idea.md) | scheduler, timer, context switch |
 | [9 หน่วยความจำ](learn/09-memory.md) | การจอง หน้า page fault |
 | [10 สู่ kernel ของตัวเอง](learn/10-boot-and-kernel.md) | บูต bare metal บันไดทีละขั้น |
+| [**10b Bare metal: โปรแกรมที่ไม่มี OS**](BARE.th.md) | **โหมดดิบ**: `#target` ที่อยู่ รีจิสเตอร์ของฮาร์ดแวร์ ตัวเลขมาจากไหน (หัวข้อ 12) |
 | [11 ไฟล์และการเรียกระบบ](learn/11-files-and-calls.md) | โปรแกรมขอ kernel ทำงานอย่างไร: ไฟล์ โปรเซส ท่อ สัญญาณ |
 | [12 รีจิสเตอร์กับตัวจำลอง](learn/12-registers-and-simulator.md) | system register ของ ARM64 และ simu86 สำหรับดูข้างใน |
+| [13 อินเทอร์รัปต์](learn/th/13-interrupts.md) | fault, system call, interrupt: ตารางเวกเตอร์ สวิตช์ และช่วงที่ห้ามถูกขัด |
+| [14 ตัวประมวลผลที่เป็นโปรแกรม](learn/th/14-cpu-emulator.md) | fetch, decode, execute: เขียน emulator เล็กๆ; interpreter, decode ครั้งเดียว, JIT |
+| [15 JIT](learn/th/15-jit.md) | เขียนโค้ดเครื่องลงหน่วยความจำแล้วรัน: cache, สิทธิ์, บล็อกที่แปลแล้ว |
+| [16 MMU](learn/th/16-mmu.md) | ที่อยู่เสมือนและจริง ตารางหน้า page fault และ TLB |
+| [17 x86-64 ในระดับไบต์](learn/th/17-x86-64-bytes.md) | โครงของคำสั่ง (REX, ModRM, SIB) อ่านจากโปรแกรมจริง และตัวถอดรหัสเล็กๆ |
+| [18 Driver และอุปกรณ์](learn/th/18-drivers.md) | รีจิสเตอร์ที่ที่อยู่ polling / interrupt / DMA และ driver ของพอร์ตอนุกรม |
+| [19 GPU จากฝั่ง driver](learn/th/19-gpu-from-the-driver.md) | ชั้นต่างๆ ring กับกริ่ง fence และส่วนที่ driver ปิดอยู่ |
+| [20 พลังงานและทรัพยากรต่ำ](learn/th/20-power-and-low-resources.md) | พลังงานหายไปที่ไหน การทำเป็นชุด หน่วยความจำเมื่อมีน้อย และการวัด |
+| [**สร้าง OS ของตัวเอง: เส้นทาง**](learn/th/OS-PATH.md) | **ต้องเรียนอะไรตามลำดับ และแต่ละขั้นเริ่มตรงไหน** (สำหรับคนที่ไม่เคยสร้าง OS) |
 | [แผนที่การเรียน](learn/MAP.md) (อังกฤษ) | **ตารางเดียวตั้งแต่โปรแกรมแรกถึง kernel, GPU, CPU และ emulator**: บทเรียนของเรา ไลบรารี และบทที่ยังต้องเขียน |
 | [บทเรียนจากข้างนอก](outside/README.th.md) | **ไม่ใช่ของเรา แยกไว้ต่างหาก:** บทเรียนฟรีของคนอื่นเรื่องเครื่อง การบูต kernel emulator และ JIT, GPU และไดรเวอร์ พร้อมบทของเราที่ใช้คู่กัน |
 | [เป้าหมายและโหมด](TARGET.th.md) · [English](TARGET.md) | แผนที่: hosted, ภาษาเปล่า, เครื่อง (`#target`), ไฟล์ดิบ ได้อะไรและขาดอะไร |

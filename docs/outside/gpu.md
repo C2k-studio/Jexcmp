@@ -5,7 +5,7 @@
 ## Vulkan, shaders and compute
 | page | what it gives | our lesson that comes with it |
 |---|---|---|
-| [Khronos Vulkan Tutorial](https://docs.vulkan.org/tutorial/latest/00_Introduction.html) (searched) | the up-to-date way to start with Vulkan (Vulkan 1.4, the Slang shading language) | [3 The GPU](03-gpu.md), [The GPU in depth](../GPU.md) |
+| [Khronos Vulkan Tutorial](https://docs.vulkan.org/tutorial/latest/00_Introduction.html) (searched) | the up-to-date way to start with Vulkan (Vulkan 1.4, the Slang shading language) | [3 The GPU](../learn/03-gpu.md), [The GPU in depth](../GPU.md) |
 | [Vulkan Tutorial: compute shader](https://vulkan-tutorial.com/Compute_Shader) (searched) | storage buffers and a compute shader step by step | same |
 | [Advanced Vulkan Compute](https://docs.vulkan.org/tutorial/latest/Advanced_Vulkan_Compute/introduction.html) (searched) | workgroups, compute units, occupancy: why a GPU is fast | 15 The GPU from the driver up (to write) |
 | [Arm Mali Vulkan SDK: basic compute](https://arm-software.github.io/vulkan-sdk/basic_compute.html) (searched) | a compute sample made for Mali GPUs (the GPU of many phones) | same |

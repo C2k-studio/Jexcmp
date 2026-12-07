@@ -33,8 +33,18 @@ One page that points to every tutorial of the project, in the order a person wou
 | [8 What an OS does](learn/08-os-idea.md) | the scheduler, the timer, the context switch |
 | [9 Memory](learn/09-memory.md) | allocation, pages, page faults |
 | [10 To your own kernel](learn/10-boot-and-kernel.md) | boot, bare metal, the ladder of steps |
+| [**10b Bare metal: programs with no OS**](BARE.md) | **the raw mode**: `#target`, addresses, registers of the hardware, where the numbers come from (section 12) |
 | [11 Files and system calls](learn/11-files-and-calls.md) | how a program asks the kernel: files, processes, pipes, signals |
 | [12 Registers and a simulator](learn/12-registers-and-simulator.md) | the system registers of ARM64, and simu86 to look inside |
+| [13 Interrupts](learn/13-interrupts.md) | faults, system calls and interrupts: the vector table, the switches, a critical section |
+| [14 A processor that is a program](learn/14-cpu-emulator.md) | fetch, decode, execute: write a small emulator; interpreter, decode once, JIT |
+| [15 A JIT](learn/15-jit.md) | write machine code into memory and run it: the cache, the permission, the translated block |
+| [16 The MMU](learn/16-mmu.md) | virtual and physical addresses, the page table, the page fault, the TLB |
+| [17 x86-64 in bytes](learn/17-x86-64-bytes.md) | the build of an instruction (REX, ModRM, SIB), read from a real program, and a small decoder |
+| [18 Drivers and devices](learn/18-drivers.md) | registers at addresses, polling / interrupt / DMA, a serial-port driver |
+| [19 The GPU from the driver up](learn/19-gpu-from-the-driver.md) | layers, the ring and the doorbell, the fence; where the drivers are closed |
+| [20 Power and low resources](learn/20-power-and-low-resources.md) | where energy goes, batching, memory when there is little, how to measure |
+| [**Build your own OS: the path**](learn/OS-PATH.md) | **what to learn, in order, and where each step starts** (for a person who has never built an OS) |
 | [The teaching map](learn/MAP.md) | **one table from the first program to the kernel, the GPU, the CPU and an emulator**: our lesson, the library and what is still to be written |
 | [Outside lessons](outside/README.md) | **not ours, kept apart:** free lessons of others for the machine, booting a kernel, the emulator and the JIT, the GPU and drivers, each with the lesson of ours that comes with it |
 | [Targets and modes](TARGET.md) · [ไทย](TARGET.th.md) | the map: hosted, language only, machine (`#target`), raw file; what each gives and lacks |

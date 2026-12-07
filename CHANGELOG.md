@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.46.0 (2026-12-07)
+* **Fixed: `Thread::join` could sleep for ever** when the thread ended between the test of its word and the call of futex (the word was read twice; the second read was 0, so futex waited while the value was 0 and nobody woke it). Seen on x86-64 under qemu (`Jobs::run` with more threads than jobs hung in 3 runs of 4; `t525_jobs` failed one run in three), in principle possible on ARM64. The word is read once now. Test t717 (also in the x86-64 list).
+* **Fixed:** the list of words (`jexcmp -words`, read by fcode to colour and complete) lacked `pool`, `alloc`, `free`, `Pool`, `#target`, `#start`, `#define`, `#!nostd`; the suite now checks it (`tools/wordscheck.py`). The suite also checks every relative link of the public documents (`tools/linkcheck.py`).
+* **Added:** `simu86` 0.4.0 shows the memory map of the empty machine (`simu86 map`) and runs Windows programs.
+* **Added: `Cpu::svc(n);`** in a `naked` function: the real instruction `svc #n`. In a `#target` program the plain `svc(n)` is a call of the shim of the runtime (so a kernel could not raise a system-call exception); `Cpu::svc(n)` is always the instruction. Test t716 (a kernel that sets `vbar_el1` and takes an `svc` exception; it ran on `simu86 boot` and printed `S`).
+* **Added: `using stdlib::NAME;`** opens one function of the standard library alone (`using stdlib::alloc;`), and `using stdlib::cpu;` opens the processor words, as `using stdlib::mem;` already opened the memory words. A `using` inside a function closes at its end; an unknown name is an error. `Mem::alloc` still works. Test t715. New reference `docs/MEMORY.md`; the teaching texts no longer say `Mem::`.
+* **Docs:** eight new lessons of the learn hub (13 interrupts, 14 a processor that is a program, 15 a JIT, 16 the MMU, 17 x86-64 in bytes, 18 drivers, 19 the GPU from the driver up, 20 power and low resources), each with a Thai twin and a working example; `docs/MEMORY.md`; `Mem::` is out of the teaching texts.
+* **Tests of the documents:** the suite now compiles the examples of every document (not a fixed list) and checks `loop_migrate` and `docimports`; the example of `docs/BUILD.md` that needs the library of makej is a fragment.
+
 ## 1.2.45.0 (2026-12-06)
 * **Added: `pool<T>`**: `pool<Bullet> bullets(1000);` (or `bullets(1000, grow)`) is a fixed stock of equal places: `take`, `give`; a place never moves; a give twice or a foreign place is found and throws. Library form `Pool<T>` in `std/collections.j`. A global pool has no size at its declaration and says so. Tests t712, t713.
 * **Added: `#multithread`** takes the counting loop `for i = a < b; i++ { ... }` (the old range form still works). Test t714.

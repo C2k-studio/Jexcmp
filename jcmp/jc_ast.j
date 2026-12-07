@@ -1007,6 +1007,8 @@ i64 ast_resolve_func(char^ name) {
         }
         k += 1;
     }
+    char u1full[256];
+    if us1_resolve(name, @u1full) { return find_func(@u1full); }
     return 0 - 1;
 }
 
