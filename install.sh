@@ -33,9 +33,11 @@ while [ $# -gt 0 ]; do
         *) echo "install: unknown option '$1' (try --help)"; exit 1 ;;
     esac
 done
-case "$(uname -m)" in
-    aarch64|arm64) ;;
-    *) echo "install: Jexcmp makes programs for Linux ARM64 only (this machine is $(uname -m))"; exit 1 ;;
+# the file of the release for this machine: the ARM64 compiler is called jcmp (as always), the x86-64 compiler jcmp-linux-x86_64
+case "$(uname -s)-$(uname -m)" in
+    Linux-aarch64|Linux-arm64) ASSET="jcmp"; OLDASSET="jcmp-linux-arm64" ;;
+    Linux-x86_64|Linux-amd64) ASSET="jcmp-linux-x86_64"; OLDASSET="" ;;
+    *) echo "install: Jexcmp runs on Linux ARM64 and Linux x86-64 (this machine is $(uname -s) $(uname -m)); ask at https://github.com/C2k-studio/Jexcmp/issues"; exit 1 ;;
 esac
 fetch() {   # fetch URL FILE
     if command -v curl >/dev/null 2>&1; then curl -fsSL -o "$2" "$1"
@@ -69,6 +71,7 @@ install_one() {   # install_one NAME OLD-NAME [INSTALLED-AS] : releases before 0
     GOT="$1"
     AS="${3:-$1}"
     if ! fetch "$BASE/$1" "$TMP/$1" 2>/dev/null; then
+        [ -n "$2" ] || { echo "install: $BASE/$1 is not there (is there a release for this machine?)"; exit 1; }
         GOT="$2"
         fetch "$BASE/$2" "$TMP/$2"
     fi
@@ -79,10 +82,10 @@ install_one() {   # install_one NAME OLD-NAME [INSTALLED-AS] : releases before 0
     chmod +x "$BINDIR/.$AS.new"
     mv -f "$BINDIR/.$AS.new" "$BINDIR/$AS"    # a rename also works while the old program is running (jexcmp -update)
 }
-install_one jcmp jcmp-linux-arm64 jexcmp                   # the file of the release is called jcmp; the program is jexcmp
+install_one "$ASSET" "$OLDASSET" jexcmp                   # the file of the release is called jcmp (jcmp-linux-x86_64); the program is jexcmp
 # an install of the old name: the old program becomes a link, so that nothing runs an old compiler by accident
 if [ -e "$BINDIR/jcmp" ] || [ -L "$BINDIR/jcmp" ]; then rm -f "$BINDIR/jcmp" && ln -s jexcmp "$BINDIR/jcmp"; echo "the old name jcmp in $BINDIR now runs jexcmp (delete the link when nothing uses it)"; fi
-[ "$WITH_ASM" = 1 ] && install_one j2k_asm j2k_asm-linux-arm64
+[ "$WITH_ASM" = 1 ] && { [ "$(uname -m)" = "x86_64" ] && { echo "install: the assembler j2k_asm is for ARM64 only; it is not needed on x86-64"; exit 1; }; install_one j2k_asm j2k_asm-linux-arm64; }
 if [ "$WITH_LIB" = 1 ]; then
     fetch "$BASE/jcmp-library.tar.gz" "$TMP/jcmp-library.tar.gz"
     WANT="$(grep " jcmp-library.tar.gz\$" "$TMP/SHA256SUMS" | cut -d' ' -f1)"

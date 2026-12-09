@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.48.0 (2026-12-09)
+**This version adds Linux x86-64 (the install and the release file); ARM64 has only the small fixes listed below.**
+* **Added: Linux x86-64 can install the compiler.** A compiler built for x86-64 makes x86-64 programs by default (`-target arm64` / `arm32` / `x64` stay explicit; `--version` and `-help` name the machine); `install.sh` accepts `x86_64` / `amd64` and takes the file `jcmp-linux-x86_64` of the release; `release.sh` builds that file (the ARM64 compiler writes it with `-target x64`) and lists it in `SHA256SUMS` (the friend's side: Issue #52). Test t812.
+* **Fixed (found by the friend's side):** an array that a function gives, passed as an argument to another function that only looks at it (`n(mk())`), was never freed; it now has a hidden owner slot and is freed at the end of the statement, in the tree and in the text path (t811).
+* **Faster (ARM64):** a `bool` local in a loop (a flag set and read in a loop with `break`) was written with 8 bytes and read with 1 byte by the tree, so the register pass kept it in memory and lost the registers of the other variables of the function (a loop counting primes 0.14 s -> 0.09 s). A `bool` local is now read like a number. A slot that is read or written in another width is no longer taken for a double (`fs_*` pass). Test t732.
+* **Added (tree):** `@self.Some_value` (the address of a String or array field through a pointer), `return "text"` from a function that gives a `char^`.
+* **Added (tree):** a text written in a cast, `(i64)"abc"` / `(char^)"abc"`; `@x` of a `String`, a dynamic array or a `bool` variable and of a `String` / array field (a step to delete the text path; t730, t731).
+
 ## 1.2.47.0 (2026-12-09)
 * **Added (friend's side):** x86-64 keeps the most used virtual registers in rbx, rbp, r12-r14 (compiler for x86 6.0 -> 4.7 MB; a loop test 2.1 s -> 1.0 s).
 * **Fixed (found by the friend's side, written by the same):** in a `-d` build on ARM64 a loop such as `while tab[di] != 0 { di += 1; }` over an array went wrong (it segfaulted): a peephole rule folded `add x0, xK, #c / mov xK, x0 / cmp x0 / b.cc` although the bounds check of `-d` splits the statement and the branch target still reads x0. The rule is not used with `-d`. Test t810.

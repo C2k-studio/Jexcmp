@@ -2401,6 +2401,13 @@ void op_fslots() {
                 i64 i = ir_bs[b];
                 while i < ir_be[b] {
                     i64 op = ir_op[i];
+                    // a slot that is also read or written in another width (a bool is stored with 8 bytes and read with 1) is no double
+                    if (op == IR_STORE || op == IR_LOAD) && ir_a[i] == 30 && ir_w[i] != 8 {
+                        i64 wk = ir_k[i];
+                        i64 slw = 0 - 1;
+                        if wk >= 0 && wk / 8 < 8192 { slw = wk / 8; }
+                        if slw >= 0 && slw < 8192 && fs_cand[slw] == 1 { fs_cand[slw] = 0; changed = true; }
+                    }
                     if (op == IR_STORE || op == IR_LOAD) && ir_a[i] == 30 && ir_w[i] == 8 {
                         i64 sl = fs_slot_of(i);
                         if sl >= 0 && fs_cand[sl] == 1 {

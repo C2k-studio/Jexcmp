@@ -54,6 +54,7 @@ i64 last_call_struct;        // the last call made a struct value (a fresh tempo
 i64 own_src_off;             // struct_source: the frame offset of the local variable (or temporary) a value moves out of
 i64 cond_depth;              // > 0 while the right side of && or || is compiled (it may not run)
 i64 last_call_struct_off;    // the frame offset of the temporary that the last call's struct result is in
+i64 arr_fresh;               // 1: the value just made is the array that a call gave and nobody owns (set at the end of gen_call)
 i64 last_call_owning;        // the last call made returns memory its receiver owns
 i64 next_pin;                // the register (18 .. 25) the next local variable is pinned to (int n @ x19), else 0
 i64 lpin[8192];              // for each local: its pinned register, or 0
@@ -1729,7 +1730,19 @@ i64 parse_args() {
             parse_array_arg();
             n += 2;
         } else {
+            arr_fresh = 0;
             parse_expr();
+            if arr_fresh == 1 && ex_ty == 99 && ex_dyn != 0 && pfi >= 0 && cond_depth == 0 && (tok_is(",") || tok_is(")")) {
+                // an array that a call gave goes to a function that only looks at it: a hidden slot frees it at the end of the statement (as for f().len)
+                i64 atk = 7;
+                if is_strarr_dyn(ex_dyn) { atk = 9; }
+                ty_tid = 0;
+                add_local(".t", 0, 8, 8, 0);
+                i64 atoff = loff[lcount - 1];
+                ins_mem("str", "x0", "x29", atoff);
+                own_add(atoff, atk, 0);
+            }
+            arr_fresh = 0;
             if pfi >= 0 && argno + pskip < 8 && fpstr[pfi * 8 + argno + pskip] == 1 && ex_ty != 80 && ex_w == 9 {
                 rt_call("__Str__from");      // a text for a String parameter: a temporary String is made
                 str_temp();
@@ -2577,6 +2590,7 @@ void gen_call() {
     if fi >= 0 && fowned[fi] == 1 { last_call_owning = 1; }
     rv_valid = 0;
     if fi >= 0 && fretdyn[fi] != 0 { ex_dyn = fretdyn[fi]; }
+    if fi >= 0 && fretdyn[fi] != 0 && fowned[fi] == 1 && res_ty == 99 { arr_fresh = 1; }
     if res_ty >= 100 {
         last_call_struct = 1;
         last_call_struct_off = tmp_off;

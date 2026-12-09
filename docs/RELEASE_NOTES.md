@@ -1,6 +1,8 @@
-# Jexcmp 1.2.47.0
+# Jexcmp 1.2.48.0
 
 Jexcmp is a self-hosting compiler for the Jex language that writes Linux ARM64 executables directly.
+
+**1.2.48.0: this version adds Linux x86-64** (ARM64 is the same compiler with small fixes only). The compiler can be installed on Linux x86-64: `install.sh` takes `jcmp-linux-x86_64` there (the release has a file for each of ARM64 and x86-64), and a compiler built for x86-64 makes x86-64 programs by default (`--version` names the machine). Small fixes for every machine: an array that a function gives to another function (`n(mk())`) is freed at the end of the statement; a `bool` local in a loop stays in a register on ARM64 (a prime-counting loop 0.14 s -> 0.09 s); the message of a `for` that mixes the counting loop and the C style names the forms; `@x` of a String / array / bool and a text in a cast are made from the syntax tree.
 
 **1.2.47.0:** please update: in a `-d` build on ARM64 a `while` loop over an array could crash (a peephole rule); `int n = 0; jin >> n;` left `n` as 0 (all earlier releases). New: the warning `-Wstruct-no-free`; more programs go through the tree (`T[][]`, `return [a, b]`, function pointer locals, lambdas, `a.clone()`); x86-64 keeps the busiest values in registers (the compiler for x86 is 4.7 MB, was 6.0); `Console::get()` in `<os>`; `-jh FILE -o OUT`; a clearer message for a `for` that mixes the two forms.
 

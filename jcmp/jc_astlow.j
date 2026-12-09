@@ -910,10 +910,18 @@ bool as1_expr(i64 n) {
         i64 tt = ast_ty[t];
         // a struct, an array of structs, a field that is a struct or an array
         if (tk == AK_VAR || tk == AK_GVAR || tk == AK_FIELD || tk == AK_INDEX) && (as1_sty(tt) || as1_sarr(tt) || (tk == AK_FIELD && as1_arr(tt))) { return as1_lv(t); }
+        if tk == AK_FIELD && (tt / 65536 == 4 || as1_dyn(tt)) {
+            // the address of a String or an array field: of a struct (a place) or through a pointer to the struct (self.Some_value)
+            i64 fi3 = ast_val[t];
+            i64 bs = ast_a[t];
+            if !as1_ptr(ty) || fi3 < 0 { return false; }
+            if as1_sty(ast_ty[bs]) { return as1_lv(bs); }
+            return as1_sptr(ast_ty[bs]) && as1_expr(bs);
+        }
         if tk == AK_FIELD { return as1_ptr(ty) && as1_scalar(tt) && tt % 65536 != 3 && as1_expr(t); }
         if tk == AK_VAR || tk == AK_GVAR {
             // a scalar or an array of the width of the pointer
-            if tk == AK_VAR { return (as1_scalar(tt) && !(tt % 65536 == 3)) || as1_arr(tt) || as1_ptr(tt); }
+            if tk == AK_VAR { return as1_scalar(tt) || as1_arr(tt) || as1_ptr(tt) || tt / 65536 == 4 || as1_dyn(tt); }
             i64 gi2 = ast_val[t];
             if gi2 < 0 || gdyn[gi2] != 0 || gptr[gi2] != 0 || !as1_el(gelem[gi2]) { return false; }
             return (gkind[gi2] == 0 && as1_scalar(tt) && as1_tid(gtid[gi2])) || (gkind[gi2] == 1 && gnd[gi2] == 1);
@@ -965,6 +973,8 @@ bool as1_expr(i64 n) {
     if k == AK_NOT { return as1_expr(ast_a[n]) && !as1_dbl(ast_ty[ast_a[n]]); }
     if k == AK_CAST {
         i64 tc = ast_val[n];
+        // a text written in a cast, (int)"abc" or (char^)"abc": the address of its bytes
+        if ast_kind[ast_a[n]] == AK_STR && (as1_pt(ty) || tc == 7 || as1_el(tc)) { return as1_expr(ast_a[n]); }
         if ast_ty[ast_a[n]] == 6 && !as1_pt(ty) { return (tc == 7 || as1_el(tc)) && as1_fv(ast_a[n]); }
         // (T^)x : a pointer from a pointer or a whole number (the address is the same)
         if as1_pt(ty) { return (as1_pt(ast_ty[ast_a[n]]) || (as1_scalar(ast_ty[ast_a[n]]) && !as1_dbl(ast_ty[ast_a[n]]))) && as1_expr(ast_a[n]); }
@@ -1320,6 +1330,7 @@ bool as1_stmt(i64 n) {
         if ast_a[n] == 0 { return true; }
         if as1_sty(ast_ty[ast_a[n]]) { return as1_fret >= 0 && ast_ty[ast_a[n]] == 3 * 65536 + 16 + as1_fret && as1_sx(ast_a[n]); }
         if as1_fret >= 0 || as1_fretstr == 1 || as1_fretdyn == 1 { if !(ast_ty[ast_a[n]] / 65536 == 4 || ast_ty[ast_a[n]] / 65536 == 5) { return false; } }      // the result is a struct, a String or an array: the value must be one too
+        if ast_kind[ast_a[n]] == AK_STR && as1_fret < 0 && as1_fretstr != 1 && as1_fretdyn != 1 { return as1_expr(ast_a[n]); }      // `return "text";` from a function that gives a char^: the address of the bytes
         if ast_ty[ast_a[n]] / 65536 == 4 { return as1_fretstr == 1 && as1_sval(ast_a[n]); }
         if ast_ty[ast_a[n]] / 65536 == 5 { return as1_fretdyn == 1 && as1_dynval(ast_a[n]); }
         return as1_expr(ast_a[n]);
@@ -1839,6 +1850,7 @@ i64 gl_vw(i64 n) {
     i64 t = at_ty[n];
     if t / 65536 != 0 { return 8; }
     if at_kind[n] == AK_FIELD { return as1_flw(t % 65536); }
+    if at_kind[n] == AK_VAR && t % 65536 == 3 { return 8; }      // a bool local is a whole 8-byte slot (0 or 1), written and read like a number: the register pass keeps it in a register
     return as1_lw(t % 65536);
 }
 
@@ -2464,6 +2476,7 @@ void gl_call(i64 n) {
             gl_expr(a);
             gl_ensure();
             if gl_isd(a) { ir_add(IR_F2BITS, 1, 32, 0, 0, 0); }
+            if at_kind[a] == AK_CALL && at_ty[a] / 65536 == 5 && at_val[a] >= 0 && fowned[at_val[a]] == 1 && fretdyn[at_val[a]] != 0 && cond_depth == 0 { gl_skeep(a); }
         }
         gl_ensure();
         gl_store(30, gl_cell(gl_depth), 1);
@@ -5820,6 +5833,8 @@ void gl_stmt(i64 n) {
         } else if at_a[n] == 0 && gl_ismain == 1 {
             gl_ensure();
             ir_add(IR_CONST, 1, 0, 0, 0, 0);
+        } else if at_a[n] != 0 && at_kind[at_a[n]] == AK_STR && fretstr[gl_fidx] != 1 && fretdyn[gl_fidx] == 0 {
+            gl_sval(at_a[n]);                          // a text from a function that gives a char^: the address of its bytes
         } else if at_a[n] != 0 && at_ty[at_a[n]] / 65536 == 4 {
             // a String result: an owner or a temporary moves out, a text is made into a String, anything else is copied
             i64 rs = at_a[n];
@@ -6067,6 +6082,8 @@ void gl_tmps(i64 n) {
             gl_tmps(a);
             // a text for a String parameter: a temporary String is made
             if fi >= 0 && at_kind[a] == AK_STR && pidx < 8 && as1_fps(fi, pidx) == 1 { gl_stemp(a); }
+            // an array that a call gave goes to a function that only looks at it: a hidden slot, freed at the end of the statement
+            if fi >= 0 && at_kind[a] == AK_CALL && at_ty[a] / 65536 == 5 && at_val[a] >= 0 && fowned[at_val[a]] == 1 && fretdyn[at_val[a]] != 0 && cond_depth == 0 { gl_atemp(a); }
             // a value that frees itself goes in a copy (`..moved`) and its source is emptied
             if fi >= 0 && pidx < 8 && as1_fpt(fi, pidx) >= 100 && as1_fpt(fi, pidx) < 100 + scount && struct_has_free(as1_fpt(fi, pidx) - 100) {
                 i64 msz = ssize[as1_fpt(fi, pidx) - 100];

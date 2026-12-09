@@ -9,6 +9,8 @@ xiaorin-ai.md
 *.jpg
 *.jpeg
 *.png
+!test/**/*.png
+!test/*.png
 /bh
 /solar
 gcd

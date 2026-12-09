@@ -67,3 +67,6 @@ One page that points to every tutorial of the project, in the order a person wou
 | [Install](https://github.com/C2k-studio/ex-pkg/blob/main/docs/INSTALL.md) · [Errors](https://github.com/C2k-studio/ex-pkg/blob/main/docs/ERRORS.md) | getting it running, and what a message means |
 
 If a lesson is missing here, it is a bug of this page: the checker `tools/hubcheck.py` fails when a linked file of this repository does not exist.
+
+## 6. Writing for the project
+Before you write a tool, an app or a library for this project, read [WORK-STANDARD](WORK-STANDARD.md) (in Thai: [WORK-STANDARD.th](WORK-STANDARD.th.md)): the form of the design, the names, a command line tool with a login, the library style, the documents, the delivery and the checklist. It is one file for everybody who writes for the project.

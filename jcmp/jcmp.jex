@@ -3,7 +3,7 @@
 // Use:    jcmp1 input.jk -o program
 // the version of the compiler (also in the file VERSION; release.sh checks that they agree)
 #allow syscall                         // the compiler is the layer under Sys: it calls the system by number on purpose
-#define JCMP_VERSION "1.2.47.0"
+#define JCMP_VERSION "1.2.48.0"
 #define JCMP_ABI 1                  // the number that the compiler and its Library folder must share (Library/ABI); raise it only when they stop fitting together
 
 #import "jc_base"
@@ -87,10 +87,17 @@ void usage() {
 }
 
 // the short help (jexcmp -help)
+// the machine that this compiler was built for: an x86-64 compiler makes x86-64 programs unless -target says otherwise
+#if ARCH == "x64"
+i64 host_is_x64 = 1;
+#else
+i64 host_is_x64 = 0;
+#end
+
 void help() {
     write_out("jexcmp ");
     write_out(JCMP_VERSION);
-    write_out(" - the Jex compiler (Linux ARM64).\n\n");
+    if host_is_x64 == 1 { write_out(" - the Jex compiler (Linux x86-64).\n\n"); } else { write_out(" - the Jex compiler (Linux ARM64).\n\n"); }
     write_out("usage: jexcmp input.jex [-o output] [options]      (without -o the program is named like the source: test.jex -> test)\n\n");
     write_out("  -o file          write the program to file\n");
     write_out("  -d               debug build: array bounds checks, memory leak report\n");
@@ -467,11 +474,27 @@ void check_expectations() {
     if err_count > 0 { syscall(93, 1); }
 }
 
+// the target x86-64: the settings that -target x64 makes (also the default when the compiler itself runs on x86-64)
+void set_target_x64() {
+        x_target = 64;
+        ir_mode = 2;
+        ir_opt = 1 | 4 | 8 | 32 | 64 | 128 | 4096 | 32768 | 67108864 | 8388608 | 268435456 | 1073741824;          // as for ARM32: the passes that need no register allocation
+        ir_pre = 0;
+        inl_off = 1;
+        x_nocache = 1;
+}
+
 void main() {
     char^ in_path = null;
     char^ out_elf = null;
     char^ out_asm = null;
     i64 ai = 1;
+    if host_is_x64 == 1 {
+        bool has_target = false;
+        i64 pj = 1;
+        while pj < argc() { if str_eq(arg(pj), "-target") { has_target = true; } pj += 1; }
+        if !has_target { set_target_x64(); }
+    }
     if argc() >= 2 && str_eq(arg(1), "fmt") { syscall(93, fmt_main(2)); }
     if argc() >= 2 && str_eq(arg(1), "migrate") { syscall(93, migrate_main(2)); }
     char termios[64];
@@ -485,7 +508,7 @@ void main() {
         } else if is_opt(a, "version") || str_eq(a, "-v") || str_eq(a, "-V") {
             write_out("jexcmp ");
             write_out(JCMP_VERSION);
-            write_out(" (Jex compiler, Linux ARM64)\n");
+            if host_is_x64 == 1 { write_out(" (Jex compiler, Linux x86-64)\n"); } else { write_out(" (Jex compiler, Linux ARM64)\n"); }
             syscall(93, 0);
         } else if is_opt(a, "words") {
             words_dump();
@@ -550,14 +573,9 @@ void main() {
                 inl_off = 1;
                 x_nocache = 1;
             } else if str_eq(arg(ai), "x64") {
-                x_target = 64;
-                ir_mode = 2;
-                ir_opt = 1 | 4 | 8 | 32 | 64 | 128 | 4096 | 32768 | 67108864 | 8388608 | 268435456 | 1073741824;          // as for ARM32: the passes that need no register allocation
-                ir_pre = 0;
-                inl_off = 1;
-                x_nocache = 1;
+                set_target_x64();
             } else if !str_eq(arg(ai), "arm64") {
-                write_err("jexcmp: -target takes arm64 (the default), arm32 or x64\n");
+                write_err("jexcmp: -target takes arm64, arm32 or x64 (the default is the machine of the compiler)\n");
                 syscall(93, 1);
             }
         } else if str_eq(a, "-nostd") {
