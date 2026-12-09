@@ -274,10 +274,6 @@ bool rg_lv_get(i64 line, i64 c) {
     return (rg_live[line * 8 + c / 32] >> (c % 32)) % 2 == 1;
 }
 
-void rg_lv_set(i64 line, i64 c) {
-    if !rg_lv_get(line, c) { rg_live[line * 8 + c / 32] += 1 << (c % 32); }
-}
-
 // the live variable analysis for the candidates, then a linear scan: the slots that are live at the same time get different
 // registers, slots whose lives do not meet may share one
 i64 rg_debug;                    // -rgdbg: say what the register pass thinks of every slot of main (state, uses, weight)
@@ -3418,7 +3414,6 @@ bool pt_rules(i64 i) {
             while pt_txt[zb + zq] != ' ' && pt_txt[zb + zq] != 0 && zq < 20 { zl[zq] = pt_txt[zb + zq]; zq += 1; }
             if pt_txt[zb + zq] == ' ' {
                 zl[zq] = ' '; zl[zq + 1] = 'x'; zl[zq + 2] = 'z'; zl[zq + 3] = 'r';
-                i64 zp = zq + 1;
                 i64 zk = zb + zq + 1;
                 zk += 1;                                              // the 'x'
                 while pt_txt[zk] >= '0' && pt_txt[zk] <= '9' { zk += 1; }

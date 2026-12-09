@@ -3,7 +3,7 @@
 // Use:    jcmp1 input.jk -o program
 // the version of the compiler (also in the file VERSION; release.sh checks that they agree)
 #allow syscall                         // the compiler is the layer under Sys: it calls the system by number on purpose
-#define JCMP_VERSION "1.2.46.0"
+#define JCMP_VERSION "1.2.47.0"
 #define JCMP_ABI 1                  // the number that the compiler and its Library folder must share (Library/ABI); raise it only when they stop fitting together
 
 #import "jc_base"
@@ -104,7 +104,7 @@ void help() {
     write_out("  -asm name        the assembler text of the function name (and how many instructions it has); -asm all: the whole program\n");
     write_out("  -mc name         the machine code of the function name: address, the word in hex, the assembler line (ARM64)\n");
     write_out("  -show name       the same as -asm name\n");
-    write_out("  -jh file         write the interface of a file (its declarations without the bodies); -api name: of a library\n");
+    write_out("  -jh file [-o out] print the interface of a file (its declarations without the bodies), or write it to out; -api name: of a library\n");
     write_out("  -cache dir       keep the code of the functions that did not change in dir (J2K_CACHE=dir for every build); -nocache: not; -clean dir: delete a cache\n");
     write_out("  -update [version] replace the compiler and its library (as a pair) by the latest release, or by the given version\n");
     write_out("  -showlib name    write the source of a library that is inside the compiler (net, text, math ...) and stop\n");
@@ -268,7 +268,8 @@ void machine_code_of(char^ name) {
         while e2 < out_len && out_buf[e2] != 10 { e2 += 1; }
         bool label = out_buf[e2 - 1] == ':';
         bool localab = label && out_buf[p] == 'L' && out_buf[p + 1] >= '0' && out_buf[p + 1] <= '9';
-        if !first && ((label && !localab) || out_buf[p] == '.') { break; }
+        bool al = out_buf[p] == '.' && out_buf[p + 1] == 'a' && out_buf[p + 2] == 'l';          // ".align 16" in front of a loop head is a part of the function
+        if !first && ((label && !localab) || (out_buf[p] == '.' && !al)) { break; }
         first = false;
         stop = e2 + 1;
         p = e2 + 1;
@@ -344,14 +345,15 @@ void show_function(char^ name) {
         while e2 < out_len && out_buf[e2] != 10 { e2 += 1; }
         bool label = out_buf[e2 - 1] == ':';
         bool localab = label && out_buf[p] == 'L' && out_buf[p + 1] >= '0' && out_buf[p + 1] <= '9';
-        if !first && ((label && !localab) || out_buf[p] == '.') { break; }
+        bool align = out_buf[p] == '.' && out_buf[p + 1] == 'a' && out_buf[p + 2] == 'l';      // ".align 16" in front of the head of a loop is a part of the function
+        if !first && ((label && !localab) || (out_buf[p] == '.' && !align)) { break; }
         first = false;
         if out_buf[p] == ';' {
             p = e2 + 1;
             continue;
         }
         syscall(64, 1, @out_buf + p, e2 - p + 1);
-        if !label { count += 1; }
+        if !label && out_buf[p] != '.' { count += 1; }
         p = e2 + 1;
     }
     char num[24];
@@ -406,9 +408,10 @@ i64 count_instructions(char^ name) {
         while e2 < out_len && out_buf[e2] != 10 { e2 += 1; }
         bool label = out_buf[e2 - 1] == ':';
         bool localab = label && out_buf[p] == 'L' && out_buf[p + 1] >= '0' && out_buf[p + 1] <= '9';
-        if !first && ((label && !localab) || out_buf[p] == '.') { break; }
+        bool al = out_buf[p] == '.' && out_buf[p + 1] == 'a' && out_buf[p + 2] == 'l';          // ".align 16" in front of a loop head is a part of the function
+        if !first && ((label && !localab) || (out_buf[p] == '.' && !al)) { break; }
         first = false;
-        if out_buf[p] != ';' && !label { count += 1; }
+        if out_buf[p] != ';' && out_buf[p] != '.' && !label { count += 1; }
         p = e2 + 1;
     }
     return count;

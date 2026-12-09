@@ -628,19 +628,6 @@ i64 a32_sysno(i64 n) {
     return 0;
 }
 
-// the number a vreg holds when its last definition before the instruction i in the block is `const`; -1 when not
-i64 a32_const_of(i64 v, i64 i, i64 b) {
-    i64 j = i - 1;
-    while j >= ir_bs[b] {
-        if ir_d[j] == v {
-            if ir_op[j] == IR_CONST { return ir_k[j]; }
-            return 0 - 1;
-        }
-        j -= 1;
-    }
-    return 0 - 1;
-}
-
 // the condition after a 64-bit compare: sets the flags and returns the ARM condition that means "a cc b"
 i64 a32_compare(i64 cc, i64 a, i64 b, i64 bi, i64 bnum) {
     if bi == 1 && bnum >= 0 && bnum < 4294967296 && (a32_direct & 2048) != 0 {

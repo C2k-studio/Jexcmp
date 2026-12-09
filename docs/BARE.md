@@ -39,6 +39,8 @@ fn main() {
 }
 ```
 
+To read a key, add `input 0x09000000;` to the `#target` block (the UART that `jin` reads from). Then `jin >> x;` works, and the library `<os>` has `Console::get()`: it waits for the next byte and gives it (`-1` when the target has no `input` line). The name `using os;` is wrong: `os` is the library, `Console` is the struct in it (`using Console;`).
+
 Compile it as any program: `jexcmp prog.jex -o prog.elf`. The file is an ELF file that a loader reads (the emulator of Jaric: `jemu --system prog.elf`). With `format bin;` in the `#target` block the file is the bytes of the code only (a flash image for a board).
 
 The compiler writes the start code: it sets the base of the global variables and the stack, makes the global area zero, stores the start values of the globals, calls `main`, and writes the result of `main` to the exit device. Then the CPU waits (`wfi`).
@@ -70,7 +72,7 @@ ram start   global variables (their start values are stored by the start code)
 ram end
 ```
 
-The block gives the program these names: `TARGET_ENTRY`, `TARGET_RAM`, `TARGET_RAM_SIZE`, `TARGET_STACK`, `TARGET_STACK_TOP`, `TARGET_HEAP_START`, `TARGET_HEAP_SIZE`, `TARGET_CONSOLE`, `TARGET_EXIT`. The compiler stops with a message when the RAM is missing, when the stack and the heap do not fit in it, or when `entry` is not a multiple of 64K. The numbers come from the memory map of the machine (the data sheet of the board).
+The block gives the program these names: `TARGET_ENTRY`, `TARGET_RAM`, `TARGET_RAM_SIZE`, `TARGET_STACK`, `TARGET_STACK_TOP`, `TARGET_HEAP_START`, `TARGET_HEAP_SIZE`, `TARGET_CONSOLE`, `TARGET_INPUT`, `TARGET_INPUT_FLAGS`, `TARGET_EXIT`. The compiler stops with a message when the RAM is missing, when the stack and the heap do not fit in it, or when `entry` is not a multiple of 64K. The numbers come from the memory map of the machine (the data sheet of the board).
 
 `main` is an ordinary function here (it returns to the start code). If a division by zero, an index out of range or a function that fell off its end happens, the machine ends with the code 254, 253 or 252 at the exit device.
 

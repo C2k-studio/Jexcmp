@@ -27,7 +27,7 @@ It is **self-hosting**: the compiler is written in Jex and rebuilds itself, byte
 |---|---|
 | **Compiler** | self-hosting, Linux ARM64 and ARM32, `-j N` many cores, native GPU (`-dyn`), shared libraries for C / Java / Python (`export`, `-l`), 600+ tests |
 | **Language** | structs, methods and operator methods, enums with data, generics, `try`/`throw`, threads, inheritance (`virtual` / `override`), default arguments, text with values inside |
-| **Tools** ([Jextool](https://github.com/C2k-studio/Jextool)) | shell, package manager, editor, build tool, git, music player, small AI, an emulator that runs ARM64 programs and kernels |
+| **Tools** ([ex-pkg](https://github.com/C2k-studio/ex-pkg)) | shell, package manager, editor, build tool, git, music player, small AI, an emulator that runs ARM64 programs and kernels |
 | **Jaric** | an Android terminal app that is the first mode of **Jaric OS**; a kernel with processes, a file system, pipes and a real shell, started in the emulator, with its own boot screen |
 
 ## Where it is going
@@ -77,7 +77,7 @@ Release history: [CHANGELOG.md](CHANGELOG.md).
 
 ## Tools, games and the Jaric app
 
-Around the compiler there are tools written in Jex: [Jextool](https://github.com/C2k-studio/Jextool) (`jget`, `makej`, the shell `jsh`, `jbox`, the editor `coderin`, `zipj`, `tarj`, the player `mujic`, the task manager `jamanager`, the settings tool `jash`, the small AI tool `xtorch` with the assistant `xr`, and Python 3.14 with `pip` and `yt-dlp` for Android; the compiler itself is `ex install jexcmp`) and the **Jaric app** for Android, a terminal that is the first mode of Jaric OS.
+Around the compiler there are tools written in Jex: [ex-pkg](https://github.com/C2k-studio/ex-pkg) (`jex`, `jurl`, `makej`, the shell `jsh`, `jbox`, the editor `coderin`, `zipj`, `tarj`, the player `mujic`, the task manager `jamanager`, the settings tool `jash`, the small AI tool `xtorch` with the assistant `xr`, and Python 3.14 with `pip` and `yt-dlp` for Android; the compiler itself is `ex install jexcmp`) and the **Jaric app** for Android, a terminal that is the first mode of Jaric OS.
 
 ```console
 $ makej init -pro mytool     # a project with the right structure: src/, tests/, docs/, manifest.toml ...

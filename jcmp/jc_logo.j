@@ -94,27 +94,6 @@ double lg_cos(double x) {
     return lg_sin(x + 1.570796326794897);
 }
 
-// the angle of the point (x, z) round the middle, -pi..pi (a series: good to about 0.005)
-double lg_atan2(double z, double x) {
-    double pi = 3.141592653589793;
-    double ax = lg_abs(x);
-    double az = lg_abs(z);
-    double mx = ax;
-    double mn = az;
-    if az > ax {
-        mx = az;
-        mn = ax;
-    }
-    if mx == 0.0 { return 0.0; }
-    double a = mn / mx;
-    double s2 = a * a;
-    double r = ((-0.0464964749 * s2 + 0.15931422) * s2 - 0.327622764) * s2 * a + a;
-    if az > ax { r = 1.570796326794897 - r; }
-    if x < 0.0 { r = pi - r; }
-    if z < 0.0 { r = 0.0 - r; }
-    return r;
-}
-
 // how close the point (x, y) is to the letter J (0 = far, 1 = inside the stroke); y is down; the letter fills -1..1
 double lg_j(double x, double y) {
     double d = 9.0;
@@ -220,30 +199,6 @@ void lg_cdur(double s) {
     }
 }
 
-// HH:MM:SS of the clock of the computer now (UTC)
-void lg_cclock() {
-    char ts[16];
-    syscall(113, 0, @ts);
-    i64 sec = 0;
-    i64 k = 7;
-    while k >= 0 {
-        sec = sec * 256 + (ts[k] & 255);
-        k -= 1;
-    }
-    i64 day = sec % 86400;
-    char t8[10];
-    t8[0] = '0' + day / 36000;
-    t8[1] = '0' + (day / 3600) % 10;
-    t8[2] = ':';
-    t8[3] = '0' + ((day % 3600) / 60) / 10;
-    t8[4] = '0' + ((day % 3600) / 60) % 10;
-    t8[5] = ':';
-    t8[6] = '0' + (day % 60) / 10;
-    t8[7] = '0' + (day % 60) % 10;
-    t8[8] = 0;
-    lg_ct(@t8);
-}
-
 // YYYY-MM-DD HH:MM:SS (UTC) of a time given as seconds since 1970
 void lg_cdate(i64 sec) {
     i64 days = sec / 86400;
@@ -306,16 +261,6 @@ void lg_find_color() {
         }
         i += 1;
     }
-}
-
-// the character for a brightness 0..1 (a long ramp: many steps of shade)
-char lg_pick(double v) {
-    if v < 0.0 { v = 0.0; }
-    if v > 1.0 { v = 1.0; }
-    v = v * (1.7 - 0.7 * v);                                // lifts the middle: fuller, less thin
-    i64 k = (i64)(v * (double)(lg_n2 - 1) + 0.5);
-    if k > lg_n2 - 1 { k = lg_n2 - 1; }
-    return lg_ramp2[k];
 }
 
 // the same with a 4 x 4 dither (the pattern of Bayer): the cell at (x, y) takes the character above or below the exact shade, in a

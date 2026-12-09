@@ -6,13 +6,13 @@ A computer has a few CPU cores, one memory, one screen and one disk. A person wa
 |---|---|---|
 | **scheduling** | who gets the CPU now, and for how long | this one |
 | **memory** | who owns which part of memory, and nobody touches another's | 9 |
-| **files** | names and folders on top of blocks of a disk | later |
-| **drivers** | one way to talk to many different devices | 10 |
-| **system calls** | how a program asks the kernel for something | 10 |
-| **protection** | a bug in one program does not stop the others | 9, 10 |
+| **files** | names and folders on top of blocks of a disk | 11 |
+| **drivers** | one way to talk to many different devices | 18 |
+| **system calls** | how a program asks the kernel for something | 11 |
+| **protection** | a bug in one program does not stop the others | 9, 16 |
 
 ## Scheduling
-A core runs one instruction stream at a time. To share it, the kernel lets a task run for a short **time slice**, then **saves its registers**, picks another task and **restores that one's registers**. This is a *context switch*. The timer of the CPU gives the kernel a periodic **interrupt**, and that interrupt is how the kernel takes back control from a task that never gives up the CPU.
+A core runs one instruction stream at a time. (An **interrupt** is the hardware stopping the running program and jumping into the kernel: chapter 13.) To share it, the kernel lets a task run for a short **time slice**, then **saves its registers**, picks another task and **restores that one's registers**. This is a *context switch*. The timer of the CPU gives the kernel a periodic **interrupt**, and that interrupt is how the kernel takes back control from a task that never gives up the CPU.
 
 Here is the idea as a normal program. Three tasks need 5, 3 and 4 ticks of work. Each gets a slice of 2 ticks in turn (**round robin**):
 

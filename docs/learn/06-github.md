@@ -45,5 +45,5 @@ git log --oneline           # the history
 
 ## Questions
 1. What is the difference between `git add`, `git commit` and `git push`?
-2. You pushed a file with a token inside. What are the two things to do?
+2. You pushed a file with a token inside. What is the first thing to do, and why is deleting the file not enough?
 3. Make a branch, change one page, merge it, and look at `git log --oneline`.

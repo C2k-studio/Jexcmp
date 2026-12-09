@@ -172,7 +172,17 @@ bool as1_dyn(i64 t) {
     if t / 65536 != 5 { return false; }
     i64 b = t % 65536;
     // numbers, pointers (1000 + the code of what they point to) and members of enums (6000 + the type id): all 8 bytes except the numbers
-    return as1_el(b) || (b >= 1000 && b < 1500) || (b >= 6003 && b < 6090) || b == 4008;
+    return as1_el(b) || b == 3 || b == 6 || (b >= 1000 && b < 1500) || (b >= 6003 && b < 6090) || b == 4008 || as1_ndyn(t);
+}
+
+// an array of arrays: the elements are rows (arrays), kept as their headers (8 bytes); the base is 20000 + the base of a row
+bool as1_ndyn(i64 t) {
+    return t / 65536 == 5 && t % 65536 >= 20000 && t % 65536 < 30000;
+}
+
+// the type of a row of an array of arrays
+i64 as1_nrow(i64 t) {
+    return ast_mkty(5, t % 65536 - 20000);
 }
 
 // an array of Strings: its elements are String headers (8 bytes)
@@ -489,7 +499,8 @@ bool as1_dplace(i64 n) {
     if !(t / 65536 == 4 && t % 65536 == 8) && !as1_dyn(t) && !as1_sdyn(t) && !as1_dstruct(t) { return false; }
     if k == AK_VAR { return true; }
     if k == AK_INDEX {
-        // an element of an array of Strings is a String place
+        // an element of an array of Strings is a String place; a row of an array of arrays is an array place
+        if as1_ndyn(ast_ty[ast_a[n]]) { return t == as1_nrow(ast_ty[ast_a[n]]) && ast_c[n] == 0 && as1_dplace(ast_a[n]) && as1_pure(ast_b[n]) && as1_index_ok(ast_b[n]) && opt_debug == 0; }
         return t / 65536 == 4 && ast_c[n] == 0 && as1_sdyn(ast_ty[ast_a[n]]) && as1_dplace(ast_a[n]) && as1_pure(ast_b[n]) && as1_index_ok(ast_b[n]) && opt_debug == 0;
     }
     if k == AK_GVAR {
@@ -566,12 +577,6 @@ bool as1_sval(i64 n) {
         return false;
     }
     return false;
-}
-
-// does the String value make a new String (a temporary that the compiler frees at the end of the statement)?
-bool as1_smk(i64 n) {
-    i64 k = ast_kind[n];
-    return k == AK_BIN || k == AK_METHOD || k == AK_CALL;
 }
 
 // a comparison with a String on a side
@@ -665,6 +670,17 @@ i64 as1_dynmethod(i64 n) {
         na += 1;
         e = ast_nx[e];
     }
+    if as1_ndyn(ast_ty[r]) {
+        // an array of arrays has push(row) for now: a row of the same kind (a variable is copied, move(row) / arr(n) / a call is taken over)
+        i64 rowb = ast_ty[r] % 65536 - 20000;
+        if !str_eq(nm, "push") || na != 1 || !(rowb < 1500 || rowb == 4008) { return 0; }
+        if ast_kind[a] == AK_BUILTIN && ast_fop_of(ast_val[a]) == 7 { if as1_dynval(a) { return 11; } return 0; }
+        if ast_ty[a] != as1_nrow(ast_ty[r]) { return 0; }
+        if ast_kind[a] == AK_BUILTIN && ast_fop_of(ast_val[a]) == 14 { if ast_kind[ast_a[a]] == AK_VAR && ast_nx[ast_a[a]] == 0 && as1_dplace(ast_a[a]) { return 11; } return 0; }
+        if ast_kind[a] == AK_CALL || as1_isclone(a) { if as1_dynval(a) { return 11; } return 0; }
+        if as1_dplace(a) { return 11; }
+        return 0;
+    }
     if as1_dstruct(ast_ty[r]) {
         // push(s) of a struct of the same type, resize(n), clear(), free()
         if str_eq(nm, "push") { if na == 1 && ast_ty[a] == 3 * 65536 + ast_ty[r] % 65536 - 3000 && as1_sx(a) { return 1; } return 0; }
@@ -675,6 +691,7 @@ i64 as1_dynmethod(i64 n) {
     }
     i64 code = as1_dcode(ast_ty[r]);
     if str_eq(nm, "push") {
+        if code == 6 { if na == 1 && as1_fv(a) { return 1; } return 0; }
         if na != 1 || !as1_expr(a) { return 0; }
         if (ast_ty[r] % 65536) >= 1000 && (ast_ty[r] % 65536) < 1500 {
             // a pointer (the array owns it afterwards when it was an owner)
@@ -788,6 +805,7 @@ bool as1_expr(i64 n) {
         }
         if bo == 14 {
             // move(p): the pointer variable gives its memory away (it is null afterwards)
+            if a1 != 0 && ast_nx[a1] == 0 && ast_kind[a1] == AK_VAR && as1_dyn(ast_ty[a1]) && as1_dplace(a1) && opt_debug == 0 { return true; }          // a row that an array of arrays takes over
             return a1 != 0 && ast_nx[a1] == 0 && ast_kind[a1] == AK_VAR && as1_pt(ast_ty[a1]) && as1_expr(a1) && opt_debug == 0;
         }
         if bo == 11 { return a1 == 0 && opt_debug == 0; }
@@ -860,7 +878,7 @@ bool as1_expr(i64 n) {
         i64 dr = ast_a[n];
         if opt_debug == 1 || !as1_scalar(ty) { return false; }
         // a variable of a dynamic array or a String, or a String that is made (a call, a join ...)
-        if !(as1_dynlike(ast_ty[dr]) && as1_dplace(dr)) && !(ast_ty[dr] / 65536 == 4 && ast_kind[dr] != AK_STR && as1_sval(dr)) { return false; }
+        if !(as1_dynlike(ast_ty[dr]) && as1_dplace(dr)) && !(ast_ty[dr] / 65536 == 4 && ast_kind[dr] != AK_STR && as1_sval(dr)) && !((as1_dyn(ast_ty[dr]) && as1_dcode(ast_ty[dr]) == ast_ty[dr] % 65536 || as1_sdyn(ast_ty[dr])) && ast_kind[dr] == AK_CALL && as1_dynval(dr)) { return false; }
         char^ dm = @ast_pool + ast_b[n] - 1;
         return str_eq(dm, "len") || str_eq(dm, "cap");
     }
@@ -1041,8 +1059,51 @@ bool as1_callptr(i64 n) {
 }
 
 // a dynamic array value: a place, arr(n), or a call that returns one
+// a.clone() of a dynamic array of numbers or of a String array: a new array that the receiver of the value owns
+bool as1_isclone(i64 n) {
+    if ast_kind[n] != AK_METHOD || ast_b[n] != 0 || opt_debug == 1 || !str_eq(@ast_pool + ast_val[n], "clone") { return false; }
+    i64 r = ast_a[n];
+    i64 rt = ast_ty[r];
+    if as1_sdyn(rt) || (as1_dyn(rt) && !as1_ndyn(rt)) { return as1_dplace(r) && ast_ty[n] == rt; }
+    return false;
+}
+
+// `[a, b]` after return: a new array of numbers (not floats, not pointers), Strings or rows (each a list again)
+bool as1_listv(i64 n) {
+    i64 t = ast_ty[n];
+    if opt_debug == 1 || t / 65536 != 5 { return false; }
+    i64 e = ast_a[n];
+    if as1_ndyn(t) {
+        i64 rb = as1_nrow(t) % 65536;
+        if !(rb < 1000 || rb == 4008) { return false; }
+        while e != 0 {
+            if ast_kind[e] != AK_LISTV || ast_ty[e] != as1_nrow(t) || !as1_listv(e) { return false; }
+            e = ast_nx[e];
+        }
+        return true;
+    }
+    if as1_sdyn(t) {
+        while e != 0 {
+            if ast_ty[e] / 65536 != 4 || !as1_sval(e) { return false; }
+            e = ast_nx[e];
+        }
+        return true;
+    }
+    i64 b = t % 65536;
+    if !as1_dyn(t) || as1_dstruct(t) || b >= 1000 || b == 7 { return false; }
+    while e != 0 {
+        if b == 6 { if !as1_fv(e) { return false; } e = ast_nx[e]; continue; }
+        if !as1_scalar(ast_ty[e]) || as1_dbl(ast_ty[e]) || !as1_expr(e) { return false; }
+        e = ast_nx[e];
+    }
+    return true;
+}
+
 bool as1_dynval(i64 v) {
+    if ast_kind[v] == AK_LISTV { return as1_listv(v); }
     if ast_kind[v] == AK_NUM && ast_val[v] == 0 { return true; }              // null
+    if as1_isclone(v) { return true; }
+    if ast_kind[v] == AK_BUILTIN && ast_fop_of(ast_val[v]) == 14 { return ast_a[v] != 0 && ast_nx[ast_a[v]] == 0 && ast_kind[ast_a[v]] == AK_VAR && as1_dyn(ast_ty[ast_a[v]]) && as1_dplace(ast_a[v]); }          // move(a): the array goes to the new owner
     if (as1_dyn(ast_ty[v]) || as1_dstruct(ast_ty[v])) && as1_dplace(v) { return true; }
     if ast_kind[v] == AK_CALL { return as1_dyn(ast_ty[v]) && as1_call(v); }
     if ast_kind[v] == AK_METHOD && as1_sty(ast_ty[ast_a[v]]) { return as1_dyn(ast_ty[v]) && as1_method(v); }      // a method of a struct that gives a list
@@ -1101,7 +1162,6 @@ i64 as1_count(i64 lst) {
 }
 
 bool as1_decl(i64 n) {
-    i64 k = ast_kind[n];
         i64 dt = ast_ty[n];
         i64 init = ast_a[n];
         if as1_arr(dt) {
@@ -1164,7 +1224,6 @@ bool as1_decl(i64 n) {
 }
 
 bool as1_assign(i64 n) {
-    i64 k = ast_kind[n];
         if ast_ty[ast_c[n]] / 65536 == 4 {
             // = a String / text / new String, += a String, a text or a char; the target is a local String that owns its memory
             i64 sv = ast_a[n];
@@ -1346,7 +1405,7 @@ bool as1_stmt(i64 n) {
 i64 at_fields(i64 k) {
     if k == AK_WHILE { return 7; }
     if k == AK_BIN || k == AK_INDEX { return 3; }
-    if k == AK_DEREF || k == AK_ADDR || k == AK_FIELD { return 1; }
+    if k == AK_DEREF || k == AK_ADDR || k == AK_FIELD || k == AK_LISTV { return 1; }
     if k == AK_NEG || k == AK_NOT || k == AK_CALL || k == AK_BLOCK || k == AK_DECL || k == AK_EXPR || k == AK_RET || k == AK_INCDEC || k == AK_CAST || k == AK_TRYQ { return 1; }
     if k == AK_ASSIGN { return 5; }
     if k == AK_IF || k == AK_FOR { return 7; }
@@ -1535,7 +1594,7 @@ void at_reject(i64 f_idx, char^ why) {
 bool as1_dynparams() {
     i64 i = 0;
     while i < lcount && i < ast_nl {
-        if (ast_lkind[i] == 4 && opt_debug == 1) || (ast_lkind[i] == 5 && !as1_el(ast_lbase[i]) && ast_lbase[i] != 4008 && !as1_dstruct(ast_mkty(5, ast_lbase[i]))) { return false; }
+        if (ast_lkind[i] == 4 && opt_debug == 1) || (ast_lkind[i] == 5 && !as1_el(ast_lbase[i]) && ast_lbase[i] != 3 && ast_lbase[i] != 6 && ast_lbase[i] != 4008 && !as1_ndyn(ast_mkty(5, ast_lbase[i])) && !as1_dstruct(ast_mkty(5, ast_lbase[i]))) { return false; }
         i += 1;
     }
     return true;
@@ -1585,7 +1644,8 @@ void at_store(i64 f_idx) {
         if k == AK_METHOD && (as1_dyn(ast_ty[ast_a[i]]) || as1_dstruct(ast_ty[ast_a[i]])) && !as1_sdyn(ast_ty[ast_a[i]]) {
             at_val[base + i] = 1000000 + as1_dynmethod(i);
         }
-        if k == AK_METHOD && as1_sdyn(ast_ty[ast_a[i]]) { at_val[base + i] = 3000000 + as1_samethod(i); }
+        if k == AK_METHOD && as1_isclone(i) { at_val[base + i] = 1000012; }          // clone: a new array (the receiver of a String array too)
+        if k == AK_METHOD && as1_sdyn(ast_ty[ast_a[i]]) && !as1_isclone(i) { at_val[base + i] = 3000000 + as1_samethod(i); }
         if k == AK_METHOD && ast_ty[ast_a[i]] / 65536 == 4 {
             // 2000 + 1..4 the statements and pop, 2005 slice, 2006 trim, 2007 upper, 2008 lower, 2009 repeat
             i64 sm = as1_strmethod(i);
@@ -2779,6 +2839,81 @@ void gl_dyn_value_bits(i64 code, i64 v) {
     }
 }
 
+// v1 = the header of the array that the value v gives (a new array arr(n) of elements of desize bytes, null, a call, split, a clone, move(a), another array)
+// `[a, b]`: a new array (room for 4, as the text path makes it), the values pushed one by one
+void gl_listv(i64 n) {
+    i64 t = at_ty[n];
+    gl_ensure();
+    ir_add(IR_CONST, 2, 0, 0, 0, 4);
+    ir_add(IR_CONST, 1, 0, 0, 0, as1_desize(t));
+    gl_rt2("__Arr__make", 2);
+    i64 c0 = gl_cell(gl_depth);
+    gl_store(30, c0, 1);
+    gl_depth += 1;
+    bool rows = as1_ndyn(t);
+    bool texts = as1_sdyn(t);
+    i64 code = as1_dcode(t);
+    i64 e = at_a[n];
+    while e != 0 {
+        if rows {
+            gl_listv(e);
+            gl_ensure();
+            ir_add(IR_COPY, 2, 1, 0, 0, 0);
+            gl_load(1, 30, c0);
+            gl_rt2("__Arr__push_row", 2);
+        } else if texts {
+            gl_sadopt(e);
+            gl_ensure();
+            ir_add(IR_COPY, 2, 1, 0, 0, 0);
+            gl_load(1, 30, c0);
+            gl_rt2("__Str__apush", 2);
+        } else {
+            if code == 6 { gl_fv(e); } else { gl_expr(e); }
+            gl_ensure();
+            i64 c1 = gl_cell(gl_depth);
+            gl_store(30, c1, 1);
+            gl_depth += 1;
+            gl_load(1, 30, c0);
+            gl_rt2("__Arr__slot", 1);
+            ir_add(IR_COPY, 3, 1, 0, 0, 0);
+            gl_load(2, 30, c1);
+            i64 se = ir_add(IR_STORE, 0, 3, 2, 0, 0);
+            ir_w[se] = as1_bytes(code);
+            gl_depth -= 1;
+            go_drain_val(e);
+        }
+        e = at_nx[e];
+    }
+    gl_load(1, 30, c0);
+    gl_depth -= 1;
+}
+
+void gl_dynsrc(i64 v, i64 desize) {
+    gl_ensure();
+    i64 k = at_kind[v];
+    if k == AK_LISTV {
+        gl_listv(v);
+    } else if k == AK_BUILTIN && at_val[v] == 7 {
+        gl_expr(at_a[v]);
+        gl_ensure();
+        ir_add(IR_COPY, 2, 1, 0, 0, 0);
+        ir_add(IR_CONST, 1, 0, 0, 0, desize);
+        gl_rt2("__Arr__make", 2);
+    } else if k == AK_BUILTIN {
+        gl_expr(v);                                    // move(a): a is null afterwards
+    } else if k == AK_NUM {
+        ir_add(IR_CONST, 1, 0, 0, 0, 0);
+    } else if k == AK_METHOD && at_val[v] == 2000020 {
+        gl_split(v);
+    } else if k == AK_CALL || (k == AK_METHOD && at_val[v] < 1000000) {
+        gl_call(v);
+    } else if k == AK_METHOD && at_val[v] >= 1000000 {
+        gl_expr(v);                                    // a.clone()
+    } else {
+        gl_pload(v);
+    }
+}
+
 void gl_dynmethod(i64 n) {
     i64 op = at_val[n] - 1000000;
     i64 r = at_a[n];
@@ -2813,6 +2948,9 @@ void gl_dynmethod(i64 n) {
             gl_expr_d(a);
             gl_ensure();
             ir_add(IR_F2BITS, 1, 32, 0, 0, 0);
+        } else if code == 6 {
+            gl_fv(a);
+            gl_ensure();
         } else {
             gl_expr(a);
             gl_ensure();
@@ -2865,6 +3003,32 @@ void gl_dynmethod(i64 n) {
         ir_w[se] = as1_bytes(code);
         gl_depth -= 2;
         go_drain_val(a);
+        return;
+    }
+    if op == 12 {
+        // clone(): a new array (the Strings of a String array are copied too)
+        gl_pload(r);
+        if at_ty[r] % 65536 == 4008 { gl_rt2("__Str__aclone", 1); } else { gl_rt2("__Arr__clone", 1); }
+        return;
+    }
+    if op == 11 {
+        // push(row) of an array of arrays: the outer header waits, the row is made (a copy of a variable, or taken over), then __Arr__push_row(outer, row)
+        i64 rowt = as1_nrow(at_ty[r]);
+        gl_pload(r);
+        i64 cn0 = gl_cell(gl_depth);
+        gl_store(30, cn0, 1);
+        gl_depth += 1;
+        if at_kind[a] == AK_BUILTIN || at_kind[a] == AK_CALL || (at_kind[a] == AK_METHOD && at_val[a] >= 1000000) {
+            gl_dynsrc(a, as1_desize(rowt));          // new, moved or cloned: the outer array takes it as it is
+        } else {
+            gl_pload(a);
+            if rowt % 65536 == 4008 { gl_rt2("__Str__aclone", 1); } else { gl_rt2("__Arr__clone", 1); }
+        }
+        gl_ensure();
+        ir_add(IR_COPY, 2, 1, 0, 0, 0);
+        gl_load(1, 30, cn0);
+        gl_depth -= 1;
+        gl_rt2("__Arr__push_row", 2);
         return;
     }
     if op == 2 {
@@ -3412,6 +3576,10 @@ void gl_expr(i64 n) {
     if k == AK_FIELD && at_val[n] < 0 {
         if at_kind[at_a[n]] == AK_VAR {
             gl_dyn_header(at_a[n]);
+        } else if at_kind[at_a[n]] == AK_CALL && at_ty[at_a[n]] / 65536 == 5 {
+            gl_call(at_a[n]);                          // a new array that nobody names: kept in its hidden slot and freed at the end of the statement
+            gl_skeep(at_a[n]);
+            gl_nullchk();
         } else {
             gl_sval(at_a[n]);
             gl_nullchk();
@@ -4363,12 +4531,20 @@ bool go_fn(i64 kind, i64 aux) {
         str_copy(@gl_ofn, "Mem__free", 128);
         return true;
     }
-    if kind == 1 || kind == 2 {
+    if kind == 1 || kind == 2 || kind == 7 {
         str_copy(@gl_ofn, "__Arr__free", 128);
         return true;
     }
     if kind == 3 || kind == 9 {
         str_copy(@gl_ofn, "__Str__free_all", 128);
+        return true;
+    }
+    if kind == 11 {
+        str_copy(@gl_ofn, "__Arr__free_rows", 128);
+        return true;
+    }
+    if kind == 12 {
+        str_copy(@gl_ofn, "__Str__free_rows", 128);
         return true;
     }
     if kind == 4 || kind == 6 {
@@ -5390,21 +5566,8 @@ void gl_stmt(i64 n) {
         gl_ensure();
         if dinit == 0 {
             ir_add(IR_CONST, 1, 0, 0, 0, 0);
-        } else if at_kind[dinit] == AK_NUM {
-            ir_add(IR_CONST, 1, 0, 0, 0, 0);
-        } else if at_kind[dinit] == AK_METHOD && at_val[dinit] == 2000020 {
-            gl_split(dinit);
-        } else if at_kind[dinit] == AK_CALL || (at_kind[dinit] == AK_METHOD && at_val[dinit] < 1000000) {
-            gl_call(dinit);
-        } else if at_kind[dinit] != AK_BUILTIN {
-            gl_pload(dinit);
         } else {
-            // arr(n): the routine takes the size of an element and the number
-            gl_expr(at_a[dinit]);
-            gl_ensure();
-            ir_add(IR_COPY, 2, 1, 0, 0, 0);
-            ir_add(IR_CONST, 1, 0, 0, 0, as1_desize(at_ty[n]));
-            gl_rt2("__Arr__make", 2);
+            gl_dynsrc(dinit, as1_desize(at_ty[n]));          // arr(n): the routine takes the size of an element and the number
         }
         gl_store(30, doff, 1);
         go_flush(false);                // own_add frees the new Strings of the statement first (a text given to a String parameter)
@@ -5495,21 +5658,7 @@ void gl_stmt(i64 n) {
         // a dynamic array place gets the same array as another place, or a new one
         i64 dp = at_c[n];
         i64 dv2 = at_a[n];
-        if at_kind[dv2] == AK_BUILTIN {
-            gl_expr(at_a[dv2]);
-            gl_ensure();
-            ir_add(IR_COPY, 2, 1, 0, 0, 0);
-            ir_add(IR_CONST, 1, 0, 0, 0, as1_desize(at_ty[dp]));
-            gl_rt2("__Arr__make", 2);
-        } else if at_kind[dv2] == AK_NUM {
-            ir_add(IR_CONST, 1, 0, 0, 0, 0);
-        } else if at_kind[dv2] == AK_METHOD && at_val[dv2] == 2000020 {
-            gl_split(dv2);                                  // text.split(sep): a new list of Strings (it was loaded as a place: a crash)
-        } else if at_kind[dv2] == AK_CALL || at_kind[dv2] == AK_METHOD {
-            gl_call(dv2);
-        } else {
-            gl_pload(dv2);
-        }
+        gl_dynsrc(dv2, as1_desize(at_ty[dp]));
         gl_ensure();
         i64 c7 = gl_cell(gl_depth);
         gl_store(30, c7, 1);
@@ -5654,12 +5803,8 @@ void gl_stmt(i64 n) {
         } else if at_a[n] != 0 && at_ty[at_a[n]] / 65536 == 5 {
             // a dynamic array result: its header (an owner moves out: the parser nulls it)
             i64 rd = at_a[n];
-            if at_kind[rd] == AK_BUILTIN {
-                gl_expr(at_a[rd]);
-                gl_ensure();
-                ir_add(IR_COPY, 2, 1, 0, 0, 0);
-                ir_add(IR_CONST, 1, 0, 0, 0, as1_desize(at_ty[rd]));
-                gl_rt2("__Arr__make", 2);
+            if at_kind[rd] == AK_BUILTIN || at_kind[rd] == AK_LISTV || (at_kind[rd] == AK_METHOD && at_val[rd] >= 1000000) {
+                gl_dynsrc(rd, as1_desize(at_ty[rd]));
             } else if at_kind[rd] == AK_CALL {
                 gl_call(rd);
             } else {
@@ -5843,9 +5988,27 @@ void gl_stemp(i64 n) {
     gl_nslot += 32;
 }
 
+// the hidden slot of a new array that a call gives and nobody names (`f(x).len`): 8 bytes, and the event of its owner
+void gl_atemp(i64 n) {
+    at_c[n] = gl_nslot;
+    gl_hint_add(gl_nslot);
+    gl_nslot += 8;
+    i64 oe = go_find_add(at_c[n]);
+    if oe < 0 || ow_d[oe] != gl_nslot { gl_failx(26); return; }
+    gl_nslot += 32;                                  // and its record of the cleanup chain
+}
+
 void gl_tmps(i64 n) {
     if n == 0 { return; }
     i64 k = at_kind[n];
+    if k == AK_LISTV {
+        i64 le = at_a[n];
+        while le != 0 {
+            gl_tmps(le);
+            le = at_nx[le];
+        }
+        return;
+    }
     if k == AK_TRYQ {
         // expr?: the call's own slots first, then the slot `..try` that holds the address of the Result
         gl_tmps(at_a[n]);
@@ -5928,6 +6091,7 @@ void gl_tmps(i64 n) {
     }
     if k == AK_BIN || k == AK_INDEX { gl_tmps(at_a[n]); gl_tmps(at_b[n]); return; }
     if k == AK_NEG || k == AK_NOT || k == AK_CAST || k == AK_DEREF || k == AK_ADDR || k == AK_FIELD || k == AK_BUILTIN { gl_tmps(at_a[n]); }
+    if k == AK_FIELD && at_val[n] < 0 && at_kind[at_a[n]] == AK_CALL && at_ty[at_a[n]] / 65536 == 5 { gl_atemp(at_a[n]); }
     if k == AK_LIST {
         i64 li = at_a[n];
         while li != 0 {
@@ -5993,7 +6157,10 @@ void gl_slots(i64 n) {
         gl_hint_add(gl_nslot);
         gl_nslot += 8;
         if at_val[n] >= 0 && at_val[n] < 1024 { gl_off[at_val[n]] = gl_nslot; }
-        if at_ty[sq_of_for(n)] / 65536 == 5 && at_ty[sq_of_for(n)] % 65536 == 4008 { gl_hint_add2(gl_nslot, 8, 0); } else { gl_hint_add(gl_nslot); }
+        i64 fsq = at_ty[sq_of_for(n)];
+        if fsq / 65536 == 5 && (fsq % 65536 == 4008 || fsq % 65536 >= 20000) { gl_hint_add2(gl_nslot, 8, 0); }          // a String or a row: its memory stays in the frame
+        else if (fsq / 65536 == 5 || fsq / 65536 == 2) && fsq % 65536 == 4 { gl_hint_add2(gl_nslot, 8, 2); }          // 2: a 32-bit number (jc_expr.j add_local)
+        else { gl_hint_add(gl_nslot); }
         gl_nslot += 8;
         gl_slots(at_c[n]);
     } else if k == AK_FOR {
@@ -6115,7 +6282,6 @@ i64 ast_lower_body(i64 ti, char^ name) {
     if str_eq(name, "main") { gl_ismain = 1; }
     i64 fi = at_fidx[ti];
     if gl_ismain == 1 && opt_debug == 1 { return 0; }        // the -d report at the end of main: the text path
-    i64 np = fnpar[fi];
     // the frame: what the parser had when the body began (the hidden slots and the parameters), then the locals as it declares them
     gl_nslot = at_fb[ti];
     str_copy(@gl_hint, @at_hint + ti * 256, 8000);

@@ -993,6 +993,7 @@ void parse_for() {
         char f_name[256];
         str_copy(@f_name, @tok_text, 256);
         next();
+        if tok_is("=") { die_help("this for loop mixes two forms: `for i = A; i < B; i++` has no type and no bound after the `<`", "the counting loop is  for i = 1 < 101; i++ { }  (the bound after <)  or with a type  for int i = 1; i < 101; i++ { }  or  for i in 1..101 { }"); }
         expect("in");
         ex_arr_cnt = 0 - 1;
         ex_dyn = 0;
@@ -2295,6 +2296,21 @@ void parse_throw() {
 
 // a local declaration:  TYPE name;  TYPE name = e;  TYPE name[N];
 // a struct without fields only groups functions: a variable of it does nothing
+i64 nofree_warned[2048];                // 1 when the struct was already named in the warning "holds memory and has no free"
+
+// a variable of a struct that holds a String or an array in a field and has no free(self): what it holds is not freed by itself
+// (LANGUAGE.md, "Values that free themselves"): easy to forget, so it is said once for each struct
+void warn_owns_memory(i64 s) {
+    if pass_no != 3 || s < 0 || s >= 2048 || nofree_warned[s] == 1 || snf[s] == 0 { return; }
+    if struct_has_free(s) || !struct_needs_zero(s) { return; }
+    nofree_warned[s] = 1;
+    char nmsg[300];
+    str_copy(@nmsg, "'", 300);
+    append_text(@nmsg, @sname + s * 64);
+    append_text(@nmsg, "' holds a String or an array but has no free(self): a variable of it does not free what it holds (add  void free(self) { ... }, see LANGUAGE.md, 'Values that free themselves')");
+    warn(@nmsg, "struct-no-free");
+}
+
 void warn_static_only(i64 s) {
     if snf[s] == 0 && pass_no >= 2 {
         char smsg[200];
@@ -2546,6 +2562,7 @@ void parse_local_decl_core() {
         // a struct variable
         i64 d_sidx = d_width - 16;
         warn_static_only(d_sidx);
+        warn_owns_memory(d_sidx);
         if tok_is("=") {
             next();
             if tok_is("{") {

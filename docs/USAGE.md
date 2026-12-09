@@ -27,7 +27,7 @@ jexcmp input.jex output                    (the second name is the program; if i
 | `-I dir`           | where `#import "name"` also looks (after the folder of the importing file) |
 | `-version`, `-help` | print the version / a short list of the options (one or two dashes: `--version`; also `-v`, `-h`) |
 | `-asm NAME`        | write the assembler text of the function NAME and the number of its instructions (`-asm all`: the whole program); `-show NAME` is the same |
-| `-jh FILE`          | write the interface of a file (its declarations without the bodies) as a `.jh` file; `-api NAME` does it for a library |
+| `-jh FILE [-o OUT]` | print the interface of a file (its declarations without the bodies), or write it as a `.jh` file with `-o`; `-api NAME` does it for a library |
 | `-progress FILE`    | write the percent of the compile into FILE (`makej` shows it as a bar) |
 | `-mc NAME`         | write the machine code of the function NAME (ARM64): the address, the word in hex (as the CPU reads it) and the assembler line, e.g. `400970  d65f03c0  ret` |
 | `-show NAME`       | write the code of the function NAME as it is in the program (ARM64) and the number of its instructions, then stop (nothing else is written) |
@@ -111,11 +111,10 @@ installed together with the compiler. The compiler looks for it in the folder na
 `Library/` has what comes with the compiler: the standard library (`stdlib`), `math` (`vector`, `matrix`), `cpu`. `simd`, `quat`, `complex`, `stats`, `canvas` and `screen` (so `gfx`) are separate libraries in
 [Jcmp-libs](https://github.com/C2k-studio/Jcmp-libs): `jex install simd` puts one in `~/.j2k/Library`; the compiler says so when a program imports one that is missing.
 
-### `jget`: a separate tool
-`jget` downloads files (with a progress bar) and installs libraries for Jex. It is one of the tools of [Jextool](https://github.com/C2k-studio/Jextool) (a repository of its own, because the tools are
-useful without the compiler too); install it with
-`curl -fsSL https://raw.githubusercontent.com/C2k-studio/Jextool/main/install-jget.sh | sh`
-(or `install.sh` of that repository, which can install several tools and asks which). A library that `jex install NAME` puts in `~/.j2k/Library/NAME.j` is found by `#import <NAME>`.
+### `jex` and `jurl`: separate tools
+`jex` is the command of the language: `jex install NAME` fetches a library, `jex update` updates the compiler, `jex doctor` looks for problems. `jurl LINK` downloads a file (with a progress bar; options written for `curl` work). Both are tools of [ex-pkg](https://github.com/C2k-studio/ex-pkg) (a repository of its own, because the tools are useful without the compiler too); install them with
+`curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s -- jex jurl`
+(or without the names: the installer shows a menu). On a phone with the exshell app: `ex install jex`. A library that `jex install NAME` puts in `~/.j2k/Library/NAME.j` is found by `#import <NAME>`.
 The part of its work that is done by the library of the compiler is `Net::http.download(url, file, 1)` (HTTP over TCP, DNS by name) and `Net::dns.lookup(name)`.
 
 ### https

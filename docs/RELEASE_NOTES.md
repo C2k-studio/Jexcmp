@@ -1,6 +1,8 @@
-# Jexcmp 1.2.46.0
+# Jexcmp 1.2.47.0
 
 Jexcmp is a self-hosting compiler for the Jex language that writes Linux ARM64 executables directly.
+
+**1.2.47.0:** please update: in a `-d` build on ARM64 a `while` loop over an array could crash (a peephole rule); `int n = 0; jin >> n;` left `n` as 0 (all earlier releases). New: the warning `-Wstruct-no-free`; more programs go through the tree (`T[][]`, `return [a, b]`, function pointer locals, lambdas, `a.clone()`); x86-64 keeps the busiest values in registers (the compiler for x86 is 4.7 MB, was 6.0); `Console::get()` in `<os>`; `-jh FILE -o OUT`; a clearer message for a `for` that mixes the two forms.
 
 **1.2.46.0:** `Cpu::svc(n);` is the real `svc` instruction in a `#target` program (a kernel can raise a system-call exception); the list of words for editors is complete (`pool`, `alloc`, `#target` ...). `using stdlib::alloc;` opens one function of the standard library alone, and `using stdlib::cpu;` the words of the processor (as `using stdlib::mem;` did for memory): the memory and CPU words need no separate import. New reference `docs/MEMORY.md`. Eight new lessons in the learn hub (interrupts, a processor that is a program, a JIT, the MMU, x86-64 in bytes, drivers, the GPU from the driver up, power and low resources), each with a working example and a Thai twin.
 

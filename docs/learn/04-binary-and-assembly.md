@@ -1,6 +1,6 @@
 # 4. Binary and assembly
 
-The CPU only understands **machine code**: instructions as numbers. **Assembly** is the same instructions with names that a person can read. `jcmp` turns your Jex into assembly, then into machine code, and writes the executable.
+The CPU only understands **machine code**: instructions as numbers. **Assembly** is the same instructions with names that a person can read. `jexcmp` turns your Jex into assembly, then into machine code, and writes the executable.
 
 ## One line, three views
 ```jex
@@ -9,13 +9,20 @@ int add3(int a, int b, int c) { return a + b + c; }
 int main() { jout << add3(1, 2, 3) << "\n"; return 0; }
 ```
 1. **Source:** `return a + b + c;`
-2. **Assembly** (`jcmp prog.jex -show add3`, ARM64):
+2. **Assembly** (`jexcmp prog.jex -show add3`, ARM64; the compiler of the day may print a little different text, the idea is the same):
 ```
-add x0, x0, x1        // x0 = a + b      (arguments come in x0, x1, x2)
-add x0, x0, x2        // x0 = x0 + c     (the result goes back in x0)
+sxtw x9, x0           // the argument a: a 32-bit int in a 64-bit register, widened with its sign
+sxtw x8, x1           // b
+sxtw x4, x2           // c
+add x0, x9, x8        // x0 = a + b      (arguments come in x0, x1, x2)
+sxtw x0, x0           // cut the sum back to 32 bits (an int wraps around at 32 bits)
+add x0, x0, x4        // x0 = x0 + c
+sxtw x0, x0           // the result goes back in x0
 ret                   // return to the caller
 ```
-3. **Machine code:** each of these lines is 32 bits. `add x0, x0, x1` is the number `0x8B010000`. The assembler of `jcmp` (`jc_asm.j`) builds it from fields: the operation (`add`), the register that receives (5 bits), the two registers that are read (5 bits each).
+`-show` prints 8 instructions here: three of the `sxtw` are the widening of the arguments and two keep the sum to 32 bits. If you change `int` to `i64` the same function is just two `add` and `ret`: a 64-bit number needs no cutting.
+
+3. **Machine code:** each of these lines is 32 bits. `add x0, x0, x1` is the number `0x8B010000`. The assembler of `jexcmp` (`jc_asm.j`) builds it from fields: the operation (`add`), the register that receives (5 bits), the two registers that are read (5 bits each).
 
 ## Reading ARM64 in five minutes
 | you see | it means |
@@ -34,8 +41,8 @@ A function that calls another keeps its things in its **frame** on the stack: a 
 
 ## See it yourself
 ```
-jcmp prog.jex -show add3          # the code of one function and how many instructions it has
-jcmp prog.jex -o prog -emit-asm prog.s   # the whole program as assembly text
+jexcmp prog.jex -show add3          # the code of one function and how many instructions it has
+jexcmp prog.jex -o prog -emit-asm prog.s   # the whole program as assembly text
 ```
 Try a loop (`while i < n { s += i; i += 1; }`) and find the compare, the branch back and the registers. Then change `int` to `double` and see `fadd` instead of `add`.
 

@@ -143,18 +143,6 @@ i64 virt_slot(i64 s, char^ name) {
     return 0 - 1;
 }
 
-// is the struct d the struct b, or one that inherits from it
-bool struct_is_a(i64 d, i64 b) {
-    i64 s = d;
-    i64 guard = 0;
-    while s >= 0 && guard < 32 {
-        if s == b { return true; }
-        s = sparent[s] - 1;
-        guard += 1;
-    }
-    return false;
-}
-
 // ------------------------------------------------------------------ enums
 char ename[4096];            // 64 x 64
 i64 ecount;
@@ -322,10 +310,6 @@ i64 sig_n[256];
 i64 sig_p[4096];             // 16 parameter type ids per signature
 i64 sig_count;
 i64 sg_tmp[16];              // parameters of the signature being built
-
-bool is_fnptr(i64 t) {
-    return t < 0;
-}
 
 i64 sig_intern(i64 ret, i64 n) {
     i64 i = 0;
@@ -1374,24 +1358,6 @@ void store_through(i64 code) {
     } else {
         emit_line("strb x1, [x3, #0]");
     }
-}
-
-// the element address base + index * size: the index is in x0; leaves the
-// address in x0 (an array's base is its frame/global address, a pointer
-// variable's base is its value)
-void element_address() {
-    ins_n("mov x1, ", size_of(v_elem));
-    emit_line("mul x0, x0, x1");
-    if v_kind == 1 {
-        emit_str("add x1, ");
-        emit_str(var_base());
-        emit_str(", #");
-        emit_int(v_off);
-        emit_nl();
-    } else {
-        ins_mem("ldr", "x1", var_base(), v_off);
-    }
-    emit_line("add x0, x0, x1");
 }
 
 // the width an operation on two operands is done in: a plain number takes the
@@ -2738,6 +2704,7 @@ void swizzle_letter(char^ name) {
 // [index], ^, .field and .method(...)
 void parse_lvalue() {
     lv_done = 0;
+    lv_row = 0;                              // a row of an array of arrays that an earlier lvalue left (for i in 0..g[0].len { s += ..; }) is not this target
     lv_swz = 0;
     lv_self = 0;
     lv_fresh = 1;
@@ -5735,7 +5702,6 @@ void div_magic(i64 d) {
         delta = ad - r2;
         again = q1 < delta || (q1 == delta && r1 == 0);
     }
-    i64 m = (i64)(q2 + 1);                       // the bits of M, read as a signed number
     div_mg_m = (i64)(q2 + 1);
     div_mg_s = p - 64;
 }

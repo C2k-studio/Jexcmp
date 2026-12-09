@@ -584,12 +584,6 @@ void as_resolve() {
     }
 }
 
-i64 as_find_label() {
-    i64 sl = as_label_slot();
-    if as_laddr[sl] < 0 { as_fail(); }
-    return as_laddr[sl];
-}
-
 // is there "name:" at the cursor?
 bool as_peek_is_label() {
     i64 i = as_ci;

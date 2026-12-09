@@ -251,6 +251,8 @@ void tg_read_block() {
     tg_define("TARGET_HEAP_START", tg_ram + tg_ram_size - tg_stack - tg_heap);
     tg_define("TARGET_STACK_TOP", tg_ram + tg_ram_size);
     tg_define("TARGET_CONSOLE", tg_console);          // 0 when the target has no console line (the library <os> writes nothing then)
+    tg_define("TARGET_INPUT", tg_input);              // 0 when the target has no input line (Console::get gives -1 then)
+    tg_define("TARGET_INPUT_FLAGS", tg_input + 24);   // the flags register of the input UART (bit 4: nothing to read)
     tg_define("TARGET_EXIT", tg_exit);
 }
 

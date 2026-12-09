@@ -74,14 +74,6 @@ void emit_line(char^ s) {
     emit_nl();
 }
 
-// "op xA, xB\n"-style helpers keep the code generator short
-void emit_op1(char^ op, i64 imm) {         // "op x0, imm"
-    emit_str(op);
-    emit_ch(' ');
-    emit_int(imm);
-    emit_nl();
-}
-
 // ------------------------------------------------------------- text helpers
 
 i64 str_len(char^ s) {

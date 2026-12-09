@@ -991,12 +991,6 @@ void cp_set(i64 v, i64 kind, i64 val) {
     cp_nact += 1;
 }
 
-// what a use of v reads: the register it is a copy of (or v)
-i64 cp_root(i64 v) {
-    if cp_get(v) == 2 { return cp_val[v]; }
-    return v;
-}
-
 bool cp_small(i64 k, i64 hi) {
     return k >= 0 && k <= hi;
 }
@@ -1894,6 +1888,12 @@ void op_slotconst() {
                 i64 s1 = (ir_k[i] + w - 1) / 8;
                 while s0 <= s1 && s0 < 8192 { sk_cnt[s0] += 1; s0 += 1; }
             }
+            // the address of a slot is made (`jin >> n` stores through it, a call may too): the slot is not a constant, whatever the stores of the
+            // form fp + k say (the store of a 4 byte value through such an address is not counted above)
+            i64 ad = 0 - 1;
+            if ir_op[i] == IR_ADD && ir_a[i] == 30 && ir_bi[i] == 1 && ir_b[i] >= 0 { ad = ir_b[i]; }
+            else if ir_op[i] == IR_ADDR_SLOT && ir_d[i] != 30 && ir_k[i] >= 0 { ad = ir_k[i]; }
+            if ad >= 0 && ad / 8 < 8192 { sk_cnt[ad / 8] += 2; }
             i += 1;
         }
         b += 1;
@@ -5064,7 +5064,6 @@ void nc_make_plain(i64 off) {
     i64 p = 2;
     while p < lf_hint_n {
         while p < lf_hint_n && lf_hint_text[p] == 32 { p += 1; }
-        i64 start = p;
         i64 o = 0;
         while p < lf_hint_n && lf_hint_text[p] >= 48 && lf_hint_text[p] <= 57 { o = o * 10 + (lf_hint_text[p] - 48); p += 1; }
         if p < lf_hint_n && lf_hint_text[p] == 58 && o == off && p + 3 < lf_hint_n && lf_hint_text[p + 1] == 56 && lf_hint_text[p + 2] == 58 && lf_hint_text[p + 3] == 48
@@ -6105,10 +6104,6 @@ i64 vz_slot_off(i64 s) {
     return s * 8;
 }
 
-bool vz_is_nop(i64 j) {
-    return ir_op[j] == IR_NOP;
-}
-
 // the scalar instruction j cloned into the block that is being written
 void vz_clone(i64 j) {
     i64 e = ir_add(ir_op[j], ir_d[j], ir_a[j], ir_b[j], ir_bi[j], ir_k[j]);
@@ -6133,19 +6128,6 @@ i64 vz_bcast(i64 r) {
 i64 vz_iabs(i64 w) {
     if w < 0 { return 0 - w; }
     return w;
-}
-
-// the register that holds base + 8 * i in the vector body (made at the first use)
-i64 vz_abase(i64 base) {
-    i64 cur = vz_ab29;
-    if base == 30 { cur = vz_ab30; }
-    if cur != 0 { return cur; }
-    i64 tsh = ir_vreg(0);
-    if vz_lg == 0 { ir_add(IR_COPY, tsh, vz_ti, 0, 0, 0); } else { ir_add(IR_SHL, tsh, vz_ti, vz_lg, 1, 0); }
-    i64 ab = ir_vreg(0);
-    ir_add(IR_ADD, ab, base, tsh, 0, 0);
-    if base == 30 { vz_ab30 = ab; } else { vz_ab29 = ab; }
-    return ab;
 }
 
 // the index of the pointer for base + off (a new one is made when emit is false)
@@ -6319,7 +6301,6 @@ bool vz_fail(i64 line) {
 }
 
 bool vz_scan(i64 q, i64 islot, i64 incl, i64 inch, bool emit) {
-    i64 h = cl_head[q];
     vz_nacc = 0;
     if !emit { vz_has_fp = 0; }
     i64 v = 0;
@@ -9256,22 +9237,6 @@ void ah_set(i64 v, i64 c) {
     ah_cv[v] = c;
 }
 
-i64 ah_npred(i64 t) {
-    i64 n = 0;
-    i64 b = 0;
-    while b < ir_nb {
-        if op_po[b] >= 0 {
-            i64 k = 0;
-            while k < 2 {
-                if op_succ(b, k) == t { n += 1; }
-                k += 1;
-            }
-        }
-        b += 1;
-    }
-    return n;
-}
-
 i64 ah_tmpc[UJ_MAXB];
 i64 ah_lastpred;
 i64 ah_nall;                     // the blocks of the loop (without the header), in reverse post order
@@ -9737,23 +9702,6 @@ void mf_emit(i64 i) {
     ir_n += 1;
 }
 
-// t = copy of s (a new instruction)
-void mf_emit_copy(i64 t, i64 sv) {
-    i64 j = ir_n;
-    ir_op[j] = IR_COPY;
-    ir_d[j] = t;
-    ir_a[j] = sv;
-    ir_b[j] = 0;
-    ir_bi[j] = 0;
-    ir_k[j] = 0;
-    ir_w[j] = 0;
-    ir_t1[j] = 0 - 1;
-    ir_t2[j] = 0 - 1;
-    ir_as[j] = 0;
-    ir_ac[j] = 0;
-    ir_n += 1;
-}
-
 void mf_edge(i64 to, i64 from) {
     if mf_npred[to] < 4 { mf_preds[to * 4 + mf_npred[to]] = from; }
     mf_npred[to] += 1;
@@ -9917,7 +9865,6 @@ void mf_pass(bool dry) {
                 i64 a = ir_a[i];
                 i64 k = ir_k[i];
                 i64 w = ir_w[i];
-                bool done = false;
                 bool forwarded = false;
                 if a >= 1 && a != 30 && w > 0 && d >= 1 && mf_class_ok(d, w) {
                     i64 q = 0;

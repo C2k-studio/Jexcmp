@@ -2088,7 +2088,7 @@ Output:
 
 ## Lesson 57. Building a project with makej
 
-A project with several files and programs is built by **makej** (install it with `curl -fsSL https://raw.githubusercontent.com/C2k-studio/Jextool/main/install.sh | sh -s -- makej`). The build file is a plain file called `makej` that you write by hand (`nano makej`, or `makej init` writes a start). Each `[program.NAME]` is a program to build from its `main` file (with the `flags` you give), each `[library.NAME]` a library (`-l`), and each `[step.NAME]` any shell command; `needs` lists what must be made first. This is the first program of the project, `src/hello.jex`:
+A project with several files and programs is built by **makej** (install it with `curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s -- makej`). The build file is a plain file called `makej` that you write by hand (`nano makej`, or `makej init` writes a start). Each `[program.NAME]` is a program to build from its `main` file (with the `flags` you give), each `[library.NAME]` a library (`-l`), and each `[step.NAME]` any shell command; `needs` lists what must be made first. This is the first program of the project, `src/hello.jex`:
 
 ```jex
 fnv main() {
@@ -2756,7 +2756,7 @@ fn main() {
 `jc` brings things to the phone. Four kinds, one command each:
 
 ```text
-ex install NAME          a tool of Jextool (jsh, xtorch, mulap, imgj ...), or a package (git, python, clang ...)
+ex install NAME          a tool of ex-pkg (jsh, xtorch, mulap, imgj ...), or a package (git, python, clang ...)
 ex tools                 the list of tools         ex update        every tool and package that has a newer version
 jex list              the libraries of Jex      jex install web telegram    a library for #import <name>
 ex pkg search git        look in the packages      ex pkg list | remove NAME
@@ -2765,7 +2765,7 @@ ex install FILE.jc       a program of the Jaric store (it asks for the permissio
 
 The tools are single programs written in Jex (`ex install xtorch`). The **packages** are the programs of other people built for the prefix of the Jaric app (`ex install git`, `python`, `python-pip`, `clang`, `dropbear`): they are unpacked into the prefix and listed in `usr/var/lib/jcpkg/NAME.list` so that `ex pkg remove NAME` takes away exactly what was put there. The libraries are single files (`#import <name>`): `jex install NAME` puts the file where the compiler looks. Everything is checked with a SHA-256 before it is put in place; if a checksum is wrong nothing is installed.
 
-To share your own tool: a folder with the program, `build.sh`, `test.sh`, `README.md`, `CHANGELOG.md`, `VERSION`; test it, release it as the repository Jextool does, and a line in `tools.txt` makes `ex install` find it. Every tool and library must have a README that says what it is, how to install it and how to use it with an example that works: when you read a README that does not teach you, fix the README.
+To share your own tool: a folder with the program, `build.sh`, `test.sh`, `README.md`, `CHANGELOG.md`, `VERSION`; test it, release it as the repository ex-pkg does, and a line in `tools.txt` makes `ex install` find it. Every tool and library must have a README that says what it is, how to install it and how to use it with an example that works: when you read a README that does not teach you, fix the README.
 
 # Part 4: from the numbers to the machine
 

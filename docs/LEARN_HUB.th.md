@@ -22,20 +22,20 @@
 ## 3. เครื่องคอมพิวเตอร์ จากบิตถึง kernel
 | บท | ได้อะไร |
 |---|---|
-| [ภาษานี้ทำอะไรได้ (0)](learn/00-what-you-can-make.md) | แผนที่ว่าภาษาไปถึงไหน |
+| [ภาษานี้ทำอะไรได้ (0)](learn/th/00-what-you-can-make.md) | แผนที่ว่าภาษาไปถึงไหน |
 | [1 คอมพิวเตอร์กับบิต](learn/01-computer-and-bits.md) | บิต ไบต์ ตัวเลข ตัวอักษร |
 | [2 CPU](learn/02-cpu.md) | รีจิสเตอร์ แคช คอร์ |
 | [3 GPU](learn/03-gpu.md) | ทำไมบางงานเร็วขึ้น 20 เท่า |
 | [4 ไบนารีกับแอสเซมบลี](learn/04-binary-and-assembly.md) | โค้ดเครื่อง คอมไพเลอร์เขียนอะไร |
 | [5 ชั้นของโปรแกรม](learn/05-code-structure.md) | จากไฟล์ต้นฉบับถึงไฟฟ้า |
 | [6 GitHub](learn/06-github.md) | เก็บ แชร์ ปล่อยงานของคุณ |
-| [7 อ่านโค้ดของคนอื่น](learn/07-read-code.md) | วิเคราะห์โปรแกรมที่ไม่ได้เขียนเอง |
-| [8 OS ทำอะไร](learn/08-os-idea.md) | scheduler, timer, context switch |
-| [9 หน่วยความจำ](learn/09-memory.md) | การจอง หน้า page fault |
-| [10 สู่ kernel ของตัวเอง](learn/10-boot-and-kernel.md) | บูต bare metal บันไดทีละขั้น |
+| [7 อ่านโค้ดของคนอื่น](learn/th/07-read-code.md) | วิเคราะห์โปรแกรมที่ไม่ได้เขียนเอง |
+| [8 OS ทำอะไร](learn/th/08-os-idea.md) | scheduler, timer, context switch |
+| [9 หน่วยความจำ](learn/th/09-memory.md) | การจอง หน้า page fault |
+| [10 สู่ kernel ของตัวเอง](learn/th/10-boot-and-kernel.md) | บูต bare metal บันไดทีละขั้น |
 | [**10b Bare metal: โปรแกรมที่ไม่มี OS**](BARE.th.md) | **โหมดดิบ**: `#target` ที่อยู่ รีจิสเตอร์ของฮาร์ดแวร์ ตัวเลขมาจากไหน (หัวข้อ 12) |
-| [11 ไฟล์และการเรียกระบบ](learn/11-files-and-calls.md) | โปรแกรมขอ kernel ทำงานอย่างไร: ไฟล์ โปรเซส ท่อ สัญญาณ |
-| [12 รีจิสเตอร์กับตัวจำลอง](learn/12-registers-and-simulator.md) | system register ของ ARM64 และ simu86 สำหรับดูข้างใน |
+| [11 ไฟล์และการเรียกระบบ](learn/th/11-files-and-calls.md) | โปรแกรมขอ kernel ทำงานอย่างไร: ไฟล์ โปรเซส ท่อ สัญญาณ |
+| [12 รีจิสเตอร์กับตัวจำลอง](learn/th/12-registers-and-simulator.md) | system register ของ ARM64 และ simu86 สำหรับดูข้างใน |
 | [13 อินเทอร์รัปต์](learn/th/13-interrupts.md) | fault, system call, interrupt: ตารางเวกเตอร์ สวิตช์ และช่วงที่ห้ามถูกขัด |
 | [14 ตัวประมวลผลที่เป็นโปรแกรม](learn/th/14-cpu-emulator.md) | fetch, decode, execute: เขียน emulator เล็กๆ; interpreter, decode ครั้งเดียว, JIT |
 | [15 JIT](learn/th/15-jit.md) | เขียนโค้ดเครื่องลงหน่วยความจำแล้วรัน: cache, สิทธิ์, บล็อกที่แปลแล้ว |

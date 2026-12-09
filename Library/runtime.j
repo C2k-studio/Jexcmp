@@ -2622,6 +2622,24 @@ void __a32_print_int(i64 v) {
     __wr(__out_fd(), @buf[at + 1], 31 - at);
 }
 
+// -d: an index out of range (the ARM64 target has j2k_oob in assembly; here x0 was the index and x1 the size of the array)
+void __a32_oob(i64 index, i64 size) {
+    __a32_errtext("runtime error: index out of bounds, array size is ");
+    char b[32];
+    b[31] = 10;
+    i64 at = 30;
+    i64 u = size;
+    b[at] = '0' + __a32_umod(u, 10);
+    u = __a32_udiv(u, 10);
+    while u != 0 {
+        at -= 1;
+        b[at] = '0' + __a32_umod(u, 10);
+        u = __a32_udiv(u, 10);
+    }
+    syscall(SYS_WRITE, 2, @b[at], 32 - at);
+    syscall(SYS_EXIT_ALL, 134);
+}
+
 // the end of a function that has to give a value and did not (the ARM64 target jumps to j2k_noret)
 void __a32_noret() {
     __panic("a function ended without giving a value");

@@ -1,4 +1,4 @@
-// os 0.1.0 -- the upper layer of a machine without an operating system (a #target program, docs/BARE.md): Console, Pool and Heap.   #import <os>   using Console;
+// os 0.2.0 -- the upper layer of a machine without an operating system (a #target program, docs/BARE.md): Console, Pool and Heap.   #import <os>   using Console;
 //
 //   #target virt { entry 0x40000000; ram 0x40100000 1M; stack 64K; heap 256K; console 0x09000000; exit 0x09100000; }     (the #target line comes first in the file)
 //   #import <os>
@@ -15,9 +15,18 @@
 // blocks in a row from a range and takes them all back, Heap is alloc and free from a range of your own.
 
 char __console @ TARGET_CONSOLE;
+char __input @ TARGET_INPUT;                   // the data register of the input UART (`input ADDRESS;` in the #target block)
+char __inflags @ TARGET_INPUT_FLAGS;           // its flags: bit 4 set = nothing to read now
 
 struct Console {
     static fnv put(char c) { if TARGET_CONSOLE != 0 { __console = c; } }
+
+    // the next byte from the input line (waits until one comes); -1 when the target has no input line
+    static i64 get() {
+        if TARGET_INPUT == 0 { return 0 - 1; }
+        while (__inflags & 16) != 0 { }
+        return (i64)__input & 255;
+    }
 
     static fnv print(char^ s) {
         i64 i = 0;

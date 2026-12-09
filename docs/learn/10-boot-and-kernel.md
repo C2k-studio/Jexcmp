@@ -29,7 +29,7 @@ fn main() {
     return 0;                       // written to the exit device
 }
 ```
-`jexcmp hello.jex -o hello.elf` writes an ELF file. It needs the library `os` (`jex install os`). There is no operating system under this program: `Console::line` writes bytes to the address `0x09000000`, where the (emulated) serial device listens. **The console is just a memory address.** That is what a driver is: a few reads and writes at the addresses of a device.
+`jexcmp hello.jex -o hello.elf` writes an ELF file. It needs the library `os` (`jex install os`). **Run it in the simulator: `simu86 boot hello.elf`** (install it with `ex install simu86`). Run as an ordinary program it crashes: it writes to the address of a device that only the simulated machine has. There is no operating system under this program: `Console::line` writes bytes to the address `0x09000000`, where the (emulated) serial device listens. **The console is just a memory address.** That is what a driver is: a few reads and writes at the addresses of a device.
 
 ## The ladder to a kernel
 Build a kernel in small steps, each one a program that you can run and test before the next:

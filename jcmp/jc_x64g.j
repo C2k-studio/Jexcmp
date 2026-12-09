@@ -65,7 +65,22 @@ void x64g_unlifted(char^ name, char^ why) {
 }
 
 // the cell of a virtual register (rsp + n)
-i64 x64g_cell(i64 v) {
+// registers for the most used virtual registers: rbx, rbp, r12, r13, r14 (saved by the function that uses them).
+// the counting run counts the uses by x64g_load / x64g_store; a vreg whose cell is used in any other way stays in memory.
+i64 x64g_use[IR_MAXV];
+i64 x64g_mem[IR_MAXV];
+i64 x64g_vreg[IR_MAXV];          // the register of the vreg + 1, 0: in its cell
+i64 x64g_weight;                 // what a use counts now (more inside a loop)
+i64 x64g_nsave;                  // how many of the five registers this function saves
+i64 x64g_saveat;                 // where: an offset from rsp
+
+i64 x64g_saved_reg(i64 k) {
+    if k == 0 { return X64_RBX; }
+    if k == 1 { return X64_RBP; }
+    return 10 + k;                                          // 12, 13, 14
+}
+
+i64 x64g_slot(i64 v) {
     if v <= 0 || v >= IR_MAXV { x64g_fail("a virtual register that is out of range"); return x64g_vbase; }
     if x64g_vmap[v] < 0 {
         x64g_vmap[v] = x64g_nvc;
@@ -73,6 +88,12 @@ i64 x64g_cell(i64 v) {
         if ir_vcls[v] == 2 { x64g_nvc += 1; }
     }
     return x64g_vbase + x64g_vmap[v] * 8;
+}
+
+// the cell of v for a use that needs it in memory
+i64 x64g_cell(i64 v) {
+    if v > 0 && v < IR_MAXV { x64g_mem[v] = 1; }
+    return x64g_slot(v);
 }
 
 // reg = the virtual register v (a 64-bit whole number)
@@ -84,14 +105,22 @@ void x64g_load(i64 reg, i64 v) {
         x64_lea(8, reg);
         return;
     }
-    x64_mem_b(X64_RSP, x64g_cell(v));
+    if v > 0 && v < IR_MAXV {
+        if x64g_vreg[v] != 0 { x64_mov_rr(8, reg, x64g_vreg[v] - 1); return; }
+        x64g_use[v] += x64g_weight;
+    }
+    x64_mem_b(X64_RSP, x64g_slot(v));
     x64_mov_rm(8, reg);
 }
 
 // the virtual register v = reg
 void x64g_store(i64 reg, i64 v) {
     if v == 28 { x64_mov_rr(8, 15, reg); return; }
-    x64_mem_b(X64_RSP, x64g_cell(v));
+    if v > 0 && v < IR_MAXV {
+        if x64g_vreg[v] != 0 { x64_mov_rr(8, x64g_vreg[v] - 1, reg); return; }
+        x64g_use[v] += x64g_weight;
+    }
+    x64_mem_b(X64_RSP, x64g_slot(v));
     x64_mov_mr(8, reg);
 }
 
@@ -172,6 +201,12 @@ void x64g_ref(char^ name, i64 at, i64 kind) {
 }
 
 void x64g_epilogue() {
+    i64 s = 0;
+    while s < x64g_nsave {
+        x64_mem_b(X64_RSP, x64g_saveat + 8 * s);
+        x64_mov_rm(8, x64g_saved_reg(s));
+        s += 1;
+    }
     x64_alu_ri(0, 8, X64_RSP, x64g_total);                  // add rsp, total
     x64_ret();
 }
@@ -783,7 +818,6 @@ bool x64g_instr(i64 i, i64 b) {
     }
     if op == IR_ATOMIC {
         i64 code = ir_k[i];
-        i64 na = ir_ac[i];
         if code >= 31 {
             // the instructions of the CPU (std/rt_hw.j)
             if code >= 31 && code <= 34 { x64g_mfence(); }
@@ -948,8 +982,6 @@ bool x64g_instr(i64 i, i64 b) {
 // call whose number is not a constant: the calls with a constant number get their x86-64 number at the build)
 void x64g_emit_sysno() {
     x64g_xfunc("__x64_sysno");
-    i64 ends[80];
-    i64 ne = 0;
     i64 k = 0;
     while x64g_known(k) != 0 {
         x64_alu_ri(7, 4, X64_RAX, x64g_known(k));              // cmp eax, number
@@ -1047,6 +1079,9 @@ void x64_function() {
     i64 v = 0;
     while v < ir_nv && v < IR_MAXV {
         x64g_vmap[v] = 0 - 1;
+        x64g_use[v] = 0;
+        x64g_mem[v] = 0;
+        x64g_vreg[v] = 0;
         v += 1;
     }
     x64g_nvc = 0;
@@ -1055,8 +1090,35 @@ void x64_function() {
     // the cells are counted first (a run that writes nothing that stays), so that the size of the frame is known
     i64 save = x64_pos;
     x64g_total = x64g_vbase + 4096 * 8;
+    x64g_nsave = 0;
+    // a try block: after a throw the registers hold what a deeper function left there. A defer body runs from the unwinder: the same.
+    // Such a function keeps everything in memory; with a try it still saves all five, so that its caller gets them back.
+    bool has_try = false;
+    bool has_defer = false;
+    i64 q2 = 0;
+    while q2 < ir_n {
+        if ir_op[q2] == IR_CALL && str_eq(@ir_name + ir_k[q2] * 64, "j2k_try_enter") { has_try = true; }
+        if ir_op[q2] == IR_ADDR_BLOCK || ir_op[q2] == IR_LCALL || ir_op[q2] == IR_LENTRY { has_defer = true; }
+        q2 += 1;
+    }
     i64 b = 0;
     while b < ir_nb {
+        // the loop depth of the block b: how many jumps from b or later go back to b or earlier
+        i64 depth = 0;
+        i64 lb = b;
+        while lb < ir_nb {
+            if ir_be[lb] > ir_bs[lb] {
+                i64 last = ir_be[lb] - 1;
+                i64 lop = ir_op[last];
+                bool back = false;
+                if lop == IR_JMP && ir_t1[last] <= b { back = true; }
+                if (lop == IR_BR || lop == IR_FBR) && (ir_t1[last] <= b || ir_t2[last] <= b) { back = true; }
+                if back && depth < 3 { depth += 1; }
+            }
+            lb += 1;
+        }
+        x64g_weight = 1;
+        while depth > 0 { x64g_weight = x64g_weight * 8; depth -= 1; }
         i64 k = ir_bs[b];
         while k < ir_be[b] {
             x64g_instr(k, b);
@@ -1068,11 +1130,36 @@ void x64_function() {
     x64g_nc = markc;
     x64g_nj = 0;
     x64g_bad = 0;
-    x64g_total = (x64g_vbase + x64g_nvc * 8 + 15) / 16 * 16 + 8;
+    if !has_try && !has_defer {
+        while x64g_nsave < 5 {
+            i64 best = 0;
+            i64 bu = 3;                                     // fewer uses than this do not pay for the save and the restore
+            i64 w = 1;
+            while w < ir_nv && w < IR_MAXV {
+                if x64g_use[w] > bu && x64g_mem[w] == 0 && x64g_vreg[w] == 0 && w != 28 && w != 29 && w != 30 && ir_vcls[w] == 0 {
+                    best = w;
+                    bu = x64g_use[w];
+                }
+                w += 1;
+            }
+            if best == 0 { break; }
+            x64g_vreg[best] = x64g_saved_reg(x64g_nsave) + 1;
+            x64g_nsave += 1;
+        }
+    }
+    if has_try { x64g_nsave = 5; }
+    x64g_saveat = x64g_vbase + x64g_nvc * 8;
+    x64g_total = (x64g_saveat + x64g_nsave * 8 + 15) / 16 * 16 + 8;
     x64g_nth = 0;                                           // (the counting run made the names: the same ones are made again)
     x64g_thg = thg0;
     // the code
     x64_alu_ri(5, 8, X64_RSP, x64g_total);                  // sub rsp, total
+    i64 sv = 0;
+    while sv < x64g_nsave {
+        x64_mem_b(X64_RSP, x64g_saveat + 8 * sv);
+        x64_mov_mr(8, x64g_saved_reg(sv));
+        sv += 1;
+    }
     if x64g_vmap[29] >= 0 {                                  // v29 (x28) is the address of the global area: the same in every function
         x64g_const(X64_RAX, X64G_GLOBAL);
         x64g_store(X64_RAX, 29);
@@ -1301,6 +1388,48 @@ void x64g_emit_cpufreq() {
     x64_ret();
 }
 
+// SIGSEGV on a Linux program with the runtime: say it and end with 139, as the ARM64 target does (design 41). The handler has its own stack, so it
+// also speaks when the stack ran out (on the first thread; other threads have no such stack).
+void x64g_bytes(char^ hex) {                              // machine code written as pairs of hex digits
+    i64 i = 0;
+    while hex[i] != 0 {
+        i64 hi = hex[i];
+        i64 lo = hex[i + 1];
+        if hi > '9' { hi = hi - 'A' + 10; } else { hi = hi - '0'; }
+        if lo > '9' { lo = lo - 'A' + 10; } else { lo = lo - '0'; }
+        x64_b(hi * 16 + lo);
+        i += 2;
+    }
+}
+
+void x64g_emit_segv() {
+    i64 over = x64_pos; x64_b(0xE9); x64_d(0);            // jmp over the handler
+    i64 handler = x64_pos;
+    i64 fl = x64g_find("__flush");                        // what the program printed comes first
+    if fl >= 0 && x64g_fok[fl] == 1 { i64 at = x64_call32(); x64_set32(at, x64g_foff[fl] - (at + 4)); }
+    char msg[128];
+    str_copy(@msg, "runtime error: segmentation fault (null pointer, stack overflow, or a write to read-only data)
+", 128);
+    i64 n = str_len(@msg);
+    x64g_bytes("B801000000BF02000000488D35"); i64 lm = x64_pos; x64_d(0);          // write(2, msg, n)
+    x64_b(0xBA); x64_d(n); x64_syscall();
+    x64g_bytes("B8E7000000BF8B000000"); x64_syscall(); x64_ud2();                  // exit_group(139)
+    x64_set32(lm, x64_pos - (lm + 4));
+    i64 i = 0;
+    while i < n { x64_b(msg[i]); i += 1; }
+    x64_set32(over + 1, x64_pos - (over + 5));
+    // mmap 64 KB for the stack of the handler
+    x64g_bytes("B80900000031FFBE00000100BA0300000041BA2200000049C7C0FFFFFFFF4531C9"); x64_syscall();
+    // sigaltstack({rax, 0, 65536}, 0)
+    x64g_bytes("4883EC304889042448C74424080000000048C7442410000001004889E731F6B883000000"); x64_syscall();
+    // rt_sigaction(11, {handler, SA_SIGINFO | SA_ONSTACK | SA_RESTORER, handler, 0}, 0, 8); the handler never returns
+    x64g_bytes("488D05"); x64_d(handler - (x64_pos + 4));
+    x64g_bytes("48890424B80400000C48894424084889442410");
+    x64g_bytes("488D05"); x64_d(handler - (x64_pos + 4));
+    x64g_bytes("488944241048C744241800000000BF0B0000004889E631D241BA08000000B80D000000"); x64_syscall();
+    x64g_bytes("4883C430");
+}
+
 // the file: the entry, the functions that main can reach, the calls, the ELF headers
 void x64_finish(char^ path) {
     x64g_emit_exc();
@@ -1369,6 +1498,7 @@ void x64_finish(char^ path) {
     x64_mem_b(X64_RAX, 0);
     x64_mov_mr(8, X64_RSP);                                  // the first word of the global area: the stack at the start (argc, argv, envp: arg(i) reads them)
     x64g_const(15, X64G_GLOBAL + 72);                        // r15: the block of the thread (x27 of ARM64)
+    if x_nostd == 0 && tg_on == 0 { x64g_emit_segv(); }
     i64 cat = x64_call32();
     x64_set32(cat, x64g_foff[main_fn] - (cat + 4));
     x64_mov_rr(4, X64_RDI, X64_RAX);
@@ -1412,37 +1542,72 @@ void x64_finish(char^ path) {
         }
         gi += 1;
     }
-    // the headers: one segment with the code (read, execute), one for the global area (read, write: the start values, then zeros)
-    i64 hdr = 64 + 2 * 56;
-    i64 codeend = hdr + x64_pos;
-    i64 dataoff = (codeend + 4095) / 4096 * 4096;
+    // the headers: one segment with the code (read, execute), then the global area (read, write) in several segments. A segment keeps in the file
+    // only the pages that hold a start value; the zeros after them are memory only (MemSiz > FileSiz), so a big array of zeros takes no room.
     i64 gsize = (gl_bytes + 1024 + 4095) / 4096 * 4096;
     if gsize < maxoff { gsize = (maxoff + 4095) / 4096 * 4096; }
-    char h[256];
+    i64 seg_at[128];                                                    // where each segment starts in the global area
+    i64 seg_len[128];                                                   // how many bytes of it are in the file
+    i64 nseg = 0;
+    i64 gap = 65536;                                                   // zeros shorter than this stay in the file
+    bool fits = false;
+    while !fits {
+        fits = true;
+        nseg = 1;
+        seg_at[0] = 0;
+        seg_len[0] = 0;
+        i64 pg = 0;
+        while pg < maxoff && fits {
+            bool used = false;
+            i64 q = pg;
+            while q < pg + 4096 && q < dsz { if x64g_data[q] != 0 { used = true; } q += 1; }
+            if used {
+                if pg - (seg_at[nseg - 1] + seg_len[nseg - 1]) >= gap {
+                    if nseg == 128 { fits = false; } else { seg_at[nseg] = pg; seg_len[nseg] = 0; nseg += 1; }
+                }
+                if fits { seg_len[nseg - 1] = pg + 4096 - seg_at[nseg - 1]; }
+            }
+            pg += 4096;
+        }
+        gap = gap * 2;                                                 // too many pieces: join the nearer ones
+    }
+    i64 hdr = 64 + (1 + nseg) * 56;
+    i64 codeend = hdr + x64_pos;
+    i64 dataoff = (codeend + 4095) / 4096 * 4096;
+    char h[8192];
     i64 z = 0;
-    while z < 256 { h[z] = 0; z += 1; }
+    while z < 8192 { h[z] = 0; z += 1; }
     h[0] = 127; h[1] = 'E'; h[2] = 'L'; h[3] = 'F'; h[4] = 2; h[5] = 1; h[6] = 1;
     h[16] = 2; h[18] = 62; h[20] = 1;                                  // ET_EXEC, x86-64, version
     i64 base = 4194304;
     x64g_le32(@h, 24, base + hdr + entry);
     h[32] = 64;                                                        // the program headers follow the ELF header
-    h[52] = 64; h[54] = 56; h[56] = 2;
+    h[52] = 64; h[54] = 56; h[56] = 1 + nseg;
     h[58] = 64;
-    // segment 1
+    // the code
     h[64] = 1; h[68] = 5;                                              // PT_LOAD, R + X
     x64g_le32(@h, 80, base);
     x64g_le32(@h, 88, base);
     x64g_le32(@h, 96, codeend);
     x64g_le32(@h, 104, codeend);
     h[112] = 0; h[113] = 16;                                           // align 4096
-    // segment 2
-    h[120] = 1; h[124] = 6;                                            // PT_LOAD, R + W
-    x64g_le32(@h, 128, dataoff);
-    x64g_le32(@h, 136, X64G_GLOBAL);
-    x64g_le32(@h, 144, X64G_GLOBAL);
-    x64g_le32(@h, 152, maxoff);
-    x64g_le32(@h, 160, gsize);
-    h[168] = 0; h[169] = 16;
+    // the global area
+    i64 foff = dataoff;
+    i64 sg = 0;
+    while sg < nseg {
+        i64 e = 120 + sg * 56;
+        i64 next = gsize;
+        if sg + 1 < nseg { next = seg_at[sg + 1]; }
+        h[e] = 1; h[e + 4] = 6;                                        // PT_LOAD, R + W
+        x64g_le32(@h, e + 8, foff);
+        x64g_le32(@h, e + 16, X64G_GLOBAL + seg_at[sg]);
+        x64g_le32(@h, e + 24, X64G_GLOBAL + seg_at[sg]);
+        x64g_le32(@h, e + 32, seg_len[sg]);
+        x64g_le32(@h, e + 40, next - seg_at[sg]);
+        h[e + 49] = 16;
+        foff += seg_len[sg];
+        sg += 1;
+    }
     i64 fd = syscall(56, 0 - 100, path, 577, 493);
     if fd < 0 { die("the x86-64 back end: the file cannot be written"); }
     syscall(64, fd, @h, hdr);
@@ -1451,7 +1616,11 @@ void x64_finish(char^ path) {
     i64 pz = 0;
     while pz < 4096 { pad[pz] = 0; pz += 1; }
     syscall(64, fd, @pad, dataoff - codeend);
-    if maxoff > 0 { syscall(64, fd, x64g_data, maxoff); }
+    sg = 0;
+    while sg < nseg {
+        if seg_len[sg] > 0 { syscall(64, fd, (char^)((i64)x64g_data + seg_at[sg]), seg_len[sg]); }
+        sg += 1;
+    }
     syscall(57, fd);
     syscall(93, 0);                                          // the file is written: nothing else (the ARM64 text is not assembled)
 }

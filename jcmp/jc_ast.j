@@ -52,6 +52,7 @@
 #define AK_LAMBDA 39         // a = the body (a block); the parameters are locals of the body
 #define AK_USING 40          // using enum Name;  using name;  (nothing runs)
 #define AK_REG 41            // Reg::x0 : a register of the low level, val = the name (pool)
+#define AK_LISTV 42          // `[a, b]` after return: a = first value (chain through ast_nx), val = how many; the type is the array of the result
 #define AK_LIST 27           // an initial list `{a, b, ...}`: a = the first item, the items are a chain through c
 
 // operator codes
@@ -289,7 +290,7 @@ i64 ast_tryq_ty(i64 call) {
 i64 ast_dyn_base(i64 info) {
     if info == 0 { return 0; }
     if is_strarr_dyn(info) { return 4008; }
-    if is_nest_dyn(info) { ast_fail("an array of arrays"); return 59999; }          // the tree does not know it yet: the function goes the other way
+    if is_nest_dyn(info) { return 20000 + ast_dyn_base(nest_row_of(info)); }          // an array of arrays: 20000 + what its rows are
     i64 code = dyn_code(info);
     i64 ptr = dyn_ptr(info);
     i64 tid = dyn_tid(info);
@@ -318,11 +319,6 @@ i64 ast_fn_ty(i64 fi) {
     if fcharret[fi] == 1 { return ast_mkty(0, 2); }
     if fcharret[fi] == 2 { return ast_mkty(1, 2); }
     return ast_mkty(0, 8);
-}
-
-// is the code a scalar of the subset (no struct, no enum, no String)?
-bool ast_scalar_code(i64 code) {
-    return code >= 1 && code <= 15;
 }
 
 // a scalar or a struct
@@ -384,6 +380,19 @@ void ast_load_params() {
 
 // ---------------------------------------------------------------- expressions
 // the code of the scalar type that the current token names (0: it is not one)
+// the type id (as in the signatures of the parser) of the type with the base code b: 0 a whole number, 1 bool, 90 float, 91 double, 93 u8, 94 u16 / u32, 95 u64, 98 void; -1 when it is not one of these
+i64 ast_kw_tid(i64 b) {
+    if b == 8 || b == 2 || b == 1 || b == 5 || b == 4 { return 0; }
+    if b == 3 { return 1; }
+    if b == 6 { return 90; }
+    if b == 7 { return 91; }
+    if b == 11 { return 93; }
+    if b == 14 || b == 12 { return 94; }
+    if b == 13 { return 95; }
+    if b == 10 { return 98; }
+    return 0 - 1;
+}
+
 i64 ast_type_kw() {
     if tok_kind != T_IDENT { return 0; }
     if tok_is("int") { return 8; }
@@ -394,6 +403,8 @@ i64 ast_type_kw() {
     if tok_is("float") || tok_is("f32") { return 6; }
     if tok_is("double") || tok_is("f64") { return 7; }
     if tok_is("u8") { return 11; }
+    if tok_is("i16") { return 5; }
+    if tok_is("u16") { return 14; }
     if tok_is("u32") { return 12; }
     if tok_is("u64") { return 13; }
     if tok_is("void") { return 10; }
@@ -495,6 +506,7 @@ i64 ast_member_ty(i64 kind, i64 base, char^ n) {
         if (str_eq(n, "pop") || str_eq(n, "get") || str_eq(n, "at") || str_eq(n, "remove")) && base >= 1 {
             return ast_mkty(base / 1000, base % 1000);
         }
+        if str_eq(n, "clone") { return ast_mkty(5, base); }
         return unknown;
     }
     return unknown;
@@ -569,6 +581,10 @@ i64 ast_postfix(i64 base, i64 kind, i64 tb) {
             if ast_pkind == 4 {
                 ast_pkind = 0;
                 ast_pbase = 2;
+            } else if ast_pkind == 5 && ast_pbase >= 20000 {
+                // the element of an array of arrays: a row (an array that the outer array owns)
+                ast_pbase = ast_pbase - 20000;
+                ast_pdims = 1;
             } else if ast_pkind == 5 && ast_pbase >= 1 {
                 // the element of a dynamic array
                 i64 ek = ast_pbase / 1000;
@@ -1173,6 +1189,25 @@ i64 ast_primary() {
             // a cast to a scalar type or a pointer: (int)x  (Node^)p
             next();
             i64 castptr = 0;
+            if tok_is("(") {
+                // a cast to a pointer to a function: (i64(i64, i64)^)p - the signature is skipped as in a declaration
+                i64 cdepth = 0;
+                while tok_kind != T_EOF {
+                    if tok_is("(") { cdepth += 1; }
+                    if tok_is(")") {
+                        cdepth -= 1;
+                        if cdepth == 0 {
+                            next();
+                            break;
+                        }
+                    }
+                    next();
+                }
+                if !tok_is("^") {
+                    ast_fail("a cast that is not understood");
+                    return 0;
+                }
+            }
             if tok_is("^") {
                 next();
                 castptr = 1;
@@ -1263,12 +1298,16 @@ i64 ast_primary() {
         if ast_type_kw() != 0 && ast_lambda_follows() {
             return ast_lambda();
         }
+        // fn(..) { } fnv(..) { } fnf(..) { } fnd(..) { }: a lambda with the result type in its name (a variable that is called fn is still a call)
+        if (tok_is("fn") || tok_is("fnv") || tok_is("fnf") || tok_is("fnd")) && ast_find_local(@tok_text) < 0 && find_global(@tok_text) < 0 && ast_lambda_follows() {
+            return ast_lambda();
+        }
         if tok_is("null") {
             next();
             ast_cur_ty = ast_mkty(1, 8);
             return ast_node(AK_NUM, 0, 0, 0, 0);
         }
-        if ast_is_builtin(@tok_text) && ast_find_local(@tok_text) < 0 && find_global(@tok_text) < 0 && (ast_resolve_func(@tok_text) < 0 || !(str_eq(@tok_text, "assert") || str_eq(@tok_text, "exit") || str_eq(@tok_text, "panic") || str_eq(@tok_text, "len")) && find_func(@tok_text) < 0 || tok_is("alloc") || tok_is("arr") || tok_is("free") || tok_is("move")) {
+        if ast_is_builtin(@tok_text) && !ast_colons_follow() && ast_find_local(@tok_text) < 0 && find_global(@tok_text) < 0 && (ast_resolve_func(@tok_text) < 0 || !(str_eq(@tok_text, "assert") || str_eq(@tok_text, "exit") || str_eq(@tok_text, "panic") || str_eq(@tok_text, "len")) && find_func(@tok_text) < 0 || tok_is("alloc") || tok_is("arr") || tok_is("free") || tok_is("move")) {
             i64 bp = ast_pool_add(@tok_text);
             bool is_arr_name = str_eq(@tok_text, "arr");
             next();
@@ -1595,6 +1634,41 @@ i64 ast_cout() {
     return ast_node(AK_COUT, first, 0, 0, 0);
 }
 
+i64 ast_cur_fi;                              // the function whose body is being read (the type of `return [..]` comes from it)
+
+// `[a, b, [c, d]]` where a new array of the type t is wanted: the values, and for an array of arrays a list for every row
+i64 ast_listv(i64 t) {
+    next();                                  // [
+    i64 first = 0;
+    i64 last = 0;
+    i64 cnt = 0;
+    while !tok_is("]") {
+        i64 item = 0;
+        i64 b = t % 65536;
+        if b >= 20000 && b < 30000 {
+            if !tok_is("[") {
+                ast_fail("a list whose rows are not lists");
+                return 0;
+            }
+            item = ast_listv(ast_mkty(5, b - 20000));
+        } else {
+            item = ast_expr(0);
+        }
+        if ast_ok == 0 { return 0; }
+        if first == 0 { first = item; } else { ast_nx[last] = item; }
+        last = item;
+        cnt += 1;
+        if tok_is(",") { next(); } else { break; }
+    }
+    if !tok_is("]") {
+        ast_fail("a list that is not understood");
+        return 0;
+    }
+    next();
+    ast_cur_ty = t;
+    return ast_node(AK_LISTV, first, 0, 0, cnt);
+}
+
 // `{a, b, {c, d}}`
 i64 ast_list() {
     next();                                  // {
@@ -1634,11 +1708,50 @@ i64 ast_decl(i64 base) {
     }
     next();                                  // the type
     bool isfn = false;
+    i64 fsig = 0 - 2;                        // the signature of a function pointer (its number in the table of the parser), -2: not known
     if tok_is("(") {
         // a pointer to a function: int(int, int)^ f
         isfn = true;
         i64 fdepth = 0;
-        while tok_kind != T_EOF {
+        i64 rtid = 0 - 1;
+        if tkind == 0 { rtid = ast_kw_tid(base); }
+        bool sigok = rtid >= 0;
+        i64 spn = 0;
+        i64 sptmp[16];
+        next();                              // (
+        fdepth = 1;
+        while sigok && !tok_is(")") {
+            i64 pk = ast_type_kw();
+            i64 ptid = ast_kw_tid(pk);
+            if pk == 0 || ptid < 0 || spn >= 8 { sigok = false; break; }
+            next();
+            bool pptr = false;
+            while tok_is("^") { next(); pptr = true; }
+            if ptid == 98 && !pptr { sigok = false; break; }          // a parameter cannot be void (only void^)
+            if pptr { ptid = 0; }
+            sptmp[spn] = ptid;
+            spn += 1;
+            if tok_is(",") { next(); } else { break; }
+        }
+        if sigok && tok_is(")") {
+            next();
+            if tok_is("^") {
+                i64 q = 0;
+                while q < spn { sg_tmp[q] = sptmp[q]; q += 1; }
+                fsig = sig_intern(rtid, spn);
+                fdepth = 0;
+            }
+        }
+        if fdepth != 0 {
+            // not understood: the rest of the parentheses are skipped (the signature stays unknown); the parser has read some of them already
+            fsig = 0 - 2;
+            while tok_kind != T_EOF {
+                if tok_is("(") { fdepth += 1; }
+                if tok_is(")") { fdepth -= 1; if fdepth <= 0 { next(); break; } }
+                next();
+            }
+        }
+        while false {
             if tok_is("(") { fdepth += 1; }
             if tok_is(")") {
                 fdepth -= 1;
@@ -1671,6 +1784,22 @@ i64 ast_decl(i64 base) {
             next();
             next();
             dynarr = 1;
+            if tok_is("[") {
+                // `T[][] name`: an array of arrays
+                i64 sv2_pos = cur_pos;
+                i64 sv2_line = cur_line;
+                i64 sv2_ls = cur_line_start;
+                while cur_pos < cur_len && lc(0) == ' ' { adv(); }
+                bool empty2 = lc(0) == ']';
+                cur_pos = sv2_pos;
+                cur_line = sv2_line;
+                cur_line_start = sv2_ls;
+                if empty2 {
+                    next();
+                    next();
+                    dynarr = 2;
+                }
+            }
         }
     }
     if tok_kind != T_IDENT {
@@ -1684,8 +1813,8 @@ i64 ast_decl(i64 base) {
     if ptr > 0 { kind = 1; }
     else if tkind != 0 { kind = tkind; }
     else if base >= 16 { kind = 3; }
-    if dynarr == 1 { kind = 5; }
-    if dynarr == 1 {
+    if dynarr >= 1 { kind = 5; }
+    if dynarr >= 1 {
         // the element of the dynamic array (see ast_dyn_base)
         i64 eb = base;
         if tkind == 4 { eb = 4008; }
@@ -1694,6 +1823,7 @@ i64 ast_decl(i64 base) {
         else if tkind == 6 { eb = 6000 + base; }
         else if base >= 16 { eb = 3000 + base; }
         base = eb;
+        if dynarr == 2 { base = 20000 + eb; }
     }
     i64 dims = 0;
     i64 dcount = 0 - 1;                      // the number of elements of a one dimensional array with a number as its size
@@ -1710,7 +1840,7 @@ i64 ast_decl(i64 base) {
             if dims == 2 { dsz2 = tok_num; }
             next();
         } else {
-            i64 sz = ast_expr(0);
+            ast_expr(0);
             if ast_ok == 0 { return 0; }
         }
         if !tok_is("]") {
@@ -1750,7 +1880,7 @@ i64 ast_decl(i64 base) {
     }
     next();
     i64 di = ast_add_local(@dn);
-    if di >= 0 && isfn && ast_lid[di] < 1023 { ast_usig[ast_lid[di]] = 0 - 2; }          // a local that is a function pointer: its signature is looked for when the parser has its locals (as1_sigof)
+    if di >= 0 && isfn && ast_lid[di] < 1023 { ast_usig[ast_lid[di]] = fsig; }          // a local that is a function pointer: its signature is looked for when the parser has its locals (as1_sigof)
     if di >= 0 {
         ast_lkind[di] = kind;
         ast_lbase[di] = base;
@@ -2153,7 +2283,6 @@ i64 ast_stmt() {
                 if tok_kind == T_IDENT {
                     char sn[64];
                     str_copy(@sn, @tok_text, 64);
-                    i64 stl = ast_find_local(@sn);
                     i64 tgt = ast_name_node();
                     if ast_ok == 0 { return 0; }
                     tgt = ast_postfix(tgt, ast_nkind, ast_nbase);
@@ -2207,6 +2336,7 @@ i64 ast_stmt() {
                     i64 fbs = ast_ty[from] % 65536;
                     if fkd == 5 {
                         if fbs == 4008 { ast_lkind[li2] = 4; ast_lbase[li2] = 8; }
+                        else if fbs >= 20000 { ast_lbase[li2] = fbs - 20000; ast_lkind[li2] = 5; }
                         else if fbs < 1000 { ast_lbase[li2] = fbs; }
                         else if fbs >= 1000 && fbs < 1500 { ast_lkind[li2] = 1; ast_lbase[li2] = fbs - 1000; }
                         else if fbs >= 6003 && fbs < 6090 { ast_lkind[li2] = 6; ast_lbase[li2] = fbs - 6000; }
@@ -2251,7 +2381,17 @@ i64 ast_stmt() {
                 next();
                 return ast_node(AK_RET, 0, 0, 0, 0);
             }
-            i64 v = ast_expr(0);
+            i64 v = 0;
+            if tok_is("[") {
+                i64 rt = ast_fn_ty(ast_cur_fi);
+                if ast_lam_depth != 0 || rt / 65536 != 5 {
+                    ast_fail("a list after return that is not an array result");
+                    return 0;
+                }
+                v = ast_listv(rt);
+            } else {
+                v = ast_expr(0);
+            }
             if ast_ok == 0 { return 0; }
             if !tok_is(";") {
                 ast_fail("a return that is not understood");
@@ -2286,6 +2426,8 @@ i64 ast_stmt() {
                 next();
                 i64 uen = find_enum(@tok_text);
                 if uen >= 0 && uen < 64 { ast_ue[uen] = 1; }
+                i64 uden = dv_find_enum(@tok_text);
+                if uden >= 0 { dv_set_using(uden, 1); }          // a data enum: its members can be named without Name:: (as in the text path)
             }
             while !tok_is(";") && tok_kind != T_EOF { next(); }
             next();
@@ -2313,9 +2455,6 @@ i64 ast_stmt() {
         }
         if tok_is("register") || tok_is("_") {
             // `register { }` or `_. { }`: the low level, read as it is
-            i64 sv_pos = cur_pos;
-            i64 sv_line = cur_line;
-            i64 sv_ls = cur_line_start;
             next();
             if tok_is("{") { return ast_raw_block(); }
             if tok_is(".") {
@@ -2426,6 +2565,13 @@ i64 ast_stmt() {
                 next();
                 i64 cn = ast_call(fi);
                 if ast_ok == 0 { return 0; }
+                if tok_is(".") {
+                    // `f(args).method();`: the result of the call is used as in an expression
+                    i64 crt2 = ast_ty[cn];
+                    ast_ndims = 1;
+                    cn = ast_postfix(cn, crt2 / 65536, crt2 % 65536);
+                    if ast_ok == 0 { return 0; }
+                }
                 if !tok_is(";") {
                     ast_fail("a statement that is not understood");
                     return 0;
@@ -2708,6 +2854,15 @@ void ast_pexpr(i64 n) {
         ast_ps(@ast_pool + ast_val[n]);
     } else if k == AK_RAW || k == AK_LAMBDA || k == AK_REG {
         ast_ps("<raw>");
+    } else if k == AK_LISTV {
+        ast_pc('[');
+        i64 a3 = ast_a[n];
+        while a3 != 0 {
+            ast_pexpr(a3);
+            a3 = ast_nx[a3];
+            if a3 != 0 { ast_ps(", "); }
+        }
+        ast_pc(']');
     } else if k == AK_LIST {
         ast_pc('{');
         i64 a2 = ast_a[n];
@@ -2912,6 +3067,7 @@ bool ast_probe(i64 f_idx) {
     pass_no = 0;                             // the lexer's warnings were given (or will be) by the real reading
     ast_n = 0;
     ast_ok = 1;
+    ast_cur_fi = f_idx;
     i64 ue0 = 0;
     while ue0 < 64 { ast_ue[ue0] = 0; ue0 += 1; }
     ast_why[0] = 0;

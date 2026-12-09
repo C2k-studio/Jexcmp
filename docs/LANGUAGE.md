@@ -4,8 +4,8 @@ This is a practical guide to what the compiler accepts **today**. The formal dec
 (and the reasons for them) are in [syntax-design.md](syntax-design.md); things that are
 planned but not built are listed at the end.
 
-Files: `.jex` and `.jex` are programs (they have `main`; `jexcmp hello.jex` makes the program `hello`); `.j` is a component that other files `import`
-(it may not define `main`). An `import "name"` finds `name.j`, `name.jex` or `name.jex`.
+Files: `.jex` (and the old `.jk`) are programs (they have `main`; `jexcmp hello.jex` makes the program `hello`); `.j` is a component that other files `import`
+(it may not define `main`). An `import "name"` finds `name.j`, `name.jex` or `name.jk`.
 
 ## Program shape
 
@@ -168,7 +168,7 @@ fnv main() {
     while n < 3 { n++; }
 
     for int i = 0; i < 10; i += 2 { if i == 6 { break; } }   // C-style
-    for i = 0 < 5; i++ { jout << i << " "; }                      // 0,1,2,3,4 (end excluded)
+    for i in 0..5 { jout << i << " "; }                           // the range form: 0,1,2,3,4 (end excluded)
     jout << "\n";
     for i = 0 < 5; i++ { jout << i << " "; }               // the counting loop: i is an int, 0,1,2,3,4; the bound is worked out once
     jout << "\n";
@@ -351,7 +351,7 @@ length in a `-d` build.
 
 ## Constants of the compiler and `#if`
 
-The compiler knows a few constants before it reads your program; they are ordinary `#define`s: `ARCH` (`"arm64"` or `"arm32"`), `VERSION` (the compiler's number, a text),
+The compiler knows a few constants before it reads your program; they are ordinary `#define`s: `ARCH` (`"arm64"`, `"arm32"` or `"x64"`), `VERSION` (the compiler's number, a text),
 `POINTER_BITS` (64 or 32), `BIG_ENDIAN` (0 or 1) and `DEBUG` (1 with `-d`, else 0). `#if ... #else ... #end` keeps one part of the text and does not read the other part at all
 (so the part that is left out can even hold code that would not compile on this machine). A condition is a constant, a comparison (`==`, `!=`, `<`, `>`), `!`, `&&` and `||`;
 `#if` nests, and `#define NAME value` makes more constants.
@@ -372,7 +372,7 @@ fn mode() { return 2; }
 #end
 
 fn main() {
-    jout << bits() << " " << mode() << "\n";          // 64 1
+    jout << bits() << " " << mode() << "\n";          // 64 1 on ARM64 (32 1 on the other targets: ARCH is not "arm64")
     #if DEBUG == 1
     jout << "a debug build\n";
     #end
@@ -407,7 +407,7 @@ jout << "x = {x}, next = {x + 1}, hi {name}! {{braces}}\n";    // x = 5, next = 
 * Methods: `push(char)`, `pop()`, `append(x)`, `clear()`, `find(x)` (index or -1), `slice(from, to)`, `c()` (the characters as a plain text, valid until the String changes), `len`, `free()`.
 * More methods: `trim()`, `upper()`, `lower()` (ASCII letters), `replace(a, b)`, `repeat(n)` (each gives a new String); `starts_with(x)`, `ends_with(x)`, `contains(x)` (true/false);
   `to_int()`, `to_double()` (the whole String must be a number, else it throws `not a number`); `split(sep)` gives a new `String[]` and `join(sep)` on a `String[]` joins it again.
-  Methods work on a variable (`t.trim()`), not on a text written in the program (`"abc".trim()`).
+  Methods work on a variable (`t.trim()`), not on a text written in the program (`"abc".trim()`); `.c()` is the one that also works on a text (`"hello\n".c()`).
 * A new String made by an expression (`a + b`, `slice`, a call that returns a String) is a temporary: the compiler frees it at the end of the statement unless it is stored in a variable. It cannot be made on the right of `&&` or `||` (the right side may not run): put it in a variable first.
 * `return s;` moves a local String out; returning a parameter or a field copies it. A String parameter only borrows, so it cannot be assigned inside the function.
 * A `String` that is a field of a struct or a global is not freed by itself: call `free()`.
@@ -437,7 +437,7 @@ Pair<int, double> p = {1, 2.5};          // a struct always has its types writte
 
 ## Lists, maps and sets
 
-A list is a dynamic array: `T[]` (numbers, pointers) or `String[]` (the array owns its Strings and copies what you push).
+A list is a dynamic array: `T[]` (numbers, pointers, structs) or `String[]` (the array owns its Strings and copies what you push).
 
 ```jex
 int[] xs = arr(4);
@@ -664,6 +664,7 @@ The word stays free for everyone else: another file (or the program) may declare
 device Uart @ 0x0900_0000 {
     data:  u32 @ 0x00;
     flags: u32 @ 0x18 { txfull: 5; rxempty: 4; mode: 8..10; }     // names for a bit (a number) or a field of bits (high..low)
+    ctrl:  u32 @ 0x30;
 }
 
 fnv put(char c) {
@@ -676,7 +677,7 @@ int m = Uart.flags.mode;               // the bits as a number (not signed)     
 ```
 Registers are `u8 u16 u32 u64`; every access is made where it is written, as often as it is written (the optimiser does not merge or remove it).
 
-`Sys::name` reads (`mrs`) and writes (`msr`) a system register by its name in every function: `int t = Sys::cntvct_el0;` `Sys::tpidr_el0 = p;` `Sys::daifset = 2;`. Most of them are for kernels (a program under Linux can read `cntvct_el0 cntfrq_el0 tpidr_el0 nzcv fpcr fpsr ...`); the general form `Sys::s3_0_c12_c0_0` names any register by its numbers. Numbers may have `_` between the digits: `0x0900_0000`, `1_000_000`.
+`Sys::name` reads (`mrs`) and writes (`msr`) a system register by its name in every function: `i64 t = Sys::cntvct_el0;` `Sys::tpidr_el0 = p;` `Sys::daifset = 2;`. Most of them are for kernels (a program under Linux can read `cntvct_el0 cntfrq_el0 tpidr_el0 nzcv fpcr fpsr ...`); the general form `Sys::s3_0_c12_c0_0` names any register by its numbers. Numbers may have `_` between the digits: `0x0900_0000`, `1_000_000`.
 
 ### `abi`: your own calling convention for system calls (0.9.79)
 
@@ -695,7 +696,7 @@ Each is one instruction (or a short loop) where the call is, no call is made; th
 
 ```jex
 Cpu::wait();                       // wfi       Cpu::event();  Cpu::send_event();  Cpu::pause();  Cpu::nop();  Cpu::isb();
-int t = Cpu::counter();            // the system counter (ticks since boot, no system call);  Cpu::frequency() = ticks per second;  Cpu::id() = the core
+i64 t = Cpu::counter();            // the system counter (ticks since boot, no system call);  Cpu::frequency() = ticks per second;  Cpu::id() = the core
 
 Atomic::add(@n, 1);                // returns the value it had before; sub, swap, bit_and, bit_or, bit_xor the same way
 Atomic::cas(@lock, 0, 1);          // compare and swap: returns the value it had; it was changed if that is the old one you gave
@@ -783,7 +784,7 @@ fnv main() {
 `T^^` is a pointer to a pointer (`char^^ list; list[i]` is a `char^`, `pp^` a pointer); three levels are not supported.
 
 `@` works on variables, elements (`@a[i]`) and fields (`@s.f`). `void^` must be cast to a typed
-pointer before use: `(char^)p`. Pointers and integers convert with casts: `(int)p`, `(char^)n`.
+pointer before use: `(char^)p`. Pointers and integers convert with casts: `(i64)p`, `(char^)n` (an `int` is 32 bits and cuts an address; use `i64`).
 
 ## Function pointers
 
@@ -962,7 +963,7 @@ fnv main() {
 ```
 
 Fields are laid out like C (naturally aligned). Structs nest, can hold arrays, can be copied
-with `=`, passed and returned by value. `static` functions are called as `Struct::name(...)`,
+with `=`, passed and returned by value (a struct that has a method `free(self)` is **moved** instead, see "Values that free themselves"). `static` functions are called as `Struct::name(...)`,
 instance methods as `object.name(...)`; mixing them up is an error.
 
 ## Inheritance, virtual methods and interfaces (`itf`)
@@ -1072,7 +1073,7 @@ struct Node { int value; Node^ next; }
 
 fnv main() {
     int a[10];
-    jout << sizeof(int) << " " << sizeof(Node) << " " << sizeof(a) << " " << sizeof(a[0]) << "\n";   // 8 16 80 8
+    jout << sizeof(int) << " " << sizeof(Node) << " " << sizeof(a) << " " << sizeof(a[0]) << "\n";   // 4 16 40 4 (int is 4 bytes; Node: 4 + 4 of padding + 8)
 }
 ```
 
@@ -1135,7 +1136,7 @@ fnv main() {
 ```
 
 `create(function, argument)` starts a thread; the argument is a `void^` (pass `@variable` or `(void^)number`;
-cast it back inside: `(char^)arg`, `(int)arg`). `t.join()` waits for the end, `t.detach()` lets it run alone (it cannot be joined
+cast it back inside: `(char^)arg`, `(i64)arg`). `t.join()` waits for the end, `t.detach()` lets it run alone (it cannot be joined
 afterwards), `t.is_running()` asks. `Thread::sleep(ms)`, `Thread::yield()` and `Thread::id()` are there too.
 A `Mutex` has `lock()`, `unlock()` and `try_lock()`; unlock it yourself on every way out of the section.
 Every thread has its own stack (1 MB), its own `try`/`catch` state, and shares globals and the heap (the heap is
@@ -1278,7 +1279,7 @@ buffer) or `using gfx::screen;` (colour dots). The standard library has `Term::c
 fnv main() {
     // text and numbers
     String s = "  Hello, Jex  ";
-    jout << s.trim().upper() << " " << s.trim().count() << "\n";         // HELLO, Jex 10
+    jout << s.trim().upper() << " " << s.trim().count() << "\n";         // HELLO, JEX 10
     // Num::parse_int("42") and Num::parse_double("2.5") give a Result (see the Option, Result and ? section)
     // files, folders, the environment, time and random numbers
     //   Fs::read_text(path)?  Fs::write_text(path, text)?  Dir::list(path)?  Env::get("HOME")  Time::now_ms()  Random::range(1, 6)
@@ -1379,7 +1380,7 @@ int scale = 3;
 ## Libraries that come with jexcmp, and libraries you download
 
 The folder `Library` of jexcmp holds the libraries that come with it: the standard library (`core number text files system time data crypto net`, all of `#import <stdlib>`), `math` (with `vector`
-and `matrix`) and `cpu`. The others are **downloaded when you need them** with [jget](https://github.com/C2k-studio/Jextool): `simd` (`#import <simd>`), `quat`, `complex`, `stats`
+and `matrix`) and `cpu`. The others are **downloaded when you need them** with [`jex install NAME`](https://github.com/C2k-studio/ex-pkg): `simd` (`#import <simd>`), `quat`, `complex`, `stats`
 (`using math::quat;` ...) and `canvas`, `screen` (`#import <gfx>`, `using gfx::canvas;`): `jex install simd`, `jex install gfx`. A program that imports a library that is not installed gets the message
 `the library 'simd' is not installed` with that command. They are put in `~/.j2k/Library`, where the compiler looks (and in the folders of `J2K_PATH`).
 
@@ -1484,7 +1485,7 @@ fnv main() {
 
 ## What `jout` prints for a `bool` and for a pointer
 
-A `bool` prints as `true` or `false`. A pointer prints as `0x` and its address in hex (`null` as `0x0`); write `(int)p` to print it as a number.
+A `bool` prints as `true` or `false`. A pointer prints as `0x` and its address in hex (`null` as `0x0`); write `(i64)p` to print it as a number.
 
 ```jex
 fn main() {
@@ -1548,7 +1549,7 @@ fnv main() {
     char^ text = "123456789";
     int crc = 0xFFFFFFFF;
     for i = 0 < 9; i++ { crc = Cpu::crc32_u8(crc, text[i] & 255); }
-    jout << ((crc xor 0xFFFFFFFF) & 0xFFFFFFFF) << "\n";
+    jout << (((i64)crc xor 0xFFFFFFFF) & 0xFFFFFFFF) << "\n";
 }
 ```
 

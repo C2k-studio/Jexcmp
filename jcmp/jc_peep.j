@@ -212,7 +212,8 @@ bool peep_try() {
     }
     // add x0, xK, #c / mov xK, x0 / (add/ldr/mov lines that do not touch x0 or xK) / cmp x0, A / b.cc L
     //   ->  add xK, xK, #c / (those lines) / cmp xK, A / b.cc L      (x0 is a temporary of the statement; nobody reads it after the compare)
-    if (ir_opt & 2251799813685248) == 0 && peep_has(l0, "b.") && peep_next_free0() {
+    // (not with -d: a bounds check splits the statement, and the branch target still reads x0)
+    if opt_debug == 0 && (ir_opt & 2251799813685248) == 0 && peep_has(l0, "b.") && peep_next_free0() {
         i64 l1 = peep_start(1);
         if l1 >= 0 && peep_has(l1, "cmp x0, ") {
             i64 e1 = peep_end(l1);

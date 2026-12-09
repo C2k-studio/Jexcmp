@@ -32,7 +32,7 @@ Entry: `main`. Data: one number `n` that changes. Verbs: `collatz`. By hand, `n 
 
 ## Bigger programs
 * Read the **tests** first: they are examples of use.
-* Read the **public names** (`export`, the functions in `.jh` or the `-jh` interface: `jexcmp -jh file.jex out.jh` writes the declarations without the bodies).
+* Read the **public names** (`export`, the functions in `.jh` or the `-jh` interface: `jexcmp -jh file.jex -o out.jh` writes the declarations without the bodies).
 * Make a drawing of who calls whom, with boxes and arrows, for the 5 most important functions. Do not draw all of them.
 
 ## Questions
