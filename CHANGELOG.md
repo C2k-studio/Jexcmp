@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.49.1 (2026-12-13)
+**This version only fixes bugs and speeds up one ARM32 case; no new language feature.**
+* **Fixed:** a `String` made in the body of a C-style `for` loop was freed at the end of the function (a crash when the loop did not run; t824). The block that the tree builds round a C `for` is not counted for the ownership events any more.
+* **Fixed (x86-64):** a lifted method with more than 8 arguments read its stack arguments from the wrong place (`fnpar` counted `self` twice; t557, t825).
+* **Added (Windows target):** the win64 programs: more system calls, the `-d` names, the fixed font and the USER32 / GDI32 imports for a window program; `tools/win_test.ps1` runs the suite on Windows and skips the tests that cannot run there (`tools/win_skip.txt`).
+* **Faster (ARM32):** a multiplication whose high word nobody reads is one `mul` (an index or an address: `t[y*w+x]` 187 -> 167 ms); a direct copy of a frame slot into a register that holds a vreg.
+
 ## 1.2.49.0 (2026-12-12)
 **This version adds `#multitask` and the Windows target.**
 * **Added: `#multitask`** is the directive of a loop whose iterations run in parallel; it replaces `#multithread` (owner's decision). The old name still works. Test t823.

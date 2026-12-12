@@ -949,7 +949,7 @@ i64 lf_fi;                              // the index of the function that is lif
 // the number of the argument that is in the slot at `rel` bytes above the frame of the function that is lifted; -1 when it is not known
 i64 lf_stack_arg(i64 rel) {
     if lf_fi < 0 || rel < 0 || rel % 16 != 0 { return 0 - 1; }
-    i64 n = fnpar[lf_fi] + fself[lf_fi];
+    i64 n = fnpar[lf_fi];                   // fnpar counts self already
     if n <= 8 || n > 16 { return 0 - 1; }
     i64 k = n - 1 - rel / 16;
     if k < 8 || k >= n { return 0 - 1; }
@@ -1324,15 +1324,15 @@ i64 lf_function(char^ name) {
                 bool regs_only = fn[0] == 'j' && fn[1] == '2' && fn[2] == 'k' && fn[3] == '_';
                 i64 ff = find_func(@fn);
                 if ff >= 0 && fnpar[ff] + fself[ff] <= 5 && farr[ff] == 0 { regs_only = true; }
-                if !regs_only && x_target == 64 && ff >= 0 && farr[ff] == 0 && fnpar[ff] + fself[ff] > 8 && fnpar[ff] + fself[ff] <= 16 { regs_only = true; }          // x86-64: the extra arguments are made call arguments below
+                if !regs_only && x_target == 64 && ff >= 0 && farr[ff] == 0 && fnpar[ff] > 8 && fnpar[ff] <= 16 { regs_only = true; }          // x86-64: the extra arguments are made call arguments below
                 if !regs_only { return lf_fail("a call with arguments on the stack (more than 8)"); }
             }
             i64 nstack = 0;
             if x_target == 64 {
                 i64 fsa = find_func(@fn);
-                if fsa >= 0 && farr[fsa] == 0 && fnpar[fsa] + fself[fsa] > 8 && fnpar[fsa] + fself[fsa] <= 16 && i + 1 < lf_total && lf_starts(i + 1, "add sp, sp, #") {
+                if fsa >= 0 && farr[fsa] == 0 && fnpar[fsa] > 8 && fnpar[fsa] <= 16 && i + 1 < lf_total && lf_starts(i + 1, "add sp, sp, #") {
                     // the arguments 9 and later are in the slots that were pushed (slot 16 * (n - 1 - k) above sp): they are read before the call and become call arguments
-                    i64 na = fnpar[fsa] + fself[fsa];
+                    i64 na = fnpar[fsa];
                     i64 ka = 8;
                     while ka < na {
                         i64 av = ir_vreg(0);

@@ -72,6 +72,16 @@ i64 x64g_mem[IR_MAXV];
 i64 x64g_vreg[IR_MAXV];          // the register of the vreg + 1, 0: in its cell
 i64 x64g_weight;                 // what a use counts now (more inside a loop)
 i64 x64g_nsave;                  // how many of the five registers this function saves
+i64 pe_gui;                      // 1: the program calls USER32 / GDI32 (syscall 65536 + 59 .. 76): only then are the two DLLs imported
+i64 x64g_ftpos[2 * X64G_MAXF + 8];   // -d: the places in the code of the table of the names (addresses to fix when the base of the code is known)
+i64 x64g_ftval[2 * X64G_MAXF + 8];   // and what they hold: an offset in the code
+i64 x64g_ftn;
+// -d: where the record of the frame of the function is: [fb] = the record of the caller, [fb + 8] = the return address (the same as x29 of ARM64: __fp)
+// the word [r15 + 800] of the block of the thread holds the record of the function that runs (the block has 1024 bytes, the first 792 are in use)
+void x64g_fix_fntab(i64 codebase) {
+    i64 i = 0;
+    while i < x64g_ftn { x64_set32(x64g_ftpos[i], codebase + x64g_ftval[i]); i += 1; }
+}
 i64 x64g_saveat;                 // where: an offset from rsp
 
 i64 x64g_saved_reg(i64 k) {
@@ -207,14 +217,12 @@ void x64g_epilogue() {
         x64_mov_rm(8, x64g_saved_reg(s));
         s += 1;
     }
+    if opt_debug == 1 {                                      // the record of the caller is the one that runs again
+        x64_mem_b(X64_RSP, x64g_frame_off(0)); x64_mov_rm(8, X64_RCX);
+        x64_mem_b(15, 800); x64_mov_mr(8, X64_RCX);
+    }
     x64_alu_ri(0, 8, X64_RSP, x64g_total);                  // add rsp, total
     x64_ret();
-}
-
-// the register that holds the address a + k of a load or a store (rcx); the displacement
-i64 x64g_addr_reg(i64 a, i64 k) {
-    x64g_load(X64_RCX, a);
-    return X64_RCX;
 }
 
 // the instructions for the atomic operations (a memory operand is built first with x64_mem_b)
@@ -805,6 +813,27 @@ bool x64g_instr(i64 i, i64 b) {
             i64 cf = x64_call32();
             x64g_ref("__x64_sigfix", cf, 0);
         }
+        if x_os == 1 && cn >= 65536 + 59 && cn <= 65536 + 77 { pe_gui = 1; }
+        if x_os == 1 && cn >= 131072 + 59 && cn <= 131072 + 77 { pe_gui = 1; }
+        if x_os == 1 && (cn == 64 || cn == 63) {
+            // Windows: write(fd, buf, n) and read(fd, buf, n) of the Linux table go to WriteFile / ReadFile on the standard handles (fd 0, 1, 2): see __win_io
+            i64 cw = x64_call32();
+            if cn == 64 { x64g_ref("__win_write", cw, 0); } else { x64g_ref("__win_read", cw, 0); }
+            if d != 0 { x64g_store(X64_RAX, d); }
+            return true;
+        }
+        if x_os == 1 && cn == 172 {                           // getpid -> GetCurrentProcessId
+            x64g_const(X64_RAX, 65547);
+            x64_syscall();
+            if d != 0 { x64g_store(X64_RAX, d); }
+            return true;
+        }
+        if x_os == 1 && cn == 222 {                           // mmap(addr, len, prot, ...) of anonymous memory -> VirtualAlloc(addr, len, MEM_COMMIT | MEM_RESERVE, protect)
+            i64 cm = x64_call32();
+            x64g_ref("__win_mmap", cm, 0);
+            if d != 0 { x64g_store(X64_RAX, d); }
+            return true;
+        }
         if x_os == 1 && cn >= 0 && cn != 93 && cn != 94 && cn < 65536 {
             // Windows: a Linux system call is not translated; the OS layer (Library/runtime_x64.j, Sys::) calls the Windows API with numbers from 65536
             str_copy(@x64g_why, "a Linux system call: on Windows use the OS layer (Sys::), see docs/SYS.md", 128);
@@ -1165,6 +1194,14 @@ void x64_function() {
         x64_mov_mr(8, x64g_saved_reg(sv));
         sv += 1;
     }
+    if opt_debug == 1 {                                      // the record of the frame: [fb] = the record of the caller, [fb + 8] = the return address
+        x64_mem_b(15, 800); x64_mov_rm(8, X64_RAX);
+        x64_mem_b(X64_RSP, x64g_frame_off(0)); x64_mov_mr(8, X64_RAX);
+        x64_mem_b(X64_RSP, x64g_total); x64_mov_rm(8, X64_RAX);
+        x64_mem_b(X64_RSP, x64g_frame_off(0) + 8); x64_mov_mr(8, X64_RAX);
+        x64_mem_b(X64_RSP, x64g_frame_off(0)); x64_lea(8, X64_RAX);
+        x64_mem_b(15, 800); x64_mov_mr(8, X64_RAX);
+    }
     if x64g_vmap[29] >= 0 {                                  // v29 (x28) is the address of the global area: the same in every function
         x64g_const(X64_RAX, X64G_GLOBAL);
         x64g_store(X64_RAX, 29);
@@ -1397,6 +1434,34 @@ void x64g_emit_thread() {
 // __x64_cpufreq: the ticks of the counter (rdtsc) in a second, measured in 20 milliseconds (the CPU does not say it in a way that is the same on every machine)
 void x64g_emit_cpufreq() {
     x64g_xfunc("__x64_cpufreq");
+    if x_os == 1 {
+        // Windows: Sleep(20) is not exact (it is a multiple of the timer tick, 15.6 ms), so the time is read from QueryPerformanceCounter (syscall 65536 + 26 / 27):
+        // ticks of rdtsc in the sleep * frequency of the counter / ticks of the counter in the sleep
+        x64_alu_ri(5, 8, X64_RSP, 32);
+        x64_mov_ri(4, X64_RAX, 65563); x64_mem_b(X64_RSP, 24); x64_lea(8, X64_RDI); x64_syscall();      // [rsp+24] = the frequency
+        x64_mov_ri(4, X64_RAX, 65562); x64_mem_b(X64_RSP, 8); x64_lea(8, X64_RDI); x64_syscall();       // [rsp+8] = the counter before
+        x64g_rdtsc();
+        x64_shift_i(4, 8, X64_RDX, 32);
+        x64_alu_rr(1, 8, X64_RAX, X64_RDX);
+        x64_mem_b(X64_RSP, 0); x64_mov_mr(8, X64_RAX);                                                  // [rsp+0] = rdtsc before
+        x64_mov_ri(4, X64_RAX, 65560); x64_mov_ri(4, X64_RDI, 20); x64_syscall();                       // Sleep(20)
+        x64_mov_ri(4, X64_RAX, 65562); x64_mem_b(X64_RSP, 16); x64_lea(8, X64_RDI); x64_syscall();      // [rsp+16] = the counter after
+        x64g_rdtsc();
+        x64_shift_i(4, 8, X64_RDX, 32);
+        x64_alu_rr(1, 8, X64_RAX, X64_RDX);
+        x64_mem_b(X64_RSP, 0); x64_mov_rm(8, X64_RSI);
+        x64_alu_rr(5, 8, X64_RAX, X64_RSI);
+        x64_mem_b(X64_RSP, 24); x64_mov_rm(8, X64_RSI);
+        x64_imul_rr(8, X64_RAX, X64_RSI);
+        x64_mem_b(X64_RSP, 16); x64_mov_rm(8, X64_RDI);
+        x64_mem_b(X64_RSP, 8); x64_mov_rm(8, X64_RSI);
+        x64_alu_rr(5, 8, X64_RDI, X64_RSI);
+        x64_cqo();
+        x64_idiv(8, X64_RDI);
+        x64_alu_ri(0, 8, X64_RSP, 32);
+        x64_ret();
+        return;
+    }
     x64g_rdtsc();
     x64_shift_i(4, 8, X64_RDX, 32);
     x64_alu_rr(1, 8, X64_RAX, X64_RDX);
@@ -1416,6 +1481,57 @@ void x64g_emit_cpufreq() {
     x64_alu_rr(5, 8, X64_RAX, 8);
     x64_imul_rri(8, X64_RAX, X64_RAX, 50);
     x64_alu_ri(0, 8, X64_RSP, 32);
+    x64_ret();
+}
+
+// __win_write / __win_read: write(fd, buf, n) and read(fd, buf, n) of the Linux table on Windows (rdi = fd, rsi = buf, rdx = n; rax = the bytes, or -1):
+// GetStdHandle(-10 - fd) then WriteFile / ReadFile (syscall 65536 + 1 / 2 / 3: the kernel32 calls of __win_sys), the count of bytes in [rsp]
+void x64g_emit_win_io(char^ name, i64 fn) {
+    x64g_xfunc(name);
+    x64_alu_ri(5, 8, X64_RSP, 40);
+    x64_mem_b(X64_RSP, 8); x64_mov_mr(8, X64_RSI);                       // [rsp+8] = buf
+    x64_mem_b(X64_RSP, 16); x64_mov_mr(8, X64_RDX);                      // [rsp+16] = n
+    x64_mov_rr(8, X64_RAX, X64_RDI);
+    x64_neg(8, X64_RAX);
+    x64_alu_ri(5, 8, X64_RAX, 10);                                       // rax = -10 - fd
+    x64_mov_rr(8, X64_RDI, X64_RAX);
+    x64_mov_ri(4, X64_RAX, 65537); x64_syscall();                        // GetStdHandle
+    x64_mov_rr(8, X64_RDI, X64_RAX);                                     // rdi = the handle
+    x64_mem_b(X64_RSP, 8); x64_mov_rm(8, X64_RSI);
+    x64_mem_b(X64_RSP, 16); x64_mov_rm(8, X64_RDX);
+    x64_mov_ri(4, X64_RAX, 0); x64_mem_b(X64_RSP, 0); x64_mov_mr(8, X64_RAX);   // the count = 0
+    x64_mem_b(X64_RSP, 0); x64_lea(8, 10);                               // r10 = &count
+    x64_mov_ri(4, 8, 0);                                                 // r8 = 0 (no overlapped)
+    x64_mov_ri(4, X64_RAX, fn); x64_syscall();                           // WriteFile (2) or ReadFile (3)
+    x64_test_rr(4, X64_RAX, X64_RAX);
+    i64 jok = x64_jcc8(X64_NE);
+    x64_b(0x48); x64_b(0xC7); x64_b(0xC0); x64_d(0 - 1);                 // mov rax, -1
+    i64 jend = x64_jmp8();
+    x64g_here8(jok);
+    x64_mem_b(X64_RSP, 0); x64_mov_rm(8, X64_RAX);                       // rax = the count
+    x64g_here8(jend);
+    x64_alu_ri(0, 8, X64_RSP, 40);
+    x64_ret();
+}
+
+// __win_mmap: rdi = address (0: any), rsi = length, rdx = prot (1 read, 3 read + write, 7 with execute); rax = the address, or -12
+void x64g_emit_win_mmap() {
+    x64g_xfunc("__win_mmap");
+    x64_mov_ri(4, 10, 4);                                                 // r10 = PAGE_READWRITE
+    x64_alu_ri(7, 4, X64_RDX, 7);
+    i64 j1 = x64_jcc8(X64_NE);
+    x64_mov_ri(4, 10, 64);                                                // PAGE_EXECUTE_READWRITE
+    x64g_here8(j1);
+    x64_alu_ri(7, 4, X64_RDX, 1);
+    i64 j2 = x64_jcc8(X64_NE);
+    x64_mov_ri(4, 10, 2);                                                 // PAGE_READONLY
+    x64g_here8(j2);
+    x64_mov_ri(4, X64_RDX, 12288);                                        // MEM_COMMIT | MEM_RESERVE
+    x64_mov_ri(4, X64_RAX, 65540); x64_syscall();                         // VirtualAlloc
+    x64_test_rr(8, X64_RAX, X64_RAX);
+    i64 j3 = x64_jcc8(X64_NE);
+    x64_b(0x48); x64_b(0xC7); x64_b(0xC0); x64_d(0 - 12);                 // mov rax, -12
+    x64g_here8(j3);
     x64_ret();
 }
 
@@ -1475,9 +1591,9 @@ void pe_w(char^ h, i64 off, i64 v, i64 n) {
 i64 pe_up(i64 v, i64 a) { return (v + a - 1) / a * a; }
 // the imports of KERNEL32.DLL: the library calls number 65536 + i (syscall(65536 + i, ...)) and __win_sys calls the i-th function of this list through
 // its address table (see Library/runtime_x64.j: W_*). The order is part of the contract with the library: new names are added at the end.
-#define PE_NIMP 58
+#define PE_NIMP 78
 #define PE_NK32 44                       // the functions of KERNEL32.dll are 0 .. PE_NK32 - 1
-#define PE_IDESC 80                      // the descriptors: two DLLs and the end, 20 bytes each
+#define PE_IDESC 120                     // the descriptors: five DLLs (the last two only for a program with a window) and the end, 20 bytes each
 char^ pe_imp_name(i64 i) {
     if i == 0 { return "ExitProcess"; }
     if i == 1 { return "GetStdHandle"; }
@@ -1537,7 +1653,27 @@ char^ pe_imp_name(i64 i) {
     if i == 54 { return "getsockname"; }
     if i == 55 { return "shutdown"; }
     if i == 56 { return "closesocket"; }
-    return "WSAGetLastError";                             // ws2_32.dll: 47 .. 57
+    if i == 57 { return "WSAGetLastError"; }              // ws2_32.dll: 47 .. 57
+    // 58 ends the list of ws2_32; USER32.dll: 59 .. 69, 70 ends it; GDI32.dll: 71 .. 76 (a program that has no window leaves them out: no name, no DLL)
+    if i == 58 || i == 70 || pe_gui == 0 { return ""; }
+    if i == 59 { return "CreateWindowExW"; }
+    if i == 60 { return "PeekMessageW"; }
+    if i == 61 { return "TranslateMessage"; }
+    if i == 62 { return "DispatchMessageW"; }
+    if i == 63 { return "ShowWindow"; }
+    if i == 64 { return "GetDC"; }
+    if i == 65 { return "ReleaseDC"; }
+    if i == 66 { return "DestroyWindow"; }
+    if i == 67 { return "IsWindow"; }
+    if i == 68 { return "GetClientRect"; }
+    if i == 69 { return "SetWindowTextW"; }
+    if i == 71 { return "TextOutW"; }
+    if i == 72 { return "SetTextColor"; }
+    if i == 73 { return "SetBkColor"; }
+    if i == 74 { return "CreateFontW"; }
+    if i == 75 { return "SelectObject"; }
+    if i == 76 { return "SetDIBitsToDevice"; }       // 12 arguments (StretchDIBits has 13)
+    return "GetStockObject";                              // 77 (GDI32: 71 .. 77)
 }
 // the address of the slot of the i-th import (the address table follows the lookup table: 40 bytes of descriptors, then PE_NIMP + 1 entries of 8 bytes)
 i64 pe_iat(i64 i) { return PE_BASE + PE_IDATA + PE_IDESC + (PE_NIMP + 1) * 8 + 8 * i; }
@@ -1685,12 +1821,29 @@ void x64g_write_pe(char^ path, i64 entry, char^ data, i64 maxoff) {
     pe_w(@im, 40, PE_IDATA + ilt + (PE_NK32 + 3) * 8, 4);     // its first function is number PE_NK32 + 3 (47)
     pe_w(@im, 52, PE_IDATA + nmo, 4);
     pe_w(@im, 56, PE_IDATA + iat + (PE_NK32 + 3) * 8, 4);
+    if pe_gui == 1 {
+        nmo += 12;
+        char^ d4 = "user32.dll";
+        z = 0;
+        while z < 10 { im[nmo + z] = d4[z]; z += 1; }
+        pe_w(@im, 60, PE_IDATA + ilt + 59 * 8, 4);
+        pe_w(@im, 72, PE_IDATA + nmo, 4);
+        pe_w(@im, 76, PE_IDATA + iat + 59 * 8, 4);
+        nmo += 12;
+        char^ d5 = "gdi32.dll";
+        z = 0;
+        while z < 9 { im[nmo + z] = d5[z]; z += 1; }
+        pe_w(@im, 80, PE_IDATA + ilt + 71 * 8, 4);
+        pe_w(@im, 92, PE_IDATA + nmo, 4);
+        pe_w(@im, 96, PE_IDATA + iat + 71 * 8, 4);
+    }
     i64 fd = cos_open(path, 577, 493);
     if fd < 0 { die("the x86-64 back end: the file cannot be written"); }
     cos_write(fd, @h, 4096);
     char pad[512];
     z = 0;
     while z < 512 { pad[z] = 0; z += 1; }
+    x64g_fix_fntab(PE_BASE + PE_TEXT);
     cos_write(fd, @im, 4096);
     cos_write(fd, @x64_code, x64_pos);
     cos_write(fd, @pad, tr - x64_pos);
@@ -1718,6 +1871,7 @@ void x64g_emit_winsys() {
     pe_hex("48 89 54 24 60 4C 89 44 24 68 4C 89 4C 24 70 4C 89 54 24 78");   // [rsp+96] = rdx r8 r9 r10
     pe_hex("4C 8B 5F 20 4C 89 5C 24 20 4C 8B 5F 28 4C 89 5C 24 28 4C 8B 5F 30 4C 89 5C 24 30");   // arguments 5, 6, 7
     pe_hex("4C 8B 5F 38 4C 89 5C 24 38 4C 8B 5F 40 4C 89 5C 24 40 4C 8B 5F 48 4C 89 5C 24 48");   // arguments 8, 9, 10
+    pe_hex("4C 8B 5F 50 4C 89 5C 24 50 4C 8B 5F 58 4C 89 5C 24 58");   // arguments 11, 12 (CreateWindowExW has 12)
     pe_hex("2D"); x64_d(131072);                                     // sub eax, 131072
     pe_hex("48 8B 04 C5"); x64_d(pe_iat(0));                         // mov rax, [rax * 8 + the address table]
     pe_hex("48 8B 0F 48 8B 57 08 4C 8B 47 10 4C 8B 4F 18");         // rcx rdx r8 r9 = args[0..3]
@@ -1799,9 +1953,34 @@ void x64_finish(char^ path) {
     x64g_emit_thread();
     x64g_emit_cpufreq();
     x64g_emit_sigfix();
-    if x_os == 1 { x64g_emit_winsys(); }
+    if x_os == 1 { x64g_emit_win_io("__win_write", 65538); x64g_emit_win_io("__win_read", 65539); x64g_emit_win_mmap(); x64g_emit_winsys(); }
     i64 zero_off = x64_pos;                                  // j2k_fntab (the names of the functions for the trace of a panic): no names on this target, an empty table
     x64_q(0);
+    x64g_ftn = 0;
+    if opt_debug == 1 {                                      // a -d build: the table (address, name) of the functions in the order of the code, ended by two zeros
+        i64 nmo[X64G_MAXF];
+        while (x64_pos & 7) != 0 { x64_b(0); }
+        i64 fn = 0;
+        while fn < x64g_nf {
+            nmo[fn] = x64_pos;
+            i64 ci = 0;
+            while x64g_fname[fn * 64 + ci] != 0 && ci < 62 { x64_b(x64g_fname[fn * 64 + ci]); ci += 1; }
+            x64_b(0);
+            fn += 1;
+        }
+        while (x64_pos & 7) != 0 { x64_b(0); }
+        zero_off = x64_pos;
+        fn = 0;
+        while fn < x64g_nf {
+            if x64g_fok[fn] == 1 {
+                x64g_ftpos[x64g_ftn] = x64_pos; x64g_ftval[x64g_ftn] = x64g_foff[fn]; x64g_ftn += 1; x64_q(0);
+                x64g_ftpos[x64g_ftn] = x64_pos; x64g_ftval[x64g_ftn] = nmo[fn]; x64g_ftn += 1; x64_q(0);
+            }
+            fn += 1;
+        }
+        x64_q(0);
+        x64_q(0);
+    }
     i64 main_fn = x64g_find("main");
     if main_fn >= 0 && x64g_fok[main_fn] == 0 {
         write_err("jexcmp: the x86-64 back end cannot make main: ");
@@ -1815,7 +1994,7 @@ void x64_finish(char^ path) {
     while f < x64g_nf { reach[f] = 0; f += 1; }
     reach[main_fn] = 1;
     i64 args_fn = -1;
-    if x_os == 1 {
+    if x_os == 1 && x_nostd == 0 {
         // Windows: the program gets argc / argv from the command line (the function of the library builds the block that the stack of Linux has)
         args_fn = x64g_find("rt_win_args");
         if args_fn < 0 { die("the Windows target: rt_win_args is not in the runtime"); }
@@ -1870,7 +2049,7 @@ void x64_finish(char^ path) {
     x64g_const(15, X64G_GLOBAL + 72);                        // r15: the block of the thread (x27 of ARM64)
     if x_nostd == 0 && tg_on == 0 && x_os == 0 { x64g_emit_segv(); }
     if x_os == 1 && x_nostd == 0 && tg_on == 0 { x64g_emit_winfault(); }
-    if x_os == 1 {
+    if x_os == 1 && x_nostd == 0 {
         i64 cwa = x64_call32();                                  // rax = the block (argc, argv ..., 0, 0) that rt_win_args made
         x64_set32(cwa, x64g_foff[args_fn] - (cwa + 4));
         x64g_const(X64_RCX, X64G_GLOBAL);
@@ -1984,6 +2163,7 @@ void x64_finish(char^ path) {
         gap = gap * 2;                                                 // too many pieces: join the nearer ones
     }
     i64 hdr = 64 + (1 + nseg) * 56;
+    x64g_fix_fntab(4194304 + hdr);
     i64 codeend = hdr + x64_pos;
     i64 dataoff = (codeend + 4095) / 4096 * 4096;
     char h[8192];

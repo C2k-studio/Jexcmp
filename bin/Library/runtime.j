@@ -219,6 +219,10 @@
 i64 rt_handle(i64 fd) {
     i64 h = fd;
 #if OS == "win"
+    if fd >= 0 && fd < 3 {                                  // a program with its own window (simucli) puts a pipe handle in the word X64G_GLOBAL + 48 + 8 * fd of the global area
+        i64^ g = (i64^)__gl();
+        if g[6 + fd] != 0 { return g[6 + fd]; }
+    }
     if fd == 0 { h = syscall(W_GETSTDHANDLE, -10); }
     else if fd == 1 { h = syscall(W_GETSTDHANDLE, -11); }
     else if fd == 2 { h = syscall(W_GETSTDHANDLE, -12); }

@@ -956,6 +956,14 @@ bool a32_instr(i64 i, i64 b) {
         ir_b[i] = mb;
         return mr;
     }
+    if op == IR_MUL && a32_nohi_cur == 1 && (a32_direct & 4) != 0 {
+        // nobody reads the high word of the product (an index, an address): the low word of the product is the low words multiplied, one mul
+        a32_loadlo(0, ir_a[i]);
+        if ir_bi[i] == 1 { a32_const(2, ir_b[i] & 4294967295); } else { a32_loadlo(2, ir_b[i]); }
+        a32_w(0xE0000090 | (14 << 16) | (2 << 8) | 0);                      // mul r14, r0, r2
+        a32_store(14, 3, d);
+        return true;
+    }
     if op == IR_MUL {
         a32_load(0, 1, ir_a[i]);
         a32_load_b(i);
@@ -1114,9 +1122,15 @@ bool a32_instr(i64 i, i64 b) {
             if a32_sreg[sidx] == 1 { slo = 8; }
             if a32_sreg[sidx] == 2 { slo = 6; }
             if op == IR_LOAD {
-                a32_mov(0, slo);
-                a32_mov(1, slo + 1);
-                a32_store(0, 1, d);
+                i64 dd2 = a32_ih(d);
+                if dd2 >= 0 && a32_skipd != d && (a32_direct & 2) != 0 {
+                    a32_mov(dd2, slo);                        // the variable and the vreg both live in registers: straight from one pair to the other
+                    a32_mov(dd2 + 1, slo + 1);
+                } else {
+                    a32_mov(0, slo);
+                    a32_mov(1, slo + 1);
+                    a32_store(0, 1, d);
+                }
             } else {
                 a32_load(slo, slo + 1, ir_b[i]);
             }

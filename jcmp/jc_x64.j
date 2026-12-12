@@ -205,6 +205,7 @@ void x64_mov_mr(i64 sz, i64 src) {
 }
 
 // mov [mem], number (a 32-bit number, sign-extended for the size 8)
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_mov_mi(i64 sz, i64 imm) {
     x64_p16(sz);
     x64_rex_m(x64_w(sz), 0, false);
@@ -292,6 +293,7 @@ void x64_alu_ri(i64 op, i64 sz, i64 dst, i64 imm) {
 }
 
 // op reg, [mem]
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_alu_rm(i64 op, i64 sz, i64 reg) {
     x64_p16(sz);
     x64_rex_m(x64_w(sz), reg, x64_byte_rex(sz, reg));
@@ -300,6 +302,7 @@ void x64_alu_rm(i64 op, i64 sz, i64 reg) {
 }
 
 // op [mem], reg
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_alu_mr(i64 op, i64 sz, i64 reg) {
     x64_p16(sz);
     x64_rex_m(x64_w(sz), reg, x64_byte_rex(sz, reg));
@@ -308,6 +311,7 @@ void x64_alu_mr(i64 op, i64 sz, i64 reg) {
 }
 
 // op [mem], number
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_alu_mi(i64 op, i64 sz, i64 imm) {
     x64_p16(sz);
     x64_rex_m(x64_w(sz), 0, false);
@@ -325,6 +329,7 @@ void x64_test_rr(i64 sz, i64 a, i64 b) {
     if sz == 1 { x64_b(0x84); } else { x64_b(0x85); }
     x64_modrm_rr(b, a);
 }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_test_ri(i64 sz, i64 reg, i64 imm) {
     x64_p16(sz);
     x64_rex(x64_w(sz), 0, 0, reg, x64_byte_rex(sz, reg));
@@ -368,12 +373,15 @@ void x64_group3(i64 n, i64 sz, i64 reg) {
 }
 void x64_not(i64 sz, i64 reg) { x64_group3(2, sz, reg); }
 void x64_neg(i64 sz, i64 reg) { x64_group3(3, sz, reg); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_mul(i64 sz, i64 reg) { x64_group3(4, sz, reg); }
 void x64_imul1(i64 sz, i64 reg) { x64_group3(5, sz, reg); }
 void x64_div(i64 sz, i64 reg) { x64_group3(6, sz, reg); }
 void x64_idiv(i64 sz, i64 reg) { x64_group3(7, sz, reg); }
 void x64_cqo() { x64_b(0x48); x64_b(0x99); }                     // rdx:rax = the sign of rax
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_cdq() { x64_b(0x99); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_cdqe() { x64_b(0x48); x64_b(0x98); }                    // rax = the sign extension of eax
 
 // ---------------------------------------------------------------- shifts and turns: by cl or by a number
@@ -402,6 +410,7 @@ void x64_setcc(i64 cc, i64 reg) {
     x64_b(0x0F); x64_b(0x90 + cc);
     x64_modrm_rr(0, reg);
 }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_cmov(i64 cc, i64 sz, i64 dst, i64 src) {
     x64_p16(sz);
     x64_rex(x64_w(sz), dst, 0, src, false);
@@ -418,11 +427,14 @@ i64 x64_jcc8(i64 cc) { x64_b(0x70 + cc); i64 at = x64_pos; x64_b(0); return at; 
 i64 x64_jmp8() { x64_b(0xEB); i64 at = x64_pos; x64_b(0); return at; }
 void x64_call_r(i64 reg) { x64_rex(0, 0, 0, reg, false); x64_b(0xFF); x64_modrm_rr(2, reg); }
 void x64_jmp_r(i64 reg) { x64_rex(0, 0, 0, reg, false); x64_b(0xFF); x64_modrm_rr(4, reg); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_call_m() { x64_rex_m(0, 0, false); x64_b(0xFF); x64_modrm_mem(2); }
 void x64_jmp_m() { x64_rex_m(0, 0, false); x64_b(0xFF); x64_modrm_mem(4); }
 void x64_ret() { x64_b(0xC3); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_push(i64 reg) { x64_rex(0, 0, 0, reg, false); x64_b(0x50 + (reg & 7)); }
 void x64_pop(i64 reg) { x64_rex(0, 0, 0, reg, false); x64_b(0x58 + (reg & 7)); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_push_i(i64 imm) { if x64_fits8(imm) { x64_b(0x6A); x64_b(imm); } else { x64_b(0x68); x64_d(imm); } }
 void x64_syscall() {
     if x_os == 1 {
@@ -433,7 +445,9 @@ void x64_syscall() {
 }
 void x64_nop() { x64_b(0x90); }
 void x64_ud2() { x64_b(0x0F); x64_b(0x0B); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_int3() { x64_b(0xCC); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_cpuid() { x64_b(0x0F); x64_b(0xA2); }
 
 // ---------------------------------------------------------------- bits
@@ -447,10 +461,14 @@ void x64_bitop(i64 prefix_f3, i64 op2, i64 sz, i64 dst, i64 src) {
     x64_modrm_rr(dst, src);
 }
 void x64_popcnt(i64 sz, i64 dst, i64 src) { x64_bitop(1, 0xB8, sz, dst, src); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_lzcnt(i64 sz, i64 dst, i64 src) { x64_bitop(1, 0xBD, sz, dst, src); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_tzcnt(i64 sz, i64 dst, i64 src) { x64_bitop(1, 0xBC, sz, dst, src); }
 void x64_bsr(i64 sz, i64 dst, i64 src) { x64_bitop(0, 0xBD, sz, dst, src); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_bsf(i64 sz, i64 dst, i64 src) { x64_bitop(0, 0xBC, sz, dst, src); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_xchg_rr(i64 sz, i64 a, i64 b) {
     if sz != 1 && (a == 0 || b == 0) {                                     // with the accumulator: the short form (90 + register)
         i64 other = b;
@@ -488,29 +506,49 @@ void x64_sse3_rr(i64 prefix, i64 map, i64 op, i64 dst, i64 src) {
     x64_b(0x0F); x64_b(map); x64_b(op);
     x64_modrm_rr(dst, src);
 }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_movsd_rr(i64 dst, i64 src) { x64_sse_rr(0xF2, 0x10, 0, dst, src); }
 void x64_movsd_rm(i64 dst) { x64_sse_rm(0xF2, 0x10, 0, dst); }
 void x64_movsd_mr(i64 src) { x64_sse_rm(0xF2, 0x11, 0, src); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_movss_rm(i64 dst) { x64_sse_rm(0xF3, 0x10, 0, dst); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_movss_mr(i64 src) { x64_sse_rm(0xF3, 0x11, 0, src); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_addsd(i64 dst, i64 src) { x64_sse_rr(0xF2, 0x58, 0, dst, src); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_mulsd(i64 dst, i64 src) { x64_sse_rr(0xF2, 0x59, 0, dst, src); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_subsd(i64 dst, i64 src) { x64_sse_rr(0xF2, 0x5C, 0, dst, src); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_divsd(i64 dst, i64 src) { x64_sse_rr(0xF2, 0x5E, 0, dst, src); }
 void x64_sqrtsd(i64 dst, i64 src) { x64_sse_rr(0xF2, 0x51, 0, dst, src); }
 void x64_ucomisd(i64 a, i64 b) { x64_sse_rr(0x66, 0x2E, 0, a, b); }
 void x64_cvtsi2sd(i64 dst, i64 src, i64 sz) { x64_sse_rr(0xF2, 0x2A, x64_w(sz), dst, src); }
 void x64_cvttsd2si(i64 sz, i64 dst, i64 src) { x64_sse_rr(0xF2, 0x2C, x64_w(sz), dst, src); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_cvtsd2ss(i64 dst, i64 src) { x64_sse_rr(0xF2, 0x5A, 0, dst, src); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_cvtss2sd(i64 dst, i64 src) { x64_sse_rr(0xF3, 0x5A, 0, dst, src); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_movq_xr(i64 xmm, i64 reg) { x64_sse_rr(0x66, 0x6E, 1, xmm, reg); }       // movq xmm, r64
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_movq_rx(i64 reg, i64 xmm) { x64_sse_rr(0x66, 0x7E, 1, xmm, reg); }       // movq r64, xmm
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_xorpd(i64 dst, i64 src) { x64_sse_rr(0x66, 0x57, 0, dst, src); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_andpd(i64 dst, i64 src) { x64_sse_rr(0x66, 0x54, 0, dst, src); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_orpd(i64 dst, i64 src) { x64_sse_rr(0x66, 0x56, 0, dst, src); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_andnpd(i64 dst, i64 src) { x64_sse_rr(0x66, 0x55, 0, dst, src); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_movaps_rr(i64 dst, i64 src) { x64_sse_rr(0, 0x28, 0, dst, src); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_movups_rm(i64 dst) { x64_sse_rm(0, 0x10, 0, dst); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_movups_mr(i64 src) { x64_sse_rm(0, 0x11, 0, src); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_roundsd(i64 dst, i64 src, i64 mode) { x64_sse3_rr(0x66, 0x3A, 0x0B, dst, src); x64_b(mode); }
+// not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_pxor(i64 dst, i64 src) { x64_sse_rr(0x66, 0xEF, 0, dst, src); }

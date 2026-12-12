@@ -1,6 +1,8 @@
-# Jexcmp 1.2.49.0
+# Jexcmp 1.2.49.1
 
 Jexcmp is a self-hosting compiler for the Jex language that writes Linux ARM64 executables directly.
+
+**1.2.49.1: a bug-fix version.** A `String` made in the body of a C-style `for` loop is not freed too early any more (it crashed when the loop did not run); x86-64 methods with more than 8 arguments work; more Windows system calls; a small ARM32 speed-up.
 
 **1.2.49.0: this version adds `#multitask` (it replaces `#multithread`, which still works) and the Windows target** (`-target win64`: files, folders, threads, DLLs, sockets). Two old optimiser bugs fixed (a nested loop crash, a wrong exit code).
 

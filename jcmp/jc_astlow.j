@@ -4657,8 +4657,43 @@ bool go_null(i64 off, i64 why) {
     return true;
 }
 
+// J2K_OWN_TRACE=NAME (or all): say on stderr, for each place of the tree where owners are freed in the function NAME, if the event of the parser was found
+// (and how many frees it has), or what the next event is when it was not (kind 2 = a place: a = its site, b = its id; 3 = one free; 4 = a variable
+// that became null). A place with nothing to free is "not found" too: look at the place where the free is missing.
+i64 own_trace;                    // 0: not read yet, 1: off, 2: on
+char own_trace_fn[64];
+void own_trace_say(i64 site, i64 id) {
+    if own_trace == 0 {
+        own_trace = 1;
+        char^ e = env_get("J2K_OWN_TRACE");
+        if e != null && e[0] != 0 { own_trace = 2; str_copy(@own_trace_fn, e, 64); }
+    }
+    if own_trace != 2 || go_pos >= go_end { return; }                  // a function with no owners has no events: nothing to say
+    if !str_eq(@own_trace_fn, "all") && !str_eq(@own_trace_fn, @fname + gl_fidx * 64) { return; }
+    write_err("own: ");
+    write_err(@fname + gl_fidx * 64);
+    write_err(" site ");
+    write_err_int(site);
+    write_err(" id ");
+    write_err_int(id);
+    if go_peek() == 2 && ow_a[go_pos] == site && ow_b[go_pos] == id {
+        write_err(": found, ");
+        write_err_int(ow_d[go_pos]);
+        write_err(" free(s)\n");
+    } else {
+        write_err(": not found; the next event is kind ");
+        write_err_int(go_peek());
+        write_err(" a ");
+        write_err_int(ow_a[go_pos]);
+        write_err(" b ");
+        write_err_int(ow_b[go_pos]);
+        write_err("\n");
+    }
+}
+
 // a place where the owners of a block / function are freed: the frees are those that the parser made there. v1 is not kept.
 bool go_site(i64 site, i64 id) {
+    own_trace_say(site, id);
     if go_peek() != 2 || ow_a[go_pos] != site || ow_b[go_pos] != id { return false; }
     i64 rec = ow_c[go_pos];
     i64 cnt = ow_d[go_pos];
@@ -5576,6 +5611,10 @@ void gl_stmt(i64 n) {
     }
     if k == AK_TRYCATCH {
         gl_try(n);
+        return;
+    }
+    if k == AK_BLOCK && at_val[n] == 1 {
+        gl_block_list(at_a[n]);                 // the block that the tree makes round a C for loop: the text path has no block there, so it has no number and no event
         return;
     }
     if k == AK_BLOCK {

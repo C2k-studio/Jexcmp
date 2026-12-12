@@ -2308,7 +2308,7 @@ i64 ast_stmt() {
                 i64 wh = ast_node(AK_WHILE, cond, body4, stp, 1);
                 if ini == 0 { return wh; }
                 ast_nx[ini_last] = wh;
-                return ast_node(AK_BLOCK, ini, 0, 0, 0);
+                return ast_node(AK_BLOCK, ini, 0, 0, 1);           // val 1: made by the tree, not a block of the text (see gl_stmt)
             }
             if tok_kind != T_IDENT {
                 ast_fail("a for loop that is not understood");

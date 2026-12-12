@@ -3129,7 +3129,7 @@ void parse_function() {
     cur_is_main = 0;
     if str_eq(@d_fname, "main") {
         cur_is_main = 1;
-        if x_os == 1 { note_call("rt_win_args"); }            // Windows: main is called after the library has made argc / argv from the command line
+        if x_os == 1 && x_nostd == 0 { note_call("rt_win_args"); }            // Windows: main is called after the library has made argc / argv from the command line
         // a .j file is a component to import, not a program
         i64 fl = str_len(@lvl_name + lx_depth * 128);
         if fl >= 2 && lvl_name[lx_depth * 128 + fl - 1] == 'j' && lvl_name[lx_depth * 128 + fl - 2] == '.' {
