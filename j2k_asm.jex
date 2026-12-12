@@ -5,6 +5,7 @@
 // The assembler itself is the library jcmp/jc_asm.jex (also used inside jcmp).
 //
 // Build:  jcmp j2k_asm.jex j2k_asm.jasm && j2k_asm_v1 j2k_asm.jasm j2k_asm_j2k
+#import "jcmp.jc_os"
 #import "jcmp.jc_asm"
 
 void main() {

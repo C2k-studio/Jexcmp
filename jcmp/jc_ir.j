@@ -684,10 +684,10 @@ void ir_selftest() {
         write_err("irtest: ");
         write_err(@ir_err);
         write_err("\n");
-        syscall(93, 1);
+        cos_exit(1);
     }
     ir_print();
-    syscall(64, 1, @ir_pbuf, ir_plen);
+    cos_write(1, @ir_pbuf, ir_plen);
     // double area(ptr p) { return p[0] * p[1]; }   with a call
     ir_reset("area");
     i64 c0 = ir_new_block(0 - 1);
@@ -715,8 +715,8 @@ void ir_selftest() {
         write_err("irtest: ");
         write_err(@ir_err);
         write_err("\n");
-        syscall(93, 1);
+        cos_exit(1);
     }
     ir_print();
-    syscall(64, 1, @ir_pbuf, ir_plen);
+    cos_write(1, @ir_pbuf, ir_plen);
 }

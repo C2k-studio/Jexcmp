@@ -55,7 +55,7 @@ bool as1_scalar(i64 t) {
     if t / 65536 == 6 { return t % 65536 >= 3 && t % 65536 < 90; }    // a member of a plain enum is a whole number
     if t / 65536 != 0 { return false; }
     i64 b = t % 65536;
-    return b == 3 || as1_el(b);
+    return b == 3 || b == 13 || as1_el(b);          // 13: u64 (the operators that are not made unsigned below make the function keep the text path)
 }
 
 // a pointer to a whole number or a double
@@ -227,7 +227,7 @@ bool as1_sbyval(i64 s) {
 }
 
 bool as1_tid(i64 t) {
-    return t == 0 || t == 1 || t == 91 || (t >= 3 && t < 90);
+    return t == 0 || t == 1 || t == 91 || t == 95 || (t >= 3 && t < 90);
 }
 
 // the type id of a parameter: as above or a struct by value
@@ -978,6 +978,8 @@ bool as1_expr(i64 n) {
         if ast_ty[ast_a[n]] == 6 && !as1_pt(ty) { return (tc == 7 || as1_el(tc)) && as1_fv(ast_a[n]); }
         // (T^)x : a pointer from a pointer or a whole number (the address is the same)
         if as1_pt(ty) { return (as1_pt(ast_ty[ast_a[n]]) || (as1_scalar(ast_ty[ast_a[n]]) && !as1_dbl(ast_ty[ast_a[n]]))) && as1_expr(ast_a[n]); }
+        if (tc == 13 || ast_ty[ast_a[n]] == 13) && (as1_dbl(ty) || as1_dbl(ast_ty[ast_a[n]])) { return false; }          // u64 <-> double: the text path
+        if tc == 13 { return (as1_scalar(ast_ty[ast_a[n]]) || as1_pt(ast_ty[ast_a[n]])) && !as1_dbl(ast_ty[ast_a[n]]) && as1_expr(ast_a[n]); }          // (u64)x: the same 64 bits
         return (tc == 7 || as1_el(tc)) && (as1_scalar(ast_ty[ast_a[n]]) || (tc != 7 && as1_pt(ast_ty[ast_a[n]]))) && as1_expr(ast_a[n]);      // a pointer to a whole number: the address
     }
     if k == AK_CALL { return as1_call(n); }
@@ -1258,6 +1260,8 @@ bool as1_assign(i64 n) {
             return ast_b[n] == 0 && as1_lv(t) && as1_sbyval(ast_ty[t] % 65536 - 16) && ast_ty[ast_a[n]] == ast_ty[t] && as1_sx(ast_a[n]);
         }
         if !as1_target(t) || !as1_expr(ast_a[n]) || ast_b[n] < 0 { return false; }
+        if ast_ty[t] == 13 && (ast_b[n] == AO_DIV || ast_b[n] == AO_MOD || ast_b[n] == AO_SHR) { return false; }          // u64: / % >> as a compound assignment: the text path
+        if (ast_ty[t] == 13 || ast_ty[ast_a[n]] == 13) && (as1_dbl(ast_ty[t]) || as1_dbl(ast_ty[ast_a[n]])) { return false; }          // u64 with a double: the text path
         bool td = as1_dbl(ast_ty[t]);
         i64 opc = ast_b[n];
         if as1_pt(ast_ty[t]) {
@@ -1496,7 +1500,7 @@ void at_say_culprit(i64 n) {
         write_err("  culprit: ");
         ast_olen = 0;
         ast_pexpr(cn);
-        syscall(64, 2, @ast_obuf, ast_olen);
+        cos_write(2, @ast_obuf, ast_olen);
         write_err(" [kind ");
         write_err_int(ast_kind[cn]);
         write_err(", type ");
@@ -1524,7 +1528,7 @@ bool at_bad(i64 n) {
             write_err("  cond: ");
             ast_olen = 0;
             ast_pexpr(ast_a[n]);
-            syscall(64, 2, @ast_obuf, ast_olen);
+            cos_write(2, @ast_obuf, ast_olen);
             write_err("\n");
             return true;
         }
@@ -1552,7 +1556,7 @@ bool at_bad(i64 n) {
         write_err("  stmt: ");
         ast_olen = 0;
         ast_pstmt(n, 0);
-        syscall(64, 2, @ast_obuf, ast_olen);
+        cos_write(2, @ast_obuf, ast_olen);
         at_say_culprit(n);
         return true;
     }
@@ -1614,6 +1618,8 @@ bool as1_dynparams() {
 // called at the end of ast_probe for a body that is in the tree's subset: keep it when it is in the subset of the lowering
 void at_store(i64 f_idx) {
     if ast_lower_on == 0 || at_nfn >= AT_FUNCS || at_n + ast_n + 2 >= AT_MAX { return; }
+    // x86-64: with Mem::free built from the tree, a program that inlines it frees blocks that are still in use
+    if (x_target == 64 || x_target == 32) && str_eq(@fname + f_idx * 64, "Mem__free") { return; }
     // the function: parameters of whole numbers, bool or double, a result of those or nothing
     if as1_nregs(f_idx) + as1_hidden(f_idx) > as1_maxregs() || (fretdyn[f_idx] != 0 && fretstr[f_idx] != 1 && !as1_dyn(ast_fn_ty(f_idx))) {
         at_rej_n = fnpar[f_idx] * 1000 + fretdyn[f_idx] * 100 + fcharret[f_idx] * 10 + farr[f_idx];
@@ -1900,7 +1906,22 @@ i64 gl_cell(i64 d) {
     return 0 - 8 * (d + 1);
 }
 
+i64 gl_u;                 // 1: the operation that is made now works on u64 (unsigned compare, divide, shift right)
+bool gl_isu64(i64 x) { return at_ty[x] == 13; }
+
 i64 gl_cc(i64 ao) {
+    i64 r = gl_cc1(ao);
+    gl_u = 0;
+    return r;
+}
+
+i64 gl_cc1(i64 ao) {
+    if gl_u == 1 {
+        if ao == AO_LT { return IR_ULT; }
+        if ao == AO_LE { return IR_ULE; }
+        if ao == AO_GT { return IR_UGT; }
+        if ao == AO_GE { return IR_UGE; }
+    }
     if ao == AO_LT { return IR_LT; }
     if ao == AO_LE { return IR_LE; }
     if ao == AO_GT { return IR_GT; }
@@ -2343,7 +2364,9 @@ void gl_cond(i64 n, i64 lt, i64 lf) {
                 gl_fbr(gl_cc(ao), gl_ra, gl_rb, lt, lf);
             } else {
                 gl_operands(at_a[n], at_b[n]);
+                gl_u = 0; if gl_isu64(at_a[n]) || gl_isu64(at_b[n]) { gl_u = 1; }
                 gl_br(gl_cc(ao), 1, 2, 0, lt, lf);
+                gl_u = 0;
             }
             return;
         }
@@ -2678,10 +2701,12 @@ void gl_divide(i64 ao, bool known_nz) {
         gl_term = 1;
         gl_place(lok);
     }
+    i64 dv = IR_SDIV;
+    if gl_u == 1 { dv = IR_UDIV; }
     if ao == AO_DIV {
-        ir_add(IR_SDIV, 1, 1, 2, 0, 0);
+        ir_add(dv, 1, 1, 2, 0, 0);
     } else {
-        ir_add(IR_SDIV, 3, 1, 2, 0, 0);
+        ir_add(dv, 3, 1, 2, 0, 0);
         ir_add(IR_MUL, 3, 3, 2, 0, 0);
         ir_add(IR_SUB, 1, 1, 3, 0, 0);
     }
@@ -2729,9 +2754,10 @@ void gl_iarith(i64 ao, bool nzk) {
     else if ao == AO_OR { ir_add(IR_OR, 1, 1, 2, 0, 0); }
     else if ao == AO_XOR { ir_add(IR_XOR, 1, 1, 2, 0, 0); }
     else if ao == AO_SHL { ir_add(IR_SHL, 1, 1, 2, 0, 0); }
-    else if ao == AO_SHR { ir_add(IR_ASHR, 1, 1, 2, 0, 0); }
+    else if ao == AO_SHR { if gl_u == 1 { ir_add(IR_LSHR, 1, 1, 2, 0, 0); } else { ir_add(IR_ASHR, 1, 1, 2, 0, 0); } }
     else if ao == AO_DIV || ao == AO_MOD { gl_divide(ao, nzk); }
     else { gl_failx(4); }
+    gl_u = 0;
 }
 
 // the address of an element (a[i], p[i]) or of what a pointer points to (p^): the base register and the offset go to gl_ab and
@@ -3903,7 +3929,7 @@ void gl_expr(i64 n) {
             i64 ws = gl_wr_find(a, b);
             if ws < 0 { gl_load(1, 30, ws); return; }
         }
-        if (ao == AO_DIV || ao == AO_MOD) && gl_const_div(b) {
+        if (ao == AO_DIV || ao == AO_MOD) && gl_const_div(b) && !gl_isu64(a) {
             gl_expr(a);
             gl_divconst(at_val[b], ao == AO_MOD);
             return;
@@ -3911,6 +3937,7 @@ void gl_expr(i64 n) {
         bool nzk = gl_is_nz(b);
         gl_operands(a, b);
         gl_ensure();
+        gl_u = 0; if gl_isu64(a) || gl_isu64(b) { gl_u = 1; }
         if gl_is_cmp(ao) { ir_add(IR_SETCC, 1, 1, 2, 0, gl_cc(ao)); }
         else {
             gl_iarith(ao, nzk);
@@ -4191,6 +4218,10 @@ void gl_cout_int(i64 it) {
         gl_lastw = 8;
     } else if as1_pt(at_ty[it]) {
         gl_rt1("__print_ptr", 1);           // a pointer or an address is written 0x...
+        gl_lastw = 8;
+    } else if at_ty[it] == 13 {
+        used_uprint = 1;                    // a u64 is written unsigned (the routine is emitted when this is 1)
+        gl_rt1("j2k_print_uint", 1);
         gl_lastw = 8;
     } else {
         gl_rt1("j2k_print_int", 1);

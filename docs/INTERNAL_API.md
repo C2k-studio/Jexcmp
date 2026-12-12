@@ -22,7 +22,7 @@ section 2 applies to it. The compiler does not enforce this boundary; a program 
 
 | form | where | what it is |
 |---|---|---|
-| `__name(...)` (two underscores) | `std/rt_*.j` (for example `rt_a32.j`, `rt_fp.j`, `rt_mem.j`, `rt_arr.j`, `rt_str.j`, `rt_heap.j`, `rt_mt.j`), and `sys.j`, `cpu.j`, `tasks.j`, `result.j`, `math.j` | runtime routines that the compiler and the libraries call. `rt_a32.j` holds the routines of the ARM32 target, which the compiler calls by name (`__a32_*`). `rt_heap.j` is the prelude that is read in front of every program. `rt_mt.j` defines the internal struct `__Mt` of `#multithread`. |
+| `__name(...)` (two underscores) | `std/rt_*.j` (for example `rt_a32.j`, `rt_fp.j`, `rt_mem.j`, `rt_arr.j`, `rt_str.j`, `rt_heap.j`, `rt_mt.j`), and `sys.j`, `cpu.j`, `tasks.j`, `result.j`, `math.j` | runtime routines that the compiler and the libraries call. `rt_a32.j` holds the routines of the ARM32 target, which the compiler calls by name (`__a32_*`). `rt_heap.j` is the prelude that is read in front of every program. `rt_mt.j` defines the internal struct `__Mt` of `#multitask`. |
 | `nt_name` | `std/xtorch.j` (about 50 lines use it, for example `nt_exp`, `nt_tanh`, `nt_mm_small`) | helpers of `<xtorch>`. Also the hook `nt_gpu_fn`, which takes the matrix product to the GPU. |
 | `mm_name` | `std/xtorch.j` (for example `mm_rows`, a worker of the threads) | a helper of `<xtorch>` that runs on a thread. |
 | `mont_n0`, `mont_mul`, `mont_setup`, `mont_pow` | listed in `API.md` under `struct Crypto` | modular-arithmetic helpers of `Crypto`, shown there without a note that they are internal. Not named in `STDLIB.md`. |

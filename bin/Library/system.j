@@ -2,6 +2,16 @@
 struct Env {
     // the value of an environment variable
     static Option<String> get(String name) {
+#if OS == "win"
+        char found[4096];
+        if SysOs::getenv(name.c(), (char^)@found, 4096) < 0 {
+            if name != "HOME" || SysOs::getenv("USERPROFILE", (char^)@found, 4096) < 0 { return Option<String>::None; }
+            for i in 0..4096 { if found[i] == 0 { break; } if found[i] == '\\' { found[i] = '/'; } }
+        }
+        String value = "";
+        value.append((char^)@found);
+        return Option<String>::Some(value);
+#else
         i64^ gg0 = (i64^)__gl();
         if gg0[0] == 0 { return Option<String>::None; }        // a shared library (-l) has no start of a program: no arguments, no environment
         i64 i = argc() + 1;
@@ -19,6 +29,7 @@ struct Env {
             i += 1;
         }
         return Option<String>::None;
+#end
     }
     // the arguments of the program (the first one is the program itself)
     static String[] args() {
@@ -40,6 +51,13 @@ struct Env {
 struct Proc {
     // starts a child (stdout to wfd when wfd >= 0); returns its id, or a negative error number
     static i64 launch(String cmd, String[] args, i64 wfd) {
+#if OS == "win"
+        String line = "";
+        rt_quote(line, cmd.c());
+        for i in 0..args.len { line.push(' '); rt_quote(line, args[i].c()); }
+        __flush();                                       // what this program wrote comes before what the child writes
+        return rt_win_spawn(line.c(), wfd);
+#else
         i64 na = args.len;
         i64^ argv = (i64^)Mem::alloc(8 * (na + 2));
         argv[0] = (i64)cmd.c();
@@ -78,18 +96,27 @@ struct Proc {
         Mem::free(argv);
         Mem::free(envp);
         return pid;
+#end
     }
     // waits for the child; its exit code (128 + the signal if it was killed)
     static i64 finish(i64 pid) {
+#if OS == "win"
+        return rt_win_wait(pid);
+#else
         i64 status = 0;
         Sys::wait(pid, @status);
         i64 sig = status & 127;
         if sig != 0 { return 128 + sig; }
         return (status >> 8) & 255;
+#end
     }
     // runs a program and waits for it; its exit code (127 if it could not be started)
     static Result<i64, Error> run(String cmd, String[] args) {
         i64 pid = Proc::launch(cmd, args, -1);
+#if OS == "win"
+        // no such program: Linux finds that out in the child, which ends with 127; the same answer here
+        if pid == 0 - 2 { return Result<i64, Error>::Ok(127); }
+#end
         if pid < 0 { return Result<i64, Error>::Err(Error::make(ErrorKind::Other, "cannot start " + cmd)); }
         return Result<i64, Error>::Ok(Proc::finish(pid));
     }
@@ -278,13 +305,13 @@ struct Input {
         char t[64];
         bool tty = Sys::isatty(0) == 0;
         if tty {
-            syscall(SYS_IOCTL, 0, 21505, @t);                  // TCGETS
+            SysOs::ioctl(0, 21505, @t);                  // TCGETS
             char raw[64];
             for i in 0..64 { raw[i] = t[i]; }
             raw[12] = raw[12] & 245;                    // lflag low byte: no ICANON (2), no ECHO (8)
             raw[23] = 1;                                // VMIN: wait for 1 byte
             raw[22] = 0;                                // VTIME: no time limit
-            syscall(SYS_IOCTL, 0, 21506, @raw);                // TCSETS
+            SysOs::ioctl(0, 21506, @raw);                // TCSETS
         }
         i64 k = 0 - 2;
         if ms < 0 || Input::ready(ms) {
@@ -321,7 +348,7 @@ struct Input {
                 }
             }
         }
-        if tty { syscall(SYS_IOCTL, 0, 21506, @t); }
+        if tty { SysOs::ioctl(0, 21506, @t); }
         return k;
     }
     // a line typed without an echo (a password); on a terminal the new line is written for the user
@@ -329,15 +356,15 @@ struct Input {
         char t[64];
         bool tty = Sys::isatty(0) == 0;
         if tty {
-            syscall(SYS_IOCTL, 0, 21505, @t);
+            SysOs::ioctl(0, 21505, @t);
             char raw[64];
             for i in 0..64 { raw[i] = t[i]; }
             raw[12] = raw[12] & 247;                    // no ECHO (8)
-            syscall(SYS_IOCTL, 0, 21506, @raw);
+            SysOs::ioctl(0, 21506, @raw);
         }
         String r = Input::line();
         if tty {
-            syscall(SYS_IOCTL, 0, 21506, @t);
+            SysOs::ioctl(0, 21506, @t);
             jout << "\n";
         }
         return r;

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.49.0 (2026-12-12)
+**This version adds `#multitask` and the Windows target.**
+* **Added: `#multitask`** is the directive of a loop whose iterations run in parallel; it replaces `#multithread` (owner's decision). The old name still works. Test t823.
+* **Added (friend's side): the Windows (win64) target.** `-target win64` writes a PE program: files, folders, time, threads, more than one DLL, sockets; the compiler itself runs on Windows. The system layer is split into `sys_linux` and `sys_win` (the `Sys::` names stay).
+* **Added (friend's side):** unsigned `u64` in the tree (compare, divide, shift, print); x86-64 frees arrays and Strings from text; the array that a call gives to another call is freed.
+* **Fixed:** the array-handle hoist (a loop test block used a stale graph) segfaulted on some nested loops (t340): one loop is handled in each round now.
+* **Fixed:** the register pass dropped the exit code in `exit(n)` when the number was set before other code (exit code 255, t698).
+
 ## 1.2.48.0 (2026-12-09)
 **This version adds Linux x86-64 (the install and the release file); ARM64 has only the small fixes listed below.**
 * **Added: Linux x86-64 can install the compiler.** A compiler built for x86-64 makes x86-64 programs by default (`-target arm64` / `arm32` / `x64` stay explicit; `--version` and `-help` name the machine); `install.sh` accepts `x86_64` / `amd64` and takes the file `jcmp-linux-x86_64` of the release; `release.sh` builds that file (the ARM64 compiler writes it with `-target x64`) and lists it in `SHA256SUMS` (the friend's side: Issue #52). Test t812.

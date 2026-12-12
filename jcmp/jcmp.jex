@@ -3,9 +3,10 @@
 // Use:    jcmp1 input.jk -o program
 // the version of the compiler (also in the file VERSION; release.sh checks that they agree)
 #allow syscall                         // the compiler is the layer under Sys: it calls the system by number on purpose
-#define JCMP_VERSION "1.2.48.0"
+#define JCMP_VERSION "1.2.49.0"
 #define JCMP_ABI 1                  // the number that the compiler and its Library folder must share (Library/ABI); raise it only when they stop fitting together
 
+#import "jc_os"
 #import "jc_base"
 #import "jc_asm"
 #import "jc_lex"
@@ -83,7 +84,7 @@ void tm_stage(char^ name) {
 void usage() {
     write_err("usage: jexcmp input.jex [-o output] [-d] [-st] [-I dir] [--emit-asm file.jasm]\n");
     write_err("       jexcmp -help      (all options)      jexcmp -version\n");
-    syscall(93, 1);
+    cos_exit(1);
 }
 
 // the short help (jexcmp -help)
@@ -93,11 +94,16 @@ i64 host_is_x64 = 1;
 #else
 i64 host_is_x64 = 0;
 #end
+#if OS == "win"
+i64 host_is_win = 1;
+#else
+i64 host_is_win = 0;
+#end
 
 void help() {
     write_out("jexcmp ");
     write_out(JCMP_VERSION);
-    if host_is_x64 == 1 { write_out(" - the Jex compiler (Linux x86-64).\n\n"); } else { write_out(" - the Jex compiler (Linux ARM64).\n\n"); }
+    if host_is_win == 1 { write_out(" - the Jex compiler (Windows x86-64).\n\n"); } else if host_is_x64 == 1 { write_out(" - the Jex compiler (Linux x86-64).\n\n"); } else { write_out(" - the Jex compiler (Linux ARM64).\n\n"); }
     write_out("usage: jexcmp input.jex [-o output] [options]      (without -o the program is named like the source: test.jex -> test)\n\n");
     write_out("  -o file          write the program to file\n");
     write_out("  -d               debug build: array bounds checks, memory leak report\n");
@@ -124,7 +130,7 @@ void help() {
     write_out("  -help            this text\n");
     write_out("  -words           the words of Jex (keywords, types, builtin names, directives), one a line, for a tool like a highlighter or fcode to read\n\n");
     write_out("example: jexcmp hello.jex -o hello && ./hello\n");
-    syscall(93, 0);
+    cos_exit(0);
 }
 
 // the words of Jex: kept here as the one place to add a new word of the language, so a highlighter (fcode) can read them with -words instead
@@ -134,12 +140,12 @@ void words_dump() {
     char^ kw = "pool if else while for in return break continue switch case default struct enum class itf using module import defer try catch throw new delete true false null sizeof export operator loop local fn fnv fnf fnd move view xor shl shr self test naked frame interrupt align abi device register clobber raw asm reg goto";
     char^ ty = "int i64 i32 i16 i8 u8 u16 u32 u64 double float flt f32 f64 bool char void str String f32x4 f64x2 i32x4 i64x2 i8x16 vec2 vec3 vec4 mat3 mat4";
     char^ fnn = "jout jin jerr nl stg arr alloc free Mem Fs Dir Env Sys Reg Syscall Bit Cpu Atomic Cache Pool";
-    char^ drt = "#import #if #reserve #multithread #target #start #define #!library #!nostd";
+    char^ drt = "#import #if #reserve #multitask #multithread #target #start #define #!library #!nostd";
     words_dump_one("kw", kw);
     words_dump_one("ty", ty);
     words_dump_one("fn", fnn);
     words_dump_one("drt", drt);
-    syscall(93, 0);
+    cos_exit(0);
 }
 
 // "cat word1 word2 ...": one line "cat word" for each word (split on a plain space)
@@ -247,7 +253,7 @@ void write_hex_addr(i64 a) {
 
 // -mc NAME: assemble the program and list the function NAME with its machine code:  ADDRESS  WORD  the line of the assembler text
 void machine_code_of(char^ name) {
-    if x_target == 32 { write_err("jexcmp: -mc works for ARM64 only (the ARM32 back end has no listing yet)\n"); syscall(93, 1); }
+    if x_target == 32 { write_err("jexcmp: -mc works for ARM64 only (the ARM32 back end has no listing yet)\n"); cos_exit(1); }
     i64 nl = str_len(name);
     i64 p = 0;
     i64 start = 0 - 1;
@@ -265,7 +271,7 @@ void machine_code_of(char^ name) {
         write_err("jexcmp: -mc: there is no function ");
         write_err(name);
         write_err(" in the program (a function that nobody calls is not made)\n");
-        syscall(93, 1);
+        cos_exit(1);
     }
     i64 stop = start + 1;
     bool first = true;
@@ -310,7 +316,7 @@ void machine_code_of(char^ name) {
                 i64 c = mc_at[n];
                 i64 q = c;
                 while q < as_src_len && as_src[q] != 10 { q += 1; }
-                syscall(64, 1, @as_src + c, q - c);
+                cos_write(1, @as_src + c, q - c);
             }
             write_out("\n");
             firstw = false;
@@ -342,7 +348,7 @@ void show_function(char^ name) {
         write_err("jexcmp: -show: there is no function ");
         write_err(name);
         write_err(" in the program (a function that nobody calls is not made; on ARM32 there is no text)\n");
-        syscall(93, 1);
+        cos_exit(1);
     }
     i64 count = 0;
     p = start;
@@ -359,7 +365,7 @@ void show_function(char^ name) {
             p = e2 + 1;
             continue;
         }
-        syscall(64, 1, @out_buf + p, e2 - p + 1);
+        cos_write(1, @out_buf + p, e2 - p + 1);
         if !label && out_buf[p] != '.' { count += 1; }
         p = e2 + 1;
     }
@@ -471,7 +477,7 @@ void check_expectations() {
         }
         f += 1;
     }
-    if err_count > 0 { syscall(93, 1); }
+    if err_count > 0 { cos_exit(1); }
 }
 
 // the target x86-64: the settings that -target x64 makes (also the default when the compiler itself runs on x86-64)
@@ -489,16 +495,26 @@ void main() {
     char^ out_elf = null;
     char^ out_asm = null;
     i64 ai = 1;
+    if host_is_win == 1 {                                          // C:\folder\a.jex is read like C:/folder/a.jex
+        for k in 1..argc() {
+            char^ p = arg(k);
+            i64 q = 0;
+            while p[q] != 0 { if p[q] == '\\' { p[q] = '/'; } q += 1; }
+        }
+    }
     if host_is_x64 == 1 {
         bool has_target = false;
         i64 pj = 1;
         while pj < argc() { if str_eq(arg(pj), "-target") { has_target = true; } pj += 1; }
-        if !has_target { set_target_x64(); }
+        if !has_target {
+            set_target_x64();
+            if host_is_win == 1 { x_os = 1; X64G_GLOBAL = 20971520; }      // a compiler on Windows makes Windows programs
+        }
     }
-    if argc() >= 2 && str_eq(arg(1), "fmt") { syscall(93, fmt_main(2)); }
-    if argc() >= 2 && str_eq(arg(1), "migrate") { syscall(93, migrate_main(2)); }
+    if argc() >= 2 && str_eq(arg(1), "fmt") { cos_exit(fmt_main(2)); }
+    if argc() >= 2 && str_eq(arg(1), "migrate") { cos_exit(migrate_main(2)); }
     char termios[64];
-    if syscall(29, 2, 21505, @termios) == 0 { use_color = 1; }       // standard error is a terminal: colours
+    if cos_ioctl(2, 21505, @termios) == 0 { use_color = 1; }       // standard error is a terminal: colours
     while ai < argc() {
         char^ a = arg(ai);
         if str_eq(a, "-o") {
@@ -508,8 +524,8 @@ void main() {
         } else if is_opt(a, "version") || str_eq(a, "-v") || str_eq(a, "-V") {
             write_out("jexcmp ");
             write_out(JCMP_VERSION);
-            if host_is_x64 == 1 { write_out(" (Jex compiler, Linux x86-64)\n"); } else { write_out(" (Jex compiler, Linux ARM64)\n"); }
-            syscall(93, 0);
+            if host_is_win == 1 { write_out(" (Jex compiler, Windows x86-64)\n"); } else if host_is_x64 == 1 { write_out(" (Jex compiler, Linux x86-64)\n"); } else { write_out(" (Jex compiler, Linux ARM64)\n"); }
+            cos_exit(0);
         } else if is_opt(a, "words") {
             words_dump();
         } else if is_opt(a, "help") || str_eq(a, "-h") || str_eq(a, "-?") {
@@ -539,17 +555,17 @@ void main() {
                 lg_arg += 1;
             }
             lg_run(0, lg_speed);
-            syscall(93, 0);
+            cos_exit(0);
         } else if str_eq(a, "-update") {
             char^ upv = null;
             if ai + 1 < argc() { upv = arg(ai + 1); }
             self_update(upv);
         } else if str_eq(a, "-showlib") {
             ai += 1;
-            if ai >= argc() { write_err("jexcmp: -showlib needs the name of a library (stdlib, core, number, text, files, system, time, data, crypto, net, math, gfx, cpu, simd, vector, matrix, quat, complex, stats, canvas, screen)\n"); syscall(93, 1); }
+            if ai >= argc() { write_err("jexcmp: -showlib needs the name of a library (stdlib, core, number, text, files, system, time, data, crypto, net, math, gfx, cpu, simd, vector, matrix, quat, complex, stats, canvas, screen)\n"); cos_exit(1); }
             lib_init(JCMP_VERSION);
-            if !show_library(arg(ai)) { write_err("jexcmp: there is no library inside the compiler with this name; the libraries inside are: stdlib, core, number, text, files, system, time, data, crypto, net, math, gfx, cpu, simd, vector, matrix, quat, complex, stats, canvas, screen\n"); syscall(93, 1); }
-            syscall(93, 0);
+            if !show_library(arg(ai)) { write_err("jexcmp: there is no library inside the compiler with this name; the libraries inside are: stdlib, core, number, text, files, system, time, data, crypto, net, math, gfx, cpu, simd, vector, matrix, quat, complex, stats, canvas, screen\n"); cos_exit(1); }
+            cos_exit(0);
         } else if str_eq(a, "-dyn") {
             x_lib = 1;                      // a dynamic executable: the layout of a shared library with an interpreter, libdl.so and libc.so, and a main
             x_dyn = 1;
@@ -559,7 +575,7 @@ void main() {
             opt_debug = 1;
         } else if str_eq(a, "-irtest") {
             ir_selftest();
-            syscall(93, 0);
+            cos_exit(0);
         } else if str_eq(a, "-irstat") {
             ir_mode = 1;
         } else if str_eq(a, "-target") {
@@ -574,9 +590,13 @@ void main() {
                 x_nocache = 1;
             } else if str_eq(arg(ai), "x64") {
                 set_target_x64();
+            } else if str_eq(arg(ai), "win64") {
+                set_target_x64();
+                x_os = 1;
+                X64G_GLOBAL = 20971520;
             } else if !str_eq(arg(ai), "arm64") {
-                write_err("jexcmp: -target takes arm64, arm32 or x64 (the default is the machine of the compiler)\n");
-                syscall(93, 1);
+                write_err("jexcmp: -target takes arm64, arm32, x64 or win64 (the default is the machine of the compiler)\n");
+                cos_exit(1);
             }
         } else if str_eq(a, "-nostd") {
             x_nostd = 1;
@@ -758,26 +778,26 @@ void main() {
         } else if str_eq(a, "-jh") {
             // jcmp -jh FILE [-o OUT] : the interface of a file (docs/syntax-design.md 80)
             ai += 1;
-            if ai >= argc() { write_err("jexcmp: -jh needs a file\n"); syscall(93, 1); }
+            if ai >= argc() { write_err("jexcmp: -jh needs a file\n"); cos_exit(1); }
             char^ jhfile = arg(ai);
             char^ jhout = null;
             if ai + 2 < argc() && str_eq(arg(ai + 1), "-o") { jhout = arg(ai + 2); }
             jh_run(jhfile, jhout);
-            syscall(93, 0);
+            cos_exit(0);
         } else if str_eq(a, "-api") {
             // jcmp -api NAME : the interface of a library (the one that comes with jcmp, or an installed one)
             ai += 1;
-            if ai >= argc() { write_err("jexcmp: -api needs the name of a library\n"); syscall(93, 1); }
+            if ai >= argc() { write_err("jexcmp: -api needs the name of a library\n"); cos_exit(1); }
             lib_init(JCMP_VERSION);
             char apath[300];
-            if !lib_resolve(arg(ai), @apath) { write_err("jexcmp: -api: there is no such library, installed or coming with jexcmp\n"); syscall(93, 1); }
+            if !lib_resolve(arg(ai), @apath) { write_err("jexcmp: -api: there is no such library, installed or coming with jexcmp\n"); cos_exit(1); }
             jh_run(@apath, null);
-            syscall(93, 0);
+            cos_exit(0);
         } else if str_eq(a, "-clean") {
             ai += 1;
-            if ai >= argc() { write_err("jexcmp: -clean needs the folder of the cache\n"); syscall(93, 1); }
+            if ai >= argc() { write_err("jexcmp: -clean needs the folder of the cache\n"); cos_exit(1); }
             cc_clean(arg(ai));
-            syscall(93, 0);
+            cos_exit(0);
         } else if str_eq(a, "-nocache") {
             x_nocache = 1;                   // do not use the cache even when J2K_CACHE is set
         } else if str_eq(a, "-cache") {
@@ -825,7 +845,7 @@ void main() {
             opt_peep = 0;
         } else if str_eq(a, "-j") {
             ai += 1;
-            if ai >= argc() { write_err("jexcmp: -j needs a number (the processes that share the work; 1 = one)\n"); syscall(93, 1); }
+            if ai >= argc() { write_err("jexcmp: -j needs a number (the processes that share the work; 1 = one)\n"); cos_exit(1); }
             char^ jn = arg(ai);
             par_jobs = 0;
             i64 jd = 0;
@@ -833,7 +853,7 @@ void main() {
             if par_jobs < 1 { par_jobs = 1; }
         } else if str_eq(a, "-progress") {
             ai += 1;
-            if ai >= argc() { write_err("jexcmp: -progress needs the name of a file (it gets the percent of the compile)\n"); syscall(93, 1); }
+            if ai >= argc() { write_err("jexcmp: -progress needs the name of a file (it gets the percent of the compile)\n"); cos_exit(1); }
             char^ pg = arg(ai);
             i64 pgi = 0;
             while pg[pgi] != 0 && pgi < 500 { prog_path[pgi] = pg[pgi]; pgi += 1; }
@@ -863,7 +883,7 @@ void main() {
             write_err("jexcmp: unknown option ");
             write_err(a);
             write_err("   (jexcmp -help lists the options)\n");
-            syscall(93, 1);
+            cos_exit(1);
         } else if in_path == null {
             in_path = a;
         } else if out_asm == null && out_elf == null {
@@ -882,7 +902,7 @@ void main() {
     if in_path == null { usage(); }
     if x_target == 32 && opt_debug == 1 {
         write_err("jexcmp: -d (the checks of memory and bounds) is not available for -target arm32 yet; build the program with -d for ARM64\n");
-        syscall(93, 1);
+        cos_exit(1);
     }
     lib_init(JCMP_VERSION);
     if x_cachedir == null && x_nocache == 0 {
@@ -930,8 +950,9 @@ void main() {
         // no -o: the program is named like the source, in the current folder
         if bn == 0 {
             write_err("jexcmp: the source file has no .jex, .jk or .j name, so say where the program goes: -o name\n");
-            syscall(93, 1);
+            cos_exit(1);
         }
+        if x_os == 1 { append_text(@base, ".exe"); }
         out_elf = @base;
     } else if out_elf != null {
         // -o folder/ or -o an existing folder: the program gets the name of the source inside it
@@ -939,12 +960,12 @@ void main() {
         bool is_dir = ol > 0 && out_elf[ol - 1] == '/';
         if !is_dir {
             i64 st[18];
-            if syscall(79, -100, out_elf, @st, 0) == 0 && (st[2] & 4294967295 & 61440) == 16384 { is_dir = true; }
+            if cos_stat(out_elf, @st) == 0 && (st[2] & 4294967295 & 61440) == 16384 { is_dir = true; }
         }
         if is_dir {
             if bn == 0 {
                 write_err("jexcmp: the source file has no .jex, .jk or .j name, so give the program a name: -o folder/name\n");
-                syscall(93, 1);
+                cos_exit(1);
             }
             str_copy(@derived, out_elf, 250);
             i64 dl = str_len(@derived);
@@ -953,6 +974,7 @@ void main() {
                 derived[dl + 1] = 0;
             }
             append_text(@derived, @base);
+            if x_os == 1 { append_text(@derived, ".exe"); }
             out_elf = @derived;
         }
     }
@@ -970,13 +992,13 @@ void main() {
     recover_on = 1;                      // a mistake in a statement or an item is written and the reading goes on: all of them are shown
     reset_state(in_path);
     parse_program();
-    if err_count > 0 { err_summary(); syscall(93, 1); }      // errors the parser survived (a missing ';')
+    if err_count > 0 { err_summary(); cos_exit(1); }      // errors the parser survived (a missing ';')
     tm_stage("parse pass 1 (names)");
     pass_no = 2;
     reset_state(in_path);
     parse_program();
     recover_on = 0;
-    if err_count > 0 { err_summary(); syscall(93, 1); }
+    if err_count > 0 { err_summary(); cos_exit(1); }
     tm_stage("parse passes 1+2");
     if tg_on == 1 {
         if !str_eq(@tg_start, "main") && find_func("j2k_kernel") < 0 { die_name("#start names a function that is not in the program", @tg_start); }
@@ -1044,17 +1066,17 @@ void main() {
     tm_stage("peephole + alignment");
     if x_target != 32 { check_expectations(); }          // ARM32 has no register allocation yet: its counts are not comparable, so the limits are not checked there
     if x_show != null {
-        if str_eq(x_show, "all") { syscall(64, 1, @out_buf, out_len); } else { show_function(x_show); }
-        syscall(93, 0);
+        if str_eq(x_show, "all") { cos_write(1, @out_buf, out_len); } else { show_function(x_show); }
+        cos_exit(0);
     }
     if x_mc != null {
         machine_code_of(x_mc);
-        syscall(93, 0);
+        cos_exit(0);
     }
     if out_asm != null {
         if write_file(out_asm, @out_buf, out_len) != 0 {
             write_err("jexcmp: cannot write the output file\n");
-            syscall(93, 1);
+            cos_exit(1);
         }
     }
     if out_elf != null {

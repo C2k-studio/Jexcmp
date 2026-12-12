@@ -822,8 +822,8 @@ void gt_add(i64 i) {
 
 
 // the variable last found by lookup_var
-i64 v_local;                 // 1 local, 2 local of the enclosing function (inside a #multithread body: base x26), 0 global
-i64 mt_outer;                // while a #multithread body is compiled: how many locals belong to the enclosing function
+i64 v_local;                 // 1 local, 2 local of the enclosing function (inside a #multitask body: base x26), 0 global
+i64 mt_outer;                // while a #multitask body is compiled: how many locals belong to the enclosing function
 i64 v_kind;
 i64 v_elem;
 i64 v_off;
@@ -1017,6 +1017,7 @@ void add_global(char^ name, i64 kind, i64 elem, i64 bytes, i64 ptr) {
     if ro {
         // read-only: the variable has pages of its own (a page in front and behind it), the start code protects them (mprotect)
         gro[gcount] = 1;
+        gl_bytes += 16;                         // Windows: VirtualProtect writes the old protection just below (gro_a - 8)
         gro_a[gcount] = gl_bytes;
         gl_bytes += 4096;
         goff[gcount] = gl_bytes;
@@ -1097,7 +1098,7 @@ void pop_x1() {
 }
 
 // the register that a variable's offset is relative to: 1 = x29 (this function), 2 = x26 (the function
-// around a #multithread loop), 0 = x28 (globals)
+// around a #multitask loop), 0 = x28 (globals)
 char^ base_of(i64 local) {
     if local == 1 { return "x29"; }
     if local == 2 { return "x26"; }
@@ -4012,7 +4013,7 @@ bool module_dot(char^ name) {
             write_err("\n");
             err_count += 1;
             err_summary();
-            syscall(93, 1);
+            cos_exit(1);
         }
         return false;
     }

@@ -10,7 +10,7 @@
 
 51–70 แอป/เกม: 51 แอปนอกเทอร์มินัล · 52 <ui> · 53 ปุ่ม/ข้อความ · 54 หลายหน้า · 55 ฟอนต์ไทย · 56 เก็บข้อมูลแอป · 57 AfTar โน้ต · 58 งาน/เงิน/ไฟล์ · 59 ลูปเกม · 60 วาด 2D · 61 input · 62 เกมเล็ก · 63 เสียง · 64 แพ็กแอป · 65 เร่ง UI/เกม · 66 บอท · 67 background · 68 ความปลอดภัยเบื้องต้น · 69 ทดสอบบนเครื่อง · 70 โปรเจกต์: แอปใช้ประจำ
 
-71–90 ชิดเครื่อง: 71 หน่วยความจำ · 72 stack/heap · 73 pointer · 74 ที่อยู่อาเรย์ · 75 alloc/free · 76 struct layout · 77 ลูปช้า/เร็ว · 78 อ่าน assembly · 79 SIMD · 80 ใช้ vector จริง · 81 thread · 82 mutex · 83 #multithread · 84 atomic · 85 Sys · 86 GPU แนวคิด · 87 GPU buffer · 88 compute · 89 NPU ในภาษา · 90 โปรเจกต์: benchmark
+71–90 ชิดเครื่อง: 71 หน่วยความจำ · 72 stack/heap · 73 pointer · 74 ที่อยู่อาเรย์ · 75 alloc/free · 76 struct layout · 77 ลูปช้า/เร็ว · 78 อ่าน assembly · 79 SIMD · 80 ใช้ vector จริง · 81 thread · 82 mutex · 83 #multitask · 84 atomic · 85 Sys · 86 GPU แนวคิด · 87 GPU buffer · 88 compute · 89 NPU ในภาษา · 90 โปรเจกต์: benchmark
 
 91–100 ลึกสุด: 91 IR/optimizer · 92 register allocation · 93 calling convention · 94 .so / ABI · 95 runtime เล็ก · 96 MiniCPU/interpreter · 97 ออกแบบ API · 98 เร่งเป็นรอบ · 99 อ่านโค้ด compiler · 100 โปรเจกต์ใหญ่จบ + สอนคนอื่นได้
 

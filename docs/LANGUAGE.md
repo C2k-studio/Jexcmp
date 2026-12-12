@@ -1143,14 +1143,14 @@ Every thread has its own stack (1 MB), its own `try`/`catch` state, and shares g
 protected by a lock). An exception that no `catch` of the thread handles ends the whole program. The program also ends when
 `main` ends, even if other threads are still running.
 
-### `#multithread` loops
+### `#multitask` loops
 
 ```jex
 int squares[1000];
 
 fnv main() {
     int offset = 5;
-    #multithread
+    #multitask
     for i = 0 < 1000; i++ {                  // the iterations are shared among the machine's cores
         squares[i] = i * i + offset;    // every iteration must be independent of the others
     }
@@ -1158,10 +1158,10 @@ fnv main() {
 }
 ```
 
-Put `#multithread` on the line before a `for i in a..b` loop. The range is worked out first, split into one part per core
+Put `#multitask` on the line before a `for i in a..b` loop. The range is worked out first, split into one part per core
 (at most 16), and each part runs on its own thread; the loop ends when all of them have finished. The body can read and write the
 variables of the function around it and globals (you must make sure no two iterations touch the same data, or use a `Mutex`).
-Not allowed inside the body: `break`, `return`, and another `#multithread`.
+Not allowed inside the body: `break`, `return`, and another `#multitask`.
 
 ## Modules
 

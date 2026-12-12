@@ -161,6 +161,8 @@ false
 
 `Env::args()` is the list of arguments of the program and `Env::get(name)` an environment variable (an `Option`). `Proc::run` starts another program and gives its exit code, `Proc::output` gives what it wrote. `Term` knows the size of the terminal. `Log` writes messages to the standard error with a level. The keyboard has its own module, `read` (lesson 8 of the tutorial).
 
+The system layer is two files: `sys_linux` (`SysOs`: the Linux calls) and `sys_win` (the same names on Windows, through the DLLs of the PE program). A program writes `Sys::` and `OS == "win"` where it must differ; `-target win64` picks `sys_win`. See `docs/SYS.md`.
+
 ```jex
 #import <stdlib>
 

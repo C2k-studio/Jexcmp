@@ -424,7 +424,13 @@ void x64_ret() { x64_b(0xC3); }
 void x64_push(i64 reg) { x64_rex(0, 0, 0, reg, false); x64_b(0x50 + (reg & 7)); }
 void x64_pop(i64 reg) { x64_rex(0, 0, 0, reg, false); x64_b(0x58 + (reg & 7)); }
 void x64_push_i(i64 imm) { if x64_fits8(imm) { x64_b(0x6A); x64_b(imm); } else { x64_b(0x68); x64_d(imm); } }
-void x64_syscall() { x64_b(0x0F); x64_b(0x05); }
+void x64_syscall() {
+    if x_os == 1 {
+        // Windows: there is no syscall instruction to use: the call goes to __win_sys (the runtime of the Windows target, jc_x64g.j), same registers
+        i64 cs = x64_call32();
+        x64g_ref("__win_sys", cs, 0);
+    } else { x64_b(0x0F); x64_b(0x05); }
+}
 void x64_nop() { x64_b(0x90); }
 void x64_ud2() { x64_b(0x0F); x64_b(0x0B); }
 void x64_int3() { x64_b(0xCC); }

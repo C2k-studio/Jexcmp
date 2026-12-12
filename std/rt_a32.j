@@ -90,7 +90,7 @@ i64 __a32_fixargs(i64 sp) {
         }
         k += 2;
     }
-    i64 mem = syscall(SYS_MMAP, 0, (w + 2) * 8, 3, 34, -1, 0);
+    i64 mem = rt_mmap((w + 2) * 8);
     i64^ nw = (i64^)mem;
     i64 j = 0;
     while j <= w {
@@ -129,7 +129,7 @@ void __a32_hex(i64 v) {
         i -= 1;
     }
     b[8] = 0;
-    syscall(SYS_WRITE, 2, @b, 8);
+    rt_write(2, @b, 8);
 }
 
 void __a32_segv(i64 sig, i64 info, i64 uc) {
@@ -142,14 +142,14 @@ void __a32_segv(i64 sig, i64 info, i64 uc) {
     __a32_errtext(" address=0x");
     __a32_hex(si[3]);
     __a32_errtext("\n");
-    syscall(SYS_EXIT_ALL, 139);
+    rt_exit(139);
 }
 
 void __a32_errtext(char^ s) {
     __flush();
     i64 n = 0;
     while s[n] != 0 { n += 1; }
-    syscall(SYS_WRITE, 2, s, n);
+    rt_write(2, s, n);
 }
 
 void __a32_print_str(char^ s) {
@@ -204,8 +204,8 @@ void __a32_oob(i64 index, i64 size) {
         b[at] = '0' + __a32_umod(u, 10);
         u = __a32_udiv(u, 10);
     }
-    syscall(SYS_WRITE, 2, @b[at], 32 - at);
-    syscall(SYS_EXIT_ALL, 134);
+    rt_write(2, @b[at], 32 - at);
+    rt_exit(134);
 }
 
 // the end of a function that has to give a value and did not (the ARM64 target jumps to j2k_noret)
@@ -330,7 +330,7 @@ void __a32_uncaught(char^ msg) {
     __a32_errtext("uncaught exception: ");
     __a32_errtext(msg);
     __a32_errtext("\n");
-    syscall(SYS_EXIT_ALL, 1);
+    rt_exit(1);
 }
 
 // ---- the system calls of the program: the structures that the ARM64 table passes (timespec with 64-bit fields ...) have 32-bit fields here

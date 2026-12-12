@@ -22,6 +22,7 @@ For everybody who writes something for this project: the maintainer, other contr
 `snake_case` for functions, variables and files of libraries; `CamelCase` for structs; `UPPER_CASE` for constants; tools and libraries in lower case, one word (`discli`, `utf8`). A name says what it does; no abbreviation that one person can read. **One name for one idea** across the whole project: `parse`, `format`, `load`, `save`, `make`, `open`, `close`, `free`, `read`, `write`, `push`, `pop`, `get`, `has`, `find`, `len`, `is_...`, `from_...`, `to_...`. A name that is already a struct of the standard library is not taken for a library.
 
 ## 3. Tools (programs in `ex-pkg`, `tools/NAME/`)
+The command line itself (commands, flags, `help` pages, wrong-word messages, lessons from one source) is defined in `CLI-STANDARD.md`; this section lists what else a tool must have.
 A tool is a command line program in the style of `claude`, `ascode`, `simucli`, `gh`: a few commands, each does one thing, a help that is always at hand.
 * **`NAME --version`** (also `-V`): one line `NAME X.Y.Z`, exit 0. **`NAME --help`** (also `-h`): the usage, at most **38 columns** per line, works from a pipe, exit 0; the first lines say what it is and the commands; an example for the main command. `NAME help COMMAND` for a command with options.
 * **Commands:** a verb or a noun-verb word (`discli send`, `ex install`); no hidden commands; unknown word → `NAME: unknown word X   (NAME --help)`, exit 2.

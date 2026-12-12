@@ -145,7 +145,7 @@ The bits of `ir_opt` (`jc_ir.j`) switch the passes; `-irclr N` clears bits. The 
 * **Register pass** (`jc_regs.j`, `regs_run`): in a function with loops, the whole-number locals that are used most
   (weighted by loop depth) move from frame slots to `x19`..`x25`. The pass works on the text, after the code is made
   and before the peephole pass. It also has rules for fusion and forwarding of instructions. A function with a
-  `try`, a `defer` or a `#multithread` loop keeps its variables in the frame. `-noregs` switches the pass off.
+  `try`, a `defer` or a `#multitask` loop keeps its variables in the frame. `-noregs` switches the pass off.
 * **Peephole** (`jc_peep.j`, `peep_run`): short rules on neighbouring lines (for example a store and a reload of the
   same register, a push that is popped at once, a constant loaded into a register just for an `add` that becomes an
   immediate). `-nopeep` switches it off.

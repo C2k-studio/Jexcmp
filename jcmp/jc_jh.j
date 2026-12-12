@@ -242,16 +242,16 @@ void jh_run(char^ path, char^ out) {
     append_text(@head, "\n");
     if out == null {
         write_out(@head);
-        syscall(64, 1, @jh_out, jh_o);
+        cos_write(1, @jh_out, jh_o);
     } else {
         i64 hl = str_len(@head);
         i64 k = 0;
         while k < jh_o && hl + k < 190 { k += 1; }
         // the head and the text are written into one file
-        i64 fd = syscall(56, -100, out, 577, 420);
+        i64 fd = cos_open(out, 577, 420);
         if fd < 0 { die_file(out); }
-        syscall(64, fd, @head, hl);
-        syscall(64, fd, @jh_out, jh_o);
-        syscall(57, fd);
+        cos_write(fd, @head, hl);
+        cos_write(fd, @jh_out, jh_o);
+        cos_close(fd);
     }
 }

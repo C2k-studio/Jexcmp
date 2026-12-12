@@ -33,7 +33,7 @@ struct Mem {
         if std_debug != 0 { return Mem::dbg_alloc(n); }
         if std_mt == 0 { return Mem::alloc_raw(n); }          // one thread only: no lock
         while __cas(@std_mem_lock, 0, 1) != 0 {
-            syscall(SYS_YIELD);                  // sched_yield: let the thread that holds the heap finish
+            rt_yield();                  // sched_yield: let the thread that holds the heap finish
         }
         void^ r = Mem::alloc_raw(n);
         __xchg(@std_mem_lock, 0);
@@ -44,7 +44,7 @@ struct Mem {
         if std_heap_cur + need > std_heap_end {
             i64 chunk = std_chunk;
             if need > chunk { chunk = (need + 4095) / 4096 * 4096; }
-            i64 base = syscall(SYS_MMAP, 0, chunk, 3, 34, -1, 0);      // mmap: anonymous, read + write
+            i64 base = rt_mmap(chunk);      // mmap: anonymous, read + write
             if base < 0 { return 0; }
             std_heap_cur = base;
             std_heap_end = base + chunk;
@@ -85,7 +85,7 @@ struct Mem {
     // a block of 256 KB or more: pages of its own, returned to the system when it is freed (null: the old way is used)
     static void^ alloc_direct(i64 need) {
         i64 len = (need + 4095) / 4096 * 4096;
-        i64 mb = syscall(SYS_MMAP, 0, len, 3, 34, -1, 0);
+        i64 mb = rt_mmap(len);
         if mb < 0 && mb > -4096 { return null; }
         i64^ mh = (i64^)mb;
         mh[0] = len;
@@ -104,7 +104,7 @@ struct Mem {
             if std_direct[dj] == blk {
                 std_direct[dj] = 0;
                 std_direct_n -= 1;
-                syscall(SYS_MUNMAP, blk, size);
+                rt_munmap(blk, size);
                 return true;
             }
             dj += 1;
@@ -185,7 +185,7 @@ struct Mem {
             return;
         }
         while __cas(@std_mem_lock, 0, 1) != 0 {
-            syscall(SYS_YIELD);
+            rt_yield();
         }
         Mem::free_raw(p);
         __xchg(@std_mem_lock, 0);
@@ -325,13 +325,13 @@ struct Mem {
     // ---- the checks of a -d build (the program calls debug_on first)
     static void debug_on() {
         std_debug = 1;
-        std_dbg_tab = (i64^)syscall(SYS_MMAP, 0, 786432, 3, 34, -1, 0);
+        std_dbg_tab = (i64^)rt_mmap(786432);
         if (i64)std_dbg_tab < 0 && (i64)std_dbg_tab > -4096 { std_dbg_tab = null; std_dbg_full = 1; std_guard_n = 12000; }
     }
     static void dbg_text(char^ t) {
         i64 n = 0;
         while t[n] != 0 { n += 1; }
-        syscall(SYS_WRITE, 2, t, n);
+        rt_write(2, t, n);
     }
     static void dbg_num(i64 v) {
         char d[24];
@@ -346,7 +346,7 @@ struct Mem {
             d[k] = '0' + v % 10;
             v = v / 10;
         }
-        syscall(SYS_WRITE, 2, @d + k, 24 - k - 1);
+        rt_write(2, @d + k, 24 - k - 1);
     }
     // the name of the first function in the chain of the callers that is not a function of the library
     static char^ dbg_where() {
@@ -404,9 +404,9 @@ struct Mem {
     static void^ dbg_guard_alloc(i64 n) {
         i64 sz = ((n + 15) >> 4) * 16;
         i64 pages = (sz + 16 + 4095) >> 12;
-        i64 base = syscall(SYS_MMAP, 0, (pages + 1) * 4096, 3, 34, -1, 0);
+        i64 base = rt_mmap((pages + 1) * 4096);
         if base < 0 && base > -4096 { return null; }
-        syscall(SYS_MPROTECT, base + pages * 4096, 4096, 0);
+        rt_mprotect(base + pages * 4096, 4096, 0);
         i64 blk = base + pages * 4096 - sz;
         i64^ hh = (i64^)(blk - 16);
         hh[0] = sz + 16;
@@ -443,7 +443,7 @@ struct Mem {
     static void^ alloc_locked(i64 n) {
         if std_mt == 0 { return Mem::alloc_raw(n); }
         while __cas(@std_mem_lock, 0, 1) != 0 {
-            syscall(SYS_YIELD);
+            rt_yield();
         }
         void^ r = Mem::alloc_raw(n);
         __xchg(@std_mem_lock, 0);
@@ -474,7 +474,7 @@ struct Mem {
                 std_dbg_tab[gs * 3 + 1] = 0 - 1;
                 std_dbg_n -= 1;
                 std_free_n += 1;
-                syscall(SYS_MPROTECT, (i64)p + size - pages * 4096, pages * 4096, 0);
+                rt_mprotect((i64)p + size - pages * 4096, pages * 4096, 0);
                 return;
             }
         }

@@ -3100,7 +3100,7 @@ bool ast_probe(i64 f_idx) {
         ast_ps(@fname + f_idx * 64);
         ast_pc(10);
         ast_pstmt(root, 1);
-        syscall(64, 2, @ast_obuf, ast_olen);
+        cos_write(2, @ast_obuf, ast_olen);
     }
     if ast_report >= 1 {
         write_err("ast: ");

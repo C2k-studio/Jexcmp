@@ -67,7 +67,7 @@ Hello from Jex!
 | Debug build (`-d`)                          | array bounds checks, a report of memory that was not freed |
 | Memory                                      | `alloc`/`free`, dynamic arrays, automatic freeing of owned memory at the end of a block, structs that free themselves and move |
 | Input                                       | `jin` (type decides what is read; bad input throws) |
-| Threads                                     | `#import <cpu>`: `Thread` (create, join, detach), `Mutex` (futex based), `#multithread` loops |
+| Threads                                     | `#import <cpu>`: `Thread` (create, join, detach), `Mutex` (futex based), `#multitask` loops |
 | Speed                                       | about 1.5 to 4 times slower than `clang -O2` on loops and recursion (a peephole pass, operands in registers, division by a literal without `sdiv`); more is planned |
 | Target                                      | Linux **ARM64**; Linux **ARM32** with `-target arm32` (first version, see docs/USAGE.md) |
 
@@ -85,11 +85,11 @@ $ makej init -game           # a game with Jaric Engine (jex install gamej) and 
 $ makej apk                  # the game as an Android app;  makej pack = a .jc;  makej dist = every system
 ```
 
-**Many cores:** `makej -j 8` builds several programs at once; `#multithread` before a `for` loop splits it over the cores; the compiler itself uses one core today (`-cache DIR` makes a second build fast). Loops get their test at the bottom (`-norot` switches it off while looking for a fault).
+**Many cores:** `makej -j 8` builds several programs at once; `#multitask` before a `for` loop splits it over the cores; the compiler itself uses one core today (`-cache DIR` makes a second build fast). Loops get their test at the bottom (`-norot` switches it off while looking for a fault).
 
 ## Install
 
-You need a Linux **ARM64** machine (a phone with Termux works) and `curl` or `wget`
+You need a Linux **ARM64** machine (a phone with Termux works) or a Linux **x86-64** machine (a PC, also WSL: see [INSTALL-x86_64](docs/INSTALL-x86_64.md)), and `curl` or `wget`
 (Termux: `pkg install curl wget`). The compiler `jexcmp` and its library (the folder `Library`) are a pair and are published together as a
 [release](https://github.com/C2k-studio/Jexcmp/releases).
 

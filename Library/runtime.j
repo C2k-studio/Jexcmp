@@ -168,6 +168,300 @@
 
 // The prelude: read in front of every program (unused functions are left out).
 // Mem: a small heap. Every block has a 16-byte header: [size, next-free].
+
+// ---- the calls into the operating system that the runtime makes. On Linux: the system calls. On Windows (OS == "win"): kernel32 through
+// syscall(65536 + i, ...), with i the position of the function in the list of the compiler (pe_imp_name in jc_x64g.j; the W_ names are the same list).
+#define W_BCRYPTGENRANDOM 65581            // bcrypt.dll (number 45 of the list of the compiler)
+#define RT_URANDOM 2147418113             // the descriptor that stands for /dev/urandom
+#define W_EXITPROCESS 65536
+#define W_GETSTDHANDLE 65537
+#define W_WRITEFILE 65538
+#define W_READFILE 65539
+#define W_VIRTUALALLOC 65540
+#define W_VIRTUALFREE 65541
+#define W_VIRTUALPROTECT 65542
+#define W_SWITCHTOTHREAD 65543
+#define W_GETCOMMANDLINEW 65544
+#define W_CLOSEHANDLE 65545
+#define W_GETLASTERROR 65546
+#define W_GETCURRENTPROCESSID 65547
+#define W_CREATEFILE2 65548
+#define W_SETFILEPOINTEREX 65549
+#define W_DELETEFILEW 65550
+#define W_MULTIBYTETOWIDECHAR 65551
+#define W_REMOVEDIRECTORYW 65552
+#define W_CREATEDIRECTORYW 65553
+#define W_MOVEFILEEXW 65554
+#define W_GETFILEATTRIBUTESEXW 65555
+#define W_GETFILEINFORMATIONBYHANDLE 65556
+#define W_GETFILEINFORMATIONBYHANDLEEX 65557
+#define W_GETCURRENTDIRECTORYW 65558
+#define W_SETCURRENTDIRECTORYW 65559
+#define W_SLEEP 65560
+#define W_GETSYSTEMTIMEASFILETIME 65561
+#define W_QUERYPERFORMANCECOUNTER 65562
+#define W_QUERYPERFORMANCEFREQUENCY 65563
+#define W_GETMODULEFILENAMEW 65564
+#define W_GETCONSOLEMODE 65565
+#define W_SETCONSOLEMODE 65566
+#define W_GETCONSOLESCREENBUFFERINFO 65567
+#define W_SETCONSOLEOUTPUTCP 65568
+#define W_GETNUMBEROFCONSOLEINPUTEVENTS 65569
+#define W_GETENVIRONMENTVARIABLEW 65570
+#define W10_CREATEPROCESSW 131107
+#define W_CREATEPIPE 65572
+#define W_SETHANDLEINFORMATION 65573
+#define W_WAITFORSINGLEOBJECT 65574
+#define W_GETEXITCODEPROCESS 65575
+#define W_GETENVIRONMENTSTRINGSW 65576
+
+// a handle of Windows: 0, 1, 2 are the standard streams, any other number is the handle itself
+i64 rt_handle(i64 fd) {
+    i64 h = fd;
+#if OS == "win"
+    if fd == 0 { h = syscall(W_GETSTDHANDLE, -10); }
+    else if fd == 1 { h = syscall(W_GETSTDHANDLE, -11); }
+    else if fd == 2 { h = syscall(W_GETSTDHANDLE, -12); }
+#end
+    return h;
+}
+
+i64 rt_write(i64 fd, void^ p, i64 n) {
+#if OS == "win"
+    i64 w = 0;
+    if (syscall(W_WRITEFILE, rt_handle(fd), p, n, @w, 0) & 4294967295) == 0 { return -5; }
+    return w & 4294967295;
+#else
+    return syscall(SYS_WRITE, fd, p, n);
+#end
+}
+
+i64 rt_read(i64 fd, void^ p, i64 n) {
+#if OS == "win"
+    i64 r = 0;
+    if fd == RT_URANDOM {
+        if (syscall(W_BCRYPTGENRANDOM, 0, p, n, 2) & 4294967295) != 0 { return -5; }
+        return n;
+    }
+    if (syscall(W_READFILE, rt_handle(fd), p, n, @r, 0) & 4294967295) == 0 { return 0; }
+    return r & 4294967295;
+#else
+    return syscall(SYS_READ, fd, p, n);
+#end
+}
+
+// n bytes of zeroed memory (read + write); a negative number when there is none
+i64 rt_mmap(i64 n) {
+#if OS == "win"
+    i64 b = syscall(W_VIRTUALALLOC, 0, n, 12288, 4);
+    if b == 0 { return -12; }
+    return b;
+#else
+    return syscall(SYS_MMAP, 0, n, 3, 34, -1, 0);
+#end
+}
+
+i64 rt_munmap(i64 p, i64 n) {
+#if OS == "win"
+    syscall(W_VIRTUALFREE, p, 0, 32768);
+    return 0;
+#else
+    return syscall(SYS_MUNMAP, p, n);
+#end
+}
+
+// prot 0: no access (a guard page), else read + write
+i64 rt_mprotect(i64 p, i64 n, i64 prot) {
+#if OS == "win"
+    i64 old = 0;
+    i64 np = 4;
+    if prot == 0 { np = 1; }
+    syscall(W_VIRTUALPROTECT, p, n, np, @old);
+    return 0;
+#else
+    return syscall(SYS_MPROTECT, p, n, prot);
+#end
+}
+
+void rt_yield() {
+#if OS == "win"
+    syscall(W_SWITCHTOTHREAD);
+#else
+    syscall(SYS_YIELD);
+#end
+}
+
+void rt_exit(i64 code) {
+#if OS == "win"
+    syscall(W_EXITPROCESS, code);
+#else
+    syscall(SYS_EXIT_ALL, code);
+#end
+}
+
+#if OS == "win"
+// text that goes to a console is UTF-8, and ESC sequences (colours, the cursor) work
+void rt_console() {
+    i64 mode = 0;
+    i64 h = rt_handle(1);
+    if (syscall(W_GETCONSOLEMODE, h, @mode) & 4294967295) == 0 { return; }      // not a console (a file, a pipe)
+    syscall(W_SETCONSOLEMODE, h, (mode & 4294967295) | 5);
+    syscall(W_SETCONSOLEOUTPUTCP, 65001);
+}
+#end
+
+// the terminal. On Windows the three requests that programs use are made from the console: 0x5401 reads the settings and 0x5402 sets them (only the
+// local flags at byte 12 count: ICANON clear = keys come one by one, arrows as ESC sequences), 0x5413 gives rows and columns.
+i64 rt_ioctl(i64 fd, i64 req, void^ arg) {
+#if OS == "win"
+    i64 h = rt_handle(fd);
+    char^ t = (char^)arg;
+    i64 mode = 0;
+    if (syscall(W_GETCONSOLEMODE, h, @mode) & 4294967295) == 0 { return -25; }
+    mode &= 4294967295;
+    if req == 21505 {
+        for i in 0..36 { t[i] = (char)0; }
+        if fd != 0 || (mode & 2) != 0 { t[12] = (char)10; }                      // ICANON | ECHO
+        return 0;
+    }
+    if req == 21506 {
+        i64 bits = 7;                                                          // processed, line and echo input
+        if (t[12] & 2) == 0 { bits = 512; }                                    // virtual terminal input
+        if fd == 0 { syscall(W_SETCONSOLEMODE, h, (mode & (0 - 520)) | bits); }
+        return 0;
+    }
+    if req == 21523 {
+        char c[24];
+        if (syscall(W_GETCONSOLESCREENBUFFERINFO, rt_handle(1), @c) & 4294967295) == 0 { return -25; }
+        i64 left = (c[10] & 255) | ((c[11] & 255) << 8);
+        i64 top = (c[12] & 255) | ((c[13] & 255) << 8);
+        i64 cols = ((c[14] & 255) | ((c[15] & 255) << 8)) - left + 1;
+        i64 rows = ((c[16] & 255) | ((c[17] & 255) << 8)) - top + 1;
+        t[0] = (char)(rows & 255); t[1] = (char)(rows >> 8);
+        t[2] = (char)(cols & 255); t[3] = (char)(cols >> 8);
+        for i in 4..8 { t[i] = (char)0; }
+        return 0;
+    }
+    return -25;
+#else
+    return syscall(SYS_IOCTL, fd, req, arg);
+#end
+}
+
+
+#if OS == "win"
+// the command line of Windows (UTF-16, one text) as the block that the stack of Linux gives at the start: [argc, argv[0] .. argv[argc - 1], 0, 0]
+// (the rules of the C runtime: spaces and tabs split, "..." groups, \" is a quote, 2n backslashes before a quote are n backslashes)
+i64 rt_u16(char^ p, i64 k) {
+    return (p[2 * k] & 255) | ((p[2 * k + 1] & 255) << 8);
+}
+
+// the UTF-8 bytes of the code point c at buf[o]: the new offset
+i64 rt_put8(char^ buf, i64 o, i64 c) {
+    if c < 128 { buf[o] = c; return o + 1; }
+    if c < 2048 { buf[o] = 192 | (c >> 6); buf[o + 1] = 128 | (c & 63); return o + 2; }
+    if c < 65536 { buf[o] = 224 | (c >> 12); buf[o + 1] = 128 | ((c >> 6) & 63); buf[o + 2] = 128 | (c & 63); return o + 3; }
+    buf[o] = 240 | (c >> 18); buf[o + 1] = 128 | ((c >> 12) & 63); buf[o + 2] = 128 | ((c >> 6) & 63); buf[o + 3] = 128 | (c & 63);
+    return o + 4;
+}
+
+i64 rt_win_args() {
+    rt_console();
+    char^ cmd = (char^)syscall(W_GETCOMMANDLINEW);
+    i64 n = 0;
+    while rt_u16(cmd, n) != 0 { n += 1; }
+    char^ buf = (char^)rt_mmap(n * 4 + 16);
+    char^ envw = (char^)syscall(W_GETENVIRONMENTSTRINGSW);
+    i64 en = 0;                                                     // the length in UTF-16 units: the block ends with an empty entry
+    i64 ec = 0;
+    while rt_u16(envw, en) != 0 {
+        while rt_u16(envw, en) != 0 { en += 1; }
+        en += 1;
+        ec += 1;
+    }
+    i64^ blk = (i64^)rt_mmap(8 * (n + ec + 8));
+    i64 argc = 0;
+    i64 o = 0;
+    i64 i = 0;
+    while true {
+        while i < n && (rt_u16(cmd, i) == 32 || rt_u16(cmd, i) == 9) { i += 1; }
+        if i >= n { break; }
+        blk[1 + argc] = (i64)buf + o;
+        argc += 1;
+        i64 q = 0;
+        while i < n {
+            i64 c = rt_u16(cmd, i);
+            if c == 92 {
+                i64 k = 0;
+                while i < n && rt_u16(cmd, i) == 92 { k += 1; i += 1; }
+                if i < n && rt_u16(cmd, i) == 34 {
+                    i64 b = 0;
+                    while b < k / 2 { buf[o] = 92; o += 1; b += 1; }
+                    if k % 2 == 1 { buf[o] = 34; o += 1; } else { q = 1 - q; }
+                    i += 1;
+                } else {
+                    i64 b2 = 0;
+                    while b2 < k { buf[o] = 92; o += 1; b2 += 1; }
+                }
+            } else if c == 34 {
+                q = 1 - q;
+                i += 1;
+            } else if (c == 32 || c == 9) && q == 0 {
+                break;
+            } else {
+                if c >= 55296 && c < 56320 && i + 1 < n {
+                    i64 lo = rt_u16(cmd, i + 1);
+                    c = 65536 + ((c - 55296) << 10) + (lo - 56320);
+                    i += 1;
+                }
+                o = rt_put8(buf, o, c);
+                i += 1;
+            }
+        }
+        buf[o] = 0;
+        o += 1;
+    }
+    blk[0] = argc;
+    blk[1 + argc] = 0;
+    blk[2 + argc] = 0;
+    i64 at = argc + 2;                                              // after argv and its 0
+    char^ ebuf = (char^)rt_mmap(en * 4 + 16);
+    i64 eo = 0;
+    i64 k = 0;
+    bool home = false;
+    char^ profile = null;
+    while rt_u16(envw, k) != 0 {
+        i64 start = eo;
+        bool hidden = rt_u16(envw, k) == '=';                       // the entries "=C:=..." of Windows are not variables
+        while rt_u16(envw, k) != 0 {
+            i64 c = rt_u16(envw, k);
+            k += 1;
+            if c >= 55296 && c < 56320 && rt_u16(envw, k) != 0 { c = 65536 + ((c - 55296) << 10) + (rt_u16(envw, k) - 56320); k += 1; }
+            eo = rt_put8(ebuf, eo, c);
+        }
+        k += 1;
+        ebuf[eo] = 0;
+        eo += 1;
+        if hidden { eo = start; continue; }
+        char^ v = ebuf + start;
+        if v[0] == 'H' && v[1] == 'O' && v[2] == 'M' && v[3] == 'E' && v[4] == '=' { home = true; }
+        if v[0] == 'U' && v[1] == 'S' && v[2] == 'E' && v[3] == 'R' && v[4] == 'P' && v[5] == 'R' && v[6] == 'O' && v[7] == 'F' && v[8] == 'I' && v[9] == 'L' && v[10] == 'E' && v[11] == '=' { profile = v + 12; }
+        blk[at] = (i64)v;
+        at += 1;
+    }
+    if !home && profile != null {                                   // programs look for HOME: the profile folder, with /
+        char^ h = ebuf + eo;
+        h[0] = 'H'; h[1] = 'O'; h[2] = 'M'; h[3] = 'E'; h[4] = '=';
+        i64 q = 0;
+        while profile[q] != 0 { if profile[q] == '\\' { h[5 + q] = '/'; } else { h[5 + q] = profile[q]; } q += 1; }
+        h[5 + q] = 0;
+        blk[at] = (i64)h;
+        at += 1;
+    }
+    blk[at] = 0;
+    return (i64)blk;
+}
+#end
 i64 std_heap_cur;
 i64 std_heap_end;
 i64 std_chunk = 1048576;          // the size of the piece that the heap asks the system for (a #target machine makes it smaller than its heap)
@@ -195,9 +489,9 @@ void __panic(char^ msg) {
     __flush();
     i64 n = 0;
     while msg[n] != 0 { n += 1; }
-    syscall(SYS_WRITE, 2, "panic: ", 7);
-    syscall(SYS_WRITE, 2, msg, n);
-    syscall(SYS_WRITE, 2, "\n", 1);
+    rt_write(2, "panic: ", 7);
+    rt_write(2, msg, n);
+    rt_write(2, "\n", 1);
     // the functions that were running, innermost first (the frames are linked: [fp] = caller's fp, [fp + 8] = return address)
     i64^ fp = (i64^)__fp();
     i64^ tab = (i64^)__fntab();
@@ -212,23 +506,23 @@ void __panic(char^ msg) {
         }
         if best < 0 { break; }
         char^ name = (char^)tab[best * 2 + 1];
-        syscall(SYS_WRITE, 2, "  at ", 5);
+        rt_write(2, "  at ", 5);
         i64 i = 0;
         if name[0] == '_' && name[1] == '_' { i = 2; }              // a name of the library: __Arr__nullerr is shown as Arr::nullerr
         while name[i] != 0 {
             if name[i] == '_' && name[i + 1] == '_' {
-                syscall(SYS_WRITE, 2, "::", 2);
+                rt_write(2, "::", 2);
                 i += 2;
             } else {
-                syscall(SYS_WRITE, 2, @name[i], 1);
+                rt_write(2, @name[i], 1);
                 i += 1;
             }
         }
-        syscall(SYS_WRITE, 2, "\n", 1);
+        rt_write(2, "\n", 1);
         fp = (i64^)fp[0];
         depth += 1;
     }
-    syscall(SYS_EXIT_ALL, 134);
+    rt_exit(134);
 }
 
 
@@ -268,8 +562,8 @@ struct Cpu {
             char^ msg = "this program needs the CPU extension crc32 (#require cpu \"crc32\"), and this CPU does not have it\n";
             i64 n = 0;
             while msg[n] != 0 { n += 1; }
-            syscall(SYS_WRITE, 2, msg, n);
-            syscall(SYS_EXIT, 1);
+            rt_write(2, msg, n);
+            rt_exit(1);
         }
     }
     static void speculation_barrier() { __cpu_speculation_barrier(); }   // nothing after it runs ahead of the branches before it (dsb nsh + isb; Spectre)
@@ -421,7 +715,7 @@ struct Mem {
         if std_debug != 0 { return Mem::dbg_alloc(n); }
         if std_mt == 0 { return Mem::alloc_raw(n); }          // one thread only: no lock
         while __cas(@std_mem_lock, 0, 1) != 0 {
-            syscall(SYS_YIELD);                  // sched_yield: let the thread that holds the heap finish
+            rt_yield();                  // sched_yield: let the thread that holds the heap finish
         }
         void^ r = Mem::alloc_raw(n);
         __xchg(@std_mem_lock, 0);
@@ -432,7 +726,7 @@ struct Mem {
         if std_heap_cur + need > std_heap_end {
             i64 chunk = std_chunk;
             if need > chunk { chunk = (need + 4095) / 4096 * 4096; }
-            i64 base = syscall(SYS_MMAP, 0, chunk, 3, 34, -1, 0);      // mmap: anonymous, read + write
+            i64 base = rt_mmap(chunk);      // mmap: anonymous, read + write
             if base < 0 { return 0; }
             std_heap_cur = base;
             std_heap_end = base + chunk;
@@ -473,7 +767,7 @@ struct Mem {
     // a block of 256 KB or more: pages of its own, returned to the system when it is freed (null: the old way is used)
     static void^ alloc_direct(i64 need) {
         i64 len = (need + 4095) / 4096 * 4096;
-        i64 mb = syscall(SYS_MMAP, 0, len, 3, 34, -1, 0);
+        i64 mb = rt_mmap(len);
         if mb < 0 && mb > -4096 { return null; }
         i64^ mh = (i64^)mb;
         mh[0] = len;
@@ -492,7 +786,7 @@ struct Mem {
             if std_direct[dj] == blk {
                 std_direct[dj] = 0;
                 std_direct_n -= 1;
-                syscall(SYS_MUNMAP, blk, size);
+                rt_munmap(blk, size);
                 return true;
             }
             dj += 1;
@@ -573,7 +867,7 @@ struct Mem {
             return;
         }
         while __cas(@std_mem_lock, 0, 1) != 0 {
-            syscall(SYS_YIELD);
+            rt_yield();
         }
         Mem::free_raw(p);
         __xchg(@std_mem_lock, 0);
@@ -713,13 +1007,13 @@ struct Mem {
     // ---- the checks of a -d build (the program calls debug_on first)
     static void debug_on() {
         std_debug = 1;
-        std_dbg_tab = (i64^)syscall(SYS_MMAP, 0, 786432, 3, 34, -1, 0);
+        std_dbg_tab = (i64^)rt_mmap(786432);
         if (i64)std_dbg_tab < 0 && (i64)std_dbg_tab > -4096 { std_dbg_tab = null; std_dbg_full = 1; std_guard_n = 12000; }
     }
     static void dbg_text(char^ t) {
         i64 n = 0;
         while t[n] != 0 { n += 1; }
-        syscall(SYS_WRITE, 2, t, n);
+        rt_write(2, t, n);
     }
     static void dbg_num(i64 v) {
         char d[24];
@@ -734,7 +1028,7 @@ struct Mem {
             d[k] = '0' + v % 10;
             v = v / 10;
         }
-        syscall(SYS_WRITE, 2, @d + k, 24 - k - 1);
+        rt_write(2, @d + k, 24 - k - 1);
     }
     // the name of the first function in the chain of the callers that is not a function of the library
     static char^ dbg_where() {
@@ -792,9 +1086,9 @@ struct Mem {
     static void^ dbg_guard_alloc(i64 n) {
         i64 sz = ((n + 15) >> 4) * 16;
         i64 pages = (sz + 16 + 4095) >> 12;
-        i64 base = syscall(SYS_MMAP, 0, (pages + 1) * 4096, 3, 34, -1, 0);
+        i64 base = rt_mmap((pages + 1) * 4096);
         if base < 0 && base > -4096 { return null; }
-        syscall(SYS_MPROTECT, base + pages * 4096, 4096, 0);
+        rt_mprotect(base + pages * 4096, 4096, 0);
         i64 blk = base + pages * 4096 - sz;
         i64^ hh = (i64^)(blk - 16);
         hh[0] = sz + 16;
@@ -831,7 +1125,7 @@ struct Mem {
     static void^ alloc_locked(i64 n) {
         if std_mt == 0 { return Mem::alloc_raw(n); }
         while __cas(@std_mem_lock, 0, 1) != 0 {
-            syscall(SYS_YIELD);
+            rt_yield();
         }
         void^ r = Mem::alloc_raw(n);
         __xchg(@std_mem_lock, 0);
@@ -862,7 +1156,7 @@ struct Mem {
                 std_dbg_tab[gs * 3 + 1] = 0 - 1;
                 std_dbg_n -= 1;
                 std_free_n += 1;
-                syscall(SYS_MPROTECT, (i64)p + size - pages * 4096, pages * 4096, 0);
+                rt_mprotect((i64)p + size - pages * 4096, pages * 4096, 0);
                 return;
             }
         }
@@ -2015,7 +2309,7 @@ struct __In {
     // the next byte without taking it, or -1 at the end of the input
     static i64 peek() {
         if std_in_pos >= std_in_len {
-            i64 n = syscall(SYS_READ, 0, @std_in_buf, 4096);
+            i64 n = rt_read(0, @std_in_buf, 4096);
             if n <= 0 { return -1; }
             std_in_len = n;
             std_in_pos = 0;
@@ -2221,7 +2515,7 @@ struct __In {
             at = __In::put(@m, at, " characters (char[");
             at = __In::putnum(@m, at, cap);
             at = __In::put(@m, at, "] - 1 for \\0)\n");
-            syscall(SYS_WRITE, 2, @m, at);
+            rt_write(2, @m, at);
         }
         return n;
     }
@@ -2240,7 +2534,7 @@ void __flush() {
     g[110] = 0;
     i64 off = 0;
     while off < n {
-        i64 r = syscall(SYS_WRITE, 1, (char^)(__gl() + 896 + off), n - off);
+        i64 r = rt_write(1, (char^)(__gl() + 896 + off), n - off);
         if r <= 0 { break; }
         off += r;
     }
@@ -2249,7 +2543,7 @@ void __flush() {
 // the same as write(fd, p, n) for the program's output
 void __wr(i64 fd, char^ p, i64 n) {
     if fd != 1 {
-        syscall(SYS_WRITE, fd, p, n);
+        rt_write(fd, p, n);
         return;
     }
     i64^ g = (i64^)__gl();
@@ -2257,13 +2551,13 @@ void __wr(i64 fd, char^ p, i64 n) {
     if mode == 0 {
         char t[64];
         mode = 1;
-        if syscall(SYS_IOCTL, 1, 21505, @t) == 0 { mode = 2; }
+        if rt_ioctl(1, 21505, @t) == 0 { mode = 2; }
         g[111] = mode;
     }
     if mode == 2 {
         i64 off = 0;
         while off < n {
-            i64 r = syscall(SYS_WRITE, 1, p + off, n - off);
+            i64 r = rt_write(1, p + off, n - off);
             if r <= 0 { break; }
             off += r;
         }
@@ -2273,7 +2567,7 @@ void __wr(i64 fd, char^ p, i64 n) {
     if n >= 16384 {
         i64 off2 = 0;
         while off2 < n {
-            i64 r2 = syscall(SYS_WRITE, 1, p + off2, n - off2);
+            i64 r2 = rt_write(1, p + off2, n - off2);
             if r2 <= 0 { break; }
             off2 += r2;
         }
@@ -2382,6 +2676,27 @@ struct __Fp {
 struct __Mt {
     // how many threads the machine can run at once (1 .. 16)
     static i64 cores() {
+#if OS == "win"
+        // Windows puts the number in NUMBER_OF_PROCESSORS (the name and the answer are UTF-16: 2 bytes a letter)
+        char name[64];
+        char value[64];
+        char^ plain = "NUMBER_OF_PROCESSORS";
+        i64 k = 0;
+        while plain[k] != 0 { name[2 * k] = plain[k]; name[2 * k + 1] = (char)0; k += 1; }
+        name[2 * k] = (char)0;
+        name[2 * k + 1] = (char)0;
+        i64 len = syscall(W_GETENVIRONMENTVARIABLEW, @name, @value, 32) & 4294967295;
+        i64 c = 0;
+        if len >= 1 && len < 32 {
+            for i in 0..len {
+                i64 d = value[2 * i];
+                if d >= 48 && d <= 57 { c = c * 10 + (d - 48); }
+            }
+        }
+        if c < 1 { c = 4; }
+        if c > 16 { c = 16; }
+        return c;
+#else
         char mask[128];
         i64 n = syscall(SYS_CPU_SET, 0, 128, @mask);               // sched_getaffinity
         if n <= 0 { return 4; }
@@ -2396,6 +2711,7 @@ struct __Mt {
         if c < 1 { c = 1; }
         if c > 16 { c = 16; }
         return c;
+#end
     }
     // worker = the address of the compiled loop body (it gets a block [frame of the caller, from, to]);
     // runs it on several threads, each with its own part of lo..hi, and waits for all of them
@@ -2412,7 +2728,7 @@ struct __Mt {
             blk[p * 8 + 1] = lo + n * p / parts;
             blk[p * 8 + 2] = lo + n * (p + 1) / parts;
             blk[p * 8 + 3] = 0;
-            i64 base = syscall(SYS_MMAP, 0, size, 3, 34, -1, 0);
+            i64 base = rt_mmap(size);
             if base < 0 { throw "cannot start the threads of the #multithread loop"; }
             blk[p * 8 + 4] = base;
             i64 top = base + size - 1024;
@@ -2423,9 +2739,13 @@ struct __Mt {
         }
         for p in 0..parts {
             while blk[p * 8 + 3] != 0 {
+#if OS == "win"
+                syscall(W_SWITCHTOTHREAD);
+#else
                 syscall(SYS_FUTEX, (i64)blk + p * 64 + 24, 0, blk[p * 8 + 3], 0, 0, 0);
+#end
             }
-            syscall(SYS_MUNMAP, blk[p * 8 + 4], size);
+            rt_munmap(blk[p * 8 + 4], size);
         }
     }
 }
@@ -2522,7 +2842,7 @@ i64 __a32_fixargs(i64 sp) {
         }
         k += 2;
     }
-    i64 mem = syscall(SYS_MMAP, 0, (w + 2) * 8, 3, 34, -1, 0);
+    i64 mem = rt_mmap((w + 2) * 8);
     i64^ nw = (i64^)mem;
     i64 j = 0;
     while j <= w {
@@ -2561,7 +2881,7 @@ void __a32_hex(i64 v) {
         i -= 1;
     }
     b[8] = 0;
-    syscall(SYS_WRITE, 2, @b, 8);
+    rt_write(2, @b, 8);
 }
 
 void __a32_segv(i64 sig, i64 info, i64 uc) {
@@ -2574,14 +2894,14 @@ void __a32_segv(i64 sig, i64 info, i64 uc) {
     __a32_errtext(" address=0x");
     __a32_hex(si[3]);
     __a32_errtext("\n");
-    syscall(SYS_EXIT_ALL, 139);
+    rt_exit(139);
 }
 
 void __a32_errtext(char^ s) {
     __flush();
     i64 n = 0;
     while s[n] != 0 { n += 1; }
-    syscall(SYS_WRITE, 2, s, n);
+    rt_write(2, s, n);
 }
 
 void __a32_print_str(char^ s) {
@@ -2636,8 +2956,8 @@ void __a32_oob(i64 index, i64 size) {
         b[at] = '0' + __a32_umod(u, 10);
         u = __a32_udiv(u, 10);
     }
-    syscall(SYS_WRITE, 2, @b[at], 32 - at);
-    syscall(SYS_EXIT_ALL, 134);
+    rt_write(2, @b[at], 32 - at);
+    rt_exit(134);
 }
 
 // the end of a function that has to give a value and did not (the ARM64 target jumps to j2k_noret)
@@ -2762,7 +3082,7 @@ void __a32_uncaught(char^ msg) {
     __a32_errtext("uncaught exception: ");
     __a32_errtext(msg);
     __a32_errtext("\n");
-    syscall(SYS_EXIT_ALL, 1);
+    rt_exit(1);
 }
 
 // ---- the system calls of the program: the structures that the ARM64 table passes (timespec with 64-bit fields ...) have 32-bit fields here

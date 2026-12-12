@@ -750,7 +750,7 @@ void parse_block() {
             write_err(" is never closed");
             end_msg();
             write_err("  help: a '}' is missing; check the braces that follow that line\n");
-            syscall(93, 1);
+            cos_exit(1);
         }
         recover_statement();
     }
@@ -1052,13 +1052,13 @@ void parse_for() {
     lcount = for_mark;
 }
 
-char mt_buf[1048576];        // ARM32: the workers of the #multithread loops of the function, as functions of their own (they follow the function)
+char mt_buf[1048576];        // ARM32: the workers of the #multitask loops of the function, as functions of their own (they follow the function)
 i64 mt_len;
 i64 mt_seq;
-i64 mt_active;               // 1 while the body of a #multithread loop is compiled
+i64 mt_active;               // 1 while the body of a #multitask loop is compiled
 i64 mt_base;                 // loop_depth at its start
 
-// #multithread  for i in a..b { body }
+// #multitask  for i in a..b { body }
 // The body becomes a separate routine inside this function's code ("worker"); __Mt::run starts
 // several threads that each run it for a part of a..b. Variables of the enclosing function are
 // reached through x26 (the enclosing frame); variables made inside the body live in the worker's frame.
@@ -1119,13 +1119,13 @@ void mt_new_form() {
     append_text(@txt, @rb);
     // the tokens of the old text up to the ++ are taken; the { stays in the source
     while !tok_is("++") && !tok_is("{") && tok_kind != T_EOF { next(); }
-    if !tok_is("++") { die("#multithread: the loop for i = a < b; i++ { ... } was expected"); }
+    if !tok_is("++") { die("#multitask: the loop for i = a < b; i++ { ... } was expected"); }
     push_macro(@txt);
     next();
 }
 
 void parse_mt_for() {
-    if mt_active == 1 { die("#multithread loops cannot be nested"); }
+    if mt_active == 1 { die("#multitask loops cannot be nested"); }
     mt_new_form();
     i64 for_mark = lcount;
     i64 lworker = new_label();
@@ -1134,11 +1134,11 @@ void parse_mt_for() {
     i64 lstep = new_label();
     i64 lend = new_label();
     next();                              // "for"
-    if tok_kind != T_IDENT || at_type() { die("#multithread needs a loop of the form  for i = a < b; i++ { ... }"); }
+    if tok_kind != T_IDENT || at_type() { die("#multitask needs a loop of the form  for i = a < b; i++ { ... }"); }
     char m_name[256];
     str_copy(@m_name, @tok_text, 256);
     next();
-    if !tok_is("in") { die("#multithread needs a loop of the form  for i = a < b; i++ { ... }"); }
+    if !tok_is("in") { die("#multitask needs a loop of the form  for i = a < b; i++ { ... }"); }
     next();
     // the range is worked out here, by the calling thread
     parse_expr();
@@ -1237,7 +1237,7 @@ void parse_mt_for() {
         mt_buf[mt_len] = ':';
         mt_buf[mt_len + 1] = 10;
         mt_len += 2;
-        if mt_len + (out_len - wcut) >= 1048000 { die("too many #multithread loops in one function"); }
+        if mt_len + (out_len - wcut) >= 1048000 { die("too many #multitask loops in one function"); }
         mk = wcut;
         while mk < out_len {
             mt_buf[mt_len] = out_buf[mk];
@@ -2664,7 +2664,7 @@ i64 defer_loop_base;         // loop_depth where it began
 // the last defer first; it sees the variables as they are then
 void parse_defer() {
     if in_defer > 0 { die("a defer cannot contain a defer"); }
-    if cur_in_func == 0 || mt_active == 1 { die("defer is used inside a function (not in a #multithread loop)"); }
+    if cur_in_func == 0 || mt_active == 1 { die("defer is used inside a function (not in a #multitask loop)"); }
     next();                              // "defer"
     i64 lskip = new_label();
     i64 ldef = new_label();
@@ -2695,7 +2695,7 @@ void parse_statement_inner() {
     }
     if mt_pending == 1 {
         mt_pending = 0;
-        if !tok_is("for") { die("#multithread must be followed by a for loop"); }
+        if !tok_is("for") { die("#multitask must be followed by a for loop"); }
         parse_mt_for();
         return;
     }
@@ -2773,7 +2773,7 @@ void parse_statement_inner() {
         next();
         expect(";");
         if in_defer > 0 && loop_depth <= defer_loop_base { die("a deferred statement cannot break out of a loop around it"); }
-        if mt_active == 1 && loop_depth - 1 == mt_base { die("break cannot be used in a #multithread loop (every iteration runs on its own)"); }
+        if mt_active == 1 && loop_depth - 1 == mt_base { die("break cannot be used in a #multitask loop (every iteration runs on its own)"); }
         leave_tries(try_depth - loop_try[loop_depth - 1]);
         ow_brkn += 1;
         ow_site = 3;
@@ -2797,7 +2797,7 @@ void parse_statement_inner() {
     }
     if tok_is("return") {
         if in_defer > 0 { die("a deferred statement cannot return"); }
-        if mt_active == 1 { die("return cannot be used inside a #multithread loop"); }
+        if mt_active == 1 { die("return cannot be used inside a #multitask loop"); }
         next();
         ow_retn += 1;
         i64 ret_mv = 0 - 1;
@@ -3129,6 +3129,7 @@ void parse_function() {
     cur_is_main = 0;
     if str_eq(@d_fname, "main") {
         cur_is_main = 1;
+        if x_os == 1 { note_call("rt_win_args"); }            // Windows: main is called after the library has made argc / argv from the command line
         // a .j file is a component to import, not a program
         i64 fl = str_len(@lvl_name + lx_depth * 128);
         if fl >= 2 && lvl_name[lx_depth * 128 + fl - 1] == 'j' && lvl_name[lx_depth * 128 + fl - 2] == '.' {

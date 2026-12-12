@@ -229,11 +229,11 @@ void cc_keys() {
 // a hash of the bytes of this compiler (its own file)
 i64 cc_self_hash() {
     i64 h = 1469598103934665603;
-    i64 fd = syscall(56, -100, "/proc/self/exe", 0, 0);
+    i64 fd = cos_open("/proc/self/exe", 0, 0);
     if fd < 0 { return h; }
     i64^ w = (i64^)@cc_fbuf;
     while true {
-        i64 n = syscall(63, fd, @cc_fbuf, 4194304);
+        i64 n = cos_read(fd, @cc_fbuf, 4194304);
         if n <= 0 { break; }
         i64 words = n / 8;
         i64 i = 0;
@@ -249,7 +249,7 @@ i64 cc_self_hash() {
         }
         h = cc_mix(h, n);
     }
-    syscall(57, fd);
+    cos_close(fd);
     return h;
 }
 
@@ -264,13 +264,13 @@ bool cc_mkdir_p(char^ dir) {
             i64 k = 0;
             while k < i { part[k] = dir[k]; k += 1; }
             part[i] = 0;
-            syscall(34, -100, @part, 493);
+            cos_mkdir(@part, 493);
         }
         i += 1;
     }
-    i64 fd = syscall(56, -100, dir, 16384, 0);
+    i64 fd = cos_open(dir, 16384, 0);
     if fd < 0 { return false; }
-    syscall(57, fd);
+    cos_close(fd);
     return true;
 }
 
@@ -331,7 +331,7 @@ void cc_die(char^ why) {
     write_err("jexcmp: cache: ");
     write_err(why);
     write_err(" (run without -cache, or delete the folder of the cache)\n");
-    syscall(93, 1);
+    cos_exit(1);
 }
 
 void cc_back() {
@@ -423,7 +423,7 @@ void cc_prepare() {
             if len > 0 && cc_fbuf[len - 1] == 10 {
                 cc_hit[f] = 1;
                 cc_hits += 1;
-                syscall(88, -100, @path, 0, 0);               // used now: the file is young
+                cos_touch(@path);               // used now: the file is young
             }
         }
         cc_put_range(@out_buf, prev, cc_from[f]);
@@ -512,7 +512,7 @@ void cc_finish() {
                     if ok {
                         cc_str_tmp(@tmp, n);
                         if write_file(@tmp, @as_src + st, cc_wlen - st) == 0 {
-                            syscall(38, -100, @tmp, -100, @path);
+                            cos_rename(@tmp, @path);
                             cc_stored += 1;
                         }
                     }
@@ -567,7 +567,7 @@ void cc_stat(char^ dir) {
         }
         f += 1;
     }
-    syscall(34, -100, dir, 493);
+    cos_mkdir(dir, 493);
     if write_file(@path, @cc_fbuf, n) != 0 { write_err("jexcmp: cannot write the cache list\n"); }
     write_err("cache: ");
     write_err_int(cc_n);
@@ -578,18 +578,18 @@ void cc_stat(char^ dir) {
 
 // jcmp -clean DIR: delete the files of the cache in DIR (*.fn, *.tmp, keys.txt); says how many
 void cc_clean(char^ dir) {
-    i64 fd = syscall(56, -100, dir, 16384, 0);
+    i64 fd = cos_open(dir, 16384, 0);
     if fd < 0 {
         write_err("jexcmp: -clean: there is no cache folder ");
         write_err(dir);
         write_err("\n");
-        syscall(93, 1);
+        cos_exit(1);
     }
     char buf[4096];
     i64 files = 0;
     i64 bytes = 0;
     while true {
-        i64 n = syscall(61, fd, @buf, 4096);
+        i64 n = cos_getdents(fd, @buf, 4096);
         if n <= 0 { break; }
         i64 pos = 0;
         while pos < n {
@@ -603,13 +603,13 @@ void cc_clean(char^ dir) {
                 append_text(@path, "/");
                 append_text(@path, name);
                 i64 st[18];
-                if syscall(79, -100, @path, @st, 0) == 0 { bytes += st[6]; }
-                if syscall(35, -100, @path, 0) == 0 { files += 1; }
+                if cos_stat(@path, @st) == 0 { bytes += st[6]; }
+                if cos_unlink(@path) == 0 { files += 1; }
             }
             pos += reclen;
         }
     }
-    syscall(57, fd);
+    cos_close(fd);
     write_err("jexcmp: cache ");
     write_err(dir);
     write_err(": ");
@@ -629,7 +629,7 @@ void cc_trim() {
         while ce[q] >= '0' && ce[q] <= '9' { cap = cap * 10 + (ce[q] - '0'); q += 1; }
     }
     cap = cap * 1048576;
-    i64 fd = syscall(56, -100, cc_dir, 16384, 0);
+    i64 fd = cos_open(cc_dir, 16384, 0);
     if fd < 0 { return; }
     i64^ sz = (i64^)@cc_edge;               // the arrays of the scan are free now: sizes and ages of the files
     i64^ tm = (i64^)@cc_edge + 131072 * 8;
@@ -637,7 +637,7 @@ void cc_trim() {
     i64 total = 0;
     char buf[4096];
     while true {
-        i64 n = syscall(61, fd, @buf, 4096);
+        i64 n = cos_getdents(fd, @buf, 4096);
         if n <= 0 { break; }
         i64 pos = 0;
         while pos < n {
@@ -650,7 +650,7 @@ void cc_trim() {
                 append_text(@path, "/");
                 append_text(@path, name);
                 i64 st[18];
-                if syscall(79, -100, @path, @st, 0) == 0 {
+                if cos_stat(@path, @st) == 0 {
                     sz[cnt] = st[6];
                     tm[cnt] = st[11];
                     total += st[6];
@@ -660,7 +660,7 @@ void cc_trim() {
             pos += reclen;
         }
     }
-    syscall(57, fd);
+    cos_close(fd);
     if total <= cap { return; }
     // delete the oldest first: the age limits get smaller until the folder is under 80% of the limit
     i64 now = unix_now_cc();
@@ -677,17 +677,17 @@ void cc_trim() {
 
 i64 unix_now_cc() {
     i64 ts[2];
-    syscall(113, 0, @ts);
+    cos_clock(0, @ts);
     return ts[0];
 }
 
 // delete the .fn files with a time before `limit`; gives the size that is left
 i64 cc_delete_older(i64 limit, i64 total, i64 target) {
-    i64 fd = syscall(56, -100, cc_dir, 16384, 0);
+    i64 fd = cos_open(cc_dir, 16384, 0);
     if fd < 0 { return total; }
     char buf[4096];
     while total > target {
-        i64 n = syscall(61, fd, @buf, 4096);
+        i64 n = cos_getdents(fd, @buf, 4096);
         if n <= 0 { break; }
         i64 pos = 0;
         while pos < n {
@@ -700,13 +700,13 @@ i64 cc_delete_older(i64 limit, i64 total, i64 target) {
                 append_text(@path, "/");
                 append_text(@path, name);
                 i64 st[18];
-                if syscall(79, -100, @path, @st, 0) == 0 && st[11] < limit {
-                    if syscall(35, -100, @path, 0) == 0 { total -= st[6]; }
+                if cos_stat(@path, @st) == 0 && st[11] < limit {
+                    if cos_unlink(@path) == 0 { total -= st[6]; }
                 }
             }
             pos += reclen;
         }
     }
-    syscall(57, fd);
+    cos_close(fd);
     return total;
 }

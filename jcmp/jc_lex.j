@@ -30,7 +30,7 @@ char lvl_name[2048];         // path of the file at each level (16 x 128)
 char inc_names[65536];        // paths already imported (64 x 128)
 i64 inc_count;
 i64 lvl_inst[16];            // 1 = the level is the text of a generic instance: its end is an end of items, not a return to the file below
-i64 mt_pending;              // 1 after #multithread until the for loop it belongs to is parsed
+i64 mt_pending;              // 1 after #multitask until the for loop it belongs to is parsed
 i64 cpu_loaded;              // 1 once `import cpu` has been read
 i64 simd_loaded;             // 1 once `import <simd>` has been read
 i64 lvl_lib[16];             // 1 for a level that is a built-in library (its warnings are not shown)
@@ -315,6 +315,7 @@ void predefine_constants() {
     if x_target == 32 { add_define("ARCH", "\"arm32\""); add_define("POINTER_BITS", "32"); }
     else if x_target == 64 { add_define("ARCH", "\"x64\""); add_define("POINTER_BITS", "64"); }
     else { add_define("ARCH", "\"arm64\""); add_define("POINTER_BITS", "64"); }
+    if x_os == 1 { add_define("OS", "\"win\""); } else { add_define("OS", "\"linux\""); }
     char vq[64];
     str_copy(@vq, "\"", 64);
     append_text(@vq, JCMP_VERSION);
@@ -580,7 +581,7 @@ void end_msg() {
         write_err(@num);
         write_err(" | ");
         color_reset();
-        syscall(64, 2, @src_bufs + a, e - a);
+        cos_write(2, @src_bufs + a, e - a);
         write_err("\n");
         set_color("[36m");
         write_err(" ");
@@ -624,7 +625,7 @@ void die_end() {
     if recover_on == 1 && err_count < 20 { throw "error already written"; }
     if err_count >= 20 { write_err("too many errors, the compiler stops here\n"); }
     err_summary();
-    syscall(93, 1);
+    cos_exit(1);
 }
 
 void die(char^ msg) {
@@ -818,7 +819,7 @@ void die_no_main(char^ path) {
     write_err(" no main function found in '");
     write_err(path);
     write_err("'\n  help: every program needs `void main()` or `int main()`\n");
-    syscall(93, 1);
+    cos_exit(1);
 }
 
 // text += the decimal digits of v (v >= 0)
@@ -865,7 +866,7 @@ void warn(char^ msg, char^ flag) {
         write_err(flag);
         write_err(", -st]");
         end_msg();
-        syscall(93, 1);
+        cos_exit(1);
     }
     begin_msg("warning");
     write_err(msg);
@@ -926,13 +927,13 @@ void sug_files(char^ path) {
         if slash == 0 { dir[0] = '/'; dir[1] = 0; }
         str_copy(@base, path + slash + 1, 128);
     }
-    i64 fd = syscall(56, -100, @dir, 0, 0);
+    i64 fd = cos_open(@dir, 0, 0);
     if fd < 0 { return; }
     char ents[4096];
     i64 guard = 0;
     while guard < 64 {
     guard += 1;
-    i64 got = syscall(61, fd, @ents, 4096);
+    i64 got = cos_getdents(fd, @ents, 4096);
     if got <= 0 { break; }
     i64 off = 0;
     while off < got {
@@ -954,7 +955,7 @@ void sug_files(char^ path) {
         off += reclen;
     }
     }
-    syscall(57, fd);
+    cos_close(fd);
     if sug_buf[0] != 0 && slash >= 0 {
         // the folder goes in front of the name
         char whole[256];
@@ -990,7 +991,7 @@ void die_file(char^ path) {
         write_err("'?\n");
     } else if e == 2 {
         char cwd[256];
-        i64 cl = syscall(17, @cwd, 256);
+        i64 cl = cos_getcwd(@cwd, 256);
         write_err("  help: check the spelling; looked in the folder ");
         if cl > 0 { write_err("'"); write_err(@cwd); write_err("'"); } else { write_err("(this one)"); }
         write_err("\n");
@@ -1471,7 +1472,7 @@ bool lib_find_dir() {
         return true;
     }
     char exe[256];
-    i64 en = syscall(78, -100, "/proc/self/exe", @exe, 200);
+    i64 en = cos_self_exe(@exe, 200);
     if en <= 0 { return false; }
     exe[en] = 0;
     i64 cut = en;
@@ -1511,7 +1512,7 @@ void lib_init(char^ ver) {
         write_err("  help: the folder named in JCMP_LIB (or Library next to the compiler) must be the lib folder of a release of jexcmp\n");
         err_count += 1;
         err_summary();
-        syscall(93, 1);
+        cos_exit(1);
     }
     while vn > 0 && (vb[vn - 1] == 10 || vb[vn - 1] == 13 || vb[vn - 1] == ' ') { vn -= 1; }
     vb[vn] = 0;
@@ -1542,7 +1543,7 @@ void lib_init(char^ ver) {
         write_err("  help: the ABI is the number that the compiler and its library must agree on; install the library of this compiler (jexcmp -update, or the install script)\n");
         err_count += 1;
         err_summary();
-        syscall(93, 1);
+        cos_exit(1);
     }
     if !str_eq(@vb, ver) {
         begin_msg("error");
@@ -1556,7 +1557,7 @@ void lib_init(char^ ver) {
         write_err("  help: a compiler and its library must be the same version; install them again together (jexcmp -update, or the install script)\n");
         err_count += 1;
         err_summary();
-        syscall(93, 1);
+        cos_exit(1);
     }
     lib_external = 1;
 }
@@ -1565,12 +1566,12 @@ void lib_init(char^ ver) {
 // The script comes from JCMP_INSTALL_URL (a mirror, or a file: address for tests) or from the public repository.
 void self_update(char^ version) {
     char exe[256];
-    i64 en = syscall(78, -100, "/proc/self/exe", @exe, 250);
-    if en <= 0 { write_err("jexcmp: -update cannot find where the compiler is\n"); syscall(93, 1); }
+    i64 en = cos_self_exe(@exe, 250);
+    if en <= 0 { write_err("jexcmp: -update cannot find where the compiler is\n"); cos_exit(1); }
     exe[en] = 0;
     i64 cut = en;
     while cut > 0 && exe[cut - 1] != '/' { cut -= 1; }
-    if cut <= 1 { write_err("jexcmp: -update cannot find the folder of the compiler\n"); syscall(93, 1); }
+    if cut <= 1 { write_err("jexcmp: -update cannot find the folder of the compiler\n"); cos_exit(1); }
     exe[cut - 1] = 0;
     char^ url = env_get("JCMP_INSTALL_URL");
     if url == null || url[0] == 0 { url = "https://raw.githubusercontent.com/C2k-studio/Jexcmp/main/install.sh"; }
@@ -1598,7 +1599,7 @@ void self_update(char^ version) {
     append_text(@script, "; r=$?; rm -f \"$T\"; exit $r");
     i64 k = 0;
     while script[k] != 0 {
-        if script[k] == 10 { write_err("jexcmp: -update: a name has a line break in it\n"); syscall(93, 1); }
+        if script[k] == 10 { write_err("jexcmp: -update: a name has a line break in it\n"); cos_exit(1); }
         k += 1;
     }
     write_err("jexcmp: updating the compiler and its library together ...\n");
@@ -1617,22 +1618,22 @@ void self_update(char^ version) {
     av[1] = (i64)"-c";
     av[2] = (i64)@script;
     av[3] = 0;
-    i64 pid = syscall(220, 17, 0, 0, 0, 0);
+    i64 pid = cos_fork();
     if pid == 0 {
         if prefix != null && str_len(prefix) < 150 {
             str_copy(@shp, prefix, 150);
             append_text(@shp, "/bin/sh");
-            syscall(221, @shp, @av, @envp);
+            cos_exec(@shp, @av, @envp);
         }
-        syscall(221, "/bin/sh", @av, @envp);
-        syscall(221, "/system/bin/sh", @av, @envp);
-        syscall(221, "/usr/bin/sh", @av, @envp);
-        syscall(93, 127);
+        cos_exec("/bin/sh", @av, @envp);
+        cos_exec("/system/bin/sh", @av, @envp);
+        cos_exec("/usr/bin/sh", @av, @envp);
+        cos_exit(127);
     }
     i64 status = 0;
-    syscall(260, pid, @status, 0, 0);
-    if status != 0 { write_err("jexcmp: -update failed; nothing was changed unless the lines above say so\n"); syscall(93, 1); }
-    syscall(93, 0);
+    cos_wait(pid, @status, 0, 0);
+    if status != 0 { write_err("jexcmp: -update failed; nothing was changed unless the lines above say so\n"); cos_exit(1); }
+    cos_exit(0);
 }
 
 // the text of the library file name.j is added to the library "file" that is being made (see the push_ functions)
@@ -1643,7 +1644,7 @@ void lib_missing() {
     write_err("  help: in exshell:  ex install jexcmp   elsewhere:  jexcmp -update  or the install script\n");
     err_count += 1;
     err_summary();
-    syscall(93, 1);
+    cos_exit(1);
 }
 
 void ext_put(char^ name) {
@@ -1663,7 +1664,7 @@ void ext_put(char^ name) {
         write_err("  help: the library folder is damaged or incomplete; install the compiler and its library again (jexcmp -update)\n");
         err_count += 1;
         err_summary();
-        syscall(93, 1);
+        cos_exit(1);
     }
     alias_i64(@src_bufs + cur_base + cur_len, n);
     cur_len += n;
@@ -1752,9 +1753,9 @@ i64 source_ext_len(char^ b, i64 n) {
 }
 
 bool file_exists(char^ p) {
-    i64 fd = syscall(56, -100, p, 0, 0);
+    i64 fd = cos_open(p, 0, 0);
     if fd < 0 { return false; }
-    syscall(57, fd);
+    cos_close(fd);
     return true;
 }
 
@@ -1818,7 +1819,7 @@ bool find_library(char^ rel, char^ out) {
         i64 p = 0;
         while true {
             i64 n = 0;
-            while jp[p] != 0 && jp[p] != ':' && n < 250 {
+            while jp[p] != 0 && jp[p] != cos_path_sep() && n < 250 {
                 one[n] = jp[p];
                 n += 1;
                 p += 1;
@@ -1837,7 +1838,7 @@ bool find_library(char^ rel, char^ out) {
         if try_lib_dir(@hd, rel, out) { return true; }
     }
     char exe[256];
-    i64 en = syscall(78, -100, "/proc/self/exe", @exe, 200);
+    i64 en = cos_self_exe(@exe, 200);
     if en > 0 {
         exe[en] = 0;
         i64 cut = en;
@@ -1999,7 +2000,7 @@ bool show_library(char^ name) {
         push_lib(name);
     }
     else { return false; }
-    syscall(64, 1, @src_bufs + cur_base, cur_len);
+    cos_write(1, @src_bufs + cur_base, cur_len);
     return true;
 }
 
@@ -2919,7 +2920,7 @@ void next() {
             next();
             return;
         }
-        if str_eq(@dw, "multithread") {
+        if str_eq(@dw, "multitask") || str_eq(@dw, "multithread") {   // #multithread is the old name of #multitask (owner 2026-12-12), still accepted
             mt_pending = 1;              // the next statement must be a for loop: its iterations run on several threads
             next();
             return;

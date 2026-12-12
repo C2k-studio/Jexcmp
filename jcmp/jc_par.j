@@ -17,7 +17,7 @@ i64 prog_last_ms;
 
 void prog_write(i64 pct, char^ stage, char^ cores) {
     if prog_on == 0 { return; }
-    i64 fd = syscall(56, -100, @prog_path, 577, 420);
+    i64 fd = cos_open(@prog_path, 577, 420);
     if fd < 0 { return; }
     char b[300];
     i64 n = 0;
@@ -37,8 +37,8 @@ void prog_write(i64 pct, char^ stage, char^ cores) {
     if cores[0] == 0 { b[n] = '-'; n += 1; }
     while cores[i] != 0 && n < 280 { b[n] = cores[i]; n += 1; i += 1; }
     b[n] = 10; n += 1;
-    syscall(64, fd, @b, n);
-    syscall(57, fd);
+    cos_write(fd, @b, n);
+    cos_close(fd);
 }
 
 // the stage that tm_stage names has just ended
@@ -70,7 +70,7 @@ i64 par_cores() {
     char mask[128];
     i64 k = 0;
     while k < 128 { mask[k] = 0; k += 1; }
-    i64 got = syscall(123, 0, 128, @mask, 0, 0);                  // sched_getaffinity: the cores this process may use
+    i64 got = cos_affinity(128, @mask);                  // sched_getaffinity: the cores this process may use
     i64 total = 0;
     if got > 0 {
         i64 i = 0;
@@ -153,7 +153,7 @@ void par_pass(i64 which) {
     }
     i64 slot = out_len + out_len / 2 + 524288 + 64 + 8 * 2 * 65536;           // the text, then the numbers of the functions
     slot = (slot + 4095) / 4096 * 4096;
-    char^ shm = (char^)syscall(222, 0, slot * n, 3, 33, -1, 0);                // mmap: shared and anonymous
+    char^ shm = (char^)cos_shared(slot * n);                // mmap: shared and anonymous
     if (i64)shm < 0 && (i64)shm > -4096 {
         if which == 0 { ir_run_loop(); } else { regs_run_loop(); }
         par_close_open();
@@ -164,7 +164,7 @@ void par_pass(i64 which) {
     i64 k = 0;
     bool failed = false;
     while k < n {
-        i64 pid = syscall(220, 17, 0, 0, 0, 0);                                 // fork (clone with SIGCHLD)
+        i64 pid = cos_fork();                                 // fork (clone with SIGCHLD)
         if pid == 0 {
             par_n = n;
             par_k = k;
@@ -174,7 +174,7 @@ void par_pass(i64 which) {
             if which == 0 { ir_run_loop(); } else { regs_run_loop(); }
             par_close_open();
             char^ m = shm + slot * k;
-            if out_len + 32 + 16 * 65536 >= slot { syscall(94, 1); }                   // the text does not fit: the parent does it again on one core
+            if out_len + 32 + 16 * 65536 >= slot { cos_exit(1); }                   // the text does not fit: the parent does it again on one core
             par_put(m, 0, out_len);
             par_put(m, 8, label_no - (base_label + (k + 1) * 10000000));      // the number of labels made
             par_put(m, 16, par_fidx);
@@ -188,7 +188,7 @@ void par_pass(i64 which) {
             i64 text_at = 32 + 16 * 65536;
             i64 c = 0;
             while c < out_len { m[text_at + c] = out_buf[c]; c += 1; }
-            syscall(94, 0);                                                    // exit_group
+            cos_exit(0);                                                    // exit_group
         }
         if pid < 0 { failed = true; break; }
         pids[k] = pid;
@@ -199,7 +199,7 @@ void par_pass(i64 which) {
     if prog_on == 0 {
         k = 0;
         while k < started {
-            syscall(260, pids[k], @status, 0, 0);                              // wait4
+            cos_wait(pids[k], @status, 0, 0);                              // wait4
             if status != 0 { failed = true; }
             k += 1;
         }
@@ -214,7 +214,7 @@ void par_pass(i64 which) {
             k = 0;
             while k < started {
                 if reaped[k] == 0 {
-                    i64 r = syscall(260, pids[k], @status, 1, 0);                // wait4 with WNOHANG
+                    i64 r = cos_wait(pids[k], @status, 1, 0);                // wait4 with WNOHANG
                     if r == pids[k] {
                         reaped[k] = 1;
                         alive -= 1;
@@ -245,12 +245,12 @@ void par_pass(i64 which) {
             if alive > 0 {
                 ts[0] = 0;
                 ts[1] = 40000000;
-                syscall(101, @ts, 0);                                          // nanosleep 40 ms
+                cos_sleep(@ts, 0);                                          // nanosleep 40 ms
             }
         }
     }
     if failed {
-        syscall(215, shm, slot * n);                                           // munmap
+        cos_unshare(shm, slot * n);                                           // munmap
         par_fidx = 0;
         par_open = 0 - 1;
         regs_len = 0;
@@ -266,7 +266,7 @@ void par_pass(i64 which) {
         k += 1;
     }
     if failed || nf <= 0 || nf >= 65535 {
-        syscall(215, shm, slot * n);
+        cos_unshare(shm, slot * n);
         par_fidx = 0;
         par_open = 0 - 1;
         regs_len = 0;
@@ -307,7 +307,7 @@ void par_pass(i64 which) {
     while t < w { out_buf[t] = regs_buf[t]; t += 1; }
     out_len = w;
     label_no = base_label + acc;
-    syscall(215, shm, slot * n);
+    cos_unshare(shm, slot * n);
 }
 
 // copy src[from, to) to dst at w; a label made by a child (a number from base + 10000000 on) gets its short number

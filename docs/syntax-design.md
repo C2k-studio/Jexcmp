@@ -379,10 +379,10 @@ void main() {
 ### ⚠️ ยังไม่ได้ออกแบบ (ค้างต่อจากนี้)
 - [ ] ThreadPool (งานหนักจำนวนมาก) — เลื่อนไว้ก่อน ไม่จำเป็นสำหรับ bootstrap
 
-### 12c. `#multithread` — Directive สำหรับ parallel loop (ยืนยันแล้ว)
+### 12c. `#multitask` — Directive สำหรับ parallel loop (ยืนยันแล้ว)
 
 ```c
-#multithread
+#multitask
 for i in 0..1000 {
     process(tasks[i]);
 }
@@ -2650,3 +2650,8 @@ async void consumer() { loop { Option<int> v = await jobs.recv(); if v.is_none()
 **131.2 `Mem` is folded into the standard library (owner answer 2026-12-07).** CPU and memory words need no separate import: `#import <stdlib>` brings them. The names open with `using stdlib::mem;` (the group), `using stdlib::cpu;`, or one function alone, `using stdlib::alloc;` (any function of `Mem`, `Cpu`, `Sys`, `Str`, `Math`, `File`; the others of its group stay closed). A `using` inside a function closes at its end. The qualified `Mem::alloc` keeps working. The teaching texts stop saying `Mem`; the reference is `docs/MEMORY.md`. **Built (test t715).**
 
 **131.3 `airn FILE.jex -psr` opens a public server until it is stopped.** `-psr` is the word of the owner ("open server"). Decided shape: listens on `0.0.0.0` (all interfaces), port `-p N` (default 8080); prints every address people can use (the local and the hotspot addresses) when it starts; each request is one line in the log; stops on Ctrl-C or `airn stop`. Without `-psr` the server listens on `127.0.0.1` only (off by default). It serves only the project folder and the routes the program declares, never a path outside them. A tunnel to the internet (a name outside the local network) is NOT part of it; it is a later step that needs a service chosen by the owner.
+
+
+## #multitask replaces #multithread (owner decision, 2026-12-12)
+
+`#multitask` is the directive of a loop whose iterations run in parallel (it was `#multithread`). The old name is still accepted, so no program breaks; new text and lessons use `#multitask`. Same rules (no break/return/defer inside, no nesting).

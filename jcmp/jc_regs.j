@@ -8,7 +8,7 @@
 // it is a plain 8-byte value, (2) every use of it is exactly one of the two forms above (no address is taken, no byte or word
 // access) and (3) the function does not use the frame in a way that needs the memory: no defer (a piece of code that is called from
 // other places of the function),
-// no worker of a #multithread loop (x26), no copy of x29. The registers are saved at the start and given back at the end of the
+// no worker of a #multitask loop (x26), no copy of x29. The registers are saved at the start and given back at the end of the
 // function (callee-saved: x19..x25 are not used by anything else). A function that has a try keeps its variables in the frame, and
 // puts x19..x25 / d8..d15 back as they were when the try began when it catches (a throw jumps over the frames in between without
 // giving their registers back; jc_stmt.j parse_try). Lines ";H" are always removed. -noregs switches the pass off.
@@ -980,7 +980,7 @@ void rg_function(i64 is_main) {
     i64 pw = 0;
     while pw < 8192 {
         if rg_pin[pw] > 0 && rg_slotreg[pw] == 0 && rg_tot[pw] > 0 {
-            die("a pinned variable (int n @ x19) could not be kept in its register: its address is used, or the function has a register { } block, defer, try or a #multithread loop");
+            die("a pinned variable (int n @ x19) could not be kept in its register: its address is used, or the function has a register { } block, defer, try or a #multitask loop");
         }
         pw += 1;
     }
@@ -1411,6 +1411,7 @@ i64 pt_vstamp;
 bool pt_dead(i64 idx, i64 r, i64 budget) {
     if budget == 40 { pt_steps = 400; pt_vstamp += 1; }                  // a new question: the whole search may take 400 lines
     if budget == 41 { pt_steps = 6000; pt_vstamp += 1; }                 // a new question that may look at a whole big function
+    bool ending = false;                                                 // `mov x8, 94` was seen: the next svc ends the program
     while pt_steps > 0 {
         if idx >= pt_n { return false; }
         pt_steps -= 1;
@@ -1446,7 +1447,10 @@ bool pt_dead(i64 idx, i64 r, i64 budget) {
         }
         if pt_mn(3, "bl") && pt_op(3, 0, "__panic") { return r != 0; }       // __panic(x0) never comes back and reads only x0
         if pt_mn(3, "ret") { return r != 0; }                // only x0 carries the result
-        if pt_mn(3, "mov") && pt_op(3, 0, "x8") && (pt_op(3, 1, "94") || pt_op(3, 1, "93")) { return r != 0; }       // the program ends: only x0 (the exit code) is read
+        // the program ends: only x0 (the exit code) is read. The call is not yet made at `mov x8, 94`: the lines up to `svc` may still read r
+        // (`mov x8, 94; mov x0, x1; svc 0` read x1 and the old rule said it was dead: t698 gave exit code 255)
+        if pt_mn(3, "mov") && pt_op(3, 0, "x8") && (pt_op(3, 1, "94") || pt_op(3, 1, "93")) { ending = true; idx += 1; continue; }
+        if pt_mn(3, "svc") && ending { return r != 0; }
         if pt_mn(3, "blr") && pt_no[3] >= 1 && pt_rd(3, 0, r) { return false; }          // the address of the call is read
         // the runtime routines that take few arguments: the argument registers above them are not read by the call, and the call clobbers them
         if r >= 1 && r <= 7 && pt_mn(3, "bl") && r >= pt_call_args(3) { return true; }

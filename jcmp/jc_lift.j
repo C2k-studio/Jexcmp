@@ -2688,7 +2688,7 @@ void ir_pipeline(char^ name_) {
             i64 vz0 = vz_count;
             i64 ss0 = ss_total;
             if (ir_opt & 8388608) == 0 && (ir_opt & 268435456) != 0 && !lf_has_heap() { op_licm_exprs(); }      // the invariant parts of the addresses go into cells before the vectoriser looks (a[(y + 1) * w + x])
-            if (ir_opt & 549755813888) != 0 { ir_print(); syscall(64, 2, @ir_pbuf, ir_plen); }      // -irdbg 549755813888: the IR that the vectoriser sees (and again after the cells were promoted)
+            if (ir_opt & 549755813888) != 0 { ir_print(); cos_write(2, @ir_pbuf, ir_plen); }      // -irdbg 549755813888: the IR that the vectoriser sees (and again after the cells were promoted)
             if (ir_opt & 268435456) != 0 {
                 op_vectorize();
                 rp_stage(4);
@@ -2721,7 +2721,7 @@ void ir_pipeline(char^ name_) {
                     if (ir_opt & 4) != 0 { op_clean_run(); }
                 }
             }
-            if (ir_opt & 549755813888) != 0 { ir_print(); syscall(64, 2, @ir_pbuf, ir_plen); }      // -irdbg 549755813888: the IR after the cells were promoted
+            if (ir_opt & 549755813888) != 0 { ir_print(); cos_write(2, @ir_pbuf, ir_plen); }      // -irdbg 549755813888: the IR after the cells were promoted
             if (ir_opt & 8) != 0 && (ir_opt & 281474976710656) == 0 {
                 // floats that went through a whole number register for no reason (jc_opt.j op_f32fwd): after the copies and the nops were cleaned
                 i64 ff0 = ff_changes;
@@ -2861,7 +2861,7 @@ void ir_run_loop() {
                 }
                 if (ir_opt & 2097152) != 0 {
                     ir_print();
-                    syscall(64, 2, @ir_pbuf, ir_plen);
+                    cos_write(2, @ir_pbuf, ir_plen);
                 }
                 if x_target == 32 { a32_function(); } else { x64_function(); }
                 i = p;
@@ -2884,7 +2884,7 @@ void ir_run_loop() {
                 }
                 if ir_mode == 3 || (ir_opt & 2097152) != 0 {
                     ir_print();
-                    syscall(64, 2, @ir_pbuf, ir_plen);
+                    cos_write(2, @ir_pbuf, ir_plen);
                 }
                 if ir_mode == 2 && op_changed == 1 && lf_lifted > ir_min && lf_lifted <= ir_max {
                     if ir_max < 1000000 { ir_say("lowering ", @ir_stat_fn, ""); }

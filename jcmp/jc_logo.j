@@ -241,7 +241,7 @@ void lg_cdate(i64 sec) {
 // the seconds since 1970 now (the clock of the computer, UTC)
 i64 lg_unix() {
     char ts[16];
-    syscall(113, 0, @ts);
+    cos_clock(0, @ts);
     i64 sec = 0;
     i64 k = 7;
     while k >= 0 {
@@ -336,7 +336,7 @@ void lg_read_size() {
     char ws[8];
     lg_cols = 80;
     lg_rows = 24;
-    if syscall(29, 1, 21523, @ws) == 0 {
+    if cos_ioctl(1, 21523, @ws) == 0 {
         i64 r = (ws[0] & 255) | ((ws[1] & 255) << 8);
         i64 c = (ws[2] & 255) | ((ws[3] & 255) << 8);
         if r >= 5 { lg_rows = r; }
@@ -457,7 +457,7 @@ void lg_show() {
         }
         n += 1;
     }
-    syscall(64, 1, @lg_buf, lg_len);
+    cos_write(1, @lg_buf, lg_len);
 }
 
 // true if a line was typed (nothing is waited for; the terminal is not changed)
@@ -475,15 +475,15 @@ bool lg_key() {
         i += 1;
     }
     pfd[4] = 1;
-    if syscall(73, @pfd, 1, @ts, 0, 8) <= 0 { return false; }
+    if cos_ppoll(@pfd, 1, @ts, 0, 8) <= 0 { return false; }
     if (pfd[6] & 1) == 0 { return false; }
     char b[64];
-    return syscall(63, 0, @b, 64) > 0;
+    return cos_read(0, @b, 64) > 0;
 }
 
 i64 lg_now() {
     char ts[16];
-    syscall(113, 1, @ts);                                   // the clock that only goes forward
+    cos_clock(1, @ts);                                   // the clock that only goes forward
     i64 sec = 0;
     i64 nsec = 0;
     i64 k = 7;
@@ -505,7 +505,7 @@ void lg_sleep_ns(i64 ns) {
         ts[8 + k] = (nsec >> (8 * k)) & 255;
         k += 1;
     }
-    syscall(101, @ts, 0);
+    cos_sleep(@ts, 0);
 }
 
 // the vector (x, y, z) turned about the axis of the Earth by the angle a: the result is in lg_vx, lg_vy, lg_vz

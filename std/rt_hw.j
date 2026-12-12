@@ -34,8 +34,8 @@ struct Cpu {
             char^ msg = "this program needs the CPU extension crc32 (#require cpu \"crc32\"), and this CPU does not have it\n";
             i64 n = 0;
             while msg[n] != 0 { n += 1; }
-            syscall(SYS_WRITE, 2, msg, n);
-            syscall(SYS_EXIT, 1);
+            rt_write(2, msg, n);
+            rt_exit(1);
         }
     }
     static void speculation_barrier() { __cpu_speculation_barrier(); }   // nothing after it runs ahead of the branches before it (dsb nsh + isb; Spectre)

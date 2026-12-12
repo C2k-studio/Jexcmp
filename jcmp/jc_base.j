@@ -133,11 +133,11 @@ i64 err_line;
 i64 err_col;
 
 void write_out(char^ s) {
-    syscall(64, 1, s, str_len(s));
+    cos_write(1, s, str_len(s));
 }
 
 void write_err(char^ s) {
-    syscall(64, 2, s, str_len(s));
+    cos_write(2, s, str_len(s));
 }
 
 // colours for messages (ANSI): used when standard error is a terminal (or with -color)
@@ -205,7 +205,7 @@ i64 x_time;                  // hidden flag -xtime: the time of each stage of th
 i64 tm_ts[2];
 i64 tm_last;
 i64 tm_now() {
-    syscall(113, 1, @tm_ts);
+    cos_clock(1, @tm_ts);
     return tm_ts[0] * 1000000 + tm_ts[1] / 1000;
 }
 i64 x_badasm;                // hidden flag -xbadasm: puts a line into the text that the assembler cannot read
@@ -241,10 +241,10 @@ i64 bare_mode;               // 1: the file starts with #!library: nothing is ad
 i64 file_errno;              // why the last read_file failed: the number of the system error (2 no such file, 13 no right, 21 a folder ...)
 i64 read_file(char^ path, char^ dst, i64 cap) {
     file_errno = 0;
-    i64 fd = syscall(56, -100, path, 0, 0);
+    i64 fd = cos_open(path, 0, 0);
     if fd < 0 { file_errno = 0 - fd; return -1; }
-    i64 n = syscall(63, fd, dst, cap - 1);
-    syscall(57, fd);
+    i64 n = cos_read(fd, dst, cap - 1);
+    cos_close(fd);
     if n < 0 { file_errno = 0 - n; return -1; }
     dst[n] = 0;
     return n;
@@ -252,10 +252,10 @@ i64 read_file(char^ path, char^ dst, i64 cap) {
 
 // write buf[0..len) to a new file (mode 0755); returns 0 or -1
 i64 write_file(char^ path, char^ buf, i64 len) {
-    i64 fd = syscall(56, -100, path, 577, 493);
+    i64 fd = cos_open(path, 577, 493);
     if fd < 0 { return -1; }
-    i64 n = syscall(64, fd, buf, len);
-    syscall(57, fd);
+    i64 n = cos_write(fd, buf, len);
+    cos_close(fd);
     if n != len { return -1; }
     return 0;
 }
@@ -277,6 +277,7 @@ i64 allow_syscall;               // #allow syscall: no warning about syscall(num
 i64 x_allreach;                  // -xall
 
 i64 lam_seq;                     // the number of the next lambda (__lambda_<n>); the tree reads it to name the lambdas of a body
+i64 x_os;                        // 1: -target win64 (a Windows exe: the PE writer of jc_x64g.j; the OS constant is "win"), 0: Linux
 i64 x_target;                    // 32: -target arm32 (the ARM32 back end, jc_a32.j)
 i64 x_dyn;                       // 1: -dyn, a program that is a dynamic executable (it loads libc.so and libdl.so and can call the libraries of the system)
 i64 x_lib;                       // 1: -l, the program is a shared library (.so) with the functions marked `export`

@@ -16,14 +16,22 @@ What jexcmp does not do, or does less well, today. A limit that has a workaround
 * `int` is a 32-bit number (`int + int` wraps around at 32 bits, `i32` is another name of it); `i64` is the 64-bit number. An address that is turned into a number needs `i64` (`(i64)p`), because `(int)p` cuts it.
 * The benchmarks of the repository are within 1.5 times of `clang -O2`, except a loop that divides the counter by a constant (3.6 times): clang proves that the counter fits in 32 bits and vectorizes the division.
 * Measured on the phone against `clang -O2` (interleaved, the phone changes speed with its load, so only ratios count; the numbers are from 2026-11-05 on the development branch, not yet released): updating a float array 0.8x, integer sum about 1.1x, sieve 0.9x, small arrays 1.5x, matrix multiply (`c[i*n+j] += a*b`, row form) about 1.9x and the plain triple loop about 1.6x to 2.5x, because Jex does not yet use several independent accumulators; struct temporaries (`vec3`) about 1.5x. Loops over arrays are vectorised with NEON when the compiler can show that the arrays do not overlap or can test it at run time.
+* A function whose local array is bigger than 64 KB gets no registers for the variables declared after the array (every use goes through the frame): keep big arrays global or on the heap.
 * Training a model on the phone: use `<xtorch>` (`matmul_fast`, float32, threads) for the heavy part; plain loops are slower than a tuned kernel.
 
 ## Language
 * No separate compilation: a program is compiled from all its sources into one executable (the cache keeps the code of the functions that did not change).
-* A `#multithread` loop cannot be nested, and its body may not use `try`.
+* A `#multitask` loop cannot be nested, and its body may not use `try`.
 * Interfaces (`itf`): a struct has one base or one interface, not both and not several (planned).
 * **The type of a pointer does not include its depth:** `T^` and `T^^` (and two structs of the same size) are not told apart when an argument is checked, so `f(@p)` with `p` already a `T^` given to a parameter `T^` compiles and reads garbage. Be careful with `@` of a pointer variable (the checks of the types of arguments are being moved into the tree of the compiler).
 * **A struct that holds a `String` or an array and has no `free(self)` does not free what it holds** (the memory of its fields is lost when the variable ends). The compiler warns about it (`-Wstruct-no-free`, in the next release). Add `void free(self) { ... }`; the struct is then moved, not copied, and a function that only looks at one takes a pointer.
+* **A struct cannot give a `Result` (or an `Option`) of itself from its own functions** (`static Result<Point, Error> parse(...)` inside `struct Point` stops with `a type was expected, but found 'Point'`). Workaround: a second struct holds the functions that make the value (`WebSocket` and `Ws::connect`, `DateTime` and `Dt::parse`).
+* **A global `String` cannot have an initial value** (`String name = "";` at file level is an error): write `String name;` and give it its value in `main` before you read it.
+* **A function cannot take a `String` by pointer** (`String^` is not a type): return the new String, or keep it in a struct, or use a `String[]`.
+* **`unwrap()` and `take()` of a `Result<String, Error>` or an `Option<String>` lose 48 bytes under `jexcmp -d`** (a bug that is being fixed): read the value through `switch` (`Result::Ok(s): { ... }`) when you want a clean `-d` run.
+* **A text literal is at most 999 characters;** a longer text is built from pieces with `+` or read from a file.
+* The operator `?` needs a `Result` or an `Option` in front of it, and the function that uses it must give a `Result` or an `Option` itself.
+* The two forms of the `for` loop (`for i = 0 < n; i++ { }` and `for x in a..b { }`) cannot be mixed in one loop; a loop with two counters is written with a `while` or a nested loop.
 * No `async` / `await` yet; threads are in `<cpu>` (`Thread`, `Mutex`, `Atomic`).
 
 ## Library

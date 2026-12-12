@@ -321,7 +321,7 @@ What is **not** in the target: beating C with `-O3 -march=native`, auto-parallel
 
 ## 8. Threads
 
-- **`#multithread`** before a `for i in a..b` loop shares the iterations among the cores (at most 16 parts). The body must not touch the same data from two iterations, or it must use a `Mutex`. It may not contain `break`, `return`, or another `#multithread`. The example is in `docs/LANGUAGE.md`.
+- **`#multitask`** before a `for i in a..b` loop shares the iterations among the cores (at most 16 parts). The body must not touch the same data from two iterations, or it must use a `Mutex`. It may not contain `break`, `return`, or another `#multitask`. The example is in `docs/LANGUAGE.md`.
 - **Threads by hand:** `create(fn, arg)` starts a thread and `join()` waits for it. `std/xtorch.j` does this in `Tensor32::matmul` for big products: it makes up to four threads, each computes a range of rows (`create(mm_rows, (void^)t)`), and then it joins them.
 - The thresholds in `std/xtorch.j` (read from the file): `Tensor32::matmul` runs on one thread below 2,500,000 multiply-adds (a 2-row kernel when `n` is a multiple of 4, else the plain loop). At or above that it packs the numbers and uses four threads, unless the product has fewer than 16 rows. `Tensor::matmul_fast` uses the plain loop below 32,768 multiply-adds.
 - The file comment says that the threads give about 3.5 times the one-core speed (`bench/dot.jex`). That is the file author's measurement; it is not measured on this page.

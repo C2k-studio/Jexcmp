@@ -10,7 +10,7 @@ void __flush() {
     g[110] = 0;
     i64 off = 0;
     while off < n {
-        i64 r = syscall(SYS_WRITE, 1, (char^)(__gl() + 896 + off), n - off);
+        i64 r = rt_write(1, (char^)(__gl() + 896 + off), n - off);
         if r <= 0 { break; }
         off += r;
     }
@@ -19,7 +19,7 @@ void __flush() {
 // the same as write(fd, p, n) for the program's output
 void __wr(i64 fd, char^ p, i64 n) {
     if fd != 1 {
-        syscall(SYS_WRITE, fd, p, n);
+        rt_write(fd, p, n);
         return;
     }
     i64^ g = (i64^)__gl();
@@ -27,13 +27,13 @@ void __wr(i64 fd, char^ p, i64 n) {
     if mode == 0 {
         char t[64];
         mode = 1;
-        if syscall(SYS_IOCTL, 1, 21505, @t) == 0 { mode = 2; }
+        if rt_ioctl(1, 21505, @t) == 0 { mode = 2; }
         g[111] = mode;
     }
     if mode == 2 {
         i64 off = 0;
         while off < n {
-            i64 r = syscall(SYS_WRITE, 1, p + off, n - off);
+            i64 r = rt_write(1, p + off, n - off);
             if r <= 0 { break; }
             off += r;
         }
@@ -43,7 +43,7 @@ void __wr(i64 fd, char^ p, i64 n) {
     if n >= 16384 {
         i64 off2 = 0;
         while off2 < n {
-            i64 r2 = syscall(SYS_WRITE, 1, p + off2, n - off2);
+            i64 r2 = rt_write(1, p + off2, n - off2);
             if r2 <= 0 { break; }
             off2 += r2;
         }

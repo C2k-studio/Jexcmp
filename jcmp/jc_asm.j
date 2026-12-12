@@ -65,11 +65,11 @@ void as_fail_internal() {
     i64 b = a;
     while b < as_src_len && as_src[b] != 10 && b - a < 200 { b += 1; }
     char m1[96] = "internal error: the assembler could not read this line of the code written by jexcmp:\n  ";
-    syscall(64, 2, @m1, 86);
-    syscall(64, 2, @as_src[a], b - a);
+    cos_write(2, @m1, 86);
+    cos_write(2, @as_src[a], b - a);
     char m2[200] = "\nThis is a bug in jexcmp, not in your program. Please report it with your source file (jexcmp file.jex -o out -emit-asm file.s keeps the text).\n";
-    syscall(64, 2, @m2, 139);
-    syscall(93, 1);
+    cos_write(2, @m2, 139);
+    cos_exit(1);
 }
 
 void as_fail() {
@@ -88,14 +88,14 @@ void as_fail() {
         i += 1;
     }
     char msg[48] = "j2k_asm: error at line ";
-    syscall(64, 2, @msg, 23);
+    cos_write(2, @msg, 23);
     as_print_dec(line);
     char m2[16] = ", column ";
-    syscall(64, 2, @m2, 9);
+    cos_write(2, @m2, 9);
     as_print_dec(col);
     char m3[32] = ": parse or I/O error\n";
-    syscall(64, 2, @m3, 22);
-    syscall(93, 1);
+    cos_write(2, @m3, 22);
+    cos_exit(1);
 }
 
 void as_print_dec(i64 v) {
@@ -114,7 +114,7 @@ void as_print_dec(i64 v) {
     while n > 0 {
         n -= 1;
         one[0] = digits[n];
-        syscall(64, 2, @one, 1);
+        cos_write(2, @one, 1);
     }
 }
 
@@ -2270,30 +2270,30 @@ void as_lib_layout() {
 
 // write the library: the headers, the code, the tables, and zeros up to the page of the global area
 void as_write_so(char^ path) {
-    i64 out = syscall(56, -100, path, 577, 493);
+    i64 out = cos_open(path, 577, 493);
     if out < 0 {
         char e1[48] = "cannot write the library file '";
-        syscall(64, 2, @e1, 31);
+        cos_write(2, @e1, 31);
         i64 pn = 0;
         while path[pn] != 0 { pn += 1; }
-        syscall(64, 2, path, pn);
+        cos_write(2, path, pn);
         char e2[96] = "' (a folder with that name, or no permission?)\n";
-        syscall(64, 2, @e2, 48);
-        syscall(93, 1);
+        cos_write(2, @e2, 48);
+        cos_exit(1);
     }
-    syscall(64, out, @as_so_hdr, as_h());
-    syscall(64, out, @as_code, as_pos);
-    syscall(64, out, @as_so_zero, as_so_m0 - (as_h() + as_pos));
-    syscall(64, out, @as_so_meta, as_so_metalen);
+    cos_write(out, @as_so_hdr, as_h());
+    cos_write(out, @as_code, as_pos);
+    cos_write(out, @as_so_zero, as_so_m0 - (as_h() + as_pos));
+    cos_write(out, @as_so_meta, as_so_metalen);
     i64 rest = as_so_v - (as_so_m0 + as_so_metalen);
     while rest > 0 {
         i64 chunk = rest;
         if chunk > 4096 { chunk = 4096; }
-        syscall(64, out, @as_so_zero, chunk);
+        cos_write(out, @as_so_zero, chunk);
         rest -= chunk;
     }
-    if as_dyn == 1 { syscall(64, out, @as_so_zero, 4096); }
-    syscall(57, out);
+    if as_dyn == 1 { cos_write(out, @as_so_zero, 4096); }
+    cos_close(out);
 }
 
 // ------------------------------------------------- the library entry points
@@ -2319,18 +2319,18 @@ void as_assemble(i64 len) {
 
 // write the ELF file of the last as_assemble
 void as_write_elf(char^ path) {
-    i64 out = syscall(56, -100, path, 577, 493);
+    i64 out = cos_open(path, 577, 493);
     if out < 0 {
         char e1[48] = "cannot write the program file '";
-        syscall(64, 2, @e1, 31);
+        cos_write(2, @e1, 31);
         i64 pn = 0;
         while path[pn] != 0 { pn += 1; }
-        syscall(64, 2, path, pn);
+        cos_write(2, path, pn);
         char e2[96] = "' (a folder with that name, a program that is running, or no permission?)\n";
-        syscall(64, 2, @e2, 74);
-        syscall(93, 1);
+        cos_write(2, @e2, 74);
+        cos_exit(1);
     }
-    if tg_format == 0 { syscall(64, out, @as_hdr, 176); }
-    syscall(64, out, @as_code, as_pos);
-    syscall(57, out);
+    if tg_format == 0 { cos_write(out, @as_hdr, 176); }
+    cos_write(out, @as_code, as_pos);
+    cos_close(out);
 }

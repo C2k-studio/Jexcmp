@@ -2581,7 +2581,7 @@ void a32_finish(char^ path) {
                     write_err("jexcmp: the ARM32 back end: the function '");
                     write_err(@a32_cname + c * 64);
                     write_err("' is called but not made (the runtime of the ARM32 target is not written yet)\n");
-                    syscall(93, 1);
+                    cos_exit(1);
                 }
                 if reach[g] == 0 {
                     reach[g] = 1;
@@ -2602,7 +2602,7 @@ void a32_finish(char^ path) {
             if a32_has(@a32_fwhy + f * 128, "not understood") {
                 write_err("  help: the function has an instruction that is written for ARM64 (Cpu::inst, Sys:: registers, Cache::clean ...); for -target arm32 use the words of docs/syntax-design.md section 84, or raw<u32>[...] with ARM32 machine words\n");
             }
-            syscall(93, 1);
+            cos_exit(1);
         }
         f += 1;
     }
@@ -2816,13 +2816,13 @@ void a32_finish(char^ path) {
     a32_hput(72, 4, 116 + a32_pos);
     a32_hput(76, 4, 5);
     a32_hput(80, 4, 4096);
-    i64 out = syscall(56, -100, path, 577, 493);
+    i64 out = cos_open(path, 577, 493);
     if out < 0 {
         write_err("jexcmp: cannot write the program file\n");
-        syscall(93, 1);
+        cos_exit(1);
     }
-    syscall(64, out, @a32_hdr, 116);
-    syscall(64, out, @a32_code, a32_pos);
-    syscall(57, out);
-    syscall(93, 0);
+    cos_write(out, @a32_hdr, 116);
+    cos_write(out, @a32_code, a32_pos);
+    cos_close(out);
+    cos_exit(0);
 }

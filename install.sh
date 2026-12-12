@@ -33,6 +33,12 @@ while [ $# -gt 0 ]; do
         *) echo "install: unknown option '$1' (try --help)"; exit 1 ;;
     esac
 done
+# exshell: the folder of the commands belongs to the system there (a plain cp or mv into it asks for root): ex is the one that writes in it
+if [ -n "${EXSHELL:-}" ] && [ -z "$BINDIR" ] && command -v ex >/dev/null 2>&1; then
+    echo "install: this is exshell: ex installs the compiler ( ex install jexcmp )"
+    [ -z "$VERSION" ] || echo "install: ex takes the newest version (--version is ignored here)"
+    exec ex install -y jexcmp
+fi
 # the file of the release for this machine: the ARM64 compiler is called jcmp (as always), the x86-64 compiler jcmp-linux-x86_64
 case "$(uname -s)-$(uname -m)" in
     Linux-aarch64|Linux-arm64) ASSET="jcmp"; OLDASSET="jcmp-linux-arm64" ;;

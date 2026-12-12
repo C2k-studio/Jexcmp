@@ -2139,7 +2139,7 @@ void op_walk(i64 kind) {
     if kind == 0 {
         b = 0;
         while b < nb0 {
-            if op_po[b] >= 0 && !vn_emit(b) { write_err("jexcmp: internal error in the optimiser (no room for the stores of "); write_err(@ir_fname); write_err("); compile with -noir and report it\n"); syscall(93, 1); }
+            if op_po[b] >= 0 && !vn_emit(b) { write_err("jexcmp: internal error in the optimiser (no room for the stores of "); write_err(@ir_fname); write_err("); compile with -noir and report it\n"); cos_exit(1); }
             b += 1;
         }
     }
@@ -6014,7 +6014,7 @@ void op_counted_loops() {
             ir_pc(10);
             q += 1;
         }
-        syscall(64, 2, @ir_pbuf, ir_plen);
+        cos_write(2, @ir_pbuf, ir_plen);
     }
 }
 
@@ -9579,12 +9579,21 @@ bool ah_loop(i64 q) {
 
 void op_arrhoist() {
     if opt_debug == 1 || (ir_opt & 1125899906842624) != 0 { return; }
-    op_counted_loops();
-    i64 n = cl_n;
-    i64 q = 0;
-    while q < n {
-        if cl_inner[q] == 1 && cl_calls[q] == 0 { ah_loop(q); }
-        q += 1;
+    // one loop at a time, the loops and the graph are looked at again after each: the test block of a hoisted loop is a new block that is not in the
+    // graph yet, and the exit of the loop before it (an edge into the header of this one) would not be moved to this loop's test block (t340: sort_by
+    // ran the second loop of the merge without its data pointers)
+    i64 round = 0;
+    bool again = true;
+    while again && round < 64 {
+        again = false;
+        op_counted_loops();
+        i64 n = cl_n;
+        i64 q = 0;
+        while q < n && !again {
+            if cl_inner[q] == 1 && cl_calls[q] == 0 { if ah_loop(q) { again = true; } }
+            q += 1;
+        }
+        round += 1;
     }
 }
 

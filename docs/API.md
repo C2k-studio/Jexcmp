@@ -7,24 +7,9 @@ the categories and how to import them are in [STDLIB.md](STDLIB.md). A name that
 ## core
 
 ```jex
-// Sys: the operating system, one named function for each call (Linux ARM64 today).
-//
-// The program asks Sys, Sys asks the kernel. Nobody writes the number of a system call: the numbers (and the numbers of flags) belong to one machine,
-// and are in this file only, so that a port to another machine changes this file and not the programs. The functions give the result of the kernel:
-// a number >= 0, or the error as a negative number (-2 is "no such file", see Error::reason(n)). They check the arguments that would make the
-// kernel read or write at a wrong place (a null buffer, a negative size, an address that is not a page) and give -14 (bad address) or -22
-// (invalid argument) without calling it. A call that Sys does not have yet: Sys::call(number, ...) (the compiler warns about syscall(...) in a
-// program; write  #allow syscall  at the top of a low level program to silence it).
-// Designed by the assistant at the owner's request (2026-10-17, docs/syntax-design.md 82), adjustable.
-struct Sys {
-    // a bug in the program: print  panic: message  and stop (exit code 134); try/catch cannot catch it
-    static void panic(char^ msg);
-    // stop with the message if ok is false
-    static void assert(bool ok, char^ msg);
-    static i64 argc();
-    static char^ arg(i64 i);
-    // ---- a call that is not here yet
-    static i64 call(i64 number, i64 a0, i64 a1, i64 a2, i64 a3, i64 a4, i64 a5);
+// Sys on Linux: the functions behind Sys (std/sys.j) that talk to the system. std/sys_linux.j and std/sys_win.j have the same os_* names.
+// the virtual root of Jaric (used by Sys on every build of the library)
+struct SysVr {
     // is the first name (n letters) one of the real places of the system?
     static bool vr_system(char^ s, i64 n);
     // ---- the virtual root of Jaric. When the environment has JARIC_ROOT (the folder of the app: files/ with home, usr, ... and the links bin, etc, tmp, lib, var),
@@ -34,136 +19,111 @@ struct Sys {
     static char^ vroot(char^ path, char^ buf);
     // the path of the real folder the other way: the answer of getcwd begins with JARIC_ROOT: it is shown as / ...
     static i64 vr_back(char^ buf, i64 n);
-
-    // ---- files
-    // flags and mode are the numbers of this machine; open_read / open_write / open_append / open_dir need none
-    static i64 open(char^ path, i64 flags, i64 mode);
-    static i64 open_read(char^ path);
-    // create or empty the file; mode 0644 (before the umask)
-    static i64 open_write(char^ path);
-    // create the file if it is not there; writes go to the end
-    static i64 open_append(char^ path);
-    // a folder, to read with getdents
-    static i64 open_dir(char^ path);
-    static i64 close(i64 fd);
-    static i64 read(i64 fd, void^ buf, i64 n);
-    static i64 write(i64 fd, void^ buf, i64 n);
-    // whence: 0 from the start, 1 from here, 2 from the end
-    static i64 lseek(i64 fd, i64 offset, i64 whence);
-    static i64 unlink(char^ path);
-    static i64 rmdir(char^ path);
-    static i64 rename(char^ from, char^ to);
-    static i64 mkdir(char^ path, i64 mode);
-    static i64 chmod(char^ path, i64 mode);
-    // the details of a file in buf (128 bytes); the mode is the 4 bytes at offset 16, the size the 8 bytes at offset 48
-    static i64 stat(char^ path, void^ buf);
-    static i64 fstat(i64 fd, void^ buf);
-    static i64 readlink(char^ path, char^ buf, i64 n);
-    // the entries of a folder opened with open_dir (linux_dirent64)
-    static i64 getdents(i64 fd, void^ buf, i64 n);
-    static i64 getcwd(char^ buf, i64 n);
-    // change the folder of the program (a virtual path is read as in open)
-    static i64 chdir(char^ path);
-    // is the file number a terminal? (the call TCGETS: 0 yes)
-    static i64 isatty(i64 fd);
-    // the size of the terminal in buf (8 bytes: rows, columns, 2 more numbers of 16 bits)
-    static i64 window_size(i64 fd, void^ buf);
-    static i64 pipe(void^ fds);
-    static i64 dup2(i64 old, i64 fresh);
-    // ---- memory
-    // n bytes of fresh zeroed memory from the system (null on failure)
-    static void^ mmap(i64 n);
-    static i64 munmap(void^ p, i64 n);
-    // prot: 0 nothing, 1 read, 2 write, 4 execute (added)
-    static i64 mprotect(void^ p, i64 n, i64 prot);
-    // ---- the program and its processes
-    static void exit(i64 code);
-    static i64 getpid();
-    static i64 gettid();
-    // send a signal to ONE process (pid > 0); the calls that reach a whole group of processes (pid <= 0) are refused here: use Sys::call for them
-    static i64 kill(i64 pid, i64 sig);
-    // a new process like this one (fork): 0 in the child, the id of the child in the parent
-    static i64 fork();
-    static i64 execve(char^ path, void^ argv, void^ envp);
-    // wait for the child pid; its state goes to *status
-    static i64 wait(i64 pid, i64^ status);
-    static i64 sleep_ms(i64 ms);
-    static i64 yield();
-    // sleep for the time in ts (ts[0] seconds, ts[1] nanoseconds)
-    static i64 nanosleep(i64^ ts);
-    // the fast user lock of the kernel: op 128 waits while *addr == val, 129 wakes val waiters (the "private" kinds); 0 waits (shared)
-    static i64 futex(i64^ addr, i64 op, i64 val);
-    // wait until one of the n file numbers in fds (struct pollfd, 8 bytes each) is ready, or the time in ts has passed (ts null: no limit)
-    static i64 ppoll(void^ fds, i64 n, void^ ts);
-    // 0 when the file or folder can be seen (it exists), else the error
-    static i64 access(char^ path);
-    // the clock: which = 0 the time of day, 1 a clock that only goes forward; the seconds and the nanoseconds go to ts[0] and ts[1]
-    static i64 clock_gettime(i64 which, i64^ ts);
-    // n random bytes from the system
-    static i64 random(void^ buf, i64 n);
-    // ---- sockets (IPv4)
-    static i64 socket_tcp();
-    static i64 socket_udp();
-    static i64 socketpair(void^ fds);
-    static i64 bind(i64 fd, void^ addr, i64 len);
-    static i64 listen(i64 fd, i64 backlog);
-    static i64 connect(i64 fd, void^ addr, i64 len);
-    static i64 accept(i64 fd);
-    static i64 getsockname(i64 fd, void^ addr, i64^ len);
-    static i64 setsockopt(i64 fd, i64 level, i64 name, void^ value, i64 len);
-    // wait for data at most ms milliseconds on a socket: the receive time out
-    static i64 set_receive_timeout(i64 fd, i64 seconds);
-
-    // ---- the terminal (termios: the way the keyboard and the screen work; and the size of the window)
-    // any request of the terminal or of a device; the named ones below are the ones that programs need
-    static i64 ioctl(i64 fd, i64 request, void^ arg);
-    // the settings of the terminal (a struct termios, 60 bytes or more) go to buf
-    static i64 tty_get(i64 fd, void^ buf);
-    // the settings of the terminal are the ones in buf (a copy of tty_get that was changed)
-    static i64 tty_set(i64 fd, void^ buf);
-    // the size of the terminal window: buf is a struct winsize (rows, columns, 0, 0: 16 bits each); the program on the other side gets SIGWINCH
-    static i64 tty_resize(i64 fd, void^ buf);
-    // the terminal fd becomes the controlling terminal of this session
-    static i64 tty_claim(i64 fd);
-    // ---- a pseudo terminal: the master side (the program that holds it types and reads), unlock, and the number of the slave (/dev/pts/N)
-    static i64 pty_open();
-    static i64 pty_unlock(i64 master);
-    static i64 pty_num(i64 master, i64^ n);
-    // ---- processes
-    // the new process is the leader of a new session (and of a new group): no terminal, and the whole group can be stopped by kill_group
-    static i64 detach();
-    static i64 parent_id();
-    static i64 user_id();
-    static i64 group_id();
-    // a signal to every process of the group pgid (a group of 2 or more: the calls for pid 0 and 1 are refused)
-    static i64 kill_group(i64 pgid, i64 sig);
-    // wait(pid) that does not wait: 0 when the child is still running, the pid when it has ended (status has its state), pid -1 means any child
-    static i64 try_wait(i64 pid, i64^ status);
-    // what to do with a signal: act is a struct sigaction (handler, flags, restorer, mask: 32 bytes); the old one goes to old (null: not wanted)
-    static i64 on_signal(i64 sig, void^ act, void^ old);
-    // ---- files
-    // read or write n bytes at the place offset of the file, without moving the place of the file
-    static i64 read_at(i64 fd, void^ buf, i64 n, i64 offset);
-    static i64 write_at(i64 fd, void^ buf, i64 n, i64 offset);
-    // symlink: name is a name that leads to target (a symbolic link); link: a second name of the same file
-    static i64 symlink(char^ target, char^ name);
-    static i64 link(char^ from, char^ to);
-    // the file system of a path: buf (120 bytes) gets the block size at 8, the number of blocks at 16, the free blocks at 24
-    static i64 disk_info(char^ path, void^ buf);
-    // the second file number dup_to gives to the same file: fresh is the number that is wanted
-    static i64 dup_to(i64 old, i64 fresh, i64 flags);
-    // ---- memory: n bytes of the file fd (from the place offset) or, with fd -1 and the flag 32 (anonymous), of fresh memory. prot: 1 read, 2 write, 4 run;
-    // flags: 1 shared with the file, 2 a private copy, 32 anonymous, 0x4000 the memory is not counted before it is used. null when the system says no
-    static void^ map(i64 n, i64 prot, i64 flags, i64 fd, i64 offset);
-    // the file number never waits: a read or a write that cannot go on at once says -11 (try again) instead
-    static i64 nonblock(i64 fd);
-    // ---- sockets, the rest: a socket of the system (AF_UNIX), stop sending or receiving, send and receive with an address, and an option read back
-    static i64 socket_local();
-    static i64 shutdown(i64 fd, i64 how);
-    static i64 sendto(i64 fd, void^ buf, i64 n, i64 flags, void^ addr, i64 alen);
-    static i64 recvfrom(i64 fd, void^ buf, i64 n, i64 flags, void^ addr, void^ alen);
-    static i64 getsockopt(i64 fd, i64 level, i64 name, void^ value, void^ len);
 }
+#if OS != "win"
+struct SysOs;
+;
+#end
+
+// Sys on Windows: the functions behind Sys (std/sys.j) that talk to the system. std/sys_linux.j and std/sys_win.j have the same os_* names.
+#if OS == "win"
+// ---- files on Windows (the Linux side of Sys calls the kernel itself). A path is UTF-8 in the program and UTF-16 for Windows.
+// the error of the last call as the negative number that Linux would give
+i64 rt_winerr();
+
+// the UTF-16 form of a path into w (4096 places of 2 bytes); false: it does not fit
+bool rt_wpath(char^ path, char^ w);
+
+// flags: the OPEN_* numbers; the result is the handle (used as the fd) or a negative number
+i64 rt_open(char^ path, i64 flags);
+
+i64 rt_close(i64 fd);
+
+// whence: 0 from the start, 1 from here, 2 from the end
+i64 rt_lseek(i64 fd, i64 offset, i64 whence);
+
+i64 rt_unlink(char^ path);
+
+// a BOOL of Windows as 0 or the error
+i64 rt_wbool(i64 r);
+
+i64 rt_rmdir(char^ path);
+
+i64 rt_mkdir(char^ path);
+
+// an existing file at `to` is replaced, as on Linux
+i64 rt_rename(char^ from, char^ to);
+
+i64 rt_chdir(char^ path);
+
+// n bytes (little endian) of p at off
+i64 rt_get(char^ p, i64 off, i64 n);
+
+void rt_put(char^ p, i64 off, i64 n, i64 v);
+
+// buf (144 bytes) gets what the stat of Linux x86-64 gives: the mode at 24, the size at 48, the time of the last change (seconds) at 88
+void rt_fill_stat(char^ buf, i64 attr, i64 size, i64 filetime);
+
+i64 rt_stat(char^ path, char^ buf);
+
+i64 rt_fstat(i64 fd, char^ buf);
+
+// n UTF-16 units at src (little endian) as UTF-8 into dst; the number of bytes
+i64 rt_utf8(char^ src, i64 n, char^ dst);
+
+// the next entries of a folder as linux_dirent64 records: the bytes written, 0 at the end. A name is at most 1.5 times as long in this form
+// as in the form of Windows, so Windows is asked for two thirds of the space.
+i64 rt_getdents(i64 fd, char^ buf, i64 n);
+
+// ts = seconds, nanoseconds; the unit of Windows is a millisecond (a part of one counts as a whole one)
+i64 rt_nanosleep(i64^ ts);
+
+// which 0: the time of day since 1970; 1: a clock that only goes forward
+i64 rt_clock(i64 which, i64^ ts);
+
+// the path of the running program, UTF-8 with / (no 0 at the end); the length, or an error
+i64 rt_self_exe(char^ buf, i64 n);
+
+// the current folder with / between the parts; the result is the length with the 0 at the end, as on Linux
+i64 rt_getcwd(char^ buf, i64 n);
+// the stat of ARM64 Linux (the mode at 16) from the one that rt_stat fills (the mode at 24)
+i64 rt_stat64(i64 r, char^ x, char^ out);
+
+// one argument for the command line, by the rules that rt_win_args reads back: quotes round it when it needs them
+void rt_quote(String line, char^ a);
+
+// starts the program of the command line (UTF-8); its output goes to out when out >= 0. The handle of the process, or an error.
+i64 rt_win_spawn(char^ line, i64 out);
+
+// waits for the process of the handle: its exit code
+i64 rt_win_wait(i64 h);
+// ---- sockets (ws2_32): the same numbers of arguments and the same sockaddr as on Linux
+#define W_WSASTARTUP 65583
+#define W_WSASOCKETW 65584
+#define W_BIND 65585
+#define W_LISTEN 65586
+#define W_ACCEPT 65587
+#define W_CONNECT 65588
+#define W_SETSOCKOPT 65589
+#define W_GETSOCKNAME 65590
+#define W_SHUTDOWN 65591
+#define W_CLOSESOCKET 65592
+#define W_WSAGETLASTERROR 65593
+
+struct SysOs;
+;
+#end
+
+// Sys: the operating system, one named function for each call (Linux ARM64 today).
+//
+// The program asks Sys, Sys asks the kernel. Nobody writes the number of a system call: the numbers (and the numbers of flags) belong to one machine,
+// and are in this file only, so that a port to another machine changes this file and not the programs. The functions give the result of the kernel:
+// a number >= 0, or the error as a negative number (-2 is "no such file", see Error::reason(n)). They check the arguments that would make the
+// kernel read or write at a wrong place (a null buffer, a negative size, an address that is not a page) and give -14 (bad address) or -22
+// (invalid argument) without calling it. A call that Sys does not have yet: Sys::call(number, ...) (the compiler warns about syscall(...) in a
+// program; write  #allow syscall  at the top of a low level program to silence it).
+// Designed by the assistant at the owner's request (2026-10-17, docs/syntax-design.md 82), adjustable.
+struct Sys;
 
 // Signal: what a program does when it is told to stop (Ctrl-C, `kill`), without writing a sigaction by hand.
 //   Signal::watch(SIG_TERM); Signal::watch(SIG_INT);          // from now on these signals do not kill the program

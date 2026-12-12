@@ -114,7 +114,7 @@ For the complete list of features see [LANGUAGE.md](LANGUAGE.md); for the comman
 99. Four accumulators by hand
 100. Vector across j: four columns of C at once
 101. A 4x8 register block
-102. Threads: the #multithread loop
+102. Threads: the #multitask loop
 103. Bounds checks and the -d switch
 104. The switches -novec, -nofma, -nopeep, -noir
 105. Reading the assembly of a loop
@@ -3973,10 +3973,10 @@ Row 0 is `A[0][k]` times row `k` of B, added over `k = 0, 1, 2`. For column 0 th
 
 **Try:** change `K` to 2 (use only `k` 0 and 1) and check the first number of row 0 by hand.
 
-## Lesson 102. Threads: the #multithread loop
+## Lesson 102. Threads: the #multitask loop
 
-`#multithread` on the line before a `for` loop shares the iterations among the cores (at most 16 parts). Each iteration must be
-independent of the others, and the body may not use `break`, `return` or another `#multithread`. The loop ends when every part has finished,
+`#multitask` on the line before a `for` loop shares the iterations among the cores (at most 16 parts). Each iteration must be
+independent of the others, and the body may not use `break`, `return` or another `#multitask`. The loop ends when every part has finished,
 so the output is always the same.
 
 ```jex
@@ -3984,7 +3984,7 @@ int squares[1000];
 
 fnv main() {
     int offset = 5;
-    #multithread
+    #multitask
     for i = 0 < 1000; i++ {                  // the iterations are shared among the machine's cores
         squares[i] = i * i + offset;    // every iteration writes its own element
     }

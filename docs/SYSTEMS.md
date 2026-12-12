@@ -1,7 +1,7 @@
 # Low-level programming: pointers, memory, the system, threads, atomics
 
 Jex gives you the machine under the language, in small steps: a pointer is a number that is an address,
-`alloc`/`free` and `Sys::` are named calls to the heap and the kernel, and threads, atomics and `#multithread`
+`alloc`/`free` and `Sys::` are named calls to the heap and the kernel, and threads, atomics and `#multitask`
 share the work. Every example here was compiled and run on the author's phone (ARM64, Termux,
 2026-11-05). The lower layers (`device`, `register { }`, `abi`, `naked`) are in
 [LANGUAGE.md](LANGUAGE.md); they need hardware or kernel code and were not run here.
@@ -148,21 +148,21 @@ Output:
 
 A call that `Sys` lacks: `Sys::call(number, ...)`.
 
-## 5. Threads and `#multithread`
+## 5. Threads and `#multitask`
 
 `create(function, argument)` starts a thread and `join()` waits for it; the argument is a `void^`.
 Each thread has its own stack; globals and the heap are shared. For a whole section that must run alone
 use a `Mutex` (`lock()`, `unlock()`; see the example in LANGUAGE.md "Threads and locks").
 
-`#multithread` before a `for i in a..b` loop shares its iterations among the cores (at most 16
-parts). Each iteration must be independent; no `break`, `return` or nested `#multithread` inside.
+`#multitask` before a `for i in a..b` loop shares its iterations among the cores (at most 16
+parts). Each iteration must be independent; no `break`, `return` or nested `#multitask` inside.
 
 ```jex
 int squares[1000];
 
 int main() {
     int offset = 5;
-    #multithread
+    #multitask
     for i = 0 < 1000; i++ {
         squares[i] = i * i + offset;
     }

@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 python3 - <<'PY'
 # the units of the standard library, in the order they are read; a category of `import <name>` is a set of units (bit n = unit n)
 units = [
-    ["sys", "result", "arena"],                 # 0 core
+    ["sys_linux", "sys_win", "sys", "result", "arena"],                 # 0 core
     ["math", "num"],                            # 1 number
     ["str", "encode", "fmt", "regex"],          # 2 text
     ["fs", "fsdir", "path"],                    # 3 files

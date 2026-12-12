@@ -51,7 +51,7 @@ i64 fmt_file(char^ path, i64 mode) {
         while k < n { if fmt_in[k] != fmt_out[k] { same = false; break; } k += 1; }
     }
     if mode == 2 {
-        syscall(64, 1, @fmt_out, m);
+        cos_write(1, @fmt_out, m);
         return 0;
     }
     if same { return 0; }
