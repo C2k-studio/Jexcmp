@@ -230,7 +230,14 @@ struct Native {
     static i64 peek8(i64 a) { return native_rd8(a); }
     static i64 peek32(i64 a) { return native_rd32(a); }
     static i64 peek64(i64 a) { return native_rd64(a); }
-    static void poke32(i64 a, i64 v) { char^ p = (char^)a; p[0] = (char)(v & 255); p[1] = (char)((v >> 8) & 255); p[2] = (char)((v >> 16) & 255); p[3] = (char)((v >> 24) & 255); }
-    static void poke64(i64 a, i64 v) { Native::poke32(a, v & 4294967295); Native::poke32(a + 4, (v >> 32) & 4294967295); }
+    // one store of the width of the name (a device register needs ONE access, not four bytes); an address that is not aligned is written byte by byte
+    static void poke32(i64 a, i64 v) {
+        if (a & 3) == 0 { int^ w = (int^)a; w[0] = (int)v; return; }
+        char^ p = (char^)a; p[0] = (char)(v & 255); p[1] = (char)((v >> 8) & 255); p[2] = (char)((v >> 16) & 255); p[3] = (char)((v >> 24) & 255);
+    }
+    static void poke64(i64 a, i64 v) {
+        if (a & 7) == 0 { i64^ q = (i64^)a; q[0] = v; return; }
+        Native::poke32(a, v & 4294967295); Native::poke32(a + 4, (v >> 32) & 4294967295);
+    }
 }
 

@@ -23,6 +23,7 @@ One table for a person who wants to **build his own machine software** (an opera
 | 17 | the GPU: why it is fast | [3 The GPU](03-gpu.md), [GPU](../GPU.md) | `<gpu>`, `<compute>`, `<xtorchgpu>` | have |
 | 18 | **the GPU from the driver up**: command buffers, Vulkan, shaders, memory (Mali, Kirin: the interface is open) | [19 The GPU from the driver up](19-gpu-from-the-driver.md) | `<vulkan>`, `<opengl3>`, `<native>` | have (a driver of a real GPU: **to write**) |
 | 19 | **power and resources**: battery, memory pressure, working at low resources | [20 Power and low resources](20-power-and-low-resources.md) | the battery and memory library (plan C6) | have (the battery and memory library: **to write**) |
+| 20b | **the OS block `fnos`**: the machine and where the OS starts, in one block | [21 `fnos`](21-fnos.md) | `fnos` (= `#target`), spec 132 | have (the cpu key; the other layers are next) |
 | 20 | threads, tasks, waiting (async, channels) | [Library lessons: jobs-tasks](https://github.com/C2k-studio/Jcmp-libs/blob/main/lessons/jobs-tasks.md) | `<jobs>`, `<tasks>`, the plan of `async` (spec 130) | have (the language part is being built) |
 | 21 | network and the web | [COOKBOOK](../COOKBOOK.md), [Library lessons](https://github.com/C2k-studio/Jcmp-libs/tree/main/lessons) | `Net`, `<web>`, `<websocket>`, `airn`, `chardrop` (planned) | have |
 | 22 | keep and share the work | [6 GitHub](06-github.md) | `jgit` | have |

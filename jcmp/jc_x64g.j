@@ -1722,7 +1722,7 @@ void x64g_write_pe(char^ path, i64 entry, char^ data, i64 maxoff) {
     pe_w(@h, o + 48, 6, 2);
     pe_w(@h, o + 56, dva + gsz, 4);                          // size of the image
     pe_w(@h, o + 60, 4096, 4);
-    pe_w(@h, o + 68, 3, 2);                                  // console
+    if pe_gui == 1 { pe_w(@h, o + 68, 2, 2); } else { pe_w(@h, o + 68, 3, 2); }          // 2: windows (a program that makes a window gets no console window; patch 0038 of the friend), 3: console
     pe_w(@h, o + 72, 8388608, 8);                            // stack: 8 MB (as on Linux)
     pe_w(@h, o + 80, 8388608, 8);                           // all of it ready: a big frame must not jump over the guard page
     pe_w(@h, o + 88, 1048576, 8);

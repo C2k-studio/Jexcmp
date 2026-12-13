@@ -239,7 +239,7 @@ fn main() {
 
 ### `using` with several names
 
-`using Math, stdlib;` is `using Math; using stdlib;`.
+`using Math, stdlib;` is `using Math; using stdlib;`. All the forms (`using stdlib::str;`, `using enum Kind;`, `using Struct;`) and the rules are in [USING](USING.md).
 
 ### `=>`: a function that is one expression
 

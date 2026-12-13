@@ -57,6 +57,36 @@ char as_hdr[176];               // the ELF header
 
 i64 as_embedded;                // 1 inside jcmp: the text is written by the compiler, so an error here is a compiler bug
 
+char as_user_buf[65536];        // the lines of the asm { } blocks that the person wrote (one per line): a line that the assembler cannot read is theirs, not a bug of the compiler
+i64 as_user_len;
+
+void as_user_add(char^ line) {
+    i64 n = 0;
+    while line[n] != 0 { n += 1; }
+    if as_user_len + n + 2 >= 65536 { return; }
+    i64 k = 0;
+    while k < n { as_user_buf[as_user_len + k] = line[k]; k += 1; }
+    as_user_buf[as_user_len + n] = 10;
+    as_user_len += n + 1;
+}
+
+// 1 when the text src[a .. b) is one of the lines of an asm { } block of the person
+i64 as_is_user_line(i64 a, i64 b) {
+    i64 n = b - a;
+    i64 u = 0;
+    while u < as_user_len {
+        i64 e = u;
+        while e < as_user_len && as_user_buf[e] != 10 { e += 1; }
+        if e - u == n {
+            i64 k = 0;
+            while k < n && as_user_buf[u + k] == as_src[a + k] { k += 1; }
+            if k == n { return 1; }
+        }
+        u = e + 1;
+    }
+    return 0;
+}
+
 // the line of the text at the cursor, for the message of a compiler bug
 void as_fail_internal() {
     i64 a = as_ci;
@@ -64,6 +94,14 @@ void as_fail_internal() {
     while a > 0 && as_src[a - 1] != 10 { a -= 1; }
     i64 b = a;
     while b < as_src_len && as_src[b] != 10 && b - a < 200 { b += 1; }
+    if as_is_user_line(a, b) == 1 {
+        char u1[96] = "error: the assembler does not know this line of an asm { } block:\n  ";
+        cos_write(2, @u1, 68);
+        cos_write(2, @as_src[a], b - a);
+        char u2[400] = "\n  help: it knows the instructions that the compiler itself writes (about 190 names); for another one write its machine word with raw<u32>[0x........] (BARE.md, depth 6), or name it with Cpu::inst(\"name\", ...)\n";
+        cos_write(2, @u2, 210);
+        cos_exit(1);
+    }
     char m1[96] = "internal error: the assembler could not read this line of the code written by jexcmp:\n  ";
     cos_write(2, @m1, 86);
     cos_write(2, @as_src[a], b - a);

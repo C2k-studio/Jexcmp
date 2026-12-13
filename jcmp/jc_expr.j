@@ -2161,6 +2161,8 @@ void compute_reach() {
     // the routines that cout uses for a bool and for a pointer (the syntax tree calls them, the parser does not see it)
     i64 pbl = find_func("__print_bool");
     if pbl >= 0 && m >= 0 && !(tg_on == 1 && used_print == 0) { freach[pbl] = 1; }
+    i64 pht = find_func("__heap_tables");            // the start of the program (or of a library) calls it: the size classes of the heap
+    if pht >= 0 && (m >= 0 || x_lib == 1) && (tg_on == 0 || tg_heap > 0) && x_nostd == 0 { freach[pht] = 1; }
     i64 ppt = find_func("__print_ptr");
     if ppt >= 0 && m >= 0 && !(tg_on == 1 && used_print == 0) { freach[ppt] = 1; }
     if x_lib == 1 {
@@ -2209,7 +2211,7 @@ void compute_reach() {
             if fnm[0] == '_' && fnm[1] == '_' { freach[k] = 1; }          // the runtime (__Arr__, __Str__, __a32_ ...): the back end calls it by name
             if fnm[0] == 'M' && fnm[1] == 'e' && fnm[2] == 'm' && fnm[3] == '_' && fnm[4] == '_' { freach[k] = 1; }
             if fnm[0] == 'S' && fnm[1] == 'y' && fnm[2] == 's' && fnm[3] == '_' && fnm[4] == '_' { freach[k] = 1; }
-            if as1_prefix(fnm, "Atomic__") || (as1_prefix(fnm, "Cpu__") && !as1_prefix(fnm, "Cpu__crc")) || str_eq(fnm, "Cache__prefetch") || str_eq(fnm, "Cache__clean_code") || str_eq(fnm, "Cache__invalidate_code") { freach[k] = 1; }          // the program calls them (the parser has no edge for the inline text of ARM64)
+            if as1_prefix(fnm, "Atomic__") || (as1_prefix(fnm, "Cpu__") && (x_target == 64 || !as1_prefix(fnm, "Cpu__crc"))) || str_eq(fnm, "Cache__prefetch") || str_eq(fnm, "Cache__clean_code") || str_eq(fnm, "Cache__invalidate_code") { freach[k] = 1; }          // the program calls them (the parser has no edge for the inline text of ARM64)
             k += 1;
         }
         changed = true;

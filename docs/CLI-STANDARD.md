@@ -129,3 +129,12 @@ Order: the library `cli` (flags, groups, help pages, tables; from the friend's `
 are the model) → `ex` → `jsh` builtins and `help` → `jurl`, `jgit`, `makej` → `jbox` applets (each applet: `--help`, wrong flag) → `discli`,
 `redev`, `authj`, `drive`, `exlink` → the rest of `tools.txt`. A tool that is not migrated is listed in `docs/tools/TODO.md` with its missing
 points. The mandatory points of section 3 of `WORK-STANDARD.md` stay (login / logout / status, config, update, doctor).
+
+## 9. A tool with a prompt (commands that begin with `/`): the central rules (owner's decision, 2026-12-13)
+For a tool that runs a prompt of its own (simucli, the shell of a game, a debugger): the commands are words with a `/`, and these rules are the same in every such tool.
+1. **`/` alone opens the list of commands**: typing the slash shows every command with one line of text, so nobody needs the manual to find a word (the list narrows as you type: `/ta` shows `/target`, `/tasks`).
+2. **A command that has a choice of values opens a picker when it is typed alone.** `/target` with nothing after it shows the values as a list to choose from (`arm64`, `arm32`, `x86-64`, `windows` ...) with the arrows and Enter (Esc leaves; a letter jumps to the value that begins with it); it does not answer with an error and it does not print the usage. The same command with a value (`/target arm64`) works at once, for scripts and for people who know it.
+3. **The picker says what is chosen now** (a mark on the present value) and what each value means in one short line.
+4. **Without a terminal (a pipe, a script) there is no picker**: the command that needs a value says the choices in one line and ends with exit code 2, as section 3 does for a wrong word.
+5. **The same words work in `-c` and in a script**: `simucli -c "/target arm64"`.
+Tools that must follow this: simucli first (`/target`, `/ram`, `/set`, `/load` with a file picker), then the others when they get a prompt.

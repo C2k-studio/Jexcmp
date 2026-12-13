@@ -266,6 +266,18 @@ an enum is not a number, `int` and `float` do not mix without a cast), **no hidd
 
 ---
 
+## The words of the language, in levels
+
+The words you meet in a program come in three levels. The colour is the one that the editor of the project (`fcode`) and the documents use: white for the common, green for the reserved, the top level apart.
+
+| level | colour | what it is | the words |
+|---|---|---|---|
+| 0 | **white** | the ordinary words: the names you choose (variables, functions, your own types) and the names that the libraries give (`jout`, `Mem`, `Fs`, `Sys`, `Cpu`, ...). They can be used for anything else in another place: they are not reserved | `total`, `sum`, `Point`, `jout`, `Fs`, ... |
+| 1 | **green** | the **reserved words**: they begin to have levels. Level 1a, the language: `if else while for in return break continue switch case default loop goto` `struct enum class itf using module import defer try catch throw new delete true false null sizeof export operator local fn fnv fnf fnd move view self test xor shl shr pool` and the types `int i64 i32 i16 i8 u8 u16 u32 u64 double float bool char void String vec2 vec3 vec4 ...`. Level 1b, the machine: `naked frame interrupt align abi device register clobber raw reg` | what the compiler reads as part of the grammar; you cannot use them as names |
+| 2 | **top** | the two words that leave the ordinary language: **`asm`** (lines of assembly as they are: the CPU) and **`fnos`** (the block of a whole machine and its OS: the CPU, the memory, the devices, the start). Everything below them stays the same language | `asm { mov x0, 1  ret }`   `fnos mykernel { cpu arm64; ram 0x40100000 1M; ... }` |
+
+`fnos NAME { ... }` is the same block as `#target NAME { ... }` (which still works) with an easier name; see `docs/BARE.md` and `examples/kernel/`. The lists are printed by the compiler itself: `jexcmp -words` (one word per line: `kw`, `ty`, `fn` for the library names, `drt` for the `#` words), so a tool never has a list of its own that is out of date.
+
 ## Repository layout
 
 ```

@@ -1,0 +1,28 @@
+// target/kernel.jex -- the same machine with a #target block: the compiler writes the start code.
+//
+//   build:  jexcmp -I ../common kernel.jex -o kernel.elf        run:  simucli boot kernel.elf
+//
+// What the #target block gives you: the stack, the global area with the start values, string literals, `jout`, `alloc`, arrays, `String`,
+// the end of main written to the exit device. `main` is an ordinary function.
+#target virt {
+    entry 0x40000000;
+    ram 0x40100000 1M;
+    stack 64K;
+    heap 256K;
+    console 0x09000000;
+    exit 0x09100000;
+}
+#import "uart"
+#import "machine"
+
+i64 boots = 3;                       // a global with a start value: only a #target makes this work
+
+int main() {
+    jout << "target kernel\n";
+    uart_dec(boots); uart_nl();
+    uart_hex(48879); uart_nl();
+    int[] list = arr(4);             // the heap works
+    for i in 0..5 { list.push(i * i); }
+    jout << "squares: " << list[2] << " " << list[4] << "\n";
+    return 0;
+}

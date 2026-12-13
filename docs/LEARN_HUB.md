@@ -44,6 +44,7 @@ One page that points to every tutorial of the project, in the order a person wou
 | [18 Drivers and devices](learn/18-drivers.md) | registers at addresses, polling / interrupt / DMA, a serial-port driver |
 | [19 The GPU from the driver up](learn/19-gpu-from-the-driver.md) | layers, the ring and the doorbell, the fence; where the drivers are closed |
 | [20 Power and low resources](learn/20-power-and-low-resources.md) | where energy goes, batching, memory when there is little, how to measure |
+| [21 `fnos`: the whole machine in one block](learn/21-fnos.md) | where the file is loaded, what memory, which CPU; the top word of the language |
 | [**Build your own OS: the path**](learn/OS-PATH.md) | **what to learn, in order, and where each step starts** (for a person who has never built an OS) |
 | [The teaching map](learn/MAP.md) | **one table from the first program to the kernel, the GPU, the CPU and an emulator**: our lesson, the library and what is still to be written |
 | [Outside lessons](outside/README.md) | **not ours, kept apart:** free lessons of others for the machine, booting a kernel, the emulator and the JIT, the GPU and drivers, each with the lesson of ours that comes with it |

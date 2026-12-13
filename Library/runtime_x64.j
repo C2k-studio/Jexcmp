@@ -477,9 +477,9 @@ i64 std_mem_lock;                 // 0 free, 1 taken (threads share the heap)
 i64 std_mt;                       // 1 once a thread was started: only then the heap is locked
 i64 std_alloc_n;                  // blocks given out / given back (the -d build reports the difference at the end)
 i64 std_free_n;
-i64 std_cls[24] = {32, 48, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384, 448, 512, 640, 768, 896, 1024, 1280, 1536, 1792, 2048, 2048};   // the size classes (with the header)
-i64 std_cls_of[129] = {0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 11, 11, 12, 12, 12, 12, 13, 13, 13, 13, 14, 14, 14, 14, 15, 15, 15, 15, 15, 15, 15, 15, 16, 16, 16, 16, 16, 16, 16, 16, 17, 17, 17, 17, 17, 17, 17, 17, 18, 18, 18, 18, 18, 18, 18, 18, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22};     // by need / 16: the class of a block (-1: bigger than the biggest class)
-i64 std_cls_exact[129] = {-1, -1, 0, 1, 2, 3, 4, 5, 6, -1, 7, -1, 8, -1, 9, -1, 10, -1, -1, -1, 11, -1, -1, -1, 12, -1, -1, -1, 13, -1, -1, -1, 14, -1, -1, -1, -1, -1, -1, -1, 15, -1, -1, -1, -1, -1, -1, -1, 16, -1, -1, -1, -1, -1, -1, -1, 17, -1, -1, -1, -1, -1, -1, -1, 18, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 19, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 20, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 21, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 22};  // by size / 16: the class whose size is exactly this, or -1
+i64 std_cls[24];   // the size classes (with the header)
+i64 std_cls_of[129];     // by need / 16: the class of a block (-1: bigger than the biggest class)
+i64 std_cls_exact[129];  // by size / 16: the class whose size is exactly this, or -1
 i64 std_free_cls[24];              // the free blocks of each class
 i64 std_debug;                     // 1 in a -d build: the checks of Mem (a block freed twice, written after it was freed, the places of the leaks)
 i64^ std_dbg_tab;                  // the live blocks in a -d build: [address, size, the function that made it], 32768 places (open addressing); 768 KB from mmap in debug_on (a big array here would push the arrays of the program far from the base of the globals)
@@ -488,6 +488,34 @@ i64 std_dbg_full;                  // 1: the table was full once (the checks tha
 i64 std_dbg_quar[64];              // the last blocks that were freed (a -d build keeps them filled with 221 for a while)
 i64 std_dbg_qi;
 i64 std_guard_n;                   // how many blocks of a -d build live in pages of their own (a guard page after each; at most 12000)
+
+// builds the size classes of the heap (replaces the three initialised tables: their 282 values cost 2.2 KB of code in every program)
+void __heap_tables() {
+    i64 c = 0;
+    i64 v = 32;
+    while c < 7 { std_cls[c] = v; v += 16; c += 1; }
+    i64 step = 32;
+    v = 128;
+    while step <= 256 {
+        i64 k = 0;
+        while k < 4 { v += step; std_cls[c] = v; c += 1; k += 1; }
+        step = step * 2;
+    }
+    std_cls[23] = 2048;
+    i64 n = 0;
+    while n < 129 {
+        i64 want = n * 16;
+        i64 k = 0;
+        while k < 23 && std_cls[k] < want { k += 1; }
+        std_cls_of[n] = k;
+        i64 e = 0 - 1;
+        k = 0;
+        while k < 23 { if std_cls[k] == want && e < 0 { e = k; } k += 1; }
+        if n < 2 { e = 0 - 1; }
+        std_cls_exact[n] = e;
+        n += 1;
+    }
+}
 
 // a bug in the program (a null array, a position out of range, ...): say so and stop; try/catch cannot catch it
 void __panic(char^ msg) {

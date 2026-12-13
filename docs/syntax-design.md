@@ -2655,3 +2655,24 @@ async void consumer() { loop { Option<int> v = await jobs.recv(); if v.is_none()
 ## #multitask replaces #multithread (owner decision, 2026-12-12)
 
 `#multitask` is the directive of a loop whose iterations run in parallel (it was `#multithread`). The old name is still accepted, so no program breaks; new text and lessons use `#multitask`. Same rules (no break/return/defer inside, no nesting).
+
+
+## 132. `fnos NAME { ... }`: the block of an operating system (owner's decision, 2026-12-13: "use fnos, so nobody has to remember #target"; the keys inside: designed by AI at the owner's request, adjustable)
+
+**The word.** `fnos` is "function of an OS": a block that says what the machine is and where the OS starts. It is the same block as `#target NAME { ... }` (which stays and works as before: `fnos` is the new, easier name; every key, every default and every error of `#target` is the same). `fnos` must be the first word on its line.
+
+```
+fnos mykernel {
+    cpu arm64;                       // the CPU (arm64 now; arm32 and x86_64 when their start code exists: an unknown or not built CPU is an error that says so)
+    entry 0x40000000;                // where the file is loaded
+    ram 0x40100000 1M;               // the memory that can be written
+    stack 64K;  heap 256K;
+    console 0x09000000;  exit 0x09100000;
+}
+```
+
+**The keys** are those of `#target` (`entry ram stack heap console input exit format`) and, as layers (section 131.1, built one layer at a time, every key optional): `cpu`, then `level`, `vectors`, `cores`, `mmu`, `cache`; `region NAME ADDR SIZE ATTR`; the devices `uart timer irq gpu disk net`; the handlers `#irq NAME`, `#fault`, `#syscall`; the boot keys `format`, `load`. Presets (`fnos rpi4 { ... }`) come last and only expand into the full block.
+
+**Status:** `fnos` is the same as `#target` (built 2026-12-13); the key `cpu arm64;` is accepted; the other keys of the layers are not built yet.
+
+**What stays:** `#target`, `#start`, `#!library`, the names `TARGET_*`; the name after `fnos` is a label (any name; `bare` is the language-only mode as in `#target bare`).

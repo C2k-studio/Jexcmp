@@ -1,0 +1,33 @@
+// raw/kernel.jex -- a kernel with NO #target: the start is written by hand in assembly.
+//
+//   build:  jexcmp -I ../common kernel.jex -o kernel.elf        run:  simucli boot kernel.elf
+//
+// What you do by hand here (a #target does it for you, see ../target/kernel.jex):
+//   1. the first instruction: `#start boot` makes it `b boot`;
+//   2. the stack pointer: no stack exists until `mov sp, ...`;
+//   3. no global variable has a start value, and a string literal does not work (it is in the global area): print bytes, as common/uart.j does;
+//   4. the end: write to the exit device, or loop with `wfe`.
+#!library
+#start boot
+#import "uart"
+#import "machine"
+
+naked void boot() {
+    asm {
+        mov x0, 1074790400          // 0x40100000: the top of a 1 MB piece of the RAM of virt (RAM starts at 0x40000000)
+        mov sp, x0
+        bl kmain
+    hang:
+        wfe
+        b hang
+    }
+}
+
+fnv kmain() {
+    char hello[8];
+    hello[0] = 'r'; hello[1] = 'a'; hello[2] = 'w'; hello[3] = ' '; hello[4] = 'o'; hello[5] = 's'; hello[6] = '!'; hello[7] = 10;
+    uart_bytes(@hello, 8);
+    uart_dec(2026); uart_nl();
+    uart_hex(48879); uart_nl();
+    machine_exit(0);
+}

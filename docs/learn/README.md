@@ -27,6 +27,7 @@ This is a path for a person who writes code and wants to understand what happens
 | 18 | [Drivers and devices](18-drivers.md) | registers at addresses, polling / interrupt / DMA, a serial-port driver |
 | 19 | [The GPU from the driver up](19-gpu-from-the-driver.md) | layers, the ring and the doorbell, the fence; where the drivers are closed |
 | 20 | [Power and low resources](20-power-and-low-resources.md) | where energy goes, batching, memory when there is little, how to measure |
+| 21 | [`fnos`: the whole machine in one block](21-fnos.md) | where the file is loaded, what memory, which CPU; the top word of the language |
 | | [**Build your own OS: the path**](OS-PATH.md) | what to learn, in order, and where each step starts |
 
 The tutorial `docs/TUTORIAL.md` (lessons 76 to 82) goes further into numbers, floating point, gates, a tiny CPU and ARM64 encoding. Read the chapters in order the first time; later, use them as a reference.

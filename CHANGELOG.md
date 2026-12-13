@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.49.2 (2026-12-13)
+**A small version: smaller programs, the OS block `fnos`, and fixes; the language does not change for programs that do not use `fnos`.**
+* **Added:** the block of an operating system **`fnos NAME { ... }`**: the same block as `#target` with an easier name (spec section 132, owner's decision). New keys: `cpu arm64;` (another CPU is a clear error: its start code is not built) and `start NAME;` (the function where the program starts, as `#start NAME`). The start code of a machine now turns the FP / SIMD unit on (CPACR_EL1), so a plain loop that the compiler writes with SIMD stores no longer dies with "Undefined Instruction" in a kernel. `fnos` is also in the word list of `jexcmp -words`.
+* **Smaller programs (ARM64, ARM32, x86-64):** the size classes of the heap are made by a function at the start instead of 282 stored values (fib 6220 -> 4508 bytes; every program was 1.7 KB bigger).
+* **Fixed (x86-64):** `Cpu::crc32`, `crc32c`, `crc32_u8`, `crc32c_u8` called from a function other than `main` gave "called but not made"; and `#require cpu "crc32"` stopped every x86-64 program (it reads the ARM64 AT_HWCAP). Both fixed (t491 runs on x86-64 and Windows).
+* **Fixed:** a line of an `asm { }` block that the assembler does not know is an error that shows the line and says to use `raw<u32>[...]` or `Cpu::inst` (it said "bug in jexcmp").
+* **Fixed:** `Native::poke32` and `poke64` are one store of their width when the address is aligned (a device register needs one access, not four bytes; t826).
+* **Windows (x86-64):** a program that calls USER32 / GDI32 is a window program (no console window opens; patch 0038 of the friend).
+* **Docs:** `docs/USING.md` (the forms of `using`), the lesson 21 `fnos` (English and Thai), the words of the language in levels (README), the chapter "a large kernel and a kernel with no #target" in BARE, the examples `examples/kernel/` (a raw kernel and a `#target` kernel), CLI-STANDARD section 9 (the rules of a prompt), the comparison with C (`docs/compare-c-2026-12-13.md`), the gaps (`docs/gaps-2026-12-13.md`).
+
 ## 1.2.49.1 (2026-12-13)
 **This version only fixes bugs and speeds up one ARM32 case; no new language feature.**
 * **Fixed:** a `String` made in the body of a C-style `for` loop was freed at the end of the function (a crash when the loop did not run; t824). The block that the tree builds round a C `for` is not counted for the ownership events any more.

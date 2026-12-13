@@ -6454,6 +6454,12 @@ i64 ast_lower_body(i64 ti, char^ name) {
     gl_retoff = 0 - 1;
     if fvoid[fi] == 0 && fret[fi] >= 100 { gl_retoff = gl_off[0]; }
     // the owners that the parameters are (a struct by value that frees itself): their records come first
+    if gl_ismain == 1 && x_nostd == 0 && (x_target == 32 || x_target == 64) && find_func("__heap_tables") >= 0 {
+        // ARM32 / x86-64: the entry stub is not text, so main makes the size classes of the heap first (the text path does the same in its prologue)
+        gl_ensure();
+        i64 ht_c = ir_add(IR_CALL, 1, 0, 0, 0, ir_name_index("__heap_tables"));
+        ir_set_args(ht_c, 0, @gl_args);
+    }
     go_pos = ow_lo;
     while go_peek() == 1 && ow_a[go_pos] < at_fb[ti] { go_decl(ow_a[go_pos]); }
     gl_ret = gl_label();

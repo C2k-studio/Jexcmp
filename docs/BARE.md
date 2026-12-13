@@ -261,3 +261,14 @@ What works: numbers, `bool`, `double`, structs, arrays on the stack, pointers, f
 **Why `0x40000000`?** Because that is where the machine put its memory, not because we chose it. The board `virt` has a **memory map**: the devices are in the low addresses (the serial port at `0x09000000`) and the RAM starts at `0x40000000` (these two are the numbers of the board `virt` of qemu; the exit device, the disk and the screen are our own). The program must be loaded where the RAM is, so `entry` is that address. **`simu86 map` (or `/map` at its prompt) prints the whole map** with the registers of every device. **Another board has other numbers**, and you find them in the manual of that board (the page "memory map"): you copy them into `#target`. The numbers never come from the language; they come from the hardware.
 
 **How to read a `#target` line:** `entry 0x40000000` (the first instruction is here), `ram 0x40100000 1M` (the free memory starts here and is 1 MB; the first 1 MB, up to `0x40100000`, holds the program), `stack 64K` (the stack gets 64 KB), `console 0x09000000` (the serial port), `exit 0x09100000` (writing here ends the machine).
+
+## 13. A large kernel, and a kernel with no `#target`
+
+Two small kernels for the machine `virt`, one with a `#target` block and one written with **no** `#target` (the start is an `asm { }` block), are in `examples/kernel/` with a README and `build.sh`. Open `raw/kernel.jex` and `target/kernel.jex` side by side: the second one is the first one with the start written by the compiler.
+
+**With no `#target`** you give three things by hand: the first instruction (`#start boot` makes it `b boot`), the stack pointer (`mov sp, ...` in the `asm { }` of `boot`), and the end (write to the exit device, or loop with `wfe`). What you lose: a global variable with a start value (`i64 n = 3;`) and a string literal (both need the start code that stores them in the global area), and so `jout` and the heap. What stays: functions, local variables, arrays on the stack, names at addresses (`char uart @ 0x09000000;`), `Cpu::` and `Atomic::` words, `naked`, `asm { }`, `raw<>`. A line of `asm { }` that the assembler does not know is an error that shows the line and says to use `raw<u32>[...]` or `Cpu::inst`.
+
+**A large kernel** is a folder: one `.j` component per job (serial port, timer, memory, scheduler), a small start file, and `-I common` for the parts that several kernels share. The hardware words stay in the leaf files; the rest of the kernel calls ordinary functions.
+
+**What `#target` does not cover:** the MMU and the page tables (`Cpu::write_sysreg`), more than one core, the caches, the drivers of the devices, and the CPUs other than ARM64 (the `#target` start code is ARM64). In a kernel you write these yourself, or import the kernel libraries (`kuart`, `kirq`, `kmem`, `kproc`, built over `sched` and `buddy`).
+

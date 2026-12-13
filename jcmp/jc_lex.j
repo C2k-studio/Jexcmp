@@ -176,6 +176,13 @@ void tg_define(char^ name, i64 v) {
     add_define(name, @vb);
 }
 
+// 1 when the word `fnos` is the first word on its line (the cursor is on its f)
+bool fnos_at_line_start() {
+    i64 q = cur_base + cur_pos - 1;
+    while q >= cur_base && (src_bufs[q] == 32 || src_bufs[q] == 9) { q -= 1; }
+    return q < cur_base || src_bufs[q] == 10;
+}
+
 void tg_read_block() {
     if x_target == 32 { die("#target is for ARM64 for now (the ARM32 and Thumb-2 targets of a board come later)"); }
     tg_skip();
@@ -225,6 +232,24 @@ void tg_read_block() {
             if str_eq(@fw, "elf") { tg_format = 0; }
             else if str_eq(@fw, "bin") { tg_format = 1; }
             else { die_help("the format of a target is elf or bin", "elf: a program that a loader (jemu, a bootloader) reads; bin: the bytes of the code only (a flash image)"); }
+        } else if str_eq(@key, "cpu") {
+            // cpu arm64;  the CPU of the machine (the block of an OS: fnos). Only arm64 has a start code for a machine today
+            char cw[16];
+            i64 cn = 0;
+            while is_alnum(lc(0)) || lc(0) == '_' { if cn < 14 { cw[cn] = lc(0); cn += 1; } adv(); }
+            cw[cn] = 0;
+            if str_eq(@cw, "arm32") || str_eq(@cw, "x86_64") || str_eq(@cw, "x64") || str_eq(@cw, "riscv") { die_help("the start code of a machine is written for arm64 only so far", "write  cpu arm64;  (arm32 and x86_64 come with their own start code; the programs for Linux and Windows use  -target)"); }
+            if !str_eq(@cw, "arm64") { die_help("the CPU of a machine is not known", "the CPU is arm64 (the others are not built yet)"); }
+        } else if str_eq(@key, "start") {
+            // start NAME;  the function where the program starts (the same as  #start NAME  outside the block; owner 2026-12-13: "say it in fnos")
+            if !is_letter(lc(0)) { die_help("start needs the name of a function", "write  start kernel_main;"); }
+            i64 sk2 = 0;
+            while is_alnum(lc(0)) || lc(0) == '_' {
+                if sk2 < 62 { tg_start[sk2] = lc(0); sk2 += 1; }
+                adv();
+            }
+            tg_start[sk2] = 0;
+            tg_start_set = 1;
         } else if str_eq(@key, "entry") { tg_entry = tg_number(); }
         else if str_eq(@key, "ram") { tg_ram = tg_number(); tg_skip(); tg_ram_size = tg_number(); }
         else if str_eq(@key, "stack") { tg_stack = tg_number(); }
@@ -232,7 +257,7 @@ void tg_read_block() {
         else if str_eq(@key, "console") { tg_console = tg_number(); tg_has_console = 1; }
         else if str_eq(@key, "input") { tg_input = tg_number(); tg_has_input = 1; }
         else if str_eq(@key, "exit") { tg_exit = tg_number(); tg_has_exit = 1; }
-        else { die_name("a word of #target that is not known (entry ram stack heap console input exit format)", @key); }
+        else { die_name("a word of #target that is not known (cpu start entry ram stack heap console input exit format)", @key); }
         tg_skip();
         if lc(0) != ';' { die_help("a ; was expected after the value", "every line of the #target block ends with a ;"); }
         adv();
@@ -302,6 +327,7 @@ void read_asm_block() {
             while s0 < n && (line[s0] == 32 || line[s0] == 9) { s0 += 1; }
             if n > s0 {
                 line[n] = 0;
+                as_user_add(@line + s0);
                 emit_line(@line + s0);
             }
             n = 0;
@@ -2840,6 +2866,13 @@ void next() {
     }
     mark_pos();
     i64 c = lc(0);
+    if c == 'f' && lc(1) == 'n' && lc(2) == 'o' && lc(3) == 's' && (lc(4) == 32 || lc(4) == 9) && fnos_at_line_start() {
+        // fnos NAME { ... } : the block of an operating system (the same words as #target; owner 2026-12-13: "use fnos, no need to remember #target")
+        adv(); adv(); adv(); adv();
+        tg_read_block();
+        next();
+        return;
+    }
     if c == '#' {
         adv();
         char dw[16];
