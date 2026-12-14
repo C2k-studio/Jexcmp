@@ -348,6 +348,26 @@ void __heap_tables() {
     }
 }
 
+// what `#require cpu "crc32"` runs at the start of main (ARM64 Linux): the bits of AT_HWCAP (the auxiliary vector after the environment); bit 7 is crc32.
+// It is a function of the full runtime (it writes a message and ends the program), not of the machine words of the core layer.
+void rt_cpu_require() {
+    i64 i = argc() + 1;
+    while (i64)arg(i) != 0 { i += 1; }
+    i += 1;
+    i64 cap = 0;
+    while (i64)arg(i) != 0 {
+        if (i64)arg(i) == 16 { cap = (i64)arg(i + 1); }
+        i += 2;
+    }
+    if ((cap >> 7) & 1) == 0 {
+        char^ msg = "this program needs the CPU extension crc32 (#require cpu \"crc32\"), and this CPU does not have it\n";
+        i64 n = 0;
+        while msg[n] != 0 { n += 1; }
+        rt_write(2, msg, n);
+        rt_exit(1);
+    }
+}
+
 // a bug in the program (a null array, a position out of range, ...): say so and stop; try/catch cannot catch it
 void __panic(char^ msg) {
     __flush();

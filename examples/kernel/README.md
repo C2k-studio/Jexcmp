@@ -1,4 +1,4 @@
-# A kernel for the machine `virt`, written two ways
+# A kernel for the machine `virt`, written three ways
 
 The same small kernel (print text and numbers on the serial port, end the machine) in two files that you can open side by side:
 
@@ -6,17 +6,19 @@ The same small kernel (print text and numbers on the serial port, end the machin
 |---|---|---|---|
 | `raw/kernel.jex` | **no `#target`**: `#!library` + `#start boot` + an `asm { }` block | the stack pointer, the call of `kmain`, the end | nothing is done for you: no global with a start value, no string literal, no `jout`, no heap |
 | `target/kernel.jex` | `#target virt { ... }` | only `main` | the stack, the global area with start values, string literals, `jout`, `alloc`, arrays, `String` |
+| `regs/kernel.jex` | `fnos` with `start kmain;` | the switch of two tasks: `frame Context`, `ctx_switch` (lesson 22) | the registers `x19` .. `x30` and `sp` kept by hand; prints `AbAbAbAb` |
 | `common/uart.j`, `common/machine.j` | | | the serial port and the exit device, used by both (they use only the registers of the devices, so they work with no start code) |
 
 ## Build and run
 
 ```
-sh build.sh              # both: builds them and runs them on the emulator of simucli (the machine virt)
+sh build.sh              # all three: builds them (raw and regs with -nostd) and runs them on the emulator of simucli (the machine virt)
 sh build.sh raw          # only the raw one
 JCMP=path/to/jexcmp SIMU=path/to/simucli sh build.sh
 ```
 
-By hand, one kernel: `cd raw && jexcmp -I ../common kernel.jex -o kernel.elf && simucli boot kernel.elf`.
+By hand, one kernel: `cd raw && jexcmp -nostd -I ../common kernel.jex -o kernel.elf && simucli boot kernel.elf`.
+**An OS is compiled with `-nostd`** (no runtime, no heap, no string literal): the words of the machine (`Cpu::`, `Atomic::`, `Bit::`, `Cache::`, `Mem::barrier`) stay, because they are single instructions (the core layer, in the version after 1.2.49.2). The `target/` kernel uses `jout` and the heap, so it needs the runtime.
 The `-I ../common` folder is where `#import "uart"` finds `uart.j` (an `#import "name"` looks next to the file and in the `-I` folders).
 
 ## How a large kernel is built

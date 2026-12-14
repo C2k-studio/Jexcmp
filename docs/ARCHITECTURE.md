@@ -193,6 +193,7 @@ to compare the two compilers on the tests.
 | `-irtrip` | every liftable function is lifted and lowered again (tests the lifter) |
 | `-noinl` | no inlining |
 | `-novec` | no vectoriser |
+| `-nofp` | no FP / SIMD register in the program (a kernel build; implies `-novec`) |
 | `-noregs` | no register pass (`jc_regs.j`) |
 | `-nopeep` | no peephole pass |
 | `-noalign` | no function alignment |

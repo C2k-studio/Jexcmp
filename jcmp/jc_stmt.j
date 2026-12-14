@@ -3351,7 +3351,7 @@ void parse_function() {
     fn_base = err_base;
     fn_ls = err_ls;
     if cur_is_main == 1 && x_nostd == 0 && (x_target == 32 || x_target == 64) && find_func("__heap_tables") >= 0 { rt_call("__heap_tables"); }       // ARM32 / x86-64: the global tables of the heap are made at the start of main
-    if cur_is_main == 1 && req_cpu != 0 && x_target != 64 { rt_call("Cpu__require_check"); }                // #require cpu "...": stop at once when the CPU lacks the extension
+    if cur_is_main == 1 && req_cpu != 0 && x_target != 64 { rt_call("rt_cpu_require"); }                // #require cpu "...": stop at once when the CPU lacks the extension
     if cur_is_main == 1 && opt_debug == 1 { rt_call("Mem__debug_on"); }       // the checks of the heap are on
     if cur_is_main == 1 && (x_target == 32 || x_target == 64) && pass_no >= 2 { emit_vtable_fill(); }           // ARM32: the tables of the virtual methods are filled here (the start only copies numbers)
     if abs_body_ok == 1 && tok_is(";") {
@@ -4434,9 +4434,11 @@ void emit_target_stub() {
     ins_n("mov x9, ", tg_ram + tg_ram_size);
     emit_line("mov sp, x9");
     // the FP / SIMD unit is trapped when a machine starts (CPACR_EL1): the compiler writes SIMD stores for plain loops, so the start code turns it on
-    emit_line("mov x0, 3145728");
-    emit_line("msr cpacr_el1, x0");
-    emit_line("isb");
+    if opt_nofp == 0 {
+        emit_line("mov x0, 3145728");
+        emit_line("msr cpacr_el1, x0");
+        emit_line("isb");
+    }
     // the global area and the heap are zero
     i64 blocks = (gl_bytes + 15) / 16;
     if blocks > 0 {

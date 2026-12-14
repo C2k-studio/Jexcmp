@@ -6,8 +6,9 @@ cd "$(dirname "$0")"
 JCMP=${JCMP:-jexcmp}
 SIMU=${SIMU:-simucli}
 what=${1:-all}
-for v in raw target; do
+for v in raw regs target; do
     [ "$what" = all ] || [ "$what" = "$v" ] || continue
     echo "== $v"
-    ( cd "$v" && "$JCMP" -I ../common kernel.jex -o kernel.elf && "$SIMU" boot kernel.elf )
+    flags=""; [ "$v" = target ] || flags="-nostd"        # an OS is compiled with -nostd: no runtime, the words of the machine stay
+    ( cd "$v" && "$JCMP" $flags -I ../common kernel.jex -o kernel.elf && "$SIMU" boot kernel.elf )
 done

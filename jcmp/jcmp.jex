@@ -3,7 +3,7 @@
 // Use:    jcmp1 input.jk -o program
 // the version of the compiler (also in the file VERSION; release.sh checks that they agree)
 #allow syscall                         // the compiler is the layer under Sys: it calls the system by number on purpose
-#define JCMP_VERSION "1.2.49.2"
+#define JCMP_VERSION "1.2.49.3"
 #define JCMP_ABI 1                  // the number that the compiler and its Library folder must share (Library/ABI); raise it only when they stop fitting together
 
 #import "jc_os"
@@ -625,6 +625,9 @@ void main() {
         } else if str_eq(a, "-irlicm") {
             ir_mode = 2;
             ir_opt = ir_opt | 1;
+        } else if str_eq(a, "-nofp") {
+            opt_nofp = 1;
+            opt_novec = 1;
         } else if str_eq(a, "-novec") {
             opt_novec = 1;
         } else if str_eq(a, "-stp") {

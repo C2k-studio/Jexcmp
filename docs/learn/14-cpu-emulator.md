@@ -48,7 +48,7 @@ It adds 10 + 9 + ... + 1 and prints `r1 = 55 after 33 steps`. The word is cut in
 
 ## The cost, and the three ways to make it faster
 The loop above spends about a dozen real instructions to do one emulated instruction. That is the price of an interpreter, and the language shows it: `steps` is counted.
-1. **Interpreter** (this lesson): simple, slow, exact; good for tests and for learning ([simu86](12-registers-and-simulator.md) is one).
+1. **Interpreter** (this lesson): simple, slow, exact; good for tests and for learning ([simucli](12-registers-and-simulator.md) is one).
 2. **Decode once**: turn each word into a small record (`op`, `a`, `b`, `n`) before running, so the shifts are not repeated.
 3. **Translate** (a JIT): turn blocks of emulated code into real machine code and run it. Fastest, and the hardest to get right: lesson 15.
 

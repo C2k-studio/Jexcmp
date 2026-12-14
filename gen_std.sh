@@ -95,10 +95,11 @@ for lib in ("simd", "quat", "complex", "stats", "canvas", "screen", "xtorch", "d
         elif old.rstrip("\n") != t.rstrip("\n"):
             print("gen_std: %s not copied to Jcmp-libs: it has version %s there and %s here, with other text (raise the version in std/%s.j, or take the published file into std/)" % (lib, ".".join(map(str, lib_version(old, lib))), ".".join(map(str, lib_version(t, lib))), lib))
 text += gen("push_prelude", ["sys_linux_arm64", "rt_heap", "rt_hw", "rt_mem", "rt_arr", "rt_str", "rt_in", "rt_fp", "rt_mt", "rt_a32"], "push_prelude(): the runtime, read in front of every program: heap + panic, hardware (Cpu Atomic Cache Bit), Mem, dynamic arrays, String, keyboard input, threads.", "runtime")
+text += gen("push_prelude_core", ["rt_hw", "rt_core_mem"], "push_prelude_core(): the CORE layer: the words of the machine only (Cpu Atomic Cache Bit, Mem::barrier), read also when the runtime is left out (-nostd): single instructions, no heap, no system call; what is not used costs nothing", "runtime_core")
 text += gen("push_prelude_x64", ["sys_linux_x64_u", "rt_heap", "rt_hw", "rt_mem", "rt_arr", "rt_str", "rt_in", "rt_fp", "rt_mt", "rt_a32"], "push_prelude(): the runtime, read in front of every program: heap + panic, hardware (Cpu Atomic Cache Bit), Mem, dynamic arrays, String, keyboard input, threads.", "runtime_x64")
 open("jcmp/jc_std.j", "w").write("\n".join(text))
 # a file of Library that is not written now is a library that went away (it is downloaded now): delete it
-keep = set(["VERSION"] + [n + ".j" for n in unit_names + ["runtime", "runtime_x64", "cpu", "vector", "matrix"]])
+keep = set(["VERSION"] + [n + ".j" for n in unit_names + ["runtime", "runtime_core", "runtime_x64", "cpu", "vector", "matrix"]])
 for f in os.listdir("Library"):
     if f not in keep:
         os.remove(os.path.join("Library", f))

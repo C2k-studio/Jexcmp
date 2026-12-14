@@ -34,12 +34,13 @@ jexcmp input.jex output                    (the second name is the program; if i
 | `-l`               | make a shared library (`.so`) instead of a program: the functions written with `export` in front are its entry points. See "Shared libraries" in LANGUAGE.md |
 | `-dyn`             | make a *dynamic* executable: the loader of Android starts it with `libdl.so` and `libc.so`, so the program can load the libraries of the phone (`libvulkan.so`, `libEGL.so`, `libGLESv3.so` ...) with the library `<native>`. Tutorial lessons 61 to 66 |
 | `-novec`           | do not use NEON vector loops (the result must be the same; use it to check a fault in the optimiser) |
+| `-nofp`            | a kernel build: no FP / SIMD register at all; a float in the code is an error, vector loops are off, and the start code of a machine does not switch the unit on (a kernel must not touch the FP state of a task) |
 | `-nopeep`          | switch off the small rewrites of the final assembler text (same use) |
 | `-noir`            | skip the optimiser that works on the intermediate form (same use) |
 | `-norot`           | do not move the test of a loop to the bottom (for looking for a fault) |
 | `-target arm32`    | write a 32-bit ARM program (ELF32) instead of an ARM64 one; `-target arm64` is the default. See "32-bit ARM" below |
 | `-nostd`           | the program is the language only: no runtime, no library (`#import` is an error; `jout`, `String`, `arr`, `try`, `throw` say that they need the standard library). The file can say the same with `#!nostd` or `#target bare` as its first lines. A program of 7 lines is under 1 KB; it ends with the exit code that `main` returns, and a division by zero or a function that ends without a result stops it with the code 254 / 252. See `docs/BARE.md` |
-| `-target x64`      | (experimental) write a program for Linux on x86-64 (ELF64, no libc); it runs on a PC, or on `qemu-x86_64` / `simu86` on a phone. The code is plain (no register allocation yet) |
+| `-target x64`      | (experimental) write a program for Linux on x86-64 (ELF64, no libc); it runs on a PC, or on `qemu-x86_64` / `simucli` on a phone. The code is plain (no register allocation yet) |
 | `-d`               | debug build: array index checks. A bad index prints `runtime error: index out of bounds, array size is N` and the program exits with code 134 |
 
 Exit code of `jexcmp`: 0 = success (warnings may have been printed), 1 = error.

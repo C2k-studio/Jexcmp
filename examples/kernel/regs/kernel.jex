@@ -1,0 +1,75 @@
+// regs/kernel.jex -- the registers in a kernel: two tasks that give the CPU to each other (a cooperative switch).
+//
+//   build:  jexcmp -nostd -I ../common kernel.jex -o kernel.elf        run:  simucli boot kernel.elf        prints:  AbAbAbAb  then 8
+//
+// What a switch must keep: the registers that the compiler needs to run a task. The compiler's own registers are
+//   x28 the base of the global area, x27 the block of this thread, x29 the frame, x30 the return address, sp the stack,
+// and the registers of the busy loops x19 .. x25 (a call must give them back unchanged). They are all in x19 .. x30 and sp,
+// so ONE record of 13 words (`frame Context`) is the whole state of a task that asked for the switch itself.
+// The registers x0 .. x18 are free at a call (the caller does not expect them back), so a switch that the task asks for does not save them.
+// (A switch from an interrupt must also keep x0 .. x18, the program counter and the flags: that is the next lesson, `frame Full`.)
+fnos regs {
+    cpu arm64;
+    start kmain;
+    entry 0x40000000;
+    ram 0x40100000 1M;
+    stack 64K;
+    exit 0x09100000;
+}
+#import "uart"
+#import "machine"
+
+frame Context { x19..x30; sp; }                  // x19 .. x30 are words 0 .. 11 (x29 is word 10, x30 word 11), sp is word 12
+
+naked void ctx_save(i64^ c) {                    // a copy of the registers of the caller into the record x0
+    Context::save(x0);
+    ret;
+}
+
+naked void ctx_switch(i64^ from, i64^ to) {      // from: receives the registers of this task; to: the task that runs now (x30 and sp change, so `ret` goes there)
+    Context::save(x0);
+    Context::restore(x1);
+    ret;
+}
+
+i64 ctx_main[16];
+i64 ctx_a[16];
+i64 ctx_b[16];
+char stack_a[8192];
+char stack_b[8192];
+i64 turns;
+
+fnv task_a() {
+    while true {
+        uart_put(65);                            // 'A'
+        turns += 1;
+        ctx_switch(@ctx_a, @ctx_b);              // give the CPU to b; come back here when b switches to a
+    }
+}
+
+fnv task_b() {
+    while true {
+        uart_put(98);                            // 'b'
+        turns += 1;
+        if turns >= 8 { ctx_switch(@ctx_b, @ctx_main); }     // enough: back to the kernel
+        ctx_switch(@ctx_b, @ctx_a);
+    }
+}
+
+// a task that has never run: a copy of the registers of this function (x28 and x27 stay right), then the three words that make it start
+fnv make_task(i64^ ctx, i64 entry, char^ stack, i64 size) {
+    ctx_save(ctx);
+    ctx[10] = 0;                                 // x29: no frame before the first one
+    ctx[11] = entry;                             // x30: where the first switch "returns" to
+    ctx[12] = ((i64)stack + size - 64) & (0 - 16);    // sp: the top of the stack of the task, 16-byte aligned
+}
+
+fnv kmain() {
+    make_task(@ctx_a, (i64)task_a, @stack_a, 8192);
+    make_task(@ctx_b, (i64)task_b, @stack_b, 8192);
+    ctx_switch(@ctx_main, @ctx_a);               // runs a, b, a, b ... until b switches back here
+    uart_nl();
+    uart_dec(turns);
+    uart_nl();
+    machine_exit(0);
+}

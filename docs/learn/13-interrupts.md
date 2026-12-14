@@ -33,4 +33,4 @@ The rule: a handler must be short, must not wait, and must leave every register 
 The language reads and writes the system registers, switches the interrupts and lets you place code at an address. **The handler table itself you write by hand today** (with `asm { }` at the address in `vbar_el1`). A word that makes the handlers (`irq NAME { }`) is a proposal for `#target`, not built yet. See [the map of the modes](../TARGET.md) and [raw mode](../BARE.md).
 
 ## Exercise
-Read `Sys::currentel` in a program on `simu86` and say at which level it runs. Then write down, in your own words, what must be saved before a handler may use a register.
+Read `Sys::currentel` in a program on `simucli` and say at which level it runs. Then write down, in your own words, what must be saved before a handler may use a register.

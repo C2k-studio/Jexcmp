@@ -36,7 +36,7 @@ fn kernel_main() {
     return 0;
 }
 ```
-รันบนเครื่องว่างของตัวจำลอง: `jexcmp prog.jex -o prog.elf` แล้ว `simu86 boot prog.elf` จะพิมพ์ `driver says hello` ลูป `while (uart_flags & 32) != 0 { }` คือ **polling**: ถามซ้ำๆ จนอุปกรณ์พร้อม เป็น driver ที่ง่ายที่สุด และเป็นแบบเดียวที่ไม่ต้องใช้อินเทอร์รัปต์
+รันบนเครื่องว่างของตัวจำลอง: `jexcmp prog.jex -o prog.elf` แล้ว `simucli boot prog.elf` จะพิมพ์ `driver says hello` ลูป `while (uart_flags & 32) != 0 { }` คือ **polling**: ถามซ้ำๆ จนอุปกรณ์พร้อม เป็น driver ที่ง่ายที่สุด และเป็นแบบเดียวที่ไม่ต้องใช้อินเทอร์รัปต์
 
 ## สามวิธีรออุปกรณ์
 | วิธี | ทำอย่างไร | ต้นทุน |

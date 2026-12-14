@@ -50,7 +50,9 @@ The compiler writes the start code: it sets the base of the global variables and
 Put it first in the file (before any name that it defines is used).
 
 ```
-#target NAME {
+#target NAME {            // or  fnos NAME { ... }  : the same block with an easier name (section 13, lesson 21)
+    cpu arm64;                // optional: the CPU (arm64 is the only one with a start code; another one is a clear error)
+    start NAME;               // optional: the function where the program starts (the same as `#start NAME`; default main)
     entry ADDRESS;            // where the file is loaded; a multiple of 64K. The first instruction is `b j2k_start`
     ram ADDRESS SIZE;         // the memory that can be written: the global area at its start, the stack at its end
     stack SIZE;               // the part of the RAM under its end that the stack uses (default 64K)
@@ -240,6 +242,8 @@ The compiler makes ARM64 code for these programs. The ARM32 / Thumb-2 target of 
 ## 11. The language only: `-nostd`, `#!nostd`, `#target bare`
 Without a `#target` board you can still leave out everything that is not the language: the runtime (the heap, `String`, the dynamic arrays, `jout`, `try`) and the libraries. Write `#!nostd` (or `#target bare`) as one of the first lines of the file, or compile with `-nostd`:
 
+**The core layer (the version after 1.2.49.2):** the words of the machine are single instructions, so they stay when the runtime is left out: `Cpu::` (wait, isb, counter, irq_off ...), `Atomic::`, `Bit::`, `Cache::` and `Mem::barrier` work with `-nostd`, `#!nostd` and `#target bare` (no heap, no system call). **An operating system is compiled with `-nostd`.** What needs the runtime (`jout`, `String`, arrays that grow, `alloc`, `try`) is still an error there. The examples `examples/kernel/raw/` and `examples/kernel/regs/` are built this way. **A kernel that must not touch the FP / SIMD state of a task** is built with `-nofp` as well: any float, `vec` or SIMD register in the code is an error that shows the line, the vector loops are off, and the start code leaves the unit trapped.
+
 ```jex
 #!nostd
 struct P { i64 x; i64 y; }
@@ -258,7 +262,7 @@ What works: numbers, `bool`, `double`, structs, arrays on the stack, pointers, f
 ## 12. Where do the numbers come from? (and do I need hexadecimal?)
 **Hexadecimal, a little.** An address is a number, and it is written in base 16 (`0x40000000`) because one hex digit is exactly 4 bits, so you can see the bits: `0x10` is 16, `0x1000` is 4096 (one page), `0x100000` is 1 MB, `0x40000000` is 1 GB (the bit 30). The same address in decimal, `1073741824`, hides all of that. What you need: read and write a hex number, know these four values, and use `&`, `|`, `<<`, `>>` ([lesson 1](learn/01-computer-and-bits.md)). Nothing more at the start.
 
-**Why `0x40000000`?** Because that is where the machine put its memory, not because we chose it. The board `virt` has a **memory map**: the devices are in the low addresses (the serial port at `0x09000000`) and the RAM starts at `0x40000000` (these two are the numbers of the board `virt` of qemu; the exit device, the disk and the screen are our own). The program must be loaded where the RAM is, so `entry` is that address. **`simu86 map` (or `/map` at its prompt) prints the whole map** with the registers of every device. **Another board has other numbers**, and you find them in the manual of that board (the page "memory map"): you copy them into `#target`. The numbers never come from the language; they come from the hardware.
+**Why `0x40000000`?** Because that is where the machine put its memory, not because we chose it. The board `virt` has a **memory map**: the devices are in the low addresses (the serial port at `0x09000000`) and the RAM starts at `0x40000000` (these two are the numbers of the board `virt` of qemu; the exit device, the disk and the screen are our own). The program must be loaded where the RAM is, so `entry` is that address. **`simucli map` (or `/map` at its prompt) prints the whole map** with the registers of every device. **Another board has other numbers**, and you find them in the manual of that board (the page "memory map"): you copy them into `#target`. The numbers never come from the language; they come from the hardware.
 
 **How to read a `#target` line:** `entry 0x40000000` (the first instruction is here), `ram 0x40100000 1M` (the free memory starts here and is 1 MB; the first 1 MB, up to `0x40100000`, holds the program), `stack 64K` (the stack gets 64 KB), `console 0x09000000` (the serial port), `exit 0x09100000` (writing here ends the machine).
 

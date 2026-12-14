@@ -1453,7 +1453,9 @@ void lex_init(char^ path) {
     set_err_file(0);
     nostd_marker();
     if x_nostd == 1 {
-        // no runtime: the program is the language only (core); features that need the standard library are errors where they are written
+        // no runtime: the program is the language only (core); features that need the standard library are errors where they are written.
+        // The words of the machine (Cpu Atomic Cache Bit, Mem::barrier) are single instructions and stay: an OS is compiled with -nostd
+        push_prelude_core();
     } else if x_target == 64 { push_prelude_x64(); } else { push_prelude(); }          // Mem and the dynamic array routines come first
 }
 

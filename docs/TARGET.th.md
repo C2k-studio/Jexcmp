@@ -16,7 +16,7 @@
 ```
 #target virt { entry 0x40000000; ram 0x40100000 1M; stack 64K; console 0x09000000; exit 0x09100000; }
 ```
-`entry` ที่อยู่โหลดไฟล์ (ทวีคูณของ 64K) · `ram ที่อยู่ ขนาด` หน่วยความจำที่เขียนได้ · `stack` `heap` ส่วนในนั้น · `console` รีจิสเตอร์ที่ `jout` เขียน · `input` UART ที่ `jin` อ่าน · `exit` รีจิสเตอร์ที่รับผลของ `main` · `format elf|bin` คอมไพเลอร์เขียน start code ให้ และให้ชื่อ `TARGET_ENTRY`, `TARGET_RAM`, `TARGET_RAM_SIZE`, `TARGET_STACK`, `TARGET_STACK_TOP`, `TARGET_HEAP_START`, `TARGET_HEAP_SIZE`, `TARGET_CONSOLE`, `TARGET_EXIT` รันโดยไม่ต้องมีบอร์ดด้วย `simu86` (เครื่องว่าง `#target virt`) หรือ `jemu --system`
+`entry` ที่อยู่โหลดไฟล์ (ทวีคูณของ 64K) · `ram ที่อยู่ ขนาด` หน่วยความจำที่เขียนได้ · `stack` `heap` ส่วนในนั้น · `console` รีจิสเตอร์ที่ `jout` เขียน · `input` UART ที่ `jin` อ่าน · `exit` รีจิสเตอร์ที่รับผลของ `main` · `format elf|bin` คอมไพเลอร์เขียน start code ให้ และให้ชื่อ `TARGET_ENTRY`, `TARGET_RAM`, `TARGET_RAM_SIZE`, `TARGET_STACK`, `TARGET_STACK_TOP`, `TARGET_HEAP_START`, `TARGET_HEAP_SIZE`, `TARGET_CONSOLE`, `TARGET_EXIT` รันโดยไม่ต้องมีบอร์ดด้วย `simucli` (เครื่องว่าง `#target virt`) หรือ `jemu --system`
 
 **ยังไม่สร้าง (รอเจ้าของตัดสินใจ):** อุปกรณ์เป็นโหมดของเครื่อง แต่ละโหมดทำงานของตัวเอง: **จอ** (framebuffer, GPU), **timer**, **interrupt**, **ดิสก์** ตอนนี้เขียนเป็นตัวแปรที่ที่อยู่หนึ่ง (`char uart @ 0x09000000;`) ถ้อยคำสำหรับโหมดเหล่านี้กำลังออกแบบ
 

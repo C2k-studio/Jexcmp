@@ -35,7 +35,7 @@ The same 1000 items cost 51000 units one at a time and 1500 in batches of 100: t
 
 ## Measure, do not guess
 * Time: `Cpu::counter()` and `Cpu::frequency()` ([lesson 12](12-registers-and-simulator.md)).
-* Instructions: `simu86 stats PROGRAM` counts the kinds of instruction a program ran.
+* Instructions: `simucli stats PROGRAM` counts the kinds of instruction a program ran.
 * Memory: the compiler's `-d` mode finds leaks; `ex` and the system tools show the size of a running program.
 * Energy on a phone: many Android phones show the battery current in `/sys/class/power_supply/battery/current_now` (the name and unit differ by phone; read it a few times, with the screen off, before and after).
 

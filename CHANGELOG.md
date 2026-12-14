@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.49.3 (2026-12-14)
+**A small version: the core layer for an OS, `-nofp`, the x86-64 / Windows set of the friend.**
+* **Added: `-nofp`** (the switch of a kernel build): no FP / SIMD register at all. A float or `vec` in the code is an error that shows the line; the vector loops are off (`-novec` is implied); the start code of a machine does not switch the FP / SIMD unit on. Tests t831.
+* **Added: the core layer.** `-nostd`, `#!nostd` and `#target bare` keep the words of the machine: `Cpu::`, `Atomic::`, `Bit::`, `Cache::` and `Mem::barrier*` (single instructions, no heap, no system call; unused functions cost nothing). Before, they were "unknown name" because they lived in the runtime that `-nostd` leaves out. **An OS is compiled with `-nostd`.** `Cpu::require_check` (the check of `#require cpu "crc32"`) moved out of `Cpu` into the runtime as `rt_cpu_require`. New file `std/rt_core_mem.j` and `Library/runtime_core.j`; test t830.
+* **Added: the example `examples/kernel/regs/` and the lesson 22** (the registers in a kernel: the map, the boot, a switch of two tasks with `frame Context`).
+* **Added (x86-64 / Windows; the friend's patches, merged):** fused multiply-add on x86-64 with a cpuid check and a fallback (0002); doubles kept in xmm8-13 (0003); a load that was just stored is not loaded again, and a jump whose true branch is the next block jumps on the opposite condition (0004: a float loop 1.084 s -> 0.621 s); `SendMessageW` and `GetWindowTextW` for window programs (0037); **Windows trusts the certificates of the system** (crypt32; `Crypto::win_roots`; `J2K_CA` still overrides) so that `jurl` on Windows reaches github.com without a setting (0039); one list of the tests that cannot run on Windows (`tools/win_skip.txt`, 0040).
+
 ## 1.2.49.2 (2026-12-13)
 **A small version: smaller programs, the OS block `fnos`, and fixes; the language does not change for programs that do not use `fnos`.**
 * **Added:** the block of an operating system **`fnos NAME { ... }`**: the same block as `#target` with an easier name (spec section 132, owner's decision). New keys: `cpu arm64;` (another CPU is a clear error: its start code is not built) and `start NAME;` (the function where the program starts, as `#start NAME`). The start code of a machine now turns the FP / SIMD unit on (CPACR_EL1), so a plain loop that the compiler writes with SIMD stores no longer dies with "Undefined Instruction" in a kernel. `fnos` is also in the word list of `jexcmp -words`.

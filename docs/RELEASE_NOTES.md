@@ -1,6 +1,8 @@
-# Jexcmp 1.2.49.2
+# Jexcmp 1.2.49.3
 
 Jexcmp is a self-hosting compiler for the Jex language that writes Linux ARM64 executables directly.
+
+**1.2.49.3: the core layer for an OS, `-nofp`, and the x86-64 / Windows set of the friend.** `-nostd` keeps the words of the machine (`Cpu::`, `Atomic::`, `Bit::`, `Cache::`, `Mem::barrier`), so an operating system is compiled with `-nostd`; `-nofp` builds a kernel without any FP / SIMD register; a clear error for an `asm { }` line the assembler does not know; fused multiply-add and doubles in xmm registers on x86-64, Windows trusts the system certificates; the example kernels (`examples/kernel/`), the lesson 22 and a check that fails when the documents name an old name.
 
 **1.2.49.2: smaller programs and the block of an operating system.** Every program is about 1.7 KB smaller (the size classes of the heap are made by a function at the start, not stored: fib 6220 -> 4508 bytes). New: `fnos NAME { cpu arm64; start NAME; ... }`, the block that says what the machine is and where the OS starts (the same as `#target`, with an easier name); the start code of a machine turns the FP / SIMD unit on, so a plain loop does not die in a kernel; a line of an `asm { }` block that the assembler does not know is a clear error; `Native::poke32` / `poke64` are one store; `Cpu::crc32*` work on x86-64; a Windows program that calls USER32 / GDI32 opens no console window. The lesson 21 (`fnos`), `docs/USING.md`, the examples `examples/kernel/` and the chapter on kernels in BARE are new.
 

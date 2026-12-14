@@ -36,7 +36,7 @@ fn kernel_main() {
     return 0;
 }
 ```
-Run it on the empty machine of the simulator: `jexcmp prog.jex -o prog.elf` then `simu86 boot prog.elf`; it prints `driver says hello`. The loop `while (uart_flags & 32) != 0 { }` is **polling**: ask again and again until the device is ready. It is the simplest driver, and the only one that needs no interrupts.
+Run it on the empty machine of the simulator: `jexcmp prog.jex -o prog.elf` then `simucli boot prog.elf`; it prints `driver says hello`. The loop `while (uart_flags & 32) != 0 { }` is **polling**: ask again and again until the device is ready. It is the simplest driver, and the only one that needs no interrupts.
 
 ## Three ways to wait for a device
 | Way | How | Costs |

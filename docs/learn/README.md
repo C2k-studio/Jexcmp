@@ -18,7 +18,7 @@ This is a path for a person who writes code and wants to understand what happens
 | 10 | [From power-on to your own kernel](10-boot-and-kernel.md) | boot, bare metal, and the ladder of steps to a kernel |
 | 10b | [Bare metal: programs with no OS](../BARE.md) | the raw mode: `#target`, addresses, registers of the hardware, where the numbers come from |
 | 11 | [Files and system calls](11-files-and-calls.md) | how a program asks the kernel: files, processes, pipes, signals |
-| 12 | [Registers and a simulator](12-registers-and-simulator.md) | the system registers of ARM64, and simu86 to look inside |
+| 12 | [Registers and a simulator](12-registers-and-simulator.md) | the system registers of ARM64, and simucli to look inside |
 | 13 | [Interrupts and exceptions](13-interrupts.md) | how the kernel is entered: the vector table, the switches, a critical section |
 | 14 | [A processor that is a program](14-cpu-emulator.md) | fetch, decode, execute: a small emulator, and the three ways to make it faster |
 | 15 | [A JIT](15-jit.md) | write machine code into memory and run it: the cache, the permission, the translated block |
@@ -28,6 +28,7 @@ This is a path for a person who writes code and wants to understand what happens
 | 19 | [The GPU from the driver up](19-gpu-from-the-driver.md) | layers, the ring and the doorbell, the fence; where the drivers are closed |
 | 20 | [Power and low resources](20-power-and-low-resources.md) | where energy goes, batching, memory when there is little, how to measure |
 | 21 | [`fnos`: the whole machine in one block](21-fnos.md) | where the file is loaded, what memory, which CPU; the top word of the language |
+| 22 | [The registers in a kernel](22-registers-in-a-kernel.md) | what the compiler keeps in each register, the boot, the switch of tasks |
 | | [**Build your own OS: the path**](OS-PATH.md) | what to learn, in order, and where each step starts |
 
 The tutorial `docs/TUTORIAL.md` (lessons 76 to 82) goes further into numbers, floating point, gates, a tiny CPU and ARM64 encoding. Read the chapters in order the first time; later, use them as a reference.

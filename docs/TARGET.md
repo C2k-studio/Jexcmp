@@ -30,7 +30,7 @@ The program is the language and nothing else: no runtime is linked, so nothing r
 
 The block describes the machine in words the compiler needs: where the file is loaded (`entry`, a multiple of 64K), the memory that can be written (`ram ADDRESS SIZE`), the stack and the heap inside it, and the devices the language may use: `console` (the register that `jout` writes to), `input` (the UART that `jin` reads), `exit` (the register that receives the result of `main`). `format elf` or `format bin` chooses the file. The compiler writes the start code (it sets the stack, stores the first values of the globals and calls `main`, or the function of `#start NAME`). The compiler gives the program the names `TARGET_ENTRY`, `TARGET_RAM`, `TARGET_RAM_SIZE`, `TARGET_STACK`, `TARGET_STACK_TOP`, `TARGET_HEAP_START`, `TARGET_HEAP_SIZE`, `TARGET_CONSOLE`, `TARGET_EXIT`, so that the program does not repeat an address.
 
-Run it without a board: `simu86` has an empty machine for this (`#target virt`), and `jemu --system` runs the ELF file on the machine of Jaric. The exit code is the result of `main`.
+Run it without a board: `simucli` has an empty machine for this (`#target virt`), and `jemu --system` runs the ELF file on the machine of Jaric. The exit code is the result of `main`.
 
 **Not built yet (waiting for the owner's decision):** devices as modes of the machine, each with its own way of working: a **screen** (a framebuffer in memory, the GPU), a **timer**, **interrupts**, a **disk**. Today these are written by the program as variables at an address (`char uart @ 0x09000000;`, [BARE section 5](BARE.md)). The words for them are being designed.
 

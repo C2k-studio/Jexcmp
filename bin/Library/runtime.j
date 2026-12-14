@@ -516,6 +516,26 @@ void __heap_tables() {
     }
 }
 
+// what `#require cpu "crc32"` runs at the start of main (ARM64 Linux): the bits of AT_HWCAP (the auxiliary vector after the environment); bit 7 is crc32.
+// It is a function of the full runtime (it writes a message and ends the program), not of the machine words of the core layer.
+void rt_cpu_require() {
+    i64 i = argc() + 1;
+    while (i64)arg(i) != 0 { i += 1; }
+    i += 1;
+    i64 cap = 0;
+    while (i64)arg(i) != 0 {
+        if (i64)arg(i) == 16 { cap = (i64)arg(i + 1); }
+        i += 2;
+    }
+    if ((cap >> 7) & 1) == 0 {
+        char^ msg = "this program needs the CPU extension crc32 (#require cpu \"crc32\"), and this CPU does not have it\n";
+        i64 n = 0;
+        while msg[n] != 0 { n += 1; }
+        rt_write(2, msg, n);
+        rt_exit(1);
+    }
+}
+
 // a bug in the program (a null array, a position out of range, ...): say so and stop; try/catch cannot catch it
 void __panic(char^ msg) {
     __flush();
@@ -580,24 +600,6 @@ struct Cpu {
     static i64 crc32c(i64 crc, i64 data) { return __cpu_crc32c(crc, data); }
     static i64 crc32_u8(i64 crc, i64 data) { return __cpu_crc32_u8(crc, data); }
     static i64 crc32c_u8(i64 crc, i64 data) { return __cpu_crc32c_u8(crc, data); }
-    // what `#require cpu "crc32"` runs at the start of main: the bits of AT_HWCAP (the auxiliary vector after the environment); bit 7 is crc32
-    static void require_check() {
-        i64 i = argc() + 1;
-        while (i64)arg(i) != 0 { i += 1; }
-        i += 1;
-        i64 cap = 0;
-        while (i64)arg(i) != 0 {
-            if (i64)arg(i) == 16 { cap = (i64)arg(i + 1); }
-            i += 2;
-        }
-        if ((cap >> 7) & 1) == 0 {
-            char^ msg = "this program needs the CPU extension crc32 (#require cpu \"crc32\"), and this CPU does not have it\n";
-            i64 n = 0;
-            while msg[n] != 0 { n += 1; }
-            rt_write(2, msg, n);
-            rt_exit(1);
-        }
-    }
     static void speculation_barrier() { __cpu_speculation_barrier(); }   // nothing after it runs ahead of the branches before it (dsb nsh + isb; Spectre)
     static void isb() { __cpu_isb(); }                    // the instructions after it see what happened before
     static i64 counter() { return __cpu_counter(); }      // the system counter (cntvct_el0): ticks since boot, no system call

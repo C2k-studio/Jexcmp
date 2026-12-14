@@ -31,14 +31,14 @@ this core is number 0
 (Your numbers differ: that is the point: it is *your* processor.) `cntvct_el0` counts ticks since the machine started; dividing by `cntfrq_el0` gives seconds. The maker code `0x48` (72) in `midr_el1` is the code of HiSilicon; every maker has its own.
 
 ## The same program on a simulated processor
-`simu86` runs the program on a processor that is itself a program: you can stop it at any instruction and look at the registers and the memory (chapter 4 shows the instructions).
+`simucli` runs the program on a processor that is itself a program: you can stop it at any instruction and look at the registers and the memory (chapter 4 shows the instructions).
 ```
-simu86 run prog              # run it
-simu86 stats prog            # and say what kinds of instructions it did
+simucli run prog              # run it
+simucli stats prog            # and say what kinds of instructions it did
 ```
 The simulator has no real clock: its counter counts what it did, so the same loop gives the same numbers every time: on one run it said `30000010` ticks and `maker code 0` (a simulated processor has no maker). A simulator is slower than the real processor, but **it is the same every time and you can look inside**, so it is the tool for learning, for tests, and for writing an operating system before there is a board to run it on.
 
 ## Questions
-1. Run the program twice on the phone, then twice in `simu86`: which numbers change and which stay? Why?
+1. Run the program twice on the phone, then twice in `simucli`: which numbers change and which stay? Why?
 2. Make the loop 10 times longer: how many microseconds now? Is it 10 times more?
 3. Try `Sys::currentel` (the level of privilege). What happens, and why? (The glossary has the answer.)

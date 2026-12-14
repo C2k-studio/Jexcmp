@@ -2676,3 +2676,27 @@ fnos mykernel {
 **Status:** `fnos` is the same as `#target` (built 2026-12-13); the key `cpu arm64;` is accepted; the other keys of the layers are not built yet.
 
 **What stays:** `#target`, `#start`, `#!library`, the names `TARGET_*`; the name after `fnos` is a label (any name; `bare` is the language-only mode as in `#target bare`).
+
+**132.2 What the machine shows and hears through: the modes of output and input of `fnos` (designed by AI at the owner's request, 2026-12-13: "which modes show through what; add what should be added"; adjustable; NOT built yet).** Every key is optional; the old keys (`console`, `input`, `exit`) do not change; a key that the machine does not have is simply left out (a program that uses it gets a clear error, as in `<os>` today).
+| key | what it is | the names the program gets / the library | where the simulator shows it |
+|---|---|---|---|
+| `console ADDR;` | the byte register of a serial port: `jout` writes here (built) | `TARGET_CONSOLE`, `jout` | the terminal of simucli |
+| `input ADDR;` | the serial port that `jin` reads (built) | `TARGET_INPUT`, `Console::get()` | the keyboard of the terminal |
+| `log ADDR;` | a second serial port (or a debug channel) for the log of the kernel, so that the log does not mix with the program's output | `TARGET_LOG`, `Log::line()` | a second pane or the file `simucli.log` |
+| `screen W H FORMAT ADDR;` | a screen: a block of memory with the pixels (`FORMAT`: `rgb888`, `argb8888`, `rgb565`; `stride` = the width unless `stride N;` follows) | `TARGET_SCREEN_*`, `Screen::pixel / rect / present` (a library over `<os>`) | the popup of the app, the window app, or a window of simucli (the `virt` machine shows the block that the program writes at `0x0B000000`) |
+| `display popup\|window\|text\|none;` | where a hosted screen is shown (not a hardware fact: how the simulator or the app shows the `screen`): the popup of the app (full screen has no border, only the cross), a window, text only | read by simucli / the app | `popup` = the popup of the app |
+| `fps N;` | the frame rate lock of the screen (24 30 60 90 120 or your own) | `TARGET_FPS`; `/video fps` of simucli sets the same | the pace of `present` |
+| `keyboard ADDR;` `touch ADDR;` `mouse ADDR;` | input devices that deliver events (`Event::next()`); the touch is what the app sends (`7777;touch;...`) | `TARGET_KEYBOARD / TOUCH / MOUSE`, `Input::poll` | the keys / the touch of the app |
+| `audio ADDR;` `mic ADDR;` | a block of PCM samples out / in (the `audio` library of the friend's design note) | `TARGET_AUDIO`, `Audio::write` | a `.wav` file or the speaker of the app |
+| `disk ADDR;` `net ADDR;` | a block device (virtio-blk) and a network card | `TARGET_DISK`, `TARGET_NET` | the disk image of simucli (`/disk`), the host network |
+| `timer ADDR;` `rtc ADDR;` | the timer and the clock | `TARGET_TIMER` | the clock of simucli |
+| `level 1\|2;` `cores N;` `cpu NAME;` | the CPU side (layer 1 of 131.1); `cpu` is built (arm64 only) | | `/cpu`, `/set cpu` |
+**The order in the plan:** console / input / exit (built) -> `log` -> `screen` + `display` + `fps` -> keyboard / touch -> disk -> audio / mic -> net; each one is a library step of `<os>` and a device of the simulator (the friend), one at a time, each with a test and a lesson.
+
+**132.3 The core layer (owner 2026-12-13, "do A"; the names do not change).** Section 131.2 folded the words of the CPU and the memory into the standard library; with `-nostd` that library is left out, and the words went with it. Now there are layers like Rust's `core` / `alloc` / `std`: the **core** has the language and the words of the machine (`Cpu::`, `Atomic::`, `Bit::`, `Cache::`, `Mem::barrier*`), the **runtime** has the heap, `String`, arrays, `jout`, `try`, and `std` has the rest. `-nostd` / `#!nostd` / `#target bare` = the core only. `using stdlib::cpu;` and the other groups of 131.2 work as before.
+
+
+## 133. `packed` and bit-fields (owner's decision, 2026-12-14; not built yet)
+* **`packed struct S { ... }`**: `packed` is a word before `struct` (the owner chose the short form over `struct S packed`). No filling between the fields: the size is the sum of the fields; a field may sit at any byte.
+* **Bit-field: `u32 en : 1;`** inside a `packed struct`: the number after `:` is the number of bits (the owner chose this over a `[hi:lo]` range). The bits are given from bit 0 (the low bit) of the unit of the type; the fields that fill a unit are one word.
+* Not decided yet: reading a field that crosses a unit, the signed fields, the order on a big-endian machine. Ask when it is built (round 2 item 3, second half; the offset per field `u32 len @ 0x01;` of round 1 item 4 stays a separate way).

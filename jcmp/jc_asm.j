@@ -55,6 +55,7 @@ char as_hdr[176];               // the ELF header
 
 // ---------------------------------------------------------------- errors
 
+i64 opt_nofp = 0;            // -nofp: a kernel build: no FP / SIMD register at all (an instruction that uses one is an error); it also turns the vector loops off, and the start code leaves the unit trapped
 i64 as_embedded;                // 1 inside jcmp: the text is written by the compiler, so an error here is a compiler bug
 
 char as_user_buf[65536];        // the lines of the asm { } blocks that the person wrote (one per line): a line that the assembler cannot read is theirs, not a bug of the compiler
@@ -108,6 +109,23 @@ void as_fail_internal() {
     char m2[200] = "\nThis is a bug in jexcmp, not in your program. Please report it with your source file (jexcmp file.jex -o out -emit-asm file.s keeps the text).\n";
     cos_write(2, @m2, 139);
     cos_exit(1);
+}
+
+void as_fail_nofp_line() {
+    i64 a = as_ci;
+    if a >= as_src_len { a = as_src_len - 1; }
+    while a > 0 && as_src[a - 1] != 10 { a -= 1; }
+    i64 b = a;
+    while b < as_src_len && as_src[b] != 10 && b - a < 200 { b += 1; }
+    cos_write(2, @as_src[a], b - a);
+    cos_write(2, "\n", 1);
+    cos_exit(1);
+}
+
+void as_nofp_fail() {
+    char m[200] = "error: -nofp: this code uses a floating point or SIMD register (a float or f32 / f64 value, or vec); a kernel build has none\n  ";
+    cos_write(2, @m, 127);
+    as_fail_nofp_line();
 }
 
 void as_fail() {
@@ -270,6 +288,7 @@ bool as_at_vreg() {
 }
 
 i64 as_parse_vreg() {
+    if opt_nofp == 1 { as_nofp_fail(); }
     if as_cur() != 'v' { as_fail(); }
     as_ci += 1;
     i64 n = as_parse_number();
@@ -431,6 +450,7 @@ bool as_at_freg() {
 }
 
 i64 as_parse_freg() {
+    if opt_nofp == 1 { as_nofp_fail(); }
     if as_cur() == 'd' {
         as_fp_kind = 1;
     } else if as_cur() == 's' {

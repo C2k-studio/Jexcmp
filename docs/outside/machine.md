@@ -15,4 +15,4 @@
 | The manuals of Intel (volume 2) and of ARM (Architecture Reference Manual) (known) | the final word on every instruction and its bytes |
 
 
-**Our supplement:** [1 The computer and the bit](../learn/01-computer-and-bits.md), [2 The CPU](../learn/02-cpu.md), [4 Binary and assembly](../learn/04-binary-and-assembly.md), [12 Registers and a simulator](../learn/12-registers-and-simulator.md), the tool `simu86`, and the check of our x86-64 encoder against `llvm-mc` (`tools/x64enc_check.py`).
+**Our supplement:** [1 The computer and the bit](../learn/01-computer-and-bits.md), [2 The CPU](../learn/02-cpu.md), [4 Binary and assembly](../learn/04-binary-and-assembly.md), [12 Registers and a simulator](../learn/12-registers-and-simulator.md), the tool `simucli`, and the check of our x86-64 encoder against `llvm-mc` (`tools/x64enc_check.py`).

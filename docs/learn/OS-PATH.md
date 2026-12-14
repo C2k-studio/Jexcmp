@@ -1,6 +1,6 @@
 # Building your own operating system: what to learn, and where each part starts
 
-For a person who has **never built an OS**. An OS is built in small steps, each one runs and shows a result in the simulator `simu86` (`jexcmp kernel.jex -o kernel.elf`, then `simu86 boot kernel.elf`) before there is any board. Do the steps in order: each needs the one before. **Have** = a lesson of ours exists; **to write** = it does not exist yet (the page `outside/` has lessons of others that fill the place, [boot and kernel](../outside/boot-kernel.md)).
+For a person who has **never built an OS**. An OS is built in small steps, each one runs and shows a result in the simulator `simucli` (`jexcmp kernel.jex -o kernel.elf`, then `simucli boot kernel.elf`) before there is any board. Do the steps in order: each needs the one before. **Have** = a lesson of ours exists; **to write** = it does not exist yet (the page `outside/` has lessons of others that fill the place, [boot and kernel](../outside/boot-kernel.md)).
 
 ## The path
 | # | Learn | Why the OS needs it | Where to start | You are done when |
@@ -22,7 +22,7 @@ For a person who has **never built an OS**. An OS is built in small steps, each 
 
 ## How to work
 1. **One step, one program that runs.** Never add step n + 1 before step n shows its result.
-2. **Look inside the simulator** when something is wrong: `simu86`, then `/boot kernel.elf`, `/break ADDRESS`, `/step`, `/regs`, `/mem`.
+2. **Look inside the simulator** when something is wrong: `simucli`, then `/boot kernel.elf`, `/break ADDRESS`, `/step`, `/regs`, `/mem`.
 3. **Keep a log of what you learned** in your own words at the end of each step; it is the best test that you understood.
 4. **Read one small real kernel** next to your own: the *xv6 book* is made for this ([outside lessons](../outside/boot-kernel.md)).
 
@@ -42,4 +42,4 @@ fn kernel_main() {
     return 0;
 }
 ```
-`jexcmp os.jex -o os.elf` then `simu86 boot os.elf` prints `OS`. Then open [lesson 18](18-drivers.md) and make it print a whole text.
+`jexcmp os.jex -o os.elf` then `simucli boot os.elf` prints `OS`. Then open [lesson 18](18-drivers.md) and make it print a whole text.

@@ -69,9 +69,16 @@ void x64g_unlifted(char^ name, char^ why) {
 // the counting run counts the uses by x64g_load / x64g_store; a vreg whose cell is used in any other way stays in memory.
 i64 x64g_use[IR_MAXV];
 i64 x64g_mem[IR_MAXV];
+i64 x64g_rv;                     // the vreg that rax holds right now (it was just stored from rax) and where the code was then: a load of the same vreg into rax at
+i64 x64g_rv_pos;                 // the same place (nothing was emitted since, and no jump comes here) is left out. -1: nothing is known
 i64 x64g_vreg[IR_MAXV];          // the register of the vreg + 1, 0: in its cell
+i64 x64g_xr[IR_MAXV];            // a double vreg that lives in xmm8 .. xmm13: the number of the register + 1, 0: in its cell (the function saves the ones it uses)
+i64 opt_xreg = 1;                // 1: doubles in xmm8 .. xmm13 (no switch yet: set to 0 here to turn it off)
+i64 x64g_nxs;                    // how many of the six xmm registers this function saves
+i64 x64g_xsaveat;
 i64 x64g_weight;                 // what a use counts now (more inside a loop)
 i64 x64g_nsave;                  // how many of the five registers this function saves
+i64 pe_crypt;                    // 1: the program calls crypt32 (syscall 65536 + 81 .. 83: the certificate store of Windows)
 i64 pe_gui;                      // 1: the program calls USER32 / GDI32 (syscall 65536 + 59 .. 76): only then are the two DLLs imported
 i64 x64g_ftpos[2 * X64G_MAXF + 8];   // -d: the places in the code of the table of the names (addresses to fix when the base of the code is known)
 i64 x64g_ftval[2 * X64G_MAXF + 8];   // and what they hold: an offset in the code
@@ -108,6 +115,10 @@ i64 x64g_cell(i64 v) {
 
 // reg = the virtual register v (a 64-bit whole number)
 void x64g_load(i64 reg, i64 v) {
+    if reg == X64_RAX && v == x64g_rv && x64_pos == x64g_rv_pos && v > 0 && v < IR_MAXV && v != 28 && v != 30 {
+        if x64g_vreg[v] == 0 { x64g_use[v] += x64g_weight; }
+        return;
+    }
     if v == 0 { x64_mov_ri(4, reg, 0); return; }
     if v == 28 { x64_mov_rr(8, reg, 15); return; }          // v28 (x27) is the block of the thread: it lives in r15 in every function
     if v == 30 {                                             // the register v30 is the address of the frame of the lifted function
@@ -117,6 +128,7 @@ void x64g_load(i64 reg, i64 v) {
     }
     if v > 0 && v < IR_MAXV {
         if x64g_vreg[v] != 0 { x64_mov_rr(8, reg, x64g_vreg[v] - 1); return; }
+        if x64g_xr[v] != 0 { x64_sse_rr(0x66, 0x7E, 1, x64g_xr[v] - 1, reg); return; }          // movq reg, xmm
         x64g_use[v] += x64g_weight;
     }
     x64_mem_b(X64_RSP, x64g_slot(v));
@@ -125,13 +137,47 @@ void x64g_load(i64 reg, i64 v) {
 
 // the virtual register v = reg
 void x64g_store(i64 reg, i64 v) {
+    x64g_store0(reg, v);
+    if reg == X64_RAX && v > 0 && v < IR_MAXV && v != 28 && v != 30 { x64g_rv = v; x64g_rv_pos = x64_pos; }
+}
+
+void x64g_store0(i64 reg, i64 v) {
     if v == 28 { x64_mov_rr(8, 15, reg); return; }
     if v > 0 && v < IR_MAXV {
         if x64g_vreg[v] != 0 { x64_mov_rr(8, x64g_vreg[v] - 1, reg); return; }
+        if x64g_xr[v] != 0 { x64_sse_rr(0x66, 0x6E, 1, x64g_xr[v] - 1, reg); return; }          // movq xmm, reg
         x64g_use[v] += x64g_weight;
     }
     x64_mem_b(X64_RSP, x64g_slot(v));
     x64_mov_mr(8, reg);
+}
+
+// the doubles: xmm n = the double v (a register copy when v lives in an xmm register)
+void x64g_fl(i64 n, i64 v) {
+    if v > 0 && v < IR_MAXV {
+        if x64g_xr[v] != 0 { if x64g_xr[v] - 1 != n { x64_sse_rr(0, 0x28, 0, n, x64g_xr[v] - 1); } return; }
+        x64g_use[v] += x64g_weight;
+    }
+    x64_mem_b(X64_RSP, x64g_slot(v));
+    x64_movsd_rm(n);
+}
+// the double v = xmm n
+void x64g_fs(i64 v, i64 n) {
+    if v > 0 && v < IR_MAXV {
+        if x64g_xr[v] != 0 { if x64g_xr[v] - 1 != n { x64_sse_rr(0, 0x28, 0, x64g_xr[v] - 1, n); } return; }
+        x64g_use[v] += x64g_weight;
+    }
+    x64_mem_b(X64_RSP, x64g_slot(v));
+    x64_movsd_mr(n);
+}
+// xmm n = xmm n op the double v (op with the prefix pre: F2 0F xx)
+void x64g_fop(i64 pre, i64 op, i64 n, i64 v) {
+    if v > 0 && v < IR_MAXV {
+        if x64g_xr[v] != 0 { x64_sse_rr(pre, op, 0, n, x64g_xr[v] - 1); return; }
+        x64g_use[v] += x64g_weight;
+    }
+    x64_mem_b(X64_RSP, x64g_slot(v));
+    x64_sse_rm(pre, op, 0, n);
 }
 
 // reg = the number n (the shortest form)
@@ -217,6 +263,12 @@ void x64g_epilogue() {
         x64_mov_rm(8, x64g_saved_reg(s));
         s += 1;
     }
+    s = 0;
+    while s < x64g_nxs {
+        x64_mem_b(X64_RSP, x64g_xsaveat + 8 * s);
+        x64_movsd_rm(8 + s);
+        s += 1;
+    }
     if opt_debug == 1 {                                      // the record of the caller is the one that runs again
         x64_mem_b(X64_RSP, x64g_frame_off(0)); x64_mov_rm(8, X64_RCX);
         x64_mem_b(15, 800); x64_mov_mr(8, X64_RCX);
@@ -235,10 +287,144 @@ void x64g_pause() { x64_b(0xF3); x64_b(0x90); }
 void x64g_prefetch_m() { x64_rex_m(0, 1, false); x64_b(0x0F); x64_b(0x18); x64_modrm_mem(1); }          // prefetcht0 [mem]
 void x64g_rdtsc() { x64_b(0x0F); x64_b(0x31); }
 
+// fused multiply-add: fmul t = a * b with t used once, by the fadd / fsub that follows within a few instructions of the block
+// -> one vfmadd231 / vfnmadd231 / vfmsub231 at the place of the add (the same results as the fmadd / fmsub / fnmsub of the ARM64 back end)
+i64 x64g_fm[IR_MAXI];                // at the add: the multiply + 1 that goes into it; at the multiply: -1 (it is not made)
+
+// is the vreg t dead after the instruction j of the block b (written before it is read, or never read again)
+bool x64g_fma_dead(i64 b, i64 j, i64 t) {
+    i64 k = j + 1;
+    while k < ir_be[b] {
+        if ss_reads(k, t) { return false; }
+        if ir_op[k] != IR_NOP && ir_d[k] == t { return true; }
+        k += 1;
+    }
+    return !ss_live_after(b, t);
+}
+
+void x64g_fma_scan() {
+    i64 k = 0;
+    while k < ir_n { x64g_fm[k] = 0; k += 1; }
+    if opt_fma != 1 || ir_nofma_fn != 0 { return; }
+    i64 b = 0;
+    while b < ir_nb {
+        i64 i = ir_bs[b];
+        while i < ir_be[b] {
+            i64 op = ir_op[i];
+            if (op == IR_FMUL || op == IR_FMUL32) && x64g_fm[i] == 0 && ir_bi[i] == 0 && ir_d[i] > 0 {
+                i64 t = ir_d[i];
+                i64 addop = IR_FADD;
+                i64 subop = IR_FSUB;
+                if op == IR_FMUL32 { addop = IR_FADD32; subop = IR_FSUB32; }
+                i64 j = i + 1;
+                bool stop = false;
+                while j < ir_be[b] && j <= i + 6 && !stop {
+                    i64 o2 = ir_op[j];
+                    if o2 == IR_NOP { j += 1; continue; }
+                    if (o2 == addop || o2 == subop) && ir_bi[j] == 0 && (ir_a[j] == t || ir_b[j] == t) && !(ir_a[j] == t && ir_b[j] == t) && x64g_fm[j] == 0 {
+                        if x64g_fma_dead(b, j, t) {
+                            x64g_fm[j] = i + 1;
+                            x64g_fm[i] = 0 - 1;
+                        }
+                        stop = true;
+                    } else if ir_is_term(o2) || o2 == IR_CALL || o2 == IR_CALLIND || o2 == IR_SYSCALL || o2 == IR_LCALL || o2 == IR_LENTRY || o2 == IR_ATOMIC || ss_reads(j, t) || ir_d[j] == ir_a[i] || ir_d[j] == ir_b[i] || ir_d[j] == t {
+                        stop = true;
+                    }
+                    j += 1;
+                }
+            }
+            i += 1;
+        }
+        b += 1;
+    }
+}
+
+// where the start code writes 1 when the CPU has FMA3 and AVX (the OS saves the registers of AVX): behind the table of the signal handlers
+i64 x64g_fma_flag() { return X64G_GLOBAL + gl_bytes + 768; }
+
+// the start code: cpuid leaf 1 (FMA bit 12, OSXSAVE bit 27, AVX bit 28), then xgetbv (the OS keeps the state of XMM and YMM: bits 1 and 2)
+void x64g_emit_fma_probe() {
+    x64g_const(6, x64g_fma_flag());                                 // rsi (cpuid changes rdx)
+    x64_b(0xB8); x64_set32(x64_pos, 1); x64_pos += 4;               // mov eax, 1
+    x64_b(0x31); x64_b(0xC9);                                       // xor ecx, ecx
+    x64_b(0x53);                                                    // push rbx (cpuid changes it)
+    x64_b(0x0F); x64_b(0xA2);                                       // cpuid
+    x64_b(0x5B);                                                    // pop rbx
+    x64_b(0x89); x64_b(0xC8);                                       // mov eax, ecx
+    x64_b(0x25); x64_set32(x64_pos, 402657280); x64_pos += 4;       // and eax, 0x18001000
+    x64_b(0x3D); x64_set32(x64_pos, 402657280); x64_pos += 4;       // cmp eax, 0x18001000
+    x64_b(0x75); x64_b(16);                                         // jne end
+    x64_b(0x31); x64_b(0xC9);                                       // xor ecx, ecx
+    x64_b(0x0F); x64_b(0x01); x64_b(0xD0);                          // xgetbv
+    x64_b(0x83); x64_b(0xE0); x64_b(6);                             // and eax, 6
+    x64_b(0x83); x64_b(0xF8); x64_b(6);                             // cmp eax, 6
+    x64_b(0x75); x64_b(3);                                          // jne end
+    x64_b(0xC6); x64_b(0x06); x64_b(1);                             // mov byte [rsi], 1
+}
+
+void x64g_fma_emit(i64 j) {
+    i64 m = x64g_fm[j] - 1;
+    i64 op = ir_op[j];
+    bool f32 = op == IR_FADD32 || op == IR_FSUB32;
+    bool issub = op == IR_FSUB || op == IR_FSUB32;
+    i64 t = ir_d[m];
+    bool tfirst = ir_a[j] == t;                                    // the product is the left operand
+    i64 c = ir_a[j];
+    if tfirst { c = ir_b[j]; }
+    i64 fo = 0xB9;                                                  // vfmadd231: c + a * b
+    if tfirst && issub { fo = 0xBB; }                               // vfmsub231: a * b - c
+    if !tfirst && issub { fo = 0xBD; }                              // vfnmadd231: c - a * b
+    i64 pre = 0xF2;
+    if f32 { pre = 0xF3; }
+    // the CPU has FMA3: one rounding; if not: the multiply and the add as before
+    x64g_const(X64_RAX, x64g_fma_flag());
+    x64_b(0x80); x64_b(0x38); x64_b(0);                             // cmp byte [rax], 0
+    x64_b(0x0F); x64_b(0x84); i64 je_at = x64_pos; x64_pos += 4;    // je slow
+    i64 n = 0;
+    while n < 3 {
+        i64 v = ir_a[m];
+        if n == 1 { v = ir_b[m]; }
+        if n == 2 { v = c; }
+        x64_mem_b(X64_RSP, x64g_cell(v));
+        x64_sse_rm(pre, 0x10, 0, n);                                // movsd / movss xmm n, [cell]
+        n += 1;
+    }
+    x64_b(0xC4); x64_b(0xE2);
+    if f32 { x64_b(0x79); } else { x64_b(0xF9); }
+    x64_b(fo); x64_b(0xD1);                                         // xmm2 = the fused result
+    x64_b(0xE9); i64 jmp_at = x64_pos; x64_pos += 4;                // jmp done
+    x64_set32(je_at, x64_pos - (je_at + 4));
+    // slow: xmm0 = a * b; xmm2 = c; the add or the subtract in the order of the operands
+    x64_mem_b(X64_RSP, x64g_cell(ir_a[m]));
+    x64_sse_rm(pre, 0x10, 0, 0);
+    x64_mem_b(X64_RSP, x64g_cell(ir_b[m]));
+    x64_sse_rm(pre, 0x59, 0, 0);                                    // mulsd / mulss xmm0, [b]
+    x64_mem_b(X64_RSP, x64g_cell(c));
+    x64_sse_rm(pre, 0x10, 0, 2);
+    i64 ao = 0x58;
+    if issub { ao = 0x5C; }
+    if tfirst {
+        x64_sse_rr(pre, ao, 0, 0, 2);                               // xmm0 = xmm0 op xmm2
+        x64_sse_rr(0, 0x28, 0, 2, 0);                               // movaps xmm2, xmm0
+    } else {
+        x64_sse_rr(pre, ao, 0, 2, 0);                               // xmm2 = xmm2 op xmm0
+    }
+    x64_set32(jmp_at, x64_pos - (jmp_at + 4));
+    if f32 {
+        x64_sse_rr(0x66, 0x7E, 0, 2, X64_RAX);                      // movd eax, xmm2
+        x64g_store(X64_RAX, ir_d[j]);
+    } else {
+        x64_mem_b(X64_RSP, x64g_cell(ir_d[j]));
+        x64_movsd_mr(2);
+    }
+}
+
 bool x64g_instr(i64 i, i64 b) {
     i64 op = ir_op[i];
     i64 d = ir_d[i];
     if op == IR_NOP { return true; }
+    if x64g_fm[i] < 0 { return true; }
+    if x64g_fm[i] > 0 { x64g_fma_emit(i); return true; }
     if op == IR_VLANE {
         // the lane of a vector that is in its cell: a load of 8 or 4 bytes at the byte k of the cell
         i64 lc = x64g_cell(ir_a[i]) + ir_k[i];
@@ -524,28 +710,23 @@ bool x64g_instr(i64 i, i64 b) {
     }
     if op == IR_FADD || op == IR_FSUB || op == IR_FMUL || op == IR_FDIV {
         // doubles live in their cells as bits: movsd xmm0, [a]; op xmm0, [b]; movsd [d], xmm0
-        x64_mem_b(X64_RSP, x64g_cell(ir_a[i]));
-        x64_movsd_rm(0);
-        x64_mem_b(X64_RSP, x64g_cell(ir_b[i]));
         i64 fo = 0x58;
         if op == IR_FSUB { fo = 0x5C; }
         if op == IR_FMUL { fo = 0x59; }
         if op == IR_FDIV { fo = 0x5E; }
-        x64_sse_rm(0xF2, fo, 0, 0);
-        x64_mem_b(X64_RSP, x64g_cell(d));
-        x64_movsd_mr(0);
+        x64g_fl(0, ir_a[i]);
+        x64g_fop(0xF2, fo, 0, ir_b[i]);
+        x64g_fs(d, 0);
         return true;
     }
     if op == IR_FSQRT || op == IR_FFLOOR || op == IR_FCEIL || op == IR_FTRUNC {
-        x64_mem_b(X64_RSP, x64g_cell(ir_a[i]));
-        x64_movsd_rm(0);
+        x64g_fl(0, ir_a[i]);
         if op == IR_FSQRT { x64_sqrtsd(0, 0); }
         else {
             x64_sse3_rr(0x66, 0x3A, 0x0B, 0, 0);                  // roundsd xmm0, xmm0, mode
             if op == IR_FFLOOR { x64_b(9); } else if op == IR_FCEIL { x64_b(10); } else { x64_b(11); }
         }
-        x64_mem_b(X64_RSP, x64g_cell(d));
-        x64_movsd_mr(0);
+        x64g_fs(d, 0);
         return true;
     }
     if op == IR_FNEG || op == IR_FABS {
@@ -563,14 +744,12 @@ bool x64g_instr(i64 i, i64 b) {
     if op == IR_I2F {
         x64g_load(X64_RAX, ir_a[i]);
         x64_cvtsi2sd(0, X64_RAX, 8);
-        x64_mem_b(X64_RSP, x64g_cell(d));
-        x64_movsd_mr(0);
+        x64g_fs(d, 0);
         return true;
     }
     if op == IR_F2I {
         // towards 0, as on ARM64: a number that does not fit gives the nearest limit, not a number gives 0 (x86 gives the lowest number for both)
-        x64_mem_b(X64_RSP, x64g_cell(ir_a[i]));
-        x64_movsd_rm(0);
+        x64g_fl(0, ir_a[i]);
         x64_cvttsd2si(8, X64_RAX, 0);
         x64g_const(X64_RCX, 0 - 9223372036854775807 - 1);
         x64_alu_rr(7, 8, X64_RAX, X64_RCX);
@@ -596,10 +775,8 @@ bool x64g_instr(i64 i, i64 b) {
         i64 ca = ir_a[i];
         i64 cb = ir_b[i];
         if fcc == IR_LT || fcc == IR_LE { ca = ir_b[i]; cb = ir_a[i]; }                  // a < b is b > a
-        x64_mem_b(X64_RSP, x64g_cell(ca));
-        x64_movsd_rm(0);
-        x64_mem_b(X64_RSP, x64g_cell(cb));
-        x64_sse_rm(0x66, 0x2E, 0, 0);                                                    // ucomisd xmm0, [b]
+        x64g_fl(0, ca);
+        x64g_fop(0x66, 0x2E, 0, cb);                                                     // ucomisd xmm0, b
         if fcc == IR_GT || fcc == IR_LT { x64_setcc(X64_A, X64_RAX); }
         else if fcc == IR_GE || fcc == IR_LE { x64_setcc(X64_AE, X64_RAX); }
         else if fcc == IR_EQ { x64_setcc(X64_E, X64_RAX); x64_setcc(11, X64_RCX); x64_alu_rr(4, 1, X64_RAX, X64_RCX); }      // equal and not unordered (setnp)
@@ -813,8 +990,10 @@ bool x64g_instr(i64 i, i64 b) {
             i64 cf = x64_call32();
             x64g_ref("__x64_sigfix", cf, 0);
         }
-        if x_os == 1 && cn >= 65536 + 59 && cn <= 65536 + 77 { pe_gui = 1; }
-        if x_os == 1 && cn >= 131072 + 59 && cn <= 131072 + 77 { pe_gui = 1; }
+        if x_os == 1 && cn >= 65536 + 59 && cn <= 65536 + 80 { pe_gui = 1; }
+        if x_os == 1 && cn >= 131072 + 59 && cn <= 131072 + 80 { pe_gui = 1; }
+        if x_os == 1 && cn >= 65536 + 81 && cn <= 65536 + 83 { pe_crypt = 1; }
+        if x_os == 1 && cn >= 131072 + 81 && cn <= 131072 + 83 { pe_crypt = 1; }
         if x_os == 1 && (cn == 64 || cn == 63) {
             // Windows: write(fd, buf, n) and read(fd, buf, n) of the Linux table go to WriteFile / ReadFile on the standard handles (fd 0, 1, 2): see __win_io
             i64 cw = x64_call32();
@@ -991,8 +1170,12 @@ bool x64g_instr(i64 i, i64 b) {
     }
     if op == IR_BR {
         x64g_compare(ir_a[i], ir_b[i], ir_bi[i]);
-        x64g_jump(x64g_cc(ir_k[i]), ir_t1[i]);
-        if ir_t2[i] != b + 1 { x64g_jump(0 - 1, ir_t2[i]); }
+        if ir_t1[i] == b + 1 && ir_t2[i] != b + 1 {
+            x64g_jump(x64g_cc(ir_k[i]) xor 1, ir_t2[i]);              // the true branch is the next block: jump on the opposite condition, fall through
+        } else {
+            x64g_jump(x64g_cc(ir_k[i]), ir_t1[i]);
+            if ir_t2[i] != b + 1 { x64g_jump(0 - 1, ir_t2[i]); }
+        }
         return true;
     }
     if op == IR_RET {
@@ -1116,6 +1299,7 @@ void x64_function() {
         x64g_use[v] = 0;
         x64g_mem[v] = 0;
         x64g_vreg[v] = 0;
+        x64g_xr[v] = 0;
         v += 1;
     }
     x64g_nvc = 0;
@@ -1125,6 +1309,7 @@ void x64_function() {
     i64 save = x64_pos;
     x64g_total = x64g_vbase + 4096 * 8;
     x64g_nsave = 0;
+    x64g_nxs = 0;
     // a try block: after a throw the registers hold what a deeper function left there. A defer body runs from the unwinder: the same.
     // Such a function keeps everything in memory; with a try it still saves all five, so that its caller gets them back.
     bool has_try = false;
@@ -1135,6 +1320,7 @@ void x64_function() {
         if ir_op[q2] == IR_ADDR_BLOCK || ir_op[q2] == IR_LCALL || ir_op[q2] == IR_LENTRY { has_defer = true; }
         q2 += 1;
     }
+    x64g_fma_scan();
     i64 b = 0;
     while b < ir_nb {
         // the loop depth of the block b: how many jumps from b or later go back to b or earlier
@@ -1182,8 +1368,25 @@ void x64_function() {
         }
     }
     if has_try { x64g_nsave = 5; }
+    // the doubles that are used most (and only by the instructions that know xmm registers): xmm8 .. xmm13
+    if !has_try && !has_defer && opt_xreg == 1 {
+        while x64g_nxs < 6 {
+            i64 xbest = 0;
+            i64 xbu = 3;
+            i64 xw = 1;
+            while xw < ir_nv && xw < IR_MAXV {
+                if x64g_use[xw] > xbu && x64g_mem[xw] == 0 && x64g_vreg[xw] == 0 && x64g_xr[xw] == 0 && ir_vcls[xw] == 1 { xbest = xw; xbu = x64g_use[xw]; }
+                xw += 1;
+            }
+            if xbest == 0 { break; }
+            x64g_xr[xbest] = 8 + x64g_nxs + 1;
+            x64g_nxs += 1;
+        }
+    }
+    if has_try && opt_xreg == 1 { x64g_nxs = 6; }
     x64g_saveat = x64g_vbase + x64g_nvc * 8;
-    x64g_total = (x64g_saveat + x64g_nsave * 8 + 15) / 16 * 16 + 8;
+    x64g_xsaveat = x64g_saveat + x64g_nsave * 8;
+    x64g_total = (x64g_xsaveat + x64g_nxs * 8 + 15) / 16 * 16 + 8;
     x64g_nth = 0;                                           // (the counting run made the names: the same ones are made again)
     x64g_thg = thg0;
     // the code
@@ -1192,6 +1395,12 @@ void x64_function() {
     while sv < x64g_nsave {
         x64_mem_b(X64_RSP, x64g_saveat + 8 * sv);
         x64_mov_mr(8, x64g_saved_reg(sv));
+        sv += 1;
+    }
+    sv = 0;
+    while sv < x64g_nxs {
+        x64_mem_b(X64_RSP, x64g_xsaveat + 8 * sv);
+        x64_movsd_mr(8 + sv);
         sv += 1;
     }
     if opt_debug == 1 {                                      // the record of the frame: [fb] = the record of the caller, [fb + 8] = the return address
@@ -1209,6 +1418,7 @@ void x64_function() {
     b = 0;
     while b < ir_nb && x64g_bad == 0 {
         x64g_boff[b] = x64_pos;
+        x64g_rv_pos = 0 - 1;                                  // a block can be entered from elsewhere: rax is not known
         i64 k2 = ir_bs[b];
         while k2 < ir_be[b] && x64g_bad == 0 {
             if !x64g_instr(k2, b) { x64g_fail("an instruction"); }
@@ -1292,7 +1502,7 @@ void x64g_xfunc(char^ name) {
 }
 
 // the end of a short jump that was made with x64_jcc8 / x64_jmp8: here
-void x64g_here8(i64 at) { x64_code[at] = x64_pos - (at + 1); }
+void x64g_here8(i64 at) { x64_code[at] = x64_pos - (at + 1); x64g_rv_pos = 0 - 1; }
 
 // try / catch / throw by hand. The block of the thread is at r15: [0] the thrown value, [8] how many try blocks are open, the try block i at 32 * i:
 // the sp after the call of try_enter [+16], the return address [+32], the head of the cleanup chain at that time [+40]; [784] the head of the cleanup chain:
@@ -1591,10 +1801,16 @@ void pe_w(char^ h, i64 off, i64 v, i64 n) {
 i64 pe_up(i64 v, i64 a) { return (v + a - 1) / a * a; }
 // the imports of KERNEL32.DLL: the library calls number 65536 + i (syscall(65536 + i, ...)) and __win_sys calls the i-th function of this list through
 // its address table (see Library/runtime_x64.j: W_*). The order is part of the contract with the library: new names are added at the end.
-#define PE_NIMP 78
+#define PE_NIMP 84
 #define PE_NK32 44                       // the functions of KERNEL32.dll are 0 .. PE_NK32 - 1
-#define PE_IDESC 120                     // the descriptors: five DLLs (the last two only for a program with a window) and the end, 20 bytes each
+#define PE_IDESC 160                     // the descriptors: six DLLs (the last three only for a program with a window) and the end, 20 bytes each
 char^ pe_imp_name(i64 i) {
+    if i >= 81 {                                        // crypt32.dll: 81 .. 83 (a program that does not use it leaves them out)
+        if pe_crypt == 0 { return ""; }
+        if i == 81 { return "CertOpenSystemStoreW"; }
+        if i == 82 { return "CertEnumCertificatesInStore"; }
+        return "CertCloseStore";
+    }
     if i == 0 { return "ExitProcess"; }
     if i == 1 { return "GetStdHandle"; }
     if i == 2 { return "WriteFile"; }
@@ -1655,7 +1871,7 @@ char^ pe_imp_name(i64 i) {
     if i == 56 { return "closesocket"; }
     if i == 57 { return "WSAGetLastError"; }              // ws2_32.dll: 47 .. 57
     // 58 ends the list of ws2_32; USER32.dll: 59 .. 69, 70 ends it; GDI32.dll: 71 .. 76 (a program that has no window leaves them out: no name, no DLL)
-    if i == 58 || i == 70 || pe_gui == 0 { return ""; }
+    if i == 58 || i == 70 || i == 78 || pe_gui == 0 { return ""; }
     if i == 59 { return "CreateWindowExW"; }
     if i == 60 { return "PeekMessageW"; }
     if i == 61 { return "TranslateMessage"; }
@@ -1673,6 +1889,8 @@ char^ pe_imp_name(i64 i) {
     if i == 74 { return "CreateFontW"; }
     if i == 75 { return "SelectObject"; }
     if i == 76 { return "SetDIBitsToDevice"; }       // 12 arguments (StretchDIBits has 13)
+    if i == 79 { return "SendMessageW"; }               // USER32 again (a second descriptor): 79, 80; 81 ends the list
+    if i == 80 { return "GetWindowTextW"; }
     return "GetStockObject";                              // 77 (GDI32: 71 .. 77)
 }
 // the address of the slot of the i-th import (the address table follows the lookup table: 40 bytes of descriptors, then PE_NIMP + 1 entries of 8 bytes)
@@ -1836,6 +2054,23 @@ void x64g_write_pe(char^ path, i64 entry, char^ data, i64 maxoff) {
         pe_w(@im, 80, PE_IDATA + ilt + 71 * 8, 4);
         pe_w(@im, 92, PE_IDATA + nmo, 4);
         pe_w(@im, 96, PE_IDATA + iat + 71 * 8, 4);
+        nmo += 11;
+        char^ d6 = "user32.dll";                                // a second descriptor of USER32: SendMessageW and GetWindowTextW (slots 79, 80)
+        z = 0;
+        while z < 10 { im[nmo + z] = d6[z]; z += 1; }
+        pe_w(@im, 100, PE_IDATA + ilt + 79 * 8, 4);
+        pe_w(@im, 112, PE_IDATA + nmo, 4);
+        pe_w(@im, 116, PE_IDATA + iat + 79 * 8, 4);
+    }
+    if pe_crypt == 1 {
+        i64 dpos = 60;                                        // the next free descriptor: after ws2_32, or after the window DLLs
+        if pe_gui == 1 { dpos = 120; nmo += 12; } else { nmo += 12; }
+        char^ d7 = "crypt32.dll";
+        z = 0;
+        while z < 11 { im[nmo + z] = d7[z]; z += 1; }
+        pe_w(@im, dpos, PE_IDATA + ilt + 81 * 8, 4);
+        pe_w(@im, dpos + 12, PE_IDATA + nmo, 4);
+        pe_w(@im, dpos + 16, PE_IDATA + iat + 81 * 8, 4);
     }
     i64 fd = cos_open(path, 577, 493);
     if fd < 0 { die("the x86-64 back end: the file cannot be written"); }
@@ -2047,6 +2282,7 @@ void x64_finish(char^ path) {
     x64_mem_b(X64_RAX, 0);
     x64_mov_mr(8, X64_RSP);                                  // the first word of the global area: the stack at the start (argc, argv, envp: arg(i) reads them)
     x64g_const(15, X64G_GLOBAL + 72);                        // r15: the block of the thread (x27 of ARM64)
+    if opt_fma == 1 { x64g_emit_fma_probe(); }
     if x_nostd == 0 && tg_on == 0 && x_os == 0 { x64g_emit_segv(); }
     if x_os == 1 && x_nostd == 0 && tg_on == 0 { x64g_emit_winfault(); }
     if x_os == 1 && x_nostd == 0 {

@@ -2241,6 +2241,51 @@ struct Crypto {
         Sys::close(fd);
         return r;
     }
+    // Windows has no file of trusted certificates: the store "ROOT" of the system (crypt32) is read into out in the form of pem_to_der_list
+    // (each certificate as 4 bytes of size, big-endian, and the DER bytes); the bytes written, 0 when there is no store
+    static i64 win_roots(char^ out, i64 cap) {
+#if OS == "win"
+        char nm[16];
+        nm[0] = 'R'; nm[1] = 0; nm[2] = 'O'; nm[3] = 0; nm[4] = 'O'; nm[5] = 0; nm[6] = 'T'; nm[7] = 0; nm[8] = 0; nm[9] = 0;
+        i64 st = syscall(65536 + 81, 0, @nm);
+        if st == 0 { return 0; }
+        i64 w = 0;
+        i64 cx = 0;
+        while true {
+            cx = syscall(65536 + 82, st, cx);
+            if cx == 0 { break; }
+            i64^ f8 = (i64^)(cx + 8);
+            i64^ f16 = (i64^)(cx + 16);
+            i64 p = f8[0];
+            i64 n = f16[0] & 4294967295;
+            if w + 4 + n > cap { break; }
+            out[w] = (char)((n >> 24) & 255); out[w + 1] = (char)((n >> 16) & 255); out[w + 2] = (char)((n >> 8) & 255); out[w + 3] = (char)(n & 255);
+            char^ src = (char^)p;
+            for k in 0..n { out[w + 4 + k] = src[k]; }
+            w += 4 + n;
+        }
+        syscall(65536 + 83, st, 0);
+        return w;
+#else
+        return 0;
+#end
+    }
+    // is the certificate `last` (parsed in ol) in the list buf (w bytes), or signed by a certificate of it
+    static bool in_list(char^ buf, i64 w, char^ last, i64^ ol, i64 now) {
+        i64 pos = 0;
+        while pos + 4 <= w {
+            i64 n = ((buf[pos] & 255) << 24) | ((buf[pos + 1] & 255) << 16) | ((buf[pos + 2] & 255) << 8) | (buf[pos + 3] & 255);
+            char^ cand = buf + pos + 4;
+            i64 oc[28];
+            if Crypto::x509_parse(cand, n, (i64^)@oc) {
+                bool same_key = oc[9] == ol[9] && oc[21] == ol[21] && Crypto::bytes_equal(cand + oc[8], last + ol[8], oc[9]) && Crypto::bytes_equal(cand + oc[20], last + ol[20], oc[21]);
+                if same_key && Crypto::x509_valid_at(cand, (i64^)@oc, now) { return true; }
+                if Crypto::x509_signed_by(last, ol, cand, (i64^)@oc, now) { return true; }
+            }
+            pos += 4 + n;
+        }
+        return false;
+    }
     // the texts (PEM) in which the trusted certificates are: the files of J2K_CA (a file or a folder) or, when it is not set, the usual places
     static String[] ca_files() {
         String[] r = arr(0);
@@ -2258,6 +2303,16 @@ struct Crypto {
     }
     // is the certificate `last` (parsed in ol) trusted: is it in the store, or signed by a certificate of the store?
     static bool trusted_by_store(char^ last, i64 lastlen, i64^ ol, i64 now) {
+        if Crypto::env_value("J2K_CA").len == 0 {                              // Windows: the store of the system (J2K_CA names a file and overrides it)
+            i64 wcap = 1048576;
+            i64 wb = (i64)Mem::alloc(wcap);
+            char^ wbuf = (char^)wb;
+            i64 ww = Crypto::win_roots(wbuf, wcap);
+            bool hit = false;
+            if ww > 0 { hit = Crypto::in_list(wbuf, ww, last, ol, now); }
+            Mem::free((void^)wbuf);
+            if hit { return true; }
+        }
         String[] places = Crypto::ca_files();
         for pi in 0..places.len {
             String listing = Crypto::list_dir(places[pi]);

@@ -1291,6 +1291,11 @@ struct Crypto {
     static String env_value(String name);
     // the names of the files of a folder, one per line ("" when it is not a folder)
     static String list_dir(String path);
+    // Windows has no file of trusted certificates: the store "ROOT" of the system (crypt32) is read into out in the form of pem_to_der_list
+    // (each certificate as 4 bytes of size, big-endian, and the DER bytes); the bytes written, 0 when there is no store
+    static i64 win_roots(char^ out, i64 cap);
+    // is the certificate `last` (parsed in ol) in the list buf (w bytes), or signed by a certificate of it
+    static bool in_list(char^ buf, i64 w, char^ last, i64^ ol, i64 now);
     // the texts (PEM) in which the trusted certificates are: the files of J2K_CA (a file or a folder) or, when it is not set, the usual places
     static String[] ca_files();
     // is the certificate `last` (parsed in ol) trusted: is it in the store, or signed by a certificate of the store?

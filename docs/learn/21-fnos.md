@@ -28,6 +28,9 @@ In the words of the language `fnos` and `asm` are the two at the top ([README](.
 ## What the compiler writes for you
 The stack pointer, the global area (with its start values), string literals, the call of `main` and the write of its result to the exit device. Without `fnos` (and without `#target`) you write these by hand: see `examples/kernel/raw/kernel.jex` next to `examples/kernel/target/kernel.jex`.
 
+## Compile an OS with `-nostd`
+A kernel needs no heap and no `jout`: compile it with `jexcmp -nostd`. The words of the machine (`Cpu::`, `Atomic::`, `Bit::`, `Cache::`, `Mem::barrier`) stay in `-nostd`; `jout`, `String` and `alloc` do not. A kernel of 500 bytes is a normal result (the `fnos` example above, with a UART write instead of `jout`, is 532 bytes).
+
 ## What it does not do (yet)
 The key `cpu arm64;` is accepted; the other CPUs, the MMU, several cores and the handlers (`#irq`, `#fault`, `#syscall`) are the next layers, one at a time (design: `docs/syntax-design.md` section 132). Page tables, caches and device drivers you write yourself or take from the kernel libraries.
 

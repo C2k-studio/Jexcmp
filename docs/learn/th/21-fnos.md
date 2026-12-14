@@ -28,6 +28,9 @@ fn main() {
 ## คอมไพเลอร์เขียนอะไรให้
 ค่า stack pointer, พื้นที่ global (พร้อมค่าเริ่มต้น), สตริงลิเทอรัล, การเรียก `main` และการเขียนผลลงอุปกรณ์ exit ถ้าไม่มี `fnos` (และไม่มี `#target`) คุณเขียนเองด้วยมือ ดู `examples/kernel/raw/kernel.jex` เทียบกับ `examples/kernel/target/kernel.jex`
 
+## คอมไพล์ OS ด้วย `-nostd`
+kernel ไม่ต้องใช้ heap และ `jout`: คอมไพล์ด้วย `jexcmp -nostd` คำของเครื่อง (`Cpu::`, `Atomic::`, `Bit::`, `Cache::`, `Mem::barrier`) อยู่ต่อใน `-nostd` แต่ `jout`, `String` และ `alloc` ไม่อยู่ kernel ขนาด 500 ไบต์เป็นผลปกติ (ตัวอย่าง `fnos` ข้างบนที่เขียน UART แทน `jout` ได้ 532 ไบต์)
+
 ## สิ่งที่ยังไม่ทำ
 คีย์ `cpu arm64;` ใช้ได้ CPU อื่น, MMU, หลาย core และ handler (`#irq`, `#fault`, `#syscall`) เป็นชั้นถัดไป ทีละชั้น (ออกแบบ: `docs/syntax-design.md` มาตรา 132) ตารางหน้า แคช และไดรเวอร์อุปกรณ์ คุณเขียนเองหรือใช้จากไลบรารี kernel
 
