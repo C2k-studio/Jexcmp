@@ -64,9 +64,9 @@ One page that points to every tutorial of the project, in the order a person wou
 ## 5. The tools and the app
 | page | what it gives |
 |---|---|
-| [exshell guide](https://github.com/C2k-studio/exshell/blob/exshell/docs/GUIDE.md) | the terminal app: windows, settings, the keys |
-| [ex-pkg guide](https://github.com/C2k-studio/ex-pkg/blob/main/docs/GUIDE.md) | install and use the tools (`ex install`, `jurl`, `fcode`, `airn`, `airc`) |
-| [Install](https://github.com/C2k-studio/ex-pkg/blob/main/docs/INSTALL.md) · [Errors](https://github.com/C2k-studio/ex-pkg/blob/main/docs/ERRORS.md) | getting it running, and what a message means |
+| [exshell guide](https://github.com/C2k-studio/CMF-repo/blob/exshell/docs/GUIDE.md) | the terminal app: windows, settings, the keys |
+| [cnf-pkg guide](https://github.com/C2k-studio/cnf-pkg/blob/main/docs/GUIDE.md) | install and use the tools (`cnf install`, `cgate`, `fcode`, `airn`, `airc`) |
+| [Install](https://github.com/C2k-studio/cnf-pkg/blob/main/docs/INSTALL.md) · [Errors](https://github.com/C2k-studio/cnf-pkg/blob/main/docs/ERRORS.md) | getting it running, and what a message means |
 
 If a lesson is missing here, it is a bug of this page: the checker `tools/hubcheck.py` fails when a linked file of this repository does not exist.
 

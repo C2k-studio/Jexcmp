@@ -2076,7 +2076,7 @@ fn main() {
 
 ## บทที่ 57. สร้างโปรเจกต์ด้วย makej
 
-โปรเจกต์ที่มีหลายไฟล์และหลายโปรแกรมสร้างด้วย **makej** (ติดตั้งด้วย `curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s -- makej`) ไฟล์ build คือไฟล์ธรรมดาชื่อ `makej` ที่คุณเขียนเอง (`nano makej` หรือ `makej init` เขียนตัวเริ่มต้นให้) แต่ละ `[program.ชื่อ]` คือโปรแกรมที่สร้างจากไฟล์ `main` (พร้อม `flags` ที่ให้) แต่ละ `[library.ชื่อ]` คือไลบรารี (`-l`) และแต่ละ `[step.ชื่อ]` คือคำสั่งเชลล์ใดๆ ส่วน `needs` บอกสิ่งที่ต้องทำก่อน นี่คือโปรแกรมแรกของโปรเจกต์ `src/hello.jex`:
+โปรเจกต์ที่มีหลายไฟล์และหลายโปรแกรมสร้างด้วย **makej** (ติดตั้งด้วย `curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s -- makej`) ไฟล์ build คือไฟล์ธรรมดาชื่อ `makej` ที่คุณเขียนเอง (`nano makej` หรือ `makej init` เขียนตัวเริ่มต้นให้) แต่ละ `[program.ชื่อ]` คือโปรแกรมที่สร้างจากไฟล์ `main` (พร้อม `flags` ที่ให้) แต่ละ `[library.ชื่อ]` คือไลบรารี (`-l`) และแต่ละ `[step.ชื่อ]` คือคำสั่งเชลล์ใดๆ ส่วน `needs` บอกสิ่งที่ต้องทำก่อน นี่คือโปรแกรมแรกของโปรเจกต์ `src/hello.jex`:
 
 ```jex
 fnv main() {
@@ -2744,16 +2744,16 @@ fn main() {
 `jc` นำของมาที่มือถือ สี่ชนิด หนึ่งคำสั่งต่อชนิด:
 
 ```text
-ex install NAME          a tool of ex-pkg (jsh, xtorch, mulap, imgj ...), or a package (git, python, clang ...)
-ex tools                 the list of tools         ex update        every tool and package that has a newer version
+cnf install NAME          a tool of cnf-pkg (jsh, xtorch, mulap, imgj ...), or a package (git, python, clang ...)
+cnf tools                 the list of tools         cnf update        every tool and package that has a newer version
 jex list              the libraries of Jex      jex install web telegram    a library for #import <name>
-ex pkg search git        look in the packages      ex pkg list | remove NAME
-ex install FILE.jc       a program of the Jaric store (it asks for the permissions it wants)
+cnf pkg search git        look in the packages      cnf pkg list | remove NAME
+cnf install FILE.jc       a program of the Jaric store (it asks for the permissions it wants)
 ```
 
-เครื่องมือ (tool) คือโปรแกรมเดี่ยวที่เขียนด้วย Jex (`ex install xtorch`) **แพ็กเกจ (package)** คือโปรแกรมของคนอื่นที่สร้างให้ตรงกับ prefix ของแอป Jaric (`ex install git`, `python`, `python-pip`, `clang`, `dropbear`): แตกลงใน prefix และจดรายการไว้ใน `usr/var/lib/jcpkg/ชื่อ.list` เพื่อให้ `ex pkg remove ชื่อ` เอาออกได้พอดีกับที่ใส่ ไลบรารีคือไฟล์เดียว (`#import <ชื่อ>`): `jex install ชื่อ` วางไฟล์ในที่ที่คอมไพเลอร์หา ทุกอย่างถูกตรวจ SHA-256 ก่อนวางลงที่ ถ้า checksum ผิดจะไม่ติดตั้งอะไรเลย
+เครื่องมือ (tool) คือโปรแกรมเดี่ยวที่เขียนด้วย Jex (`cnf install xtorch`) **แพ็กเกจ (package)** คือโปรแกรมของคนอื่นที่สร้างให้ตรงกับ prefix ของแอป Jaric (`cnf install git`, `python`, `python-pip`, `clang`, `dropbear`): แตกลงใน prefix และจดรายการไว้ใน `usr/var/lib/jcpkg/ชื่อ.list` เพื่อให้ `cnf pkg remove ชื่อ` เอาออกได้พอดีกับที่ใส่ ไลบรารีคือไฟล์เดียว (`#import <ชื่อ>`): `jex install ชื่อ` วางไฟล์ในที่ที่คอมไพเลอร์หา ทุกอย่างถูกตรวจ SHA-256 ก่อนวางลงที่ ถ้า checksum ผิดจะไม่ติดตั้งอะไรเลย
 
-ถ้าจะแชร์เครื่องมือของคุณ: โฟลเดอร์ที่มีโปรแกรม `build.sh`, `test.sh`, `README.md`, `CHANGELOG.md`, `VERSION` ทดสอบ ปล่อยแบบที่ repository ex-pkg ทำ และบรรทัดใน `tools.txt` ทำให้ `ex install` หาเจอ เครื่องมือและไลบรารีทุกตัวต้องมี README ที่บอกว่าคืออะไร ติดตั้งอย่างไร และใช้อย่างไรพร้อมตัวอย่างที่ใช้ได้จริง: เมื่ออ่าน README ที่ไม่สอนอะไร ให้แก้ README
+ถ้าจะแชร์เครื่องมือของคุณ: โฟลเดอร์ที่มีโปรแกรม `build.sh`, `test.sh`, `README.md`, `CHANGELOG.md`, `VERSION` ทดสอบ ปล่อยแบบที่ repository cnf-pkg ทำ และบรรทัดใน `tools.txt` ทำให้ `cnf install` หาเจอ เครื่องมือและไลบรารีทุกตัวต้องมี README ที่บอกว่าคืออะไร ติดตั้งอย่างไร และใช้อย่างไรพร้อมตัวอย่างที่ใช้ได้จริง: เมื่ออ่าน README ที่ไม่สอนอะไร ให้แก้ README
 
 # ภาค 4: จากตัวเลขสู่เครื่อง
 
@@ -3199,7 +3199,7 @@ apkj key                                           # สร้าง ~/.apkj.key
 apkj build manifest.toml MyApp.apk lib/arm64-v8a/libgame.so=_out/libgame.so assets/data/hello.txt=assets/hello.txt
 ```
 
-`makej apk` เรียกมันให้เมื่อขาดเครื่องมือ Android (หรือใช้ `MAKEJ_APKJ=1`) สำหรับแอพที่มี `render = "gl"` และไม่มี `icon.png` ตรวจด้วยเครื่องมือที่มีอยู่แล้ว: `apksigner verify MyApp.apk` ต้องบอก `Verifies`, `aapt2 dump badging MyApp.apk` แสดงชื่อและเวอร์ชัน และ `unzip -t` ไม่พบข้อผิดพลาด ถ้าขาดเครื่องมือ `makej` จะบอกว่าต้องติดตั้งอะไร (`ex install apkj` หรือแพ็กเกจ) แทนที่จะล้มด้วยข้อความยาว ๆ
+`makej apk` เรียกมันให้เมื่อขาดเครื่องมือ Android (หรือใช้ `MAKEJ_APKJ=1`) สำหรับแอพที่มี `render = "gl"` และไม่มี `icon.png` ตรวจด้วยเครื่องมือที่มีอยู่แล้ว: `apksigner verify MyApp.apk` ต้องบอก `Verifies`, `aapt2 dump badging MyApp.apk` แสดงชื่อและเวอร์ชัน และ `unzip -t` ไม่พบข้อผิดพลาด ถ้าขาดเครื่องมือ `makej` จะบอกว่าต้องติดตั้งอะไร (`cnf install apkj` หรือแพ็กเกจ) แทนที่จะล้มด้วยข้อความยาว ๆ
 
 **ลอง:** สร้าง manifest ด้วย `apkj manifest manifest.toml AndroidManifest.xml` และเปิดผลด้วย `aapt2 dump xmltree MyApp.apk --file AndroidManifest.xml` (หลัง `apkj build`); เปลี่ยน `version` ใน `manifest.toml` แล้วดู `versionCode` ตาม (`major * 10000 + minor * 100 + patch`)
 
@@ -3402,7 +3402,7 @@ key for notes: 4b5db8cb...
 different: true
 ```
 
-เครื่องมือ **jmaip** (`ex install jmaip`) สร้างบนหลักการนี้ มันเก็บ vault ที่ล็อกด้วยรหัสผ่าน สร้าง **passkey** (กุญแจ P-256 ที่เซ็นคำท้าทาย เหมือนกุญแจของ WebAuthn) และเข้ารหัสไฟล์ด้วยกุญแจที่มาจาก passkey ดังนั้นมีเพียงผู้ที่มี passkey เท่านั้นที่เปิดได้:
+เครื่องมือ **jmaip** (`cnf install jmaip`) สร้างบนหลักการนี้ มันเก็บ vault ที่ล็อกด้วยรหัสผ่าน สร้าง **passkey** (กุญแจ P-256 ที่เซ็นคำท้าทาย เหมือนกุญแจของ WebAuthn) และเข้ารหัสไฟล์ด้วยกุญแจที่มาจาก passkey ดังนั้นมีเพียงผู้ที่มี passkey เท่านั้นที่เปิดได้:
 
 ```jex-no
 jmaip init                                  # vault (ตั้งรหัสผ่าน)

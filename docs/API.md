@@ -1314,10 +1314,8 @@ struct Crypto {
 // Net: TCP sockets (IPv4, addresses written as numbers: "127.0.0.1"; there is no name lookup).
 //   server:  int l = Net::tcp_listen(8080)?;   int c = Net::accept(l)?;   String req = Net::recv(c, 4096)?;   Net::send(c, "hi")?;
 //   client:  int s = Net::tcp_connect("127.0.0.1", 8080)?;   Net::send(s, "hello")?;   Net::close(s);
-// the state of the progress line (the speed of the last moments)
-i64 net_pg_t;
-i64 net_pg_b;
-i64 net_pg_sp;
+// (The progress bar is not here: a download that wants a bar is drawn by the library libcgate, `#import <cgate>`: Cgate::get / get_many.
+//  The parameter `show` of the download calls is kept and ignored, so older programs still compile.)
 
 struct Net {
     static Error fail(String what, i64 e);
@@ -1381,19 +1379,9 @@ struct Net {
     static Result<String, Error> http_exchange(String method, String url, String headers, String body, i64 follow, i64 depth);
     // the parts of an http:// address: [host, host:port, path, port]; one text (the reason) when it cannot be used
     static String[] http_split(String url);
-    // 1.2 MB, 340.5 KB, 17 B
-    static String http_size_text(i64 n);
-    // 3:07 or 1:02:03
-    static String http_time_text(i64 sec);
-    // the progress line on the error output (replaces the line before it):
-    //   [#########>               ]  45%  1.2 MB / 2.7 MB  340.5 KB/s  ETA 0:04
-    //   [###########]  100%  2.7 MB in 0:03  (840.1 KB/s)                       (last = 1)
-    //   [      <###>      ]  257.2 KB  666.4 KB/s  0:01                          (the size is not known)
-    // The speed is the speed of the last second or so (not the average of everything), the bar fits the width of the terminal.
-    static void http_show_progress(i64 done, i64 total, i64 ms, i64 last);
     static i64 http_now_ms();
     static void http_write_all(i64 fd, String s);
-    // fetch the page into the file `path` as it arrives (written to path.part first, then renamed); show: 1 = a progress bar on the error
+    // fetch the page into the file `path` as it arrives (written to path.part first, then renamed); show: kept for old programs, ignored (the bar is drawn by libcgate); was: 1 = a progress bar on the error
     // output when it is a terminal, 0 = never. Redirects and chunked answers are followed. Gives the number of bytes.
     static Result<i64, Error> http_download_to(String url, String path, i64 show, i64 depth);
     static Result<i64, Error> http_try_download(String url, String path, i64 show);

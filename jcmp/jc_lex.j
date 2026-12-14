@@ -1721,7 +1721,7 @@ void push_lib(char^ name) {
         str_copy(@m, "the library '", 20);
         append_text(@m, name);
         append_text(@m, "' is not installed");
-        die_help(@m, "install it with  jex install NAME  (jex list shows them; the tool jex: https://github.com/C2k-studio/ex-pkg); the libraries that come with jexcmp are in its folder Library");
+        die_help(@m, "install it with  jex install NAME  (jex list shows them; the tool jex: https://github.com/C2k-studio/cnf-pkg); the libraries that come with jexcmp are in its folder Library");
     }
     if lx_depth >= 15 { die("imports nested too deeply"); }
     stk_pos[lx_depth] = cur_pos;

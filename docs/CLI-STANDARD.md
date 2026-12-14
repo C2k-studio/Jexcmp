@@ -15,7 +15,7 @@ tool simucli distro add NAME --from tar      (a group, a command, a name, a flag
   `--` ends the flags. The same flag means the same everywhere: `-h --help`, `-V --version`, `-y --yes`, `-q --quiet`, `-v --verbose`,
   `-o --output FILE`, `--json`, `--no-color`.
 * **Arguments** come before or after the flags (gh style). `-` means standard input / output.
-* A tool with one job and no commands (`cat`, `jurl URL`) still has `--help`, `--version` and the error rules below.
+* A tool with one job and no commands (`cat`, `cgate URL`) still has `--help`, `--version` and the error rules below.
 
 ## 2. Help: the pages (all the same on every tool)
 
@@ -102,16 +102,16 @@ says the level (`command`, `subcommand`, `flag`, `argument`) and the path before
 
 ## 4. Tools in the app (exshell): the rules that make a tool work there
 
-A tool that is installed from `ex-pkg` runs inside exshell (the app's own terminal, user without root, `EXSHELL=1`). To work there:
-* **No root, no writes to the system:** the folder of the commands (`$PREFIX/bin` in the app) is written by `ex install` only. A tool never
-  copies itself there. Its `--install` / `--update` / install script ask `ex` when `EXSHELL=1` (`ex install -y NAME`, `ex update NAME`).
+A tool that is installed from `cnf-pkg` runs inside exshell (the app's own terminal, user without root, `EXSHELL=1`). To work there:
+* **No root, no writes to the system:** the folder of the commands (`$PREFIX/bin` in the app) is written by `cnf install` only. A tool never
+  copies itself there. Its `--install` / `--update` / install script ask `ex` when `EXSHELL=1` (`cnf install -y NAME`, `cnf update NAME`).
   It keeps its own files under `~/.config/NAME/` and `~/.local/share/NAME/` (or `$XDG_*`), and in the folders the app gives (`:/`, `f:/`).
 * **Paths:** use the paths the user types (`f:/`, `:/` are understood by the shell, the tool gets normal paths); never assume `/usr`, `/tmp`
   (use `$TMPDIR`), `/home`, or `sudo`. A message that tells the user to run `root` or `sudo` is a bug.
 * **Screen:** the usage and help lines are at most 38 columns; colours only on a terminal; no full-screen programs without `--help` saying so;
   Thai text must not be cut in the middle of a character.
 * **Name and listing:** the tool is in `tools.txt` (one line), `versions.txt`, has `tools/NAME/{README.md,CHANGELOG.md,VERSION,LATEST,test.sh}`
-  and the help pages of section 2; `ex install NAME` then `NAME help` works at once, with no other step.
+  and the help pages of section 2; `cnf install NAME` then `NAME help` works at once, with no other step.
 * **Checks before it goes into the app** (the list of section 6 plus): runs with `EXSHELL=1` and a home folder that is not writable
   outside `~`; does not call `root`, `sudo`, `su`; `--install` / `--update` go through `ex`; the first command of the README works on a
   clean phone.
@@ -143,8 +143,8 @@ A tool that is installed from `ex-pkg` runs inside exshell (the app's own termin
 ## 8. The migration (tool by tool, each is one piece with its tests)
 
 Order: the library `cli` (flags, groups, help pages, tables; from the friend's `cli.j`) → `simucli` (the friend's help and wrong-word patches
-are the model) → `ex` → `jsh` builtins and `help` → `jurl`, `jgit`, `makej` → `jbox` applets (each applet: `--help`, wrong flag) → `discli`,
-`redev`, `authj`, `drive`, `exlink` → the rest of `tools.txt`. A tool that is not migrated is listed in `docs/tools/TODO.md` with its missing
+are the model) → `ex` → `jsh` builtins and `help` → `cgate`, `jgit`, `makej` → `jbox` applets (each applet: `--help`, wrong flag) → `discli`,
+`redev`, `authj`, `drive`, `cnflink` → the rest of `tools.txt`. A tool that is not migrated is listed in `docs/tools/TODO.md` with its missing
 points. The mandatory points of section 3 of `WORK-STANDARD.md` stay (login / logout / status, config, update, doctor).
 
 ## 9. A tool with a prompt (commands that begin with `/`): the central rules (owner's decision, 2026-12-13)
@@ -164,3 +164,6 @@ Tools that must follow this: simucli first (`/target`, `/ram`, `/set`, `/load` w
 * **Safe by default:** a command that writes to a device (`format`, `wipe`, `image write`) asks the two questions of `cnf unstall` style (what, and are you sure), shows the number, the label and the size, and needs `--yes` in a script. Nothing writes to a device whose label or size does not match what was typed.
 * **Output:** a table with the columns number, label, kind (`phone` `usb` `disk` `card`), size, free, mount; `--json` gives the same fields. The exit code is 2 for a name or number that does not exist.
 * **Paths in the messages:** a message names the drive path (`1:/photos`), not the path of the host (`/storage/...`), except in `--verbose`.
+
+## 11. The words of a tool for the guess, and the shape core / command / sub / flag (owner, 2026-12-14; a proposal, nothing of the export is built yet)
+Every tool will export its words (`TOOL --words`) so that the shell and `cnf` guess a wrong word, a flag or a folder from one source; the tools take the shape of `gh`. The proposal, the format and the order of work: `docs/design/46-command-words.md`.

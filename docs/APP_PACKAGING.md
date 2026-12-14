@@ -111,7 +111,7 @@ apkj manifest manifest.toml AndroidManifest.xml            # only the manifest (
 `makej apk` uses `apkj` when `MAKEJ_APKJ=1` is set, or when Android tools are missing and the app has
 `render = "gl"` and no `icon.png`. Keep one way per app: an update must be signed with the same key.
 `apkj` is not installed on the author's phone (`command -v apkj` found nothing), so these lines are
-not run in this guide. The tutorial says it is installed with `ex install apkj`.
+not run in this guide. The tutorial says it is installed with `cnf install apkj`.
 
 ## 5. Running the apk (not run here)
 

@@ -27,7 +27,7 @@
 
 ## A project with many files
 
-The build tool `makej` (`ex install makej`) builds a project, shows a bar, and can make an Android app: `makej init`, `makej`, `makej apk`.
+The build tool `makej` (`cnf install makej`) builds a project, shows a bar, and can make an Android app: `makej init`, `makej`, `makej apk`.
 Android apps in detail: [APP_PACKAGING.md](APP_PACKAGING.md).
 
 ## Keeping code tidy and up to date
@@ -36,7 +36,7 @@ Android apps in detail: [APP_PACKAGING.md](APP_PACKAGING.md).
 |---|---|
 | `jexcmp fmt file.jex` | formats the white space (`-c` only checks, `-p` prints) |
 | `jexcmp migrate file.jex` | renames old words (`cout` to `jout`) |
-| `jexcmp -update` | gets the newest compiler and its library (`ex update` does it for the tools too) |
+| `jexcmp -update` | gets the newest compiler and its library (`cnf update` does it for the tools too) |
 | `jexcmp -version`, `jexcmp -help` | the version, every option |
 
 ## When a build fails

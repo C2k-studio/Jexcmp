@@ -59,7 +59,7 @@ three
 | Index checks while testing | `jexcmp -d prog.jex -o prog` |
 | Turn off an optimisation to look for a fault | `-novec`, `-nofma`, `-nopeep`, `-noir` |
 | Format the source | `jexcmp fmt prog.jex` |
-| Install a library or tool | `ex install NAME` |
+| Install a library or tool | `cnf install NAME` |
 
 ## Where to read more
 

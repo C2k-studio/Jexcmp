@@ -185,12 +185,12 @@ to keep the phone unchanged):
 ```
 jex list               # the libraries of Jex that are installed (run: prints gamej, glapp, ... )
 jex install NAME       # a library of Jcmp-libs into ~/.j2k/Library (not run here)
-ex install NAME           # a tool of ex-pkg, for example makej or jex (not run here)
-ex tools                  # the tools
-ex update                 # jsh and the tools that have a newer release
+cnf install NAME           # a tool of cnf-pkg, for example makej or jex (not run here)
+cnf tools                  # the tools
+cnf update                 # jsh and the tools that have a newer release
 ```
 
-`jurl` is the download tool of [ex-pkg](https://github.com/C2k-studio/ex-pkg); `Net::http.download`
+`cgate` is the download tool of [cnf-pkg](https://github.com/C2k-studio/cnf-pkg); `Net::http.download`
 is the library function it uses. A library that `jex install NAME` puts in `~/.j2k/Library` is found
 by `#import <NAME>`.
 

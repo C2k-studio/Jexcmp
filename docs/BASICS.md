@@ -21,7 +21,7 @@ With `wget` instead: `wget -qO- https://raw.githubusercontent.com/C2k-studio/Jex
 If one of them is missing, run `pkg install curl wget` first. On Termux the compiler goes to
 `$PREFIX/bin`, which is already on your path. Check it with `jexcmp -version`.
 
-In the Jaric app, the files only say that the compiler is installed with `ex install jexcmp`
+In the Jaric app, the files only say that the compiler is installed with `cnf install jexcmp`
 (in the list of tools). They do not describe more steps for the app.
 
 Save this as `hello.jex`:

@@ -14,4 +14,4 @@ Jex (the language of the compiler `jexcmp`, files `.jex`) is a language that is 
 
 The path of these chapters: **1-6** the machine from the bit up; **7** how to read code you did not write; **8-9** what an operating system does for you (scheduling, memory); **10** from power-on to your own first kernel.
 
-You need a phone or computer with `jexcmp` (`ex install jexcmp`). Every program in these chapters compiles and gives the output shown.
+You need a phone or computer with `jexcmp` (`cnf install jexcmp`). Every program in these chapters compiles and gives the output shown.

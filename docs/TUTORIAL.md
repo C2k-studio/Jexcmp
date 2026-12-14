@@ -2088,7 +2088,7 @@ Output:
 
 ## Lesson 57. Building a project with makej
 
-A project with several files and programs is built by **makej** (install it with `curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s -- makej`). The build file is a plain file called `makej` that you write by hand (`nano makej`, or `makej init` writes a start). Each `[program.NAME]` is a program to build from its `main` file (with the `flags` you give), each `[library.NAME]` a library (`-l`), and each `[step.NAME]` any shell command; `needs` lists what must be made first. This is the first program of the project, `src/hello.jex`:
+A project with several files and programs is built by **makej** (install it with `curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s -- makej`). The build file is a plain file called `makej` that you write by hand (`nano makej`, or `makej init` writes a start). Each `[program.NAME]` is a program to build from its `main` file (with the `flags` you give), each `[library.NAME]` a library (`-l`), and each `[step.NAME]` any shell command; `needs` lists what must be made first. This is the first program of the project, `src/hello.jex`:
 
 ```jex
 fnv main() {
@@ -2756,16 +2756,16 @@ fn main() {
 `jc` brings things to the phone. Four kinds, one command each:
 
 ```text
-ex install NAME          a tool of ex-pkg (jsh, xtorch, mulap, imgj ...), or a package (git, python, clang ...)
-ex tools                 the list of tools         ex update        every tool and package that has a newer version
+cnf install NAME          a tool of cnf-pkg (jsh, xtorch, mulap, imgj ...), or a package (git, python, clang ...)
+cnf tools                 the list of tools         cnf update        every tool and package that has a newer version
 jex list              the libraries of Jex      jex install web telegram    a library for #import <name>
-ex pkg search git        look in the packages      ex pkg list | remove NAME
-ex install FILE.jc       a program of the Jaric store (it asks for the permissions it wants)
+cnf pkg search git        look in the packages      cnf pkg list | remove NAME
+cnf install FILE.jc       a program of the Jaric store (it asks for the permissions it wants)
 ```
 
-The tools are single programs written in Jex (`ex install xtorch`). The **packages** are the programs of other people built for the prefix of the Jaric app (`ex install git`, `python`, `python-pip`, `clang`, `dropbear`): they are unpacked into the prefix and listed in `usr/var/lib/jcpkg/NAME.list` so that `ex pkg remove NAME` takes away exactly what was put there. The libraries are single files (`#import <name>`): `jex install NAME` puts the file where the compiler looks. Everything is checked with a SHA-256 before it is put in place; if a checksum is wrong nothing is installed.
+The tools are single programs written in Jex (`cnf install xtorch`). The **packages** are the programs of other people built for the prefix of the Jaric app (`cnf install git`, `python`, `python-pip`, `clang`, `dropbear`): they are unpacked into the prefix and listed in `usr/var/lib/jcpkg/NAME.list` so that `cnf pkg remove NAME` takes away exactly what was put there. The libraries are single files (`#import <name>`): `jex install NAME` puts the file where the compiler looks. Everything is checked with a SHA-256 before it is put in place; if a checksum is wrong nothing is installed.
 
-To share your own tool: a folder with the program, `build.sh`, `test.sh`, `README.md`, `CHANGELOG.md`, `VERSION`; test it, release it as the repository ex-pkg does, and a line in `tools.txt` makes `ex install` find it. Every tool and library must have a README that says what it is, how to install it and how to use it with an example that works: when you read a README that does not teach you, fix the README.
+To share your own tool: a folder with the program, `build.sh`, `test.sh`, `README.md`, `CHANGELOG.md`, `VERSION`; test it, release it as the repository cnf-pkg does, and a line in `tools.txt` makes `cnf install` find it. Every tool and library must have a README that says what it is, how to install it and how to use it with an example that works: when you read a README that does not teach you, fix the README.
 
 # Part 4: from the numbers to the machine
 
@@ -3211,7 +3211,7 @@ apkj key                                           # makes ~/.apkj.key once; kee
 apkj build manifest.toml MyApp.apk lib/arm64-v8a/libgame.so=_out/libgame.so assets/data/hello.txt=assets/hello.txt
 ```
 
-`makej apk` calls it for you when the Android tools are missing (or with `MAKEJ_APKJ=1`) for an app with `render = "gl"` and no `icon.png`. The check is made with the tools that already exist: `apksigner verify MyApp.apk` says `Verifies`, `aapt2 dump badging MyApp.apk` shows the name and the version, and `unzip -t` finds no error. If a tool is missing, `makej` says what to install (`ex install apkj` or the packages) instead of failing with a long message.
+`makej apk` calls it for you when the Android tools are missing (or with `MAKEJ_APKJ=1`) for an app with `render = "gl"` and no `icon.png`. The check is made with the tools that already exist: `apksigner verify MyApp.apk` says `Verifies`, `aapt2 dump badging MyApp.apk` shows the name and the version, and `unzip -t` finds no error. If a tool is missing, `makej` says what to install (`cnf install apkj` or the packages) instead of failing with a long message.
 
 **Try:** make the manifest with `apkj manifest manifest.toml AndroidManifest.xml` and open the result with `aapt2 dump xmltree MyApp.apk --file AndroidManifest.xml` (after `apkj build`); change `version` in `manifest.toml` and watch `versionCode` follow (`major * 10000 + minor * 100 + patch`).
 
@@ -3414,7 +3414,7 @@ key for notes: 4b5db8cb...
 different: true
 ```
 
-The tool **jmaip** (`ex install jmaip`) is built on this. It keeps a vault locked by a passphrase, makes **passkeys** (P-256 keys that sign a challenge, like the keys of WebAuthn), and encrypts files with a key that comes from a passkey, so only the one who has the passkey can open them:
+The tool **jmaip** (`cnf install jmaip`) is built on this. It keeps a vault locked by a passphrase, makes **passkeys** (P-256 keys that sign a challenge, like the keys of WebAuthn), and encrypts files with a key that comes from a passkey, so only the one who has the passkey can open them:
 
 ```jex-no
 jmaip init                                  # the vault (a passphrase)

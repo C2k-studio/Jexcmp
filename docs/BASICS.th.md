@@ -20,7 +20,7 @@ curl -fsSL https://raw.githubusercontent.com/C2k-studio/Jexcmp/main/install.sh |
 ถ้าไม่มีคำสั่งใดคำสั่งหนึ่ง ให้รัน `pkg install curl wget` ก่อน บน Termux คอมไพเลอร์จะอยู่ใน
 `$PREFIX/bin` ซึ่งอยู่ใน path อยู่แล้ว ตรวจด้วย `jexcmp -version`
 
-สำหรับแอป Jaric ไฟล์ของโครงการบอกเพียงว่าคอมไพเลอร์ติดตั้งด้วย `ex install jexcmp`
+สำหรับแอป Jaric ไฟล์ของโครงการบอกเพียงว่าคอมไพเลอร์ติดตั้งด้วย `cnf install jexcmp`
 (ในรายการเครื่องมือ) ไม่ได้อธิบายขั้นตอนเพิ่มเติมสำหรับแอป
 
 บันทึกโค้ดนี้เป็นไฟล์ `hello.jex`:

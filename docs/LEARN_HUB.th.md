@@ -64,9 +64,9 @@
 ## 5. เครื่องมือและแอพ
 | หน้า | ได้อะไร |
 |---|---|
-| [คู่มือ exshell](https://github.com/C2k-studio/exshell/blob/exshell/docs/GUIDE.th.md) | แอพเทอร์มินัล: หน้าต่าง ตั้งค่า ปุ่ม |
-| [คู่มือ ex-pkg](https://github.com/C2k-studio/ex-pkg/blob/main/docs/GUIDE.md) | ติดตั้งและใช้เครื่องมือ (`ex install`, `jurl`, `fcode`, `airn`, `airc`) |
-| [ติดตั้ง](https://github.com/C2k-studio/ex-pkg/blob/main/docs/INSTALL.md) · [ข้อผิดพลาด](https://github.com/C2k-studio/ex-pkg/blob/main/docs/ERRORS.md) | ทำให้รันได้ และข้อความแต่ละอันแปลว่าอะไร |
+| [คู่มือ exshell](https://github.com/C2k-studio/CMF-repo/blob/exshell/docs/GUIDE.th.md) | แอพเทอร์มินัล: หน้าต่าง ตั้งค่า ปุ่ม |
+| [คู่มือ cnf-pkg](https://github.com/C2k-studio/cnf-pkg/blob/main/docs/GUIDE.md) | ติดตั้งและใช้เครื่องมือ (`cnf install`, `cgate`, `fcode`, `airn`, `airc`) |
+| [ติดตั้ง](https://github.com/C2k-studio/cnf-pkg/blob/main/docs/INSTALL.md) · [ข้อผิดพลาด](https://github.com/C2k-studio/cnf-pkg/blob/main/docs/ERRORS.md) | ทำให้รันได้ และข้อความแต่ละอันแปลว่าอะไร |
 
 ถ้าบทไหนหายไปจากหน้านี้ ถือเป็นบั๊กของหน้านี้: ตัวตรวจ `tools/hubcheck.py` จะล้มเมื่อไฟล์ที่ลิงก์ในรีโปนี้ไม่มีอยู่จริง
 

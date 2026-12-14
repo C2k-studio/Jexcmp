@@ -38,4 +38,4 @@ Every day: read one short topic · write a five-line summary in your own words �
 **Do not:** jump to SIMD or GEMM before memory · read several topics at once without a summary · learn words by heart without explaining them in your own words.
 
 ## If you like a game
-The program `learnj` (`ex install learnj`) uses the same content as questions and exams in the terminal (you do not need it if you prefer to read).
+The program `learnj` (`cnf install learnj`) uses the same content as questions and exams in the terminal (you do not need it if you prefer to read).

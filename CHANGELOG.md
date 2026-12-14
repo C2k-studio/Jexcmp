@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.49.5 (2026-12-14)
+**A small version: the progress bar leaves `std/net.j`.**
+* **Changed: the progress bar is no longer in `std/net.j`.** The bar, its state and the two text helpers (`http_show_progress`, `http_size_text`, `http_time_text`) are removed; the parameter `show` of `Net::http.download` / `try_download` / `http_download_to` stays and is ignored, so a program that passes it still compiles and downloads, without a bar. A program that wants a bar uses the library **libcgate** (`#import <cgate>`: `Cgate::get`, `get_many` with parallel downloads). The network work stays in `net.j`: TCP, HTTP and TLS. Suite: see the release notes of the next version.
+
 ## 1.2.49.4 (2026-12-14)
 **A small version: `packed struct`.**
 * **Added: `packed struct Name { ... }`** (spec 133, the owner's form): no filling between the fields, the size is the sum, a field may be at any byte. The assembler writes `ldur` / `stur` for an offset that is not a multiple of the size (-256 .. 255; a negative offset is no longer written as garbage), and a copy of a struct whose size is not a multiple of 8 ends with 4, 2, 1 bytes (the helper `j2k_copy` and the tree) so that nothing next to it is touched. `packed` is a word of `jexcmp -words`. ARM64 only so far; test t832.

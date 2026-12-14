@@ -1380,7 +1380,7 @@ int scale = 3;
 ## Libraries that come with jexcmp, and libraries you download
 
 The folder `Library` of jexcmp holds the libraries that come with it: the standard library (`core number text files system time data crypto net`, all of `#import <stdlib>`), `math` (with `vector`
-and `matrix`) and `cpu`. The others are **downloaded when you need them** with [`jex install NAME`](https://github.com/C2k-studio/ex-pkg): `simd` (`#import <simd>`), `quat`, `complex`, `stats`
+and `matrix`) and `cpu`. The others are **downloaded when you need them** with [`jex install NAME`](https://github.com/C2k-studio/cnf-pkg): `simd` (`#import <simd>`), `quat`, `complex`, `stats`
 (`using math::quat;` ...) and `canvas`, `screen` (`#import <gfx>`, `using gfx::canvas;`): `jex install simd`, `jex install gfx`. A program that imports a library that is not installed gets the message
 `the library 'simd' is not installed` with that command. They are put in `~/.j2k/Library`, where the compiler looks (and in the folders of `J2K_PATH`).
 

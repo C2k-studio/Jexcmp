@@ -7,7 +7,7 @@ To analyse a program is to answer four questions, in this order: **where does it
 2. **List the data.** Look for `struct`, `enum` and the variables declared outside functions. The shape of the data is the shape of the program.
 3. **Find the verbs.** List every function with its signature: `grep -n "^[a-zA-Z0-9_\[\]]* [a-z_]*(" file.jex`. The names that appear most in `main` are the main verbs.
 4. **Follow one case by hand.** Pick one input, write the values of the variables on paper, and step through. This is the same as `jout << x << "\n";` in the middle of the code: print, run, read.
-5. **Ask the compiler.** A function you do not trust: `jexcmp prog.jex -show name` shows its machine code; `-mc name` shows the address and the 32-bit word of every instruction (chapter 4). A tool that has no source: `drago disasm FILE` (`ex install drago`) shows the ARM64 instructions of a program that is already built.
+5. **Ask the compiler.** A function you do not trust: `jexcmp prog.jex -show name` shows its machine code; `-mc name` shows the address and the 32-bit word of every instruction (chapter 4). A tool that has no source: `drago disasm FILE` (`cnf install drago`) shows the ARM64 instructions of a program that is already built.
 6. **Change one thing and predict.** Before you run the changed program, write down what you expect. A wrong prediction is the exact place where your picture of the code is wrong.
 
 ## Practice: one small program

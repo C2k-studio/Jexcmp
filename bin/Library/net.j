@@ -1,10 +1,8 @@
 // Net: TCP sockets (IPv4, addresses written as numbers: "127.0.0.1"; there is no name lookup).
 //   server:  int l = Net::tcp_listen(8080)?;   int c = Net::accept(l)?;   String req = Net::recv(c, 4096)?;   Net::send(c, "hi")?;
 //   client:  int s = Net::tcp_connect("127.0.0.1", 8080)?;   Net::send(s, "hello")?;   Net::close(s);
-// the state of the progress line (the speed of the last moments)
-i64 net_pg_t;
-i64 net_pg_b;
-i64 net_pg_sp;
+// (The progress bar is not here: a download that wants a bar is drawn by the library libcgate, `#import <cgate>`: Cgate::get / get_many.
+//  The parameter `show` of the download calls is kept and ignored, so older programs still compile.)
 
 struct Net {
     static Error fail(String what, i64 e) {
@@ -617,92 +615,6 @@ struct Net {
         r.push(stg(secure));
         return r;
     }
-    // 1.2 MB, 340.5 KB, 17 B
-    static String http_size_text(i64 n) {
-        if n < 1024 { return stg(n) + " B"; }
-        if n < 1048576 { return stg(n / 1024) + "." + stg((n % 1024) * 10 / 1024) + " KB"; }
-        return stg(n / 1048576) + "." + stg((n % 1048576) * 10 / 1048576) + " MB";
-    }
-    // 3:07 or 1:02:03
-    static String http_time_text(i64 sec) {
-        if sec < 0 { sec = 0; }
-        i64 h = sec / 3600;
-        i64 m = (sec % 3600) / 60;
-        i64 s2 = sec % 60;
-        String ms = stg(m);
-        String ss = stg(s2);
-        if ss.len < 2 { ss = "0" + ss; }
-        if h > 0 {
-            if ms.len < 2 { ms = "0" + ms; }
-            return stg(h) + ":" + ms + ":" + ss;
-        }
-        return ms + ":" + ss;
-    }
-    // the progress line on the error output (replaces the line before it):
-    //   [#########>               ]  45%  1.2 MB / 2.7 MB  340.5 KB/s  ETA 0:04
-    //   [###########]  100%  2.7 MB in 0:03  (840.1 KB/s)                       (last = 1)
-    //   [      <###>      ]  257.2 KB  666.4 KB/s  0:01                          (the size is not known)
-    // The speed is the speed of the last second or so (not the average of everything), the bar fits the width of the terminal.
-    static void http_show_progress(i64 done, i64 total, i64 ms, i64 last) {
-        // the width of the bar from the width of the terminal
-        char ws[8];
-        i64 width = 20;
-        if Sys::window_size(2, @ws) == 0 {
-            i64 cols = (ws[2] & 255) | ((ws[3] & 255) << 8);
-            if cols > 0 { width = cols - 56; }
-            if width < 8 { width = 8; }
-            if width > 30 { width = 30; }
-        }
-        // the speed of the last moments
-        if ms < 300 { net_pg_t = 0; net_pg_b = 0; net_pg_sp = 0; }
-        if ms - net_pg_t >= 500 {
-            i64 now_sp = (done - net_pg_b) * 1000 / (ms - net_pg_t);
-            if net_pg_sp == 0 { net_pg_sp = now_sp; } else { net_pg_sp = (net_pg_sp * 2 + now_sp) / 3; }
-            net_pg_t = ms;
-            net_pg_b = done;
-        }
-        i64 speed = net_pg_sp;
-        i64 ms1 = ms;
-        if ms1 < 1 { ms1 = 1; }
-        i64 avg = done * 1000 / ms1;
-        if speed == 0 { speed = avg; }
-        String line = "\r";
-        String bar = "";
-        if total > 0 {
-            i64 pct = done * 100 / total;
-            i64 filled = pct * width / 100;
-            for i in 0..width {
-                if i < filled { bar.push('#'); } else if i == filled && last == 0 { bar.push('>'); } else { bar.push(' '); }
-            }
-            String ps = stg(pct);
-            while ps.len < 3 { ps = " " + ps; }
-            if last == 1 {
-                line = line + "[" + bar + "] " + ps + "%  " + Net::http_size_text(done) + " in " + Net::http_time_text(ms / 1000) + "  (" + Net::http_size_text(avg) + "/s)";
-            } else {
-                String eta = "--:--";
-                if speed > 0 { eta = Net::http_time_text((total - done) / speed); }
-                line = line + "[" + bar + "] " + ps + "%  " + Net::http_size_text(done) + " / " + Net::http_size_text(total) + "  " + Net::http_size_text(speed) + "/s  ETA " + eta;
-            }
-        } else {
-            // the size is not known: a block goes to and fro
-            i64 span = width - 5;
-            if span < 1 { span = 1; }
-            i64 pos = (ms / 120) % (2 * span);
-            if pos > span { pos = 2 * span - pos; }
-            for i in 0..width {
-                if i >= pos && i < pos + 5 { bar.push('#'); } else { bar.push(' '); }
-            }
-            if last == 1 {
-                line = line + "[" + bar + "] " + Net::http_size_text(done) + " in " + Net::http_time_text(ms / 1000) + "  (" + Net::http_size_text(avg) + "/s)";
-            } else {
-                line = line + "[" + bar + "] " + Net::http_size_text(done) + "  " + Net::http_size_text(speed) + "/s  " + Net::http_time_text(ms / 1000);
-            }
-        }
-        line.push((char)27);                     // ESC [ K : erase the rest of the line
-        line.push('[');
-        line.push('K');
-        Sys::write(2, line.c(), line.len);
-    }
     static i64 http_now_ms() {
         i64 ts[2];
         Sys::clock_gettime(1, @ts);
@@ -717,7 +629,7 @@ struct Net {
             off += n;
         }
     }
-    // fetch the page into the file `path` as it arrives (written to path.part first, then renamed); show: 1 = a progress bar on the error
+    // fetch the page into the file `path` as it arrives (written to path.part first, then renamed); show: kept for old programs, ignored (the bar is drawn by libcgate); was: 1 = a progress bar on the error
     // output when it is a terminal, 0 = never. Redirects and chunked answers are followed. Gives the number of bytes.
     static Result<i64, Error> http_download_to(String url, String path, i64 show, i64 depth) {
         if depth > 5 { return Result<i64, Error>::Err(Error::make(ErrorKind::Invalid, "too many redirects")); }
@@ -790,10 +702,6 @@ struct Net {
         String tmp = path + ".part";
         i64 wf = Sys::open_write(tmp.c());
         if wf < 0 { Net::http_chan_close(secure, fd); return Result<i64, Error>::Err(Net::fail("cannot write " + tmp, wf)); }
-        char termios[64];
-        bool tty = show == 1 && Sys::isatty(2) == 0;
-        i64 t0 = Net::http_now_ms();
-        i64 last = t0;
         i64 done = 0;
         i64 cmode = 0;                 // chunked: 0 the size line, 1 the data, 2 the CRLF after the data, 3 the end
         i64 csize = 0;
@@ -843,10 +751,6 @@ struct Net {
                     }
                     if cmode == 3 { finished = true; }
                 }
-                if tty {
-                    i64 now = Net::http_now_ms();
-                    if now - last >= 100 { Net::http_show_progress(done, total, now - t0, 0); last = now; }
-                }
             }
             if !finished {
                 switch Net::http_chan_recv(secure, fd, 65536) {
@@ -860,10 +764,6 @@ struct Net {
         }
         Net::http_chan_close(secure, fd);
         Sys::close(wf);
-        if tty {
-            Net::http_show_progress(done, total, Net::http_now_ms() - t0, 1);
-            Sys::write(2, "\n", 1);
-        }
         if failed {
             Sys::unlink(tmp.c());
             return Result<i64, Error>::Err(Error::make(ErrorKind::Io, "the download of " + url + " stopped before the end (" + stg(done) + " bytes)"));
