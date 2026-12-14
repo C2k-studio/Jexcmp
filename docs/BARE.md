@@ -276,3 +276,20 @@ Two small kernels for the machine `virt`, one with a `#target` block and one wri
 
 **What `#target` does not cover:** the MMU and the page tables (`Cpu::write_sysreg`), more than one core, the caches, the drivers of the devices, and the CPUs other than ARM64 (the `#target` start code is ARM64). In a kernel you write these yourself, or import the kernel libraries (`kuart`, `kirq`, `kmem`, `kproc`, built over `sched` and `buddy`).
 
+
+## 14. A struct with no filling: `packed struct`
+A device register block, a header of a file or a packet has a layout that is fixed by the other side: the fields follow each other with **no filling** between them. Write `packed` before `struct` (spec 133):
+```jex
+packed struct Header { u8 kind; u32 len; u16 id; }     // 1 + 4 + 2 = 7 bytes, `len` is at byte 1
+
+int main() {
+    Header h;
+    h.kind = 1;
+    h.len = 0x01020304;                                 // an unaligned store: the compiler writes it (ldur / stur)
+    h.id = 0x0506;
+    Header g = h;                                       // a copy of exactly 7 bytes
+    if sizeof(Header) == 7 && g.len == 0x01020304 { return 0; }
+    return 1;
+}
+```
+The size is the sum of the fields (no rounding to 8), a field may sit at any byte, and a copy never reads or writes beyond the struct. **Built for ARM64** (tested: t832); ARM32 and x86-64 are not tested yet. Bit-fields (`u32 en : 1;`) are decided in spec 133 and not built yet.

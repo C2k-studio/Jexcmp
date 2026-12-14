@@ -2380,13 +2380,30 @@ void gl_cond(i64 n, i64 lt, i64 lf) {
 }
 
 // copy size bytes from [sreg + soff] to [dreg + doff] (v2 is the go-between; neither register is v2)
+void gl_storew(i64 base, i64 off, i64 val, i64 w) {
+    gl_ensure();
+    i64 e = ir_add(IR_STORE, 0, base, val, 0, off);
+    ir_w[e] = w;
+}
+
 void gl_copy(i64 dreg, i64 doff, i64 sreg, i64 soff, i64 size) {
     i64 w = 0;
-    while w < size {
+    while size - w >= 8 {
         gl_ensure();
         gl_loadw(2, sreg, soff + w, 8);
         gl_store(dreg, doff + w, 2);
         w += 8;
+    }
+    // the end of a `packed struct` (the size is not a multiple of 8): 4, 2, then 1 byte, so that nothing beyond the struct is read or written
+    i64 step = 4;
+    while step >= 1 {
+        if size - w >= step {
+            gl_ensure();
+            gl_loadw(2, sreg, soff + w, step);
+            gl_storew(dreg, doff + w, 2, step);
+            w += step;
+        }
+        step = step / 2;
     }
 }
 

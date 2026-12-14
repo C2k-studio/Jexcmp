@@ -229,3 +229,20 @@ kernel เล็กสองตัวสำหรับเครื่อง `vi
 
 **สิ่งที่ `#target` ไม่ครอบคลุม:** MMU และตารางหน้า (`Cpu::write_sysreg`) หลาย core แคช ตัวขับอุปกรณ์ และ CPU อื่นนอกจาก ARM64 (start code ของ `#target` เป็น ARM64) ใน kernel คุณเขียนเอง หรือ import ไลบรารี kernel (`kuart`, `kirq`, `kmem`, `kproc` ซึ่งสร้างบน `sched` และ `buddy`)
 
+
+## 14. struct ไม่มีช่องว่าง: `packed struct`
+บล็อก register ของอุปกรณ์ หัวไฟล์ หรือหัวแพ็กเก็ต มีรูปแบบที่ฝั่งตรงข้ามกำหนดไว้: field ต่อกันโดย **ไม่มีช่องว่าง** เขียน `packed` หน้า `struct` (สเปก 133):
+```jex
+packed struct Header { u8 kind; u32 len; u16 id; }     // 1 + 4 + 2 = 7 ไบต์ `len` อยู่ไบต์ที่ 1
+
+int main() {
+    Header h;
+    h.kind = 1;
+    h.len = 0x01020304;                                 // เก็บแบบไม่ชิดขอบ: คอมไพเลอร์เขียน ldur / stur ให้
+    h.id = 0x0506;
+    Header g = h;                                       // คัดลอกพอดี 7 ไบต์
+    if sizeof(Header) == 7 && g.len == 0x01020304 { return 0; }
+    return 1;
+}
+```
+ขนาดคือผลรวมของ field (ไม่ปัดขึ้นเป็น 8) field อยู่ไบต์ไหนก็ได้ และการคัดลอกไม่อ่านหรือเขียนเกินขอบของ struct **ทำแล้วบน ARM64** (ทดสอบ t832) ARM32 และ x86-64 ยังไม่ได้ทดสอบ bit-field (`u32 en : 1;`) ตัดสินในสเปก 133 แล้ว ยังไม่ได้สร้าง

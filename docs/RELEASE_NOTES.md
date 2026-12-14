@@ -1,6 +1,8 @@
-# Jexcmp 1.2.49.3
+# Jexcmp 1.2.49.4
 
 Jexcmp is a self-hosting compiler for the Jex language that writes Linux ARM64 executables directly.
+
+**1.2.49.4: `packed struct`.** `packed struct Name { ... }` has no filling between the fields, so the size is the sum and a field may sit at any byte (the layout of a device register block, a header, a packet); the assembler writes `ldur` / `stur` for an offset that is not a multiple of the size, and a copy of a struct whose size is not a multiple of 8 ends with 4, 2, 1 bytes so that nothing next to it is touched. ARM64 only so far; bit-fields (`u32 en : 1;`) are decided and come next.
 
 **1.2.49.3: the core layer for an OS, `-nofp`, and the x86-64 / Windows set of the friend.** `-nostd` keeps the words of the machine (`Cpu::`, `Atomic::`, `Bit::`, `Cache::`, `Mem::barrier`), so an operating system is compiled with `-nostd`; `-nofp` builds a kernel without any FP / SIMD register; a clear error for an `asm { }` line the assembler does not know; fused multiply-add and doubles in xmm registers on x86-64, Windows trusts the system certificates; the example kernels (`examples/kernel/`), the lesson 22 and a check that fails when the documents name an old name.
 

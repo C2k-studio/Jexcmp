@@ -1038,7 +1038,12 @@ void as_h_mem(i64 op, i64 shift) {
         as_skip_spaces();
         if as_cur() != ']' { as_fail(); }
         as_ci += 1;
-        if (imm & ((1 << shift) - 1)) != 0 { as_fail(); }
+        if (imm & ((1 << shift) - 1)) != 0 || imm < 0 {
+            // an offset that is not a multiple of the size (a field of a packed struct) or is negative: the unscaled form ldur / stur (-256 .. 255)
+            if imm < 0 - 256 || imm > 255 { as_fail(); }
+            as_put32(((op << 16) & 0xFEFFFFFF) | ((imm & 511) << 12) | (rn << 5) | rt);
+            return;
+        }
     }
     i64 imm12 = imm >> shift;
     if imm12 > 4095 {

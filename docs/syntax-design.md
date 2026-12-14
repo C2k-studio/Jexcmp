@@ -2696,7 +2696,7 @@ fnos mykernel {
 **132.3 The core layer (owner 2026-12-13, "do A"; the names do not change).** Section 131.2 folded the words of the CPU and the memory into the standard library; with `-nostd` that library is left out, and the words went with it. Now there are layers like Rust's `core` / `alloc` / `std`: the **core** has the language and the words of the machine (`Cpu::`, `Atomic::`, `Bit::`, `Cache::`, `Mem::barrier*`), the **runtime** has the heap, `String`, arrays, `jout`, `try`, and `std` has the rest. `-nostd` / `#!nostd` / `#target bare` = the core only. `using stdlib::cpu;` and the other groups of 131.2 work as before.
 
 
-## 133. `packed` and bit-fields (owner's decision, 2026-12-14; not built yet)
+## 133. `packed` and bit-fields (owner's decision, 2026-12-14; `packed struct` is built for ARM64 (t832); bit-fields are not built yet)
 * **`packed struct S { ... }`**: `packed` is a word before `struct` (the owner chose the short form over `struct S packed`). No filling between the fields: the size is the sum of the fields; a field may sit at any byte.
 * **Bit-field: `u32 en : 1;`** inside a `packed struct`: the number after `:` is the number of bits (the owner chose this over a `[hi:lo]` range). The bits are given from bit 0 (the low bit) of the unit of the type; the fields that fill a unit are one word.
 * Not decided yet: reading a field that crosses a unit, the signed fields, the order on a big-endian machine. Ask when it is built (round 2 item 3, second half; the offset per field `u32 len @ 0x01;` of round 1 item 4 stays a separate way).

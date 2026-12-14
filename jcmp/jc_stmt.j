@@ -3688,6 +3688,8 @@ void parse_global(char^ name) {
 }
 
 // struct Name { TYPE field; TYPE field[N]; [static] RET method([self,] params) { ... } }
+i64 st_packed = 0;                   // 1 while a `packed struct` is read: no filling between the fields, the size is the sum (spec 133)
+
 void parse_struct() {
     i64 is_itf = 0;
     if tok_is("itf") { is_itf = 1; }
@@ -3867,6 +3869,7 @@ void parse_struct() {
             i64 f_align = f_size;
             if f_store >= 16 || f_align > 8 { f_align = 8; }
             if f_ptr != 0 && f_kind == 0 { f_size = 8; f_align = 8; f_store = 8; }
+            if st_packed == 1 { f_align = 1; }
             off = (off + f_align - 1) / f_align * f_align;
             i64 fx = fldcount;
             str_copy(@fldname + fx * 64, @m_name, 64);
@@ -3914,7 +3917,8 @@ void parse_struct() {
             ik += 1;
         }
     }
-    if pass_no == 1 { ssize[sd] = (off + 7) / 8 * 8; }
+    if pass_no == 1 { ssize[sd] = (off + 7) / 8 * 8; if st_packed == 1 { ssize[sd] = off; } }
+    st_packed = 0;
     if pass_no == 1 && ssize[sd] == 0 { ssize[sd] = 8; }
 }
 
@@ -3992,6 +3996,11 @@ void parse_one_item() {
         lex_import();
     } else if tok_is("enum") {
         parse_enum();
+    } else if tok_is("packed") {
+        next();
+        if !tok_is("struct") { die_help("packed must be followed by struct", "write packed struct Name { ... }"); }
+        st_packed = 1;
+        parse_struct();
     } else if tok_is("struct") || tok_is("itf") {
         parse_struct();
     } else if tok_is("using") {
@@ -5152,16 +5161,25 @@ void emit_thread_helper() {
 void emit_copy_helper() {
     emit_line("j2k_copy16:");
     emit_line("j2k_copy:");
-    emit_line("cmp x2, 0");
-    emit_line("b.eq j2k_cp2");
+    emit_line("cmp x2, 8");
+    emit_line("b.lt j2k_cp3");
     emit_line("j2k_cp1:");
     emit_line("ldr x4, [x0, #0]");
     emit_line("str x4, [x3, #0]");
     emit_line("add x0, x0, #8");
     emit_line("add x3, x3, #8");
     emit_line("sub x2, x2, #8");
+    emit_line("cmp x2, 8");
+    emit_line("b.ge j2k_cp1");
+    emit_line("j2k_cp3:");
     emit_line("cmp x2, 0");
-    emit_line("b.ne j2k_cp1");
+    emit_line("b.eq j2k_cp2");
+    emit_line("ldrb x4, [x0, #0]");           // the end of a packed struct: byte by byte
+    emit_line("strb x4, [x3, #0]");
+    emit_line("add x0, x0, #1");
+    emit_line("add x3, x3, #1");
+    emit_line("sub x2, x2, #1");
+    emit_line("b j2k_cp3");
     emit_line("j2k_cp2:");
     emit_line("ret");
 }

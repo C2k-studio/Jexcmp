@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.49.4 (2026-12-14)
+**A small version: `packed struct`.**
+* **Added: `packed struct Name { ... }`** (spec 133, the owner's form): no filling between the fields, the size is the sum, a field may be at any byte. The assembler writes `ldur` / `stur` for an offset that is not a multiple of the size (-256 .. 255; a negative offset is no longer written as garbage), and a copy of a struct whose size is not a multiple of 8 ends with 4, 2, 1 bytes (the helper `j2k_copy` and the tree) so that nothing next to it is touched. `packed` is a word of `jexcmp -words`. ARM64 only so far; test t832.
+
 ## 1.2.49.3 (2026-12-14)
 **A small version: the core layer for an OS, `-nofp`, the x86-64 / Windows set of the friend.**
 * **Added: `-nofp`** (the switch of a kernel build): no FP / SIMD register at all. A float or `vec` in the code is an error that shows the line; the vector loops are off (`-novec` is implied); the start code of a machine does not switch the FP / SIMD unit on. Tests t831.
