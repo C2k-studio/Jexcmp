@@ -3200,6 +3200,8 @@ void next() {
             return;
         }
         gen_use();
+        // own(p) is the call form of move(p) for a parameter that takes ownership (docs/syntax-design.md 135.2): the same token
+        if wn == 3 && str_eq(@tok_text, "own") && lc_after_space_lex() == '(' && find_func("own") < 0 { str_copy(@tok_text, "move", 256); }
         // xor= shl= shr= are operators (the words themselves are operators too)
         if lc(0) == '=' && lc(1) != '=' {
             if str_eq(@tok_text, "xor") || str_eq(@tok_text, "shl") || str_eq(@tok_text, "shr") {

@@ -1,6 +1,8 @@
-# Jexcmp 1.2.49.7
+# Jexcmp 1.2.49.8
 
 Jexcmp is a self-hosting compiler for the Jex language that writes Linux ARM64 executables directly.
+
+**1.2.49.8: ownership, step one; four complete packages.** New: a parameter can take the ownership of a pointer (`void eat(own int^ x)`, called as `eat(own(p))` or `eat(move(p))`): the function frees it, so the block that `eat(move(p))` used to leak with a plain parameter is freed; a plain `eat(p)` for an `own` parameter is an error; `unsafe { }` blocks are accepted; the new warning `-Wown` says that `int^ q = p;` makes a second name for a block that `p` owns. The release now has four complete packages with the compiler, the library, the source and a bootstrap script: Linux ARM64, Linux ARM32, Linux x86-64 and Windows x86-64 (the older loose files stay until 1.2.50). Tests: the name searches for all 53 first characters (t840-t845) and the ownership steps (t846-t850).
 
 **1.2.49.7: the compiler builds a program about 17 % faster.** The build of a program that imports the whole standard library takes 235 ms instead of 282 ms: the search of `#define` names answers "no" at once for a name that no define starts with, seven more searches (structs, fields, enums, locals, templates, the IR and the AST tables) compare the first character before they call `str_eq`, and `hint_add` does not scan its whole buffer for every entry. The output of the compiler is the same byte for byte. `bootstrap.sh` now uses `-j 4` (the label numbers of the assembler text depend on the number of worker processes). New: `tools/mkx86kit.sh` (the test kit for x86-64 Linux and Windows).
 

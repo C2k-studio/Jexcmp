@@ -745,6 +745,7 @@ i64 fbuiltin[16384];         // 1 if the function is written in a built-in libra
 i64 fpstr[131072];             // 1 for a parameter of type String (8 per function)
 i64 fretdyn[16384];             // the packed element type if the function returns a dynamic array
 i64 fretstr[16384];             // 1 if the function returns a String
+i64 fpown[262144];               // 1: the parameter is `own` (the function takes the ownership: the call must write own(p) or move(p)); 16 for each function
 i64 fowned[16384];           // 1 if the function returns memory it owned (return p; moves it out)
 i64 fcharret[16384];            // 1 if the function returns a char: cout prints the result as a character
 i64 fret[16384];              // type of the result
@@ -1735,7 +1736,11 @@ i64 parse_args() {
             n += 2;
         } else {
             arr_fresh = 0;
+            bool a_move = tok_is("move") && lc_after_space_lex() == '(' && find_func("move") < 0;      // own(p) is read as move(p) (jc_lex.j)
             parse_expr();
+            if pfi >= 0 && argno + pskip < 16 && fpown[pfi * 16 + argno + pskip] == 1 && !a_move {
+                die_help("this parameter takes the ownership (it is an own parameter)", "give it away at the call: write own(p)  (or move(p)); a plain name only lends");
+            }
             if arr_fresh == 1 && ex_ty == 99 && ex_dyn != 0 && pfi >= 0 && cond_depth == 0 && (tok_is(",") || tok_is(")")) {
                 // an array that a call gave goes to a function that only looks at it: a hidden slot frees it at the end of the statement (as for f().len)
                 i64 atk = 7;

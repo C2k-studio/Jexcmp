@@ -723,6 +723,8 @@ void recover_statement() {
     }
 }
 
+i64 unsafe_depth;                    // > 0 inside an unsafe { } block
+
 void parse_block() {
     i64 scope_mark = lcount;             // names declared inside end with the block
     i64 saved_base = scope_base;
@@ -2619,7 +2621,25 @@ void parse_local_decl_core() {
     if tok_is("=") {
         next();
         bool moved_ptr = decl_moves();            // int^ q = move(p);  q owns what p owned
+        char alias_nm[256];
+        alias_nm[0] = 0;
+        if tok_kind == T_IDENT { str_copy(@alias_nm, @tok_text, 256); }
         parse_expr();
+        if d_ptr != 0 && own_ok == 1 && !moved_ptr && rv_valid == 1 {
+            // int^ q = p;  where p owns a block: q is a second name for it (an alias): a use after the free, or a second free, can follow (docs/syntax-design.md 135)
+            i64 aoi = own_find(rv_off);
+            if aoi >= 0 && own_moved[aoi] == 0 {
+                char amsg[400];
+                str_copy(@amsg, "'", 400);
+                append_text(@amsg, @d_name);
+                append_text(@amsg, "' is a second name for the block that '");
+                append_text(@amsg, @alias_nm);
+                append_text(@amsg, "' owns; write move(");
+                append_text(@amsg, @alias_nm);
+                append_text(@amsg, ") to give the block to it, or lend it through a parameter");
+                warn(@amsg, "own");
+            }
+        }
         if d_ptr == 0 { check_assign(d_tid); no_text_for_int(d_tid); } else { no_num_for_ptr(); }
         i64 d_own = 0;
         if d_ptr != 0 && (last_call_owning == 1 || moved_ptr) && own_ok == 1 { d_own = 1; }     // the variable owns what alloc gave
@@ -2746,6 +2766,13 @@ void parse_statement_inner() {
     }
     if tok_is("@") {
         parse_no_reorder();
+        return;
+    }
+    if tok_is("unsafe") && lc_after_space_lex() == '{' && find_func("unsafe") < 0 && !lookup_var("unsafe") {
+        next();                              // unsafe { ... }: a block in which the unchecked pointer operations are written (135.1)
+        unsafe_depth += 1;
+        parse_block();
+        unsafe_depth -= 1;
         return;
     }
     if tok_is("{") {
@@ -3248,7 +3275,10 @@ void parse_function() {
     }
     if !noparen && !tok_is(")") {
         while true {
+            bool p_own = false;                  // own int^ p : the function takes the ownership and frees it at its end (135)
+            if tok_is("own") && find_struct("own") < 0 && lc_after_space_lex() != ',' && lc_after_space_lex() != ')' { p_own = true; next(); }
             parse_type();
+            if p_own && (ty_ptr == 0 || ty_dyn != 0) { die_help("an own parameter is a pointer for now", "write  own int^ p  (other kinds come later)"); }
             if ty_void == 1 && ty_ptr == 0 { die("a parameter cannot be void"); }
             if tok_kind != T_IDENT { die_help("a parameter name was expected", "write the type and then the name: int count (the words in and out are reserved for register blocks: do not use them as names)"); }
             if nparams >= 16 { die_help("too many parameters (16 at most)", "pass a struct or a pointer to a struct instead of many values"); }
@@ -3341,6 +3371,7 @@ void parse_function() {
             }
             add_local(@p_name, 0, ty_width, 8, ty_ptr);
             emit_param_store(nparams, loff[lcount - 1]);
+            if p_own { own_add(loff[lcount - 1], 0, 0); if f_idx >= 0 && f_declared < 16 { fpown[f_idx * 16 + f_declared] = 1; } }
             nparams += 1;
             f_declared += 1;
             if tok_is(",") {
