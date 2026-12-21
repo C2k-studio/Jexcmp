@@ -27,6 +27,9 @@ i64 own_aux[256];            // kind 4: the struct
 i64 own_rec[256];            // the frame offset of its cleanup record (see own_add)
 i64 stmt_t0;                 // own_count where the statement being parsed began
 i64 own_blk[256];            // the block it belongs to
+i64 bpar_off[16];            // frame offsets of the pointer parameters that only borrow (no own): they cannot be freed here (135)
+i64 bpar_n;
+i64 unsafe_depth;                    // > 0 inside an unsafe { } block
 i64 own_moved[256];          // 1 after the ownership went elsewhere (for the "used after move" warning)
 i64 own_count;
 i64 cur_blk;                 // id of the block being parsed
@@ -2386,6 +2389,10 @@ void gen_call() {
     }
     i64 free_owner = 0 - 1;
     if str_eq(@callee, "Mem__free") && n == 1 && rv_valid == 1 { free_owner = own_find(rv_off); }
+    if str_eq(@callee, "Mem__free") && n == 1 && rv_valid == 1 && free_owner < 0 && unsafe_depth == 0 {
+        i64 bpi = 0;
+        while bpi < bpar_n { if bpar_off[bpi] == rv_off { warn("this pointer is only lent to the function, it cannot be freed here; take it with  own  (void f(own int^ p)) and call f(own(p))", "own"); } bpi += 1; }
+    }
     pop_args(n);
     if str_eq(@callee, "syscall") {
         if n < 1 || n > 7 { die("syscall takes 1 to 7 arguments"); }

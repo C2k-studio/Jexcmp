@@ -723,7 +723,6 @@ void recover_statement() {
     }
 }
 
-i64 unsafe_depth;                    // > 0 inside an unsafe { } block
 
 void parse_block() {
     i64 scope_mark = lcount;             // names declared inside end with the block
@@ -3254,6 +3253,7 @@ void parse_function() {
     fn_noparen = 0;
     if !noparen { expect("("); }
     i64 nparams = 0;
+    bpar_n = 0;
     if f_rettid >= 100 {
         // a struct result is written through a hidden first parameter
         ty_tid = 0;
@@ -3371,6 +3371,7 @@ void parse_function() {
             }
             add_local(@p_name, 0, ty_width, 8, ty_ptr);
             emit_param_store(nparams, loff[lcount - 1]);
+            if !p_own && ty_ptr != 0 && bpar_n < 16 { bpar_off[bpar_n] = loff[lcount - 1]; bpar_n += 1; }
             if p_own { own_add(loff[lcount - 1], 0, 0); if f_idx >= 0 && f_declared < 16 { fpown[f_idx * 16 + f_declared] = 1; } }
             nparams += 1;
             f_declared += 1;

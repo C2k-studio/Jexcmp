@@ -2788,3 +2788,21 @@ Both do the same: a **compile time** move (`p` is empty after the call). For an 
 * **C. Structural interfaces (Go):** a struct is of the interface when it has the methods; no `impl` written. **B 2, H 3, M 2**; a plugin cannot say what it means; a rename of a method breaks silently.
 **For the plugins in all options:** the table of an interface is **fixed in an ABI document** (version word first); a plugin file (`.cll`) exports one function `plugin_create(version) -> Interface^`; the host checks the version and the methods before it calls; a bad plugin is refused with a message (the same as the extensions of simucli, P9).
 **Questions for the owner:** (1) A, B or C? (2) the word for a default method: a body in `itf`, or a separate `default` word? (3) is `impl Name for Type` written as one statement `impl Shape for Circle;` before the methods, or `struct Circle impl Shape` only? (4) static calls (5): chosen by the type of the call (no new word), or marked? (5) the first plugin that should use it (the board extension of simucli, a library of the games, a tool)?
+
+### 136.1 THE OWNER'S CHOICE (2026-12-21): "expand `itf`" = option A
+Traits for plugins are made by **growing the interface `itf`**, with no new word for the idea. The work, in this order (each a small step, with tests and a detailed changelog; the details of the syntax below are NOT decided: each has a recommended form and waits for the owner):
+| Step | What | Recommended form (a proposal) | Question |
+|---|---|---|---|
+| A1 | a **bound** on a generic type | `T largest<T impl Shape>(T a, T b)` : the same word `impl` as in a struct; the error is told at the declaration | the form |
+| A2 | a **default method** | a body in the `itf`: `itf Shape { double area(self); fnv describe(self) { jout << self.area(); } }`; a struct that writes it replaces it | a body in `itf`, or a word `default`? |
+| A3 | `impl` for a **type that exists** | a statement outside the struct: `impl Shape for Circle { double area(self) { ... } }` (and for `int`, or a struct of a library); the old `struct S impl Shape` stays | the form |
+| A4 | calls **static or by the table** | no new word: a call on a value of a known type `T` is a plain call; a call through `Shape^` uses the table | marked or not |
+| A5 | the **ABI of the table** (for `.cll` plugins) | written in a document: the first word is the size, the second the version, then the method pointers in the order of the `itf`; a plugin exports `plugin_create` | where it is |
+| A6 | associated types | later | |
+**Not now:** coherence rules (the compiler refuses two `impl` of one interface for one type in one program), orphan rules. The first plugin that uses it (the board extensions of simucli, P9; on hold until the language supports it) tests A1-A5.
+## 137. A name for an existing type: `alias` (PROPOSAL; asked by the renaming of the libraries; waits for the owner; 2026-12-21)
+**Why:** to give a library a name that says what it is (docs/plan-lib-names.md), the old name must keep working for the programs that exist. 56 of the 94 libraries have a struct with a state (`Busy b = ...; b.x()`); a thin file cannot give the old struct name to the new struct because **the language has no name for a type** (checked: no `typedef`, no `alias` in docs/LANGUAGE.md). Options (score: B borrowed, H human, M machine; 1-3):
+* **A. `alias Old = New;`** at the top level (`alias Busy = Spinner;`): `Busy::start()`, `Busy b;` and the methods work as `Spinner`. A small feature: a name in the table of the types that points to the other. **B 3 (Rust `type`, C `typedef`, Go `type X = Y`), H 3, M 3.** *Recommended.*
+* **B. `using Old = New;`**: the same through the word `using` (which already means "bring in names"): one word less, but `using` would then mean two things. B 2, H 2, M 3.
+* **C. No alias:** the library is renamed with the old file as a **full copy** of the old code until 1.2.50. B -, H 1, M 3: the code twice, the bugs fixed twice; **not recommended**.
+**Until the owner chooses:** only the **38 libraries without a state struct** (pure functions) are renamed (a thin file with the same static functions is enough); the 56 with a state wait for the alias.
