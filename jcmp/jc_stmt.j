@@ -2643,12 +2643,25 @@ void parse_local_decl_core() {
     }
 }
 
+// -xlines: ".line LINE FILE" for a mark made by ln_mark
+void emit_line_mark(i64 mk) {
+    char lnb[48] = ".line ";
+    append_int(@lnb, mk % 1048576);
+    i64 le = 0;
+    while lnb[le] != 0 { le += 1; }
+    lnb[le] = 32;
+    lnb[le + 1] = 0;
+    append_int(@lnb, mk / 1048576);
+    emit_line(@lnb);
+}
+
 // a statement; the Strings that its expressions made are freed at its end
 void parse_statement() {
     stash_depth = 0;                     // no operand waits in a register between two statements
     i64 t0 = own_count;
     i64 saved_t0 = stmt_t0;
     stmt_t0 = t0;
+    if x_lines != null && cur_in_func == 1 && pass_no == 3 && !tok_is("}") { i64 mk0 = ln_mark(); if mk0 != 0 { emit_line_mark(mk0); } }
     i64 plain = 1;                       // anything but a block, if or while: "ends" is not known, so it counts as ending
     if tok_is("{") || tok_is("if") || tok_is("while") { plain = 0; }
     parse_statement_inner();
@@ -3022,6 +3035,9 @@ void parse_function() {
     fn_interrupt = 0;
     i64 f_align = fn_align;
     fn_align = 0;
+    char f_sec[32];
+    str_copy(@f_sec, @sec_want, 32);                       // section("name") before a function (134.2): its text goes to that section of the layout file
+    sec_want[0] = 0;
     i64 f_export = fn_export;
     i64 f_local = fn_local;
     fn_export = 0;
@@ -3137,6 +3153,11 @@ void parse_function() {
         }
     }
     ret_label = new_label();
+    if x_layout != null && pass_no == 3 {
+        emit_str(".sec ");                                  // the function begins a chunk of the section (-layout is used): the chunks are put in order at the end
+        if f_sec[0] != 0 { emit_str(@f_sec); } else { emit_str("-"); }
+        emit_nl();
+    }
     if f_align != 0 {
         emit_str(".align ");
         emit_int(f_align);
@@ -3922,6 +3943,140 @@ void parse_struct() {
     if pass_no == 1 && ssize[sd] == 0 { ssize[sd] = 8; }
 }
 
+
+// ------------------------------------------------- sections of variables (decision 134.2)
+// -layout FILE has one line for each section:   section .name at ADDRESS      (# starts a comment; the number is decimal or 0x...)
+// A variable written as  section(".name") int x;  gets the next place of that section (its address is fixed like `int x @ ADDRESS;`, nothing is loaded:
+// it has no start value). Not built yet: `after .other` and `align` in the layout file, and `section` for functions (they need the assembler to write several parts).
+char lay_buf[16384];
+char lay_name[512];                 // 16 sections, 32 bytes each
+i64 lay_addr[16];
+i64 lay_cur[16];                    // the next free address of each section
+i64 lay_n;
+i64 lay_loaded;
+
+i64 lay_num(i64 p, i64 e) {
+    i64 v = 0;
+    if p + 1 < e && lay_buf[p] == '0' && lay_buf[p + 1] == 'x' {
+        p += 2;
+        while p < e {
+            i64 c = lay_buf[p];
+            i64 d = 0 - 1;
+            if c >= '0' && c <= '9' { d = c - '0'; }
+            else if c >= 'a' && c <= 'f' { d = c - 'a' + 10; }
+            else if c >= 'A' && c <= 'F' { d = c - 'A' + 10; }
+            if d < 0 { die("-layout: a bad number in the address"); }
+            v = v * 16 + d;
+            p += 1;
+        }
+        return v;
+    }
+    while p < e {
+        if lay_buf[p] < '0' || lay_buf[p] > '9' { die("-layout: a bad number in the address"); }
+        v = v * 10 + (lay_buf[p] - '0');
+        p += 1;
+    }
+    return v;
+}
+
+i64 lay_has_at[16];
+i64 lay_after[16];                  // index + 1 of the section named after `after`, 0 = none
+i64 lay_alignv[16];
+
+// is the text lay_buf[ws..we) the word w?
+bool lay_is(i64 ws, i64 we, char^ w) {
+    i64 n = 0;
+    while w[n] != 0 { n += 1; }
+    if we - ws != n { return false; }
+    i64 k = 0;
+    while k < n { if lay_buf[ws + k] != w[k] { return false; } k += 1; }
+    return true;
+}
+
+i64 lay_find_n(i64 ws, i64 we) {
+    i64 i = 0;
+    while i < lay_n {
+        i64 k = 0;
+        while k < we - ws && lay_name[i * 32 + k] == lay_buf[ws + k] { k += 1; }
+        if k == we - ws && lay_name[i * 32 + k] == 0 { return i; }
+        i += 1;
+    }
+    return 0 - 1;
+}
+
+void layout_load() {
+    lay_loaded = 1;
+    if x_layout == null { die_help("section(\"name\") needs a layout file", "give the addresses of the sections with  -layout FILE  (a line: section .name at 0x40000000)"); }
+    i64 n = read_file(x_layout, @lay_buf, 16383);
+    if n < 0 { die("-layout: the file cannot be read"); }
+    lay_buf[n] = 10;
+    i64 p = 0;
+    while p < n {
+        i64 e = p;
+        while lay_buf[e] != 10 { e += 1; }
+        i64 ws[16]; i64 we[16]; i64 wc = 0;
+        i64 q = p;
+        while q < e && wc < 16 {
+            while q < e && (lay_buf[q] == ' ' || lay_buf[q] == 9 || lay_buf[q] == 13) { q += 1; }
+            if q >= e || lay_buf[q] == '#' { break; }
+            ws[wc] = q;
+            while q < e && lay_buf[q] != ' ' && lay_buf[q] != 9 && lay_buf[q] != 13 { q += 1; }
+            we[wc] = q;
+            wc += 1;
+        }
+        if wc > 0 {
+            if !lay_is(ws[0], we[0], "section") { die("-layout: a line starts with the word section"); }
+            if wc < 4 { die_help("-layout: the line is  section .name at ADDRESS  or  section .name after .other [align N]", "at least a name and one of at, after"); }
+            if lay_n >= 16 { die("-layout: at most 16 sections"); }
+            if we[1] - ws[1] > 31 { die("-layout: the name of a section is at most 31 characters"); }
+            i64 k = 0;
+            while k < we[1] - ws[1] { lay_name[lay_n * 32 + k] = lay_buf[ws[1] + k]; k += 1; }
+            lay_name[lay_n * 32 + k] = 0;
+            lay_has_at[lay_n] = 0; lay_after[lay_n] = 0; lay_alignv[lay_n] = 0; lay_addr[lay_n] = 0;
+            i64 w = 2;
+            while w < wc {
+                if lay_is(ws[w], we[w], "at") && w + 1 < wc { lay_addr[lay_n] = lay_num(ws[w + 1], we[w + 1]); lay_has_at[lay_n] = 1; }
+                else if lay_is(ws[w], we[w], "after") && w + 1 < wc {
+                    i64 af = lay_find_n(ws[w + 1], we[w + 1]);
+                    if af < 0 { die_help("-layout: after names a section that is not above this line", "write the sections in the order of the memory: the first one has at"); }
+                    lay_after[lay_n] = af + 1;
+                }
+                else if lay_is(ws[w], we[w], "align") && w + 1 < wc { lay_alignv[lay_n] = lay_num(ws[w + 1], we[w + 1]); }
+                else { die_help("-layout: a word that is not known", "a line is  section .name  then  at ADDRESS,  after .other,  align N"); }
+                w += 2;
+            }
+            if lay_has_at[lay_n] == 0 && lay_after[lay_n] == 0 { die("-layout: a section needs at ADDRESS or after .other"); }
+            lay_cur[lay_n] = lay_addr[lay_n];
+            lay_n += 1;
+        }
+        p = e + 1;
+    }
+}
+
+void layout_reset() {
+    i64 i = 0;
+    while i < lay_n { lay_cur[i] = lay_addr[i]; i += 1; }
+}
+
+// the address for a variable of `size` bytes in the section sec_want (and the next place moves on)
+i64 section_place(i64 size, i64 al) {
+    if lay_loaded == 0 { layout_load(); }
+    i64 i = 0;
+    while i < lay_n {
+        if str_eq(@lay_name[i * 32], @sec_want) {
+            if lay_has_at[i] == 0 { die_help("a variable is in a section that has no address", "a section of variables needs  at ADDRESS  in the layout file (after is for the code of functions)"); }
+            i64 a = lay_cur[i];
+            if al < 1 { al = 1; }
+            a = (a + al - 1) / al * al;
+            lay_cur[i] = a + size;
+            return a;
+        }
+        i += 1;
+    }
+    die_help("the section is not in the layout file", "add a line  section NAME at ADDRESS  to the file of -layout");
+    return 0;
+}
+
 void parse_top_item() {
     if tok_kind == T_IDENT && tok_is("asm") && asm_block_ahead() { read_asm_block(); return; }
     pool_statement(true);                    // pool<T> name;  becomes  Pool<T> name;  (a global pool is sized in main with name.size(n, grow))
@@ -3931,12 +4086,14 @@ void parse_top_item() {
     fn_align = 0;
     fn_export = 0;
     fn_local = 0;
-    while tok_is("naked") || tok_is("noreturn") || tok_is("interrupt") || tok_is("align") || tok_is("export") || tok_is("local") {
+    sec_want[0] = 0;
+    while tok_is("section") && lc(0) == '(' { next(); next(); if tok_kind != T_STR || tok_str_len < 1 || tok_str_len > 31 { die("section(\"name\") takes a name of 1 to 31 characters"); } str_copy(@sec_want, @tok_str, 32); next(); if !tok_is(")") { die(") expected after section(\"name\""); } next(); }
+    while tok_is("naked") || tok_is("noreturn") || tok_is("interrupt") || tok_is("isr") || tok_is("align") || tok_is("export") || tok_is("local") {
         if tok_is("export") { fn_export = 1; }
         else if tok_is("local") { fn_local = 1; }
         else if tok_is("naked") { fn_naked = 1; }
         else if tok_is("noreturn") { fn_noreturn = 1; }
-        else if tok_is("interrupt") { fn_interrupt = 1; }
+        else if tok_is("interrupt") || tok_is("isr") { fn_interrupt = 1; }          // isr is the word the owner chose (134.3); interrupt is the older name of the same
         else {
             next();
             expect("(");
@@ -3967,8 +4124,32 @@ void parse_top_item() {
         parse_function();
         return;
     }
-    if fn_naked == 1 || fn_noreturn == 1 || fn_interrupt == 1 || fn_align != 0 || fn_export == 1 { die("naked, noreturn, interrupt, export and align(N) are for functions"); }
+    if fn_naked == 1 || fn_noreturn == 1 || fn_interrupt == 1 || fn_export == 1 { die("naked, noreturn, interrupt and export are for functions"); }
     if ty_void == 1 && ty_ptr == 0 { die_help("a variable cannot be void", "void is only for functions that give no value; use int, double, ... for a variable"); }
+    i64 sg_align = fn_align;
+    fn_align = 0;
+    if sec_want[0] != 0 {
+        // a variable in a section: it gets a fixed address, no start value (it is not loaded)
+        i64 sg_k = 0;
+        while lc(sg_k) != ';' && lc(sg_k) != 0 { if lc(sg_k) == '=' && lc(sg_k + 1) != '=' { die_help("a variable in a section has no start value", "a section is not loaded: write the value in a function"); } sg_k += 1; }
+        i64 sg_saved = gl_bytes;
+        i64 sg_n0 = gcount;
+        parse_global(@d_fname);
+        i64 sg_delta = gl_bytes - sg_saved;
+        gl_bytes = sg_saved;
+        i64 sg_gi = sg_n0;
+        while sg_gi < gcount {
+            i64 sg_sz = sg_delta;
+            i64 sg_al = sg_align;
+            if sg_al == 0 { sg_al = 8; if sg_sz < 8 { sg_al = sg_sz; } if sg_al < 1 { sg_al = 1; } }
+            goff[sg_gi] = section_place(sg_sz, sg_al);
+            gabs[sg_gi] = 1;
+            sg_gi += 1;
+        }
+        sec_want[0] = 0;
+        return;
+    }
+    if sg_align != 0 { gl_bytes = (gl_bytes + sg_align - 1) / sg_align * sg_align; }       // align(N) before a variable: its place in the global area starts at a multiple of N
     parse_global(@d_fname);
 }
 

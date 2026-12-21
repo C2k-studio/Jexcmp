@@ -1,0 +1,28 @@
+Chemora OS 0.0.1 (seed, machine virt, ARM64)
+type help
+chemora> help
+help   this list
+ver    the version
+echo   print the words
+mem    the pages of the kernel (used / free)
+palloc take one page, print its number
+pfree  give a page back: pfree N
+halt   stop the machine
+chemora> ver
+Chemora OS 0.0.1
+chemora> echo hello chemora
+hello chemora
+chemora> mem
+pages: 0 used, 256 free of 256 (4 KiB each)
+chemora> palloc
+page 0
+chemora> palloc
+page 1
+chemora> pfree 0
+freed 0
+chemora> mem
+pages: 1 used, 255 free of 256 (4 KiB each)
+chemora> nope
+chemora: unknown command: nope  (help)
+chemora> halt
+halting

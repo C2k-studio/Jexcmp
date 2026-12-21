@@ -1,0 +1,21 @@
+// the shell commands of Chemora tried on the phone as a normal program (the same ksh.j runs in the kernel)
+#import <stdlib>
+#import "ksh"
+
+int main() {
+    kmem_init(256);
+    run_line("help");
+    run_line("ver");
+    run_line("echo hello chemora");
+    run_line("");
+    run_line("mem");
+    run_line("palloc");
+    run_line("palloc");
+    run_line("pfree 0");
+    run_line("pfree 0");
+    run_line("mem");
+    run_line("nope");
+    bool more = run_line("halt");
+    if more { jout << "halt did not stop\n"; return 1; }
+    return 0;
+}

@@ -46,6 +46,7 @@ One page that points to every tutorial of the project, in the order a person wou
 | [20 Power and low resources](learn/20-power-and-low-resources.md) | where energy goes, batching, memory when there is little, how to measure |
 | [21 `fnos`: the whole machine in one block](learn/21-fnos.md) | where the file is loaded, what memory, which CPU; the top word of the language |
 | [22 The registers in a kernel](learn/22-registers-in-a-kernel.md) | what the compiler keeps in each register, the boot, the switch of tasks |
+| [23 The words for the bottom of the machine](learn/23-device-words.md) | a variable at an address (works today); `Mem::read32`, `section`, `isr` (chosen, not built yet) |
 | [**Build your own OS: the path**](learn/OS-PATH.md) | **what to learn, in order, and where each step starts** (for a person who has never built an OS) |
 | [The teaching map](learn/MAP.md) | **one table from the first program to the kernel, the GPU, the CPU and an emulator**: our lesson, the library and what is still to be written |
 | [Outside lessons](outside/README.md) | **not ours, kept apart:** free lessons of others for the machine, booting a kernel, the emulator and the JIT, the GPU and drivers, each with the lesson of ours that comes with it |
@@ -64,7 +65,7 @@ One page that points to every tutorial of the project, in the order a person wou
 ## 5. The tools and the app
 | page | what it gives |
 |---|---|
-| [exshell guide](https://github.com/C2k-studio/CMF-repo/blob/exshell/docs/GUIDE.md) | the terminal app: windows, settings, the keys |
+| [cmf guide](https://github.com/C2k-studio/CMF-repo/blob/cmf/docs/GUIDE.md) | the terminal app: windows, settings, the keys |
 | [cnf-pkg guide](https://github.com/C2k-studio/cnf-pkg/blob/main/docs/GUIDE.md) | install and use the tools (`cnf install`, `cgate`, `fcode`, `airn`, `airc`) |
 | [Install](https://github.com/C2k-studio/cnf-pkg/blob/main/docs/INSTALL.md) · [Errors](https://github.com/C2k-studio/cnf-pkg/blob/main/docs/ERRORS.md) | getting it running, and what a message means |
 

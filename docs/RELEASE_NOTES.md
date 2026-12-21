@@ -1,6 +1,8 @@
-# Jexcmp 1.2.49.5
+# Jexcmp 1.2.49.6
 
 Jexcmp is a self-hosting compiler for the Jex language that writes Linux ARM64 executables directly.
+
+**1.2.49.6: words for a kernel, a line table, two x86-64 fixes.** `Mem::read8..64` / `Mem::write8..64`, `section("name")` / `align(N)` with `-layout FILE`, the word `isr`, `-xlines FILE` (the source line of each range of code), and two x86-64 fixes (`init()` of global structs runs before `main`; the copy of a packed struct).
 
 **1.2.49.5: the progress bar leaves `std/net.j`.** The bar of a download (and its state and text helpers) is no longer in the standard library: `Net::http.download` / `try_download` still take the parameter `show`, but ignore it, so a program that passes it still compiles and downloads, without a bar. A program that wants a bar uses the library `cgate` (`#import <cgate>`: `Cgate::get`, `Cgate::get_many` for parallel downloads). The network work stays in `net.j`: TCP, HTTP and TLS. The suite: 1011 tests passed.
 

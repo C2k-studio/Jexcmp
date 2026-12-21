@@ -1,0 +1,45 @@
+// Chemora OS, the seed (M0): a kernel, described with `fnos`, for the machine `virt` (ARM64) that boots, prints a banner and runs a tiny shell.
+//   build:  jexcmp kernel.jex -o kernel.elf          run on the phone:  simucli boot kernel.elf
+// The shell here ("ksh") is a placeholder with the same prompt as cmsh: when the kernel can load programs (milestone M4) it is replaced by cmsh.
+fnos chemora {
+    cpu arm64;
+    entry 0x40000000;
+    ram 0x40100000 1M;
+    stack 64K;
+    heap 256K;
+    console 0x09000000;
+    input 0x09000000;
+    exit 0x09100000;
+}
+
+#import <os>
+
+#import "ksh"
+
+// one line from the serial port, echoed as it is typed; "" at the end of the input, "\n" for an empty line
+String read_line() {
+    String s = "";
+    while true {
+        __flush();                                         // what was printed is shown before the kernel waits for a key (jout is buffered)
+        i64 c = Console::get();
+        if c == 4 { if s.len == 0 { return ""; } return s; }          // Ctrl-D, or the end of the input (the machine gives 4 then)
+        if c < 0 { if s.len == 0 { return ""; } return s; }
+        if c == 10 || c == 13 { jout << "\n"; if s.len == 0 { return "\n"; } return s; }
+        if c == 127 || c == 8 { if s.len > 0 { s = s.slice(0, s.len - 1); jout << "\b \b"; } }
+        else { s.push((char)c); jout << (char)c; }
+    }
+    return s;
+}
+
+section(".boot") int main() {
+    kmem_init(256);                                   // M1: 1 MiB of RAM = 256 pages of 4 KiB
+    banner();
+    bool go = true;
+    while go {
+        jout << "chemora> ";
+        String line = read_line();
+        if line.len == 0 { break; }                       // the end of the input
+        go = run_line(line);
+    }
+    return 0;
+}

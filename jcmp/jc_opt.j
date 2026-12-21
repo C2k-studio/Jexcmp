@@ -1834,6 +1834,7 @@ bool vn_emit(i64 b) {
         ir_t2[j] = ir_t2[i];
         ir_as[j] = ir_as[i];
         ir_ac[j] = ir_ac[i];
+        ir_line[j] = ir_line[i];
         ir_n += 1;
         if vn_ins[i] < 0 {
             i64 st = ir_n;
@@ -2762,6 +2763,7 @@ void op_merge_blocks() {
                 ir_t2[ni] = ir_t2[jj];
                 ir_as[ni] = ir_as[jj];
                 ir_ac[ni] = ir_ac[jj];
+                ir_line[ni] = ir_line[jj];
                 ir_n += 1;
                 jj += 1;
             }
@@ -2867,6 +2869,7 @@ void cp_copy(i64 j) {
     ir_t2[ni] = ir_t2[j];
     ir_as[ni] = ir_as[j];
     ir_ac[ni] = ir_ac[j];
+    ir_line[ni] = ir_line[j];
     ir_n += 1;
 }
 
@@ -3294,7 +3297,7 @@ void op_copy_inline() {
                     } else {
                         i64 j2 = ir_n;
                         ir_op[j2] = ir_op[i]; ir_d[j2] = ir_d[i]; ir_a[j2] = ir_a[i]; ir_b[j2] = ir_b[i]; ir_bi[j2] = ir_bi[i]; ir_k[j2] = ir_k[i]; ir_w[j2] = ir_w[i];
-                        ir_t1[j2] = ir_t1[i]; ir_t2[j2] = ir_t2[i]; ir_as[j2] = ir_as[i]; ir_ac[j2] = ir_ac[i];
+                        ir_t1[j2] = ir_t1[i]; ir_t2[j2] = ir_t2[i]; ir_as[j2] = ir_as[i]; ir_ac[j2] = ir_ac[i]; ir_line[j2] = ir_line[i];
                         ir_n += 1;
                     }
                     i += 1;
@@ -3588,6 +3591,7 @@ bool in_inline(i64 b, i64 c, i64 f) {
         i64 j = in_put(ir_op[i], ir_d[i], ir_a[i], ir_b[i], ir_bi[i], ir_k[i], ir_w[i], ir_t1[i], ir_t2[i]);
         ir_as[j] = ir_as[i];
         ir_ac[j] = ir_ac[i];
+        ir_line[j] = ir_line[i];
         i += 1;
     }
     in_put(IR_JMP, 0, 0, 0, 0, 0, 0, base, 0 - 1);
@@ -3653,6 +3657,7 @@ bool in_inline(i64 b, i64 c, i64 f) {
         i64 j3 = in_put(ir_op[i], ir_d[i], ir_a[i], ir_b[i], ir_bi[i], ir_k[i], ir_w[i], ir_t1[i], ir_t2[i]);
         ir_as[j3] = ir_as[i];
         ir_ac[j3] = ir_ac[i];
+        ir_line[j3] = ir_line[i];
         i += 1;
     }
     ir_be[kb] = ir_n;
@@ -9715,6 +9720,7 @@ void mf_emit(i64 i) {
     ir_t2[j] = ir_t2[i];
     ir_as[j] = ir_as[i];
     ir_ac[j] = ir_ac[i];
+    ir_line[j] = ir_line[i];
     ir_n += 1;
 }
 

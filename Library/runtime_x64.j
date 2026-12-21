@@ -721,6 +721,15 @@ struct Mem {
     static void barrier_read() { __mem_barrier_read(); }
     static void barrier_write() { __mem_barrier_write(); }
     static void barrier_full() { __mem_barrier_full(); }
+    // one access of the given width at an address (a device register, a table the hardware reads): never removed, merged or widened (decision 134.1)
+    static i64 read8(i64 a) { u8^ p = (u8^)a; return (i64)p[0]; }
+    static i64 read16(i64 a) { u16^ p = (u16^)a; return (i64)p[0]; }
+    static i64 read32(i64 a) { u32^ p = (u32^)a; return (i64)p[0]; }
+    static i64 read64(i64 a) { u64^ p = (u64^)a; return (i64)p[0]; }
+    static void write8(i64 a, i64 v) { u8^ p = (u8^)a; p[0] = (u8)v; }
+    static void write16(i64 a, i64 v) { u16^ p = (u16^)a; p[0] = (u16)v; }
+    static void write32(i64 a, i64 v) { u32^ p = (u32^)a; p[0] = (u32)v; }
+    static void write64(i64 a, i64 v) { u64^ p = (u64^)a; p[0] = (u64)v; }
     // the size class of a block of `need` bytes (header included, a multiple of 16): the smallest class that is big enough, or -1 if the
     // block is bigger than the biggest class
     static i64 class_of(i64 need) {
@@ -2887,14 +2896,21 @@ i64 __a32_fixargs(i64 sp) {
     return mem;
 }
 
-// the copy of j2k_copy / j2k_copy16 (source, -, bytes (a multiple of 8), destination)
+// the copy of j2k_copy / j2k_copy16 (source, -, bytes, destination)
 void __a32_copy(i64 s, i64 u, i64 n, i64 d) {
     i64^ ps = (i64^)s;
     i64^ pd = (i64^)d;
     i64 k = 0;
-    while k * 8 < n {
+    while k * 8 + 8 <= n {
         pd[k] = ps[k];
         k += 1;
+    }
+    char^ cs = (char^)s;                    // the end of a packed struct (not a multiple of 8): byte by byte, nothing beyond it is touched
+    char^ cd = (char^)d;
+    i64 b = k * 8;
+    while b < n {
+        cd[b] = cs[b];
+        b += 1;
     }
 }
 

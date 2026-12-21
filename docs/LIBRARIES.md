@@ -521,7 +521,7 @@ i32 main() {
     Profile p = Profile::make();
     for step = 0 < 120; step++ {
         i64 t = p.start();
-        b.step(m, 0, 16, 99, 1.0 / 60.0, 900.0);        // the layer 0, tiles of 16 dots, solid up to 99, one frame, gravity
+        b.step(@m, 0, 16, 99, 1.0 / 60.0, 900.0);        // the layer 0, tiles of 16 dots, solid up to 99, one frame, gravity
         p.stop("physics", t);
         p.frame();
     }

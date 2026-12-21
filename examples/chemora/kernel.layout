@@ -1,0 +1,3 @@
+# the places of the code of the seed kernel: the boot function first, the rest after it on a page
+section .boot at 0x40000200
+section .text after .boot align 4096

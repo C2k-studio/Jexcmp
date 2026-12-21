@@ -1,6 +1,6 @@
 # Training a model with Jex
 
-This page explains how to train a small neural network in Jex with the library `<xtorch>` (file `std/xtorch.j`, header "xtorch 0.7.1"), from XOR to a tiny character-level language model. Every example was compiled and run with `jexcmp` for this page, and the outputs were checked against the `.out` files of the test suite. Anything that was not run is marked **not measured**.
+This page explains how to train a small neural network in Jex with the library `<xtorch>` (file `Jcmp-libs/libs/xtorch.j`, header "xtorch 0.7.1"), from XOR to a tiny character-level language model. Every example was compiled and run with `jexcmp` for this page, and the outputs were checked against the `.out` files of the test suite. Anything that was not run is marked **not measured**.
 
 The compiler commands are the same as in `docs/PERFORMANCE.md`:
 
@@ -13,7 +13,7 @@ The examples use the compiler built from branch `l7` (not released), as in `docs
 
 ## 1. What `<xtorch>` gives
 
-The file's header lists the main uses. These are the parts, read from `std/xtorch.j`:
+The file's header lists the main uses. These are the parts, read from `Jcmp-libs/libs/xtorch.j`:
 
 | part | what it is | main functions |
 |---|---|---|
@@ -32,7 +32,7 @@ A node is an `int`. `g.value(n)` is the `Tensor32` of the node and `g.gradient(n
 
 **Optimisers in the code:** plain gradient descent (`sgd`), AdamW (`adamw`, with the moving averages of the gradient and of its square, and weight decay), and the clip of the gradient by its global norm (`clip`). `acc_add` and `acc_apply` add up gradients over several sequences and take their mean. `Sched::cosine` has a linear warm-up and then a cosine fall. **Not in the code:** momentum, other adaptive optimisers, dropout (there is no such operation), and half-precision training.
 
-Two library hooks are outside `<xtorch>`. `<xtorchgpu>` (`std/xtorchgpu.j`) sets a hook in `Tensor32::matmul` for big products. `<npu>` (`std/npu.j`) is a layer with fixed weights for inference. Both are described in section 4.
+Two library hooks are outside `<xtorch>`. `<xtorchgpu>` (`Jcmp-libs/libs/xtorchgpu.j`) sets a hook in `Tensor32::matmul` for big products. `<npu>` (`Jcmp-libs/libs/npu.j`) is a layer with fixed weights for inference. Both are described in section 4.
 
 ## 2. Worked examples from the tests
 
@@ -184,12 +184,12 @@ The program `examples/train_gpt.jex` trains on a file: `train_gpt FILE [steps=20
 
 ## 3. The 4x8 micro-kernel (branch `n4`)
 
-The file `~/.tmpj/mk/mk.jex` is a 4x8 register-blocked kernel for `float32`. Its header comment says: "C = A*B, 4x8 register block: 8 accumulators; per k: 2 loads of B (8 floats), 4 numbers of A, 8 multiply-adds". The summary lists it as the micro-kernel work of branch `n4`. It is not in `std/xtorch.j` of this checkout (branch `doc`), which has `nt_mm_small` (two rows of four columns, as its comment says). The full kernel and its status are in `docs/PERFORMANCE.md`, section 4.3.
+The file `~/.tmpj/mk/mk.jex` is a 4x8 register-blocked kernel for `float32`. Its header comment says: "C = A*B, 4x8 register block: 8 accumulators; per k: 2 loads of B (8 floats), 4 numbers of A, 8 multiply-adds". The summary lists it as the micro-kernel work of branch `n4`. It is not in `Jcmp-libs/libs/xtorch.j` of this checkout (branch `doc`), which has `nt_mm_small` (two rows of four columns, as its comment says). The full kernel and its status are in `docs/PERFORMANCE.md`, section 4.3.
 
 ## 4. What is not there yet
 
-- **GPU training: not measured.** `<xtorchgpu>` (`std/xtorchgpu.j`) replaces the products of `Tensor32::matmul` by a compute shader when the product has at least `XtorchGpu::enable(limit)` multiply-adds. Its header says that the GPU is faster from about 256 x 256 x 256 on a Kirin 990; that is the file author's claim, not measured here. The test `test/t562_xtorch_gpu.jex` checks only that the GPU and CPU products agree (`gpu and cpu products agree: true`). The backward pass also calls `Tensor32::matmul` (`std/xtorch.j`, `backward`), so the hook would apply there too; I did not run a training step on the GPU.
-- **NPU: inference only, with fixed weights.** `std/npu.j` makes a layer `y = x * W^T + bias` whose weights do not change. The summary reports one measurement: 512 x 512 in 8.5 ms on the NPU against 15 ms on the GPU and 37 ms on the CPU (2026-11-03). No training path exists.
+- **GPU training: not measured.** `<xtorchgpu>` (`Jcmp-libs/libs/xtorchgpu.j`) replaces the products of `Tensor32::matmul` by a compute shader when the product has at least `XtorchGpu::enable(limit)` multiply-adds. Its header says that the GPU is faster from about 256 x 256 x 256 on a Kirin 990; that is the file author's claim, not measured here. The test `test/t562_xtorch_gpu.jex` checks only that the GPU and CPU products agree (`gpu and cpu products agree: true`). The backward pass also calls `Tensor32::matmul` (`Jcmp-libs/libs/xtorch.j`, `backward`), so the hook would apply there too; I did not run a training step on the GPU.
+- **NPU: inference only, with fixed weights.** `Jcmp-libs/libs/npu.j` makes a layer `y = x * W^T + bias` whose weights do not change. The summary reports one measurement: 512 x 512 in 8.5 ms on the NPU against 15 ms on the GPU and 37 ms on the CPU (2026-11-03). No training path exists.
 - **Optimisers:** only `sgd`, `adamw`, `clip` and the cosine schedule (section 1). No momentum, no other adaptive methods.
 - **Speed of training on the phone: not measured** for `<xtorch>`. The summary's GEMM numbers (about 1.5 to 1.6 times C, load 47) are for the GEMM benchmark `tools/bench/gemm`, not for `<xtorch>`. The gate in `docs/design/31-speed-structure.md` sets a target (GEMM within 1.5 times of C and not slower than Java); the target is not reached yet in the summary.
 - **`Gpt` is byte-level only,** with the sizes given to `make`. There is no saved training log or benchmark in the repository for it.
@@ -206,7 +206,7 @@ Each step changes one thing, so a failure has one cause.
 
 ## 6. Tips for speed on the phone
 
-- **Use `float32`.** `Tensor32` and `matmul_fast` store `float32`. The file comment of `std/xtorch.j` gives 1.8 to 2.1 GFLOPS for one core with the dot-product form, against 0.4 for the plain loop (`bench/dot.jex`); that is the file author's measurement, not one made for this page.
+- **Use `float32`.** `Tensor32` and `matmul_fast` store `float32`. The file comment of `Jcmp-libs/libs/xtorch.j` gives 1.8 to 2.1 GFLOPS for one core with the dot-product form, against 0.4 for the plain loop (`bench/dot.jex`); that is the file author's measurement, not one made for this page.
 - **Make products big enough for threads.** `Tensor32::matmul` uses one thread below 2,500,000 multiply-adds and four threads above it, if the product has at least 16 rows. Small layers gain nothing from threads.
 - **Batch size.** `Gpt::step` and `acc_add` average the gradients of the sequences in one step, so a bigger batch is more work per step, not a faster epoch. The repository has no measurement of the best batch size. Use the time per step that `examples/train_gpt.jex` prints and compare batch sizes on the same data.
 - **Check the cores** with `nproc` before you measure. The summary records a day when the shell had two cores instead of eight.

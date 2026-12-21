@@ -22,6 +22,7 @@
 i64 fn_naked;                    // 1 while the function being parsed is naked
 i64 fn_noreturn;
 i64 fn_interrupt;               // 1 for the function being parsed: an interrupt handler
+char sec_want[32];                  // section("name") before the declaration that is read now ("" = none) (134.2)
 i64 fn_align;                   // align(N) before the function
 char nk_lname[2048];             // the labels of the function: 32 names of 64 characters
 i64 nk_lnum[32];

@@ -6,7 +6,7 @@ This page is for a person who wants to change the language, the compiler, a libr
 | folder | what is in it |
 |---|---|
 | `jcmp/` | the compiler, in Jex (`jcmp.jex` is the entry, `jc_*.j` are its parts: lexer, parser, code generator, IR passes, register allocator, assembler) |
-| `std/` | the standard library and the downloadable libraries, in Jex (`./gen_std.sh` turns them into `Library/` and `build/libs/`) |
+| `std/` | the standard library (the core: the libraries to download live in `~/Jcmp-libs/libs` only), in Jex (`./gen_std.sh` turns them into `Library/`) |
 | `docs/` | the manuals: `LANGUAGE.md`, `TUTORIAL.md`, `USAGE.md`, `LIBRARIES.md`, `API.md`, `LIMITS.md`, the design notes in `docs/design/` |
 | `examples/` | small programs |
 | `bench/`, `tools/bench/` | the speed benchmarks (Jex against C and other languages) |
@@ -33,3 +33,6 @@ A new syntax is a decision of the owner of the language: propose it in `docs/syn
 
 ## Measuring
 Speed is measured, not guessed: `bench/lang.jex` (what the small things cost), `tools/bench/run.sh` (Jex against C), `tools/bench/langs/run.sh` (against Java, JavaScript and Python), `bench/llama_bench.jex`, `bench/gpu_matmul.jex`. A change that is meant to make code faster prints the numbers before and after.
+
+## Testing a step: one small test on the phone and one on simucli
+Every step of the work gets two small checks (the owner's rule, 2026-12-20): `tools/smoke3.sh test/NAME.jex [test/NAME.out]` builds one small program for ARM64 and for x86-64 (`-target x64`), runs the ARM64 one **on the phone**, then both **on simucli**, and says whether the three agree (exit codes and output, and the expected file when it is given). It takes about a second for a small program. Needs `simucli` (`cnf install simucli`, or `SIMUCLI=path`). For a tool: run the tool on the phone and as `simucli run TOOL ARGS`.

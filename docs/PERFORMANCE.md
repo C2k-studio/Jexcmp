@@ -75,9 +75,9 @@ Result on the tile map: 2.75 times the time of C -O2 -> 0.98 (big core), 2.1 -> 
 - `float` is 32 bits. It is the type to use for array data where the precision allows it: it halves the memory traffic and gives four lanes per NEON register.
 - `double` is 64 bits (two lanes per register). Use it where the precision matters, for example for sums of many small numbers.
 - A decimal literal next to a `float` becomes a `float` (`2.0 * x` with `float x`).
-- Library `<xtorch>` follows the same split: `Tensor` holds `double`s, `Tensor32` holds `float32` and is the fast one. The header of `std/xtorch.j` says that `Tensor::matmul_fast` packs the numbers to `float32`, so its last digits differ from `matmul`.
+- Library `<xtorch>` follows the same split: `Tensor` holds `double`s, `Tensor32` holds `float32` and is the fast one. The header of `Jcmp-libs/libs/xtorch.j` says that `Tensor::matmul_fast` packs the numbers to `float32`, so its last digits differ from `matmul`.
 
-The vector types are in `<simd>` (`std/simd.j`): `f64x2`, `i64x2`, `f32x4`, `i32x4` and `i8x16`. The lanes are named `x y z w`. Each has `load(p, i)` (reads consecutive elements), `v.store(p, i)` (writes them back) and `sum()`. Operators `+`, `-` and `*` work lane by lane, and a scalar is broadcast when it is multiplied by a vector (`c00 + b0 * a0` in section 4). `i8x16` has `dot`, the SDOT instruction (the header says it is for quantised products). The matrix product in section 4 uses only `f32x4`.
+The vector types are in `<simd>` (`Jcmp-libs/libs/simd.j`): `f64x2`, `i64x2`, `f32x4`, `i32x4` and `i8x16`. The lanes are named `x y z w`. Each has `load(p, i)` (reads consecutive elements), `v.store(p, i)` (writes them back) and `sum()`. Operators `+`, `-` and `*` work lane by lane, and a scalar is broadcast when it is multiplied by a vector (`c00 + b0 * a0` in section 4). `i8x16` has `dot`, the SDOT instruction (the header says it is for quantised products). The matrix product in section 4 uses only `f32x4`.
 
 ## 4. The matrix product in three forms
 
@@ -322,8 +322,8 @@ What is **not** in the target: beating C with `-O3 -march=native`, auto-parallel
 ## 8. Threads
 
 - **`#multitask`** before a `for i in a..b` loop shares the iterations among the cores (at most 16 parts). The body must not touch the same data from two iterations, or it must use a `Mutex`. It may not contain `break`, `return`, or another `#multitask`. The example is in `docs/LANGUAGE.md`.
-- **Threads by hand:** `create(fn, arg)` starts a thread and `join()` waits for it. `std/xtorch.j` does this in `Tensor32::matmul` for big products: it makes up to four threads, each computes a range of rows (`create(mm_rows, (void^)t)`), and then it joins them.
-- The thresholds in `std/xtorch.j` (read from the file): `Tensor32::matmul` runs on one thread below 2,500,000 multiply-adds (a 2-row kernel when `n` is a multiple of 4, else the plain loop). At or above that it packs the numbers and uses four threads, unless the product has fewer than 16 rows. `Tensor::matmul_fast` uses the plain loop below 32,768 multiply-adds.
+- **Threads by hand:** `create(fn, arg)` starts a thread and `join()` waits for it. `Jcmp-libs/libs/xtorch.j` does this in `Tensor32::matmul` for big products: it makes up to four threads, each computes a range of rows (`create(mm_rows, (void^)t)`), and then it joins them.
+- The thresholds in `Jcmp-libs/libs/xtorch.j` (read from the file): `Tensor32::matmul` runs on one thread below 2,500,000 multiply-adds (a 2-row kernel when `n` is a multiple of 4, else the plain loop). At or above that it packs the numbers and uses four threads, unless the product has fewer than 16 rows. `Tensor::matmul_fast` uses the plain loop below 32,768 multiply-adds.
 - The file comment says that the threads give about 3.5 times the one-core speed (`bench/dot.jex`). That is the file author's measurement; it is not measured on this page.
 - Threads and vectors work together: the threaded kernels use the same `f32x4` code.
 

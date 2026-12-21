@@ -3528,3 +3528,15 @@ void expect(char^ s) {
     }
     next();
 }
+
+// -xlines: the file number * 1048576 + the line of the token that is read now
+i64 ln_mark() {
+    if lvl_lib[lx_depth] == 1 { return 0; }          // a built-in library has no lines of the user
+    char^ fnm = @lvl_name + lx_depth * 128;
+    i64 fid = 0;
+    while fid < ln_nfiles && !str_eq(@ln_names + fid * 128, fnm) { fid += 1; }
+    if fid == ln_nfiles {
+        if fid >= 64 { fid = 63; } else { str_copy(@ln_names + fid * 128, fnm, 128); ln_nfiles += 1; }
+    }
+    return fid * 1048576 + cur_line;
+}

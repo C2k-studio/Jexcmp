@@ -2228,6 +2228,20 @@ void x64_finish(char^ path) {
     i64 f = 0;
     while f < x64g_nf { reach[f] = 0; f += 1; }
     reach[main_fn] = 1;
+    i64 gsk = 0;                                             // the init() of the global structs runs before main: the functions are roots
+    while gsk < gsi_count {
+        char gsn[64];
+        str_copy(@gsn, @sname + gsi_s[gsk] * 64, 64);
+        i64 gsl = 0;
+        while gsn[gsl] != 0 { gsl += 1; }
+        char^ gss = "__init";
+        i64 gsq = 0;
+        while gss[gsq] != 0 && gsl + gsq < 62 { gsn[gsl + gsq] = gss[gsq]; gsq += 1; }
+        gsn[gsl + gsq] = 0;
+        i64 gsf = x64g_find(@gsn);
+        if gsf >= 0 { reach[gsf] = 1; }
+        gsk += 1;
+    }
     i64 args_fn = -1;
     if x_os == 1 && x_nostd == 0 {
         // Windows: the program gets argc / argv from the command line (the function of the library builds the block that the stack of Linux has)
@@ -2315,6 +2329,30 @@ void x64_finish(char^ path) {
             }
         }
         ro_i += 1;
+    }
+    gsk = 0;
+    while gsk < gsi_count {
+        i64 gsn2 = 0;
+        while gsn2 < gsi_n[gsk] {
+            x64g_const(X64_RAX, X64G_GLOBAL + gsi_off[gsk] + gsn2 * ssize[gsi_s[gsk]]);
+            x64_b(0x48); x64_b(0x83); x64_b(0xEC); x64_b(0x10);          // sub rsp, 16
+            x64_mem_b(X64_RSP, 0);
+            x64_mov_mr(8, X64_RAX);                                      // the argument: the address of the struct
+            char gsn3[64];
+            str_copy(@gsn3, @sname + gsi_s[gsk] * 64, 64);
+            i64 gsl3 = 0;
+            while gsn3[gsl3] != 0 { gsl3 += 1; }
+            char^ gss3 = "__init";
+            i64 gsq3 = 0;
+            while gss3[gsq3] != 0 && gsl3 + gsq3 < 62 { gsn3[gsl3 + gsq3] = gss3[gsq3]; gsq3 += 1; }
+            gsn3[gsl3 + gsq3] = 0;
+            i64 gsc = x64_call32();
+            i64 gsg = x64g_find(@gsn3);
+            if gsg >= 0 { x64_set32(gsc, x64g_foff[gsg] - (gsc + 4)); }
+            x64_b(0x48); x64_b(0x83); x64_b(0xC4); x64_b(0x10);          // add rsp, 16
+            gsn2 += 1;
+        }
+        gsk += 1;
     }
     i64 cat = x64_call32();
     x64_set32(cat, x64g_foff[main_fn] - (cat + 4));

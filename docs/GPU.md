@@ -100,7 +100,7 @@ rect pixel 255 200 60
 
 Every shape of a frame goes into one buffer and is drawn with one call (`c.draws` counts them). The
 batch holds 8192 triangles; a fuller frame is drawn in parts. Pictures: `GlCanvas` loads PNG files
-and `image()` draws them (see `std/glcanvas.j`). `c.has_instancing()` and `c.has_shaders()` tell what a
+and `image()` draws them (see `Jcmp-libs/libs/glcanvas.j`). `c.has_instancing()` and `c.has_shaders()` tell what a
 backend can do.
 
 Text on any backend: `canvas_text(c, x, y, "SCORE 10", 2.0, colour)` with a 3 x 5 font (capitals,
@@ -151,7 +151,7 @@ corner pixel   0 0 0
 compute: 1.000000 3.000000 11.000000 31.000000
 ```
 
-`Gl` methods (from `std/opengl3.j`): `open`, `attach`, `resize`, `close`, `viewport`, `clear_color`,
+`Gl` methods (from `Jcmp-libs/libs/opengl3.j`): `open`, `attach`, `resize`, `close`, `viewport`, `clear_color`,
 `clear_color_buffer`, `clear_all`, `enable`, `disable`, `blend_alpha`, `blend_additive`, `finish`,
 `error`, `shader`, `program`, `use`, `uniform`, `attrib`, `uniform1f` .. `uniform4f`, `uniform1i`,
 `uniform_matrix4`, `gen_buffer`, `bind_buffer`, `buffer_data`, `buffer_data_ints`, `vertex_attrib`,
@@ -172,8 +172,8 @@ glUniform1f, glUniform1i, glUniform2f, glUniform3f, glUniform4f, glUniformMatrix
 glUseProgram, glVertexAttribDivisor, glVertexAttribPointer, glViewport. Any other one: `gl.fn("glName")`
 and `Native::call1` .. `call8` (see [LANGUAGE.md](LANGUAGE.md) and `<native>`).
 
-**The file `std/gpu.j` has no OpenGL ES calls.** It is the `<gpu>` library of section 1; the OpenGL
-ES calls are all in `std/opengl3.j`.
+**The file `Jcmp-libs/libs/gpu.j` has no OpenGL ES calls.** It is the `<gpu>` library of section 1; the OpenGL
+ES calls are all in `Jcmp-libs/libs/opengl3.j`.
 
 ## 4. `<vulkan>`: compute only
 
@@ -225,7 +225,7 @@ Run with `-dyn` is not needed when the program imports `<vulkan>` (the library i
 The repository test `t564` also copies a million floats to the GPU and back (equal) and checks the
 result text of `VK_ERROR_DEVICE_LOST` (`Vk::result_text(-4)`).
 
-**Limits.** `std/vulkan.j` (0.3.0) has no swapchain and no graphics pipeline: nothing draws a window
+**Limits.** `Jcmp-libs/libs/vulkan.j` (0.3.0) has no swapchain and no graphics pipeline: nothing draws a window
 with Vulkan yet. Compute works; `vk.log` holds the message when a step fails.
 
 ## 5. A frame loop, and what limits it

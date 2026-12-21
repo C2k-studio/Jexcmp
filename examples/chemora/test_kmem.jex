@@ -1,0 +1,24 @@
+// M1 on the phone: the page allocator as a normal program
+#import <stdlib>
+#import "kmem"
+
+int main() {
+    kmem_init(256);
+    kmem_report();
+    int a = kmem_alloc(); int b = kmem_alloc();
+    jout << "a=" << a << " b=" << b << "\n";
+    kmem_report();
+    if !kmem_free(a) { jout << "free failed\n"; return 1; }
+    if kmem_free(a) { jout << "double free accepted\n"; return 1; }
+    if kmem_free(999) { jout << "bad number accepted\n"; return 1; }
+    for r = 0 < 10000; r++ {                       // 10,000 times: the count is the same after
+        int x = kmem_alloc(); int y = kmem_alloc();
+        if x < 0 || y < 0 || x == y { jout << "bad alloc\n"; return 1; }
+        kmem_free(x); kmem_free(y);
+    }
+    kmem_report();
+    while kmem_alloc() >= 0 { }                    // take them all
+    kmem_report();
+    if kmem_alloc() != -1 { jout << "alloc after full\n"; return 1; }
+    return 0;
+}

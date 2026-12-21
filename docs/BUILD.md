@@ -209,7 +209,7 @@ nothing is published yet (the index format is in `SPEC.md` there). This guide do
 | `makej --version` | `makej 0.11.0` |
 
 A library declares its version in the first comment line, in the form `// NAME X.Y.Z -- text`.
-Example: `std/jobs.j` starts with `// jobs 0.1.0 -- ...`, `std/gpu.j` with `// gpu 0.2.0 -- ...`.
+Example: `Jcmp-libs/libs/jobs.j` starts with `// jobs 0.1.0 -- ...`, `Jcmp-libs/libs/gpu.j` with `// gpu 0.2.0 -- ...`.
 
 `jexcmp -update` replaces the compiler and its library together with the latest release (not run here:
 it would replace the compiler in use).

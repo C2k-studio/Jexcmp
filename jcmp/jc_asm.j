@@ -28,6 +28,11 @@ i64 tg_format;                   // 0 an ELF file, 1 the bytes of the code only 
 i64 as_dyn;                     // 1: a dynamic executable (with -l's layout): PT_INTERP, DT_NEEDED libdl.so libc.so, the entry is the first instruction
 i64 as_lib;                     // 1: the output is a shared library (.so), not a program
 i64 as_xn_n;                    // the symbols a library gives to others (.export NAME LABEL)
+char^ x_lines;                  // -xlines FILE: the source line of each range of code (docs/design/53-line-table.md)
+i64 as_ln_pos[65536];                // -xlines: the offset and the source line of each .line
+i64 as_ln_line[65536];
+i64 as_ln_n;
+i64 as_ln_file[65536];
 i64 as_has_init;                // 1: .init LABEL, the function the loader runs when the library is loaded (DT_INIT)
 i64 as_init_slot;
 char as_xn_name[4096];          // 64 names x 64 bytes
@@ -1873,6 +1878,23 @@ void as_instruction() {
             as_put32(wv & 4294967295);
             return;
         }
+        if as_mn_is("line") {
+            // .line N: the next code is the source line N (-xlines); no code is made
+            as_skip_spaces();
+            i64 ln = as_parse_number();
+            as_skip_spaces();
+            i64 lf = as_parse_number();
+            if x_lines != null && as_ln_n < 65536 { as_ln_pos[as_ln_n] = as_pos; as_ln_line[as_ln_n] = ln; as_ln_file[as_ln_n] = lf; as_ln_n += 1; }
+            return;
+        }
+        if as_mn_is("org") {
+            // .org ADDRESS: pad with nops until the address (where the program is loaded + as_pos) is ADDRESS (a section at a fixed place, decision 134.2)
+            as_skip_spaces();
+            i64 oa = as_parse_number();
+            if oa % 4 != 0 || oa < tg_entry + as_base() + as_pos { as_fail(); }
+            while tg_entry + as_base() + as_pos < oa { as_put32(0xD503201F); }
+            return;
+        }
         if as_mn_is("align") {
             // pad with nops until the address (where the program is loaded: 0x4000B0 + as_pos) is a multiple of N bytes
             as_skip_spaces();
@@ -2077,6 +2099,7 @@ void as_line_listed() {
 }
 
 void as_run_pass() {
+    as_ln_n = 0;
     as_ci = 0;
     as_pos = 0;
     while as_ci < as_src_len {
@@ -2087,6 +2110,10 @@ void as_run_pass() {
             if as_peek_is_label() {
                 as_read_label_name();
                 as_ci += 1;                 // ':'
+                if x_lines != null && as_ln_n < 65536 && !(as_src[as_ci] == 'L' && as_src[as_ci + 1] >= '0' && as_src[as_ci + 1] <= '9') {
+                    // a label that is not local (a function): the range of the last statement ends here
+                    as_ln_pos[as_ln_n] = as_pos; as_ln_line[as_ln_n] = 0; as_ln_file[as_ln_n] = 0; as_ln_n += 1;
+                }
                 as_add_label();
                 as_skip_spaces();
                 if as_ci < as_src_len && as_src[as_ci] != 10 {

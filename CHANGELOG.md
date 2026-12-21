@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.49.6 (2026-12-21)
+**A small version: words for a kernel (memory access, sections, `isr`), a line table, and two x86-64 fixes.**
+* **Added: `Mem::read8/16/32/64` and `Mem::write8/16/32/64`** (decision 134.1): library functions for a device register or a physical address.
+* **Added: `section("name")` and `align(N)` before a variable or a function, and `-layout FILE`** (decision 134.2): the place of code and data in the output (`section .boot at 0x40000000`, `section .text after .boot align 4096`); the assembler knows `.org`.
+* **Added: the word `isr`** (decision 134.3), an alias of `interrupt`.
+* **Added: `-xlines FILE`** (design 53): the source line of each range of code (ARM64, statement granularity); ranges close at the end of each function.
+* **Fixed (x86-64): `init()` of global structs now runs before `main`**, and the struct copy of a packed struct copies the tail byte by byte. 54 more programs are in the x86-64 check list (409).
+* **Fixed: the stand-alone assembler `j2k_asm` builds again** (its line-table variables moved into `jc_asm.j`).
+
 ## 1.2.49.5 (2026-12-14)
 **A small version: the progress bar leaves `std/net.j`.**
 * **Changed: the progress bar is no longer in `std/net.j`.** The bar, its state and the two text helpers (`http_show_progress`, `http_size_text`, `http_time_text`) are removed; the parameter `show` of `Net::http.download` / `try_download` / `http_download_to` stays and is ignored, so a program that passes it still compiles and downloads, without a bar. A program that wants a bar uses the library **libcgate** (`#import <cgate>`: `Cgate::get`, `get_many` with parallel downloads). The network work stays in `net.j`: TCP, HTTP and TLS. Suite: see the release notes of the next version.

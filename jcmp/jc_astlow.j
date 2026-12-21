@@ -9,6 +9,7 @@
 
 #define AT_MAX 1048576
 #define AT_FUNCS 16384
+i64 at_line[AT_MAX];              // -xlines: ln_mark of a statement
 i64 at_kind[AT_MAX];
 i64 at_a[AT_MAX];
 i64 at_b[AT_MAX];
@@ -1657,6 +1658,7 @@ void at_store(i64 f_idx) {
         if k == AK_CALL && ast_val[i] == 0 - 1 && ast_b[i] != 0 { at_b[base + i] = ast_b[i] + base; }          // the function pointer of a call through one
         at_val[base + i] = ast_val[i];
         at_ty[base + i] = ast_ty[i];
+        at_line[base + i] = ast_line[i];
         if k == AK_METHOD { at_val[base + i] = as1_mfn(i); }
         if k == AK_METHOD && (as1_dyn(ast_ty[ast_a[i]]) || as1_dstruct(ast_ty[ast_a[i]])) && !as1_sdyn(ast_ty[ast_a[i]]) {
             at_val[base + i] = 1000000 + as1_dynmethod(i);
@@ -5604,6 +5606,7 @@ bool tl_check(i64 fi, i64 ti) {
 
 void gl_stmt(i64 n) {
     if n == 0 { return; }
+    if x_lines != null { gl_mark = at_line[n]; }
     i64 k = at_kind[n];
     if k == AK_COUT {
         gl_cout(n);
@@ -6423,6 +6426,7 @@ i64 ast_lower_body(i64 ti, char^ name) {
     gl_depth = 0;
     gl_loops = 0;
     gl_term = 0;
+    gl_mark = 0;
     gl_nzn = 0;
     gl_fdepth = 0;
     gl_rdepth = 0;

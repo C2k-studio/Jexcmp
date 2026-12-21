@@ -112,6 +112,8 @@ i64 ir_k[IR_MAXI];           // a number: the constant, the offset, the conditio
 i64 ir_w[IR_MAXI];           // the width of a load / store, the sign of an extension
 i64 ir_t1[IR_MAXI];          // the blocks that a jump goes to
 i64 ir_t2[IR_MAXI];
+i64 ir_line[IR_MAXI];          // -xlines: ln_mark of the statement that made the instruction (0: none)
+i64 gl_mark;                    // the mark that the next ir_add gives
 i64 ir_as[IR_MAXI];          // the arguments of a call: ir_args[ir_as .. ir_as + ir_ac)
 i64 ir_ac[IR_MAXI];
 i64 ir_args[IR_MAXA];
@@ -178,6 +180,7 @@ char lf_hint_text[16384];
 void ir_reset(char^ name) {
     str_copy(@ir_fname, name, 128);
     ir_n = 0;
+    gl_mark = 0;
     ir_nargs = 0;
     ir_nb = 0;
     ir_cur = 0 - 1;
@@ -238,6 +241,7 @@ i64 ir_add(i64 op, i64 d, i64 a, i64 b, i64 bi, i64 k) {
     ir_t1[i] = 0 - 1;
     ir_t2[i] = 0 - 1;
     ir_as[i] = 0;
+    ir_line[i] = gl_mark;
     ir_ac[i] = 0;
     ir_n += 1;
     ir_be[ir_cur] = ir_n;

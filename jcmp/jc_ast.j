@@ -85,6 +85,7 @@ i64 ast_ue[64];                  // the enums that `using enum` made visible in 
 i64 ast_cls[AST_MAXN];           // AK_ENUMV: what the name is (ast_classify), 0 when it is not resolved
 char ast_pool[65536];            // names that nodes keep (methods, members, built-in names), 0 ended
 i64 ast_plen;            // the next one in a list (the arguments of a call, the items of a list or cout, the statements of a block)
+i64 ast_line[AST_MAXN];          // -xlines: ln_mark of a statement (0: none)
 i64 ast_ty[AST_MAXN];            // the type of an expression node: base + 65536 * kind (kind 0 scalar, 1 pointer to, 2 array of, 3 struct)
 i64 ast_n;
 i64 ast_root;                    // the block of the last body read (0: it is not in the subset)
@@ -182,6 +183,7 @@ i64 ast_node(i64 kind, i64 a, i64 b, i64 c, i64 val) {
     ast_ty[ast_n] = ast_cur_ty;
     ast_cur_ty = 0;
     ast_nx[ast_n] = 0;
+    ast_line[ast_n] = 0;
     ast_kind[ast_n] = kind;
     ast_a[ast_n] = a;
     ast_b[ast_n] = b;
@@ -2233,6 +2235,14 @@ i64 ast_try() {
 }
 
 i64 ast_stmt() {
+    i64 mk = 0;
+    if x_lines != null { mk = ln_mark(); }
+    i64 r = ast_stmt_inner();
+    if mk != 0 && r > 0 && ast_line[r] == 0 { ast_line[r] = mk; }
+    return r;
+}
+
+i64 ast_stmt_inner() {
     if tok_is("{") { return ast_block(); }
     if tok_kind == T_IDENT && ast_find_local(@tok_text) < 0 { sg_statement(); }
     if tok_kind == T_IDENT && ast_type_kw() != 0 { decl_commas(); }        // int a = 1, b = 2;  is  int a = 1; int b = 2;      // alloc[int^ p = n]; free[p]; grow[p = n]: the usual form, read the same way as the parser does

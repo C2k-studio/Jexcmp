@@ -938,7 +938,7 @@ bool vr_run() {
                     }
                     i64 n1 = ir_n;
                     ir_op[n1] = ir_op[ci]; ir_d[n1] = ir_d[ci]; ir_a[n1] = ir_a[ci]; ir_b[n1] = ir_b[ci]; ir_bi[n1] = ir_bi[ci]; ir_k[n1] = ir_k[ci]; ir_w[n1] = ir_w[ci];
-                    ir_t1[n1] = ir_t1[ci]; ir_t2[n1] = ir_t2[ci]; ir_as[n1] = ir_as[ci]; ir_ac[n1] = ir_ac[ci];
+                    ir_t1[n1] = ir_t1[ci]; ir_t2[n1] = ir_t2[ci]; ir_as[n1] = ir_as[ci]; ir_ac[n1] = ir_ac[ci]; ir_line[n1] = ir_line[ci];
                     vr_ia[n1] = vr_ia[ci]; vr_ik[n1] = vr_ik[ci]; vr_io[n1] = vr_io[ci]; vr_fd[n1] = vr_fd[ci];
                     ir_n += 1;
                     q = 0;

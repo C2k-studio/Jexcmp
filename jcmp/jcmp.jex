@@ -3,7 +3,7 @@
 // Use:    jcmp1 input.jk -o program
 // the version of the compiler (also in the file VERSION; release.sh checks that they agree)
 #allow syscall                         // the compiler is the layer under Sys: it calls the system by number on purpose
-#define JCMP_VERSION "1.2.49.5"
+#define JCMP_VERSION "1.2.49.6"
 #define JCMP_ABI 1                  // the number that the compiler and its Library folder must share (Library/ABI); raise it only when they stop fitting together
 
 #import "jc_os"
@@ -38,6 +38,7 @@ void reset_state(char^ in_path) {
     ft_count = 0;
     out_len = 0;
     gcount = 0;
+    layout_reset();                                        // the places of the sections start again (134.2)
     i64 gz = 0;
     while gz < 65536 { gt_tab[gz] = 0; gz += 1; }          // the hash table of the globals goes with gcount
     gl_bytes = 17280;           // 864: the file of cout, 872: the divide flag, 880: bytes in the output buffer, 888: its mode, 896: the buffer (16 KB: the globals that follow are within reach of one load / store, ldr x, [x28, #N] with N below 32 KB)                      // slot 0: initial sp; 8..71: arguments 9..16 of a call; 72..863: exceptions; 864: the file of cout/cerr minus 1 (0: the standard output); 872: ARM32: 1 when the CPU has udiv / sdiv
@@ -192,8 +193,139 @@ char cache_default[300];
 i64 cache_auto;
 i64 x_nocache;
 
+// ------------------------------------------------ sections of functions (decision 134.2)
+// The text of every function begins with a line  .sec NAME  (NAME is - for a function without section("...")); the text after the last function
+// (the helpers) begins with  .sec -.  Here the chunks are put in the order of the layout file: the head (before the first .sec) stays first, then
+// each section of the layout in order, a section with at ADDRESS gets  .org ADDRESS  and one with align N gets  .align N  before its chunks.
+// Functions without a section are the section .text (where the layout lists it; else first).
+i64 sc_start[16384];
+i64 sc_end[16384];
+i64 sc_sec[16384];                 // the index of the section in the layout; -1: .text that the layout does not list
+
+void sec_reorder() {
+    if x_layout == null { return; }
+    if lay_loaded == 0 { layout_load(); }
+    if x_target != 0 { die("section(\"name\") for functions is built for ARM64 only"); }
+    i64 text_i = 0 - 1;
+    i64 k = 0;
+    while k < lay_n { if str_eq(@lay_name[k * 32], ".text") { text_i = k; } k += 1; }
+    if out_len + 4096 >= 16777216 { die("the assembler text is too long for the sections"); }
+    i64 i = 0;
+    while i < out_len { peep_buf[i] = out_buf[i]; i += 1; }
+    i64 n = out_len;
+    i64 cn = 0;
+    i64 head_end = n;
+    i = 0;
+    while i < n {
+        i64 j = i;
+        while j < n && peep_buf[j] != 10 { j += 1; }
+        if j - i > 5 && peep_buf[i] == '.' && peep_buf[i + 1] == 's' && peep_buf[i + 2] == 'e' && peep_buf[i + 3] == 'c' && peep_buf[i + 4] == ' ' {
+            if cn == 0 { head_end = i; }
+            if cn > 0 { sc_end[cn - 1] = i; }
+            if cn >= 16384 { die("too many functions for the sections"); }
+            sc_start[cn] = j + 1;
+            char nm[32];
+            i64 m = 0;
+            while i + 5 + m < j && m < 31 { nm[m] = peep_buf[i + 5 + m]; m += 1; }
+            nm[m] = 0;
+            if nm[0] == '-' && nm[1] == 0 { sc_sec[cn] = text_i; }
+            else {
+                i64 f = 0 - 1;
+                i64 z = 0;
+                while z < lay_n { if str_eq(@lay_name[z * 32], @nm) { f = z; } z += 1; }
+                if f < 0 { die_help("a function is in a section that the layout file does not list", "add a line  section NAME at ADDRESS  to the file of -layout"); }
+                sc_sec[cn] = f;
+            }
+            cn += 1;
+        }
+        i = j + 1;
+    }
+    if cn == 0 { return; }
+    sc_end[cn - 1] = n;
+    out_len = 0;
+    i = 0;
+    while i < head_end { out_buf[out_len] = peep_buf[i]; out_len += 1; i += 1; }
+    i64 c = 0;
+    if text_i < 0 {                                   // .text is not in the layout: it is first
+        while c < cn { if sc_sec[c] < 0 { i = sc_start[c]; while i < sc_end[c] { out_buf[out_len] = peep_buf[i]; out_len += 1; i += 1; } } c += 1; }
+    }
+    k = 0;
+    while k < lay_n {
+        i64 any = 0;
+        c = 0;
+        while c < cn { if sc_sec[c] == k { any = 1; } c += 1; }
+        if any == 1 {
+            if lay_alignv[k] != 0 { emit_str(".align "); emit_int(lay_alignv[k]); emit_nl(); }
+            if lay_has_at[k] == 1 { emit_str(".org "); emit_int(lay_addr[k]); emit_nl(); }
+            c = 0;
+            while c < cn {
+                if sc_sec[c] == k { i = sc_start[c]; while i < sc_end[c] { out_buf[out_len] = peep_buf[i]; out_len += 1; i += 1; } }
+                c += 1;
+            }
+        }
+        k += 1;
+    }
+}
+
 // "address name" for every label of the program that was just assembled (the code starts at 0x4000B0)
 char map_buf[4000000];
+
+// -xlines: "START END LINE" (hex, END exclusive), one for each .line
+void write_line_table(char^ path) {
+    char^ buf = @map_buf;
+    i64 n = 0;
+    i64 i = 0;
+    while i < as_ln_n && n < 3999000 {
+        if as_ln_line[i] == 0 { i += 1; continue; }                 // ".line 0 0" only ends the range before it
+        i64 e = as_pos;
+        if i + 1 < as_ln_n { e = as_ln_pos[i + 1]; }
+        i64 w = 0;
+        while w < 2 {
+            i64 a = 4194480 + as_ln_pos[i];
+            if w == 1 { a = 4194480 + e; }
+            i64 k = 0;
+            while k < 8 {
+                i64 nib = (a >> (28 - k * 4)) & 15;
+                if nib < 10 { buf[n] = '0' + nib; } else { buf[n] = 'a' + nib - 10; }
+                n += 1;
+                k += 1;
+            }
+            buf[n] = ' ';
+            n += 1;
+            w += 1;
+        }
+        char tb[40];
+        tb[0] = 0;
+        append_int(@tb, as_ln_file[i]);
+        i64 te = 0;
+        while tb[te] != 0 { te += 1; }
+        tb[te] = 32;
+        tb[te + 1] = 0;
+        append_int(@tb, as_ln_line[i]);
+        i64 t = 0;
+        while tb[t] != 0 { buf[n] = tb[t]; n += 1; t += 1; }
+        buf[n] = 10;
+        n += 1;
+        i += 1;
+    }
+    i = 0;                               // the names of the files: "# ID NAME"
+    while i < ln_nfiles {
+        char^ nm = @ln_names + i * 128;
+        buf[n] = '#'; n += 1;
+        buf[n] = ' '; n += 1;
+        char tb2[24];
+        tb2[0] = 0;
+        append_int(@tb2, i);
+        i64 t2 = 0;
+        while tb2[t2] != 0 { buf[n] = tb2[t2]; n += 1; t2 += 1; }
+        buf[n] = ' '; n += 1;
+        t2 = 0;
+        while nm[t2] != 0 { buf[n] = nm[t2]; n += 1; t2 += 1; }
+        buf[n] = 10; n += 1;
+        i += 1;
+    }
+    write_file(path, buf, n);
+}
 
 void write_label_map(char^ path) {
     i64 cap = 4000000;
@@ -807,6 +939,14 @@ void main() {
             ai += 1;
             if ai >= argc() { usage(); }
             x_cachedir = arg(ai);            // the folder of the cache of the back end (docs/design/16-separate-compilation.md)
+        } else if str_eq(a, "-layout") {
+            ai += 1;
+            if ai >= argc() { usage(); }
+            x_layout = arg(ai);              // the addresses of the sections, read when the first `section("name")` is met (134.2)
+        } else if str_eq(a, "-xlines") {
+            ai += 1;
+            if ai >= argc() { usage(); }
+            x_lines = arg(ai);               // hidden: write START END LINE for each statement (design 53)
         } else if str_eq(a, "-xmap") {
             ai += 1;
             x_map = arg(ai);                 // hidden: write the addresses of the labels of the program (for a profiler)
@@ -1022,6 +1162,7 @@ void main() {
     }
     if tg_on == 0 && tg_start_set == 1 && bare_mode == 1 { emit_str("b "); emit_line(@tg_start); }          // a raw file starts where #start says
     parse_program();
+    if x_layout != null { emit_line(".sec -"); }                  // the helpers after the functions are the section .text (134.2)
     if bare_mode == 0 {
         emit_free_thunks();
         if used_fprint == 1 { emit_fprint_helper(); }
@@ -1067,6 +1208,7 @@ void main() {
         if cc_stored > 0 && (cc_stored > 200 || (unix_now_cc() & 15) == 0) { cc_trim(); }
     }
     tm_stage("peephole + alignment");
+    sec_reorder();                                          // the chunks of the sections in the order of the layout file (134.2); nothing without -layout
     if x_target != 32 { check_expectations(); }          // ARM32 has no register allocation yet: its counts are not comparable, so the limits are not checked there
     if x_show != null {
         if str_eq(x_show, "all") { cos_write(1, @out_buf, out_len); } else { show_function(x_show); }
@@ -1103,6 +1245,7 @@ void main() {
         as_dyn = x_dyn;
         as_assemble(out_len);
         if x_map != null { write_label_map(x_map); }
+        if x_lines != null { write_line_table(x_lines); }
         tm_stage("assembler");
         if x_lib == 1 { as_write_so(out_elf); } else { as_write_elf(out_elf); }
     }

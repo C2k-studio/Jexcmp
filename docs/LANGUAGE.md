@@ -1347,6 +1347,23 @@ total(a[2..4]);
 can be expressions. A view does not own the memory and is checked when it is used (`span index out of range`). It works for dynamic arrays
 (`T[]`); for a String use `s.slice(a, b)`.
 
+## `Mem::read8/16/32/64` and `Mem::write8/16/32/64`: one access of a given width at an address
+For a register of a device or any address that you compute: exactly one load or store of that width, kept where it is written. A value that is read is a whole number without sign; a value that is stored is cut to the width.
+```jex
+#import <stdlib>
+using stdlib;
+using stdlib::mem;
+
+i64 main() {
+    i64 a = (i64)alloc(16);
+    Mem::write32(a, 0x01020304);
+    i64 low = Mem::read8(a);                          // 4 on a little endian machine
+    jout << Mem::read32(a) << " " << low << "\n";     // 16909060 4
+    return 0;
+}
+```
+A variable at a fixed address (`char uart @ 0x09000000;`) stays the way for addresses that are written in the source. The same functions work with `-nostd` and in a `#target` program (lesson 23).
+
 ## `raw<type>[values];`: bytes as they are written (0.9.115)
 
 In a naked function, a register block or a `_.name { }` block:

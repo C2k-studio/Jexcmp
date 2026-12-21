@@ -74,26 +74,10 @@ def gen_units(name, units, doc):
             '    cur_line_start = 0;', '}', '']
     return out
 text += gen_units("push_std_units", units, "push_std_units(mask): the units of the standard library in the mask become a new \"file\" that is read next (core, number, text, files, system, time, data, crypto).")
-# the libraries that come with the compiler (folder Library): cpu, vector and matrix; the others are downloaded with jget (build/libs and Jcmp-libs/libs)
+# the libraries that come with the compiler (folder Library): cpu, vector and matrix; the others live in Jcmp-libs/libs only
 for lib in ("cpu", "vector", "matrix"):
     writelib(lib, [lib])
-import re
-def lib_version(text, lib):
-    m = re.search(r"^// %s (\d+(?:\.\d+)*)" % re.escape(lib), text, re.M)
-    return tuple(int(x) for x in m.group(1).split(".")) if m else (0,)
-os.makedirs("build/libs", exist_ok=True)
-for lib in ("simd", "quat", "complex", "stats", "canvas", "screen", "xtorch", "deflate", "png", "qr", "sprite", "tilemap", "phys2d", "profile", "jobs", "spritebatch", "shaders", "compute", "tasks", "canvas2d", "glcanvas", "glapp", "compute", "gamej", "gpu", "native", "opengl3", "vulkan", "web", "telegram", "discord", "websocket", "gguf", "llama", "xtorchgpu", "retrieve", "mlp", "npu", "ui", "softcanvas", "draw2d", "utf8", "geom", "rng", "os"):
-    t = libtext([lib])
-    open("build/libs/%s.j" % lib, "w").write(t)
-    if os.path.isdir(os.path.expanduser("~/Jcmp-libs/libs")):
-        # the published copy is written only by a NEWER version: an older one here must never take its place (it happened 2026-11-30)
-        there = os.path.expanduser("~/Jcmp-libs/libs/%s.j" % lib)
-        old = open(there).read() if os.path.exists(there) else None
-        copy = t.rstrip("\n") + "\n"
-        if old is None or lib_version(t, lib) > lib_version(old, lib):
-            open(there, "w").write(copy)
-        elif old.rstrip("\n") != t.rstrip("\n"):
-            print("gen_std: %s not copied to Jcmp-libs: it has version %s there and %s here, with other text (raise the version in std/%s.j, or take the published file into std/)" % (lib, ".".join(map(str, lib_version(old, lib))), ".".join(map(str, lib_version(t, lib))), lib))
+# the downloadable libraries are NOT made here any more: they live in ~/Jcmp-libs/libs only (owner, 2026-12-20: one home for each library)
 text += gen("push_prelude", ["sys_linux_arm64", "rt_heap", "rt_hw", "rt_mem", "rt_arr", "rt_str", "rt_in", "rt_fp", "rt_mt", "rt_a32"], "push_prelude(): the runtime, read in front of every program: heap + panic, hardware (Cpu Atomic Cache Bit), Mem, dynamic arrays, String, keyboard input, threads.", "runtime")
 text += gen("push_prelude_core", ["rt_hw", "rt_core_mem"], "push_prelude_core(): the CORE layer: the words of the machine only (Cpu Atomic Cache Bit, Mem::barrier), read also when the runtime is left out (-nostd): single instructions, no heap, no system call; what is not used costs nothing", "runtime_core")
 text += gen("push_prelude_x64", ["sys_linux_x64_u", "rt_heap", "rt_hw", "rt_mem", "rt_arr", "rt_str", "rt_in", "rt_fp", "rt_mt", "rt_a32"], "push_prelude(): the runtime, read in front of every program: heap + panic, hardware (Cpu Atomic Cache Bit), Mem, dynamic arrays, String, keyboard input, threads.", "runtime_x64")

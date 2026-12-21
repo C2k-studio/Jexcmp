@@ -100,14 +100,21 @@ i64 __a32_fixargs(i64 sp) {
     return mem;
 }
 
-// the copy of j2k_copy / j2k_copy16 (source, -, bytes (a multiple of 8), destination)
+// the copy of j2k_copy / j2k_copy16 (source, -, bytes, destination)
 void __a32_copy(i64 s, i64 u, i64 n, i64 d) {
     i64^ ps = (i64^)s;
     i64^ pd = (i64^)d;
     i64 k = 0;
-    while k * 8 < n {
+    while k * 8 + 8 <= n {
         pd[k] = ps[k];
         k += 1;
+    }
+    char^ cs = (char^)s;                    // the end of a packed struct (not a multiple of 8): byte by byte, nothing beyond it is touched
+    char^ cd = (char^)d;
+    i64 b = k * 8;
+    while b < n {
+        cd[b] = cs[b];
+        b += 1;
     }
 }
 

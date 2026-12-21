@@ -37,7 +37,7 @@ A tool is a command line program in the style of `claude`, `ascode`, `simucli`, 
 * **Tests** (`test.sh`, offline, no real account): `--version`, `--help` (and its width), a wrong option, a missing file, a missing argument, a missing secret, the happy path of each command with a fake input or a local fake server. A test that was not run is written as "not run".
 * **Versions:** `X.Y.Z`: Z a fix, Y something new, X a break (not before 1.0).
 
-## 4. Apps (the Android app `exshell` and programs that use a window)
+## 4. Apps (the Android app `cmf` and programs that use a window)
 * The app is a shell for the tools: it does not do what a tool can do. A feature that works on the command line is a tool; the app only gives it a place (a window, a button).
 * **Every setting** is reachable from the Settings screen **and** by `cnf set KEY VALUE`, and is written in `docs/GUIDE.md` and its Thai version. A default that surprises nobody; no setting that does nothing.
 * **Looks:** one look per theme, thin borders, readable at the small width of a phone (40 to 60 columns), a version that works without a mouse and a keyboard shortcut for each action. A looks change is checked on the phone (a screen check) before it is released.

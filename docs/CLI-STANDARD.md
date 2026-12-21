@@ -100,11 +100,11 @@ flags of distro add: --from --yes --help
 Order of the checks: command (or group) → subcommand → flags → arguments (count, then values). Each level has its own list; the message
 says the level (`command`, `subcommand`, `flag`, `argument`) and the path before it (`simucli distro`).
 
-## 4. Tools in the app (exshell): the rules that make a tool work there
+## 4. Tools in the app (cmf): the rules that make a tool work there
 
-A tool that is installed from `cnf-pkg` runs inside exshell (the app's own terminal, user without root, `EXSHELL=1`). To work there:
+A tool that is installed from `cnf-pkg` runs inside cmf (the app's own terminal, user without root, `CMF=1`). To work there:
 * **No root, no writes to the system:** the folder of the commands (`$PREFIX/bin` in the app) is written by `cnf install` only. A tool never
-  copies itself there. Its `--install` / `--update` / install script ask `ex` when `EXSHELL=1` (`cnf install -y NAME`, `cnf update NAME`).
+  copies itself there. Its `--install` / `--update` / install script ask `ex` when `CMF=1` (`cnf install -y NAME`, `cnf update NAME`).
   It keeps its own files under `~/.config/NAME/` and `~/.local/share/NAME/` (or `$XDG_*`), and in the folders the app gives (`:/`, `f:/`).
 * **Paths:** use the paths the user types (`f:/`, `:/` are understood by the shell, the tool gets normal paths); never assume `/usr`, `/tmp`
   (use `$TMPDIR`), `/home`, or `sudo`. A message that tells the user to run `root` or `sudo` is a bug.
@@ -112,7 +112,7 @@ A tool that is installed from `cnf-pkg` runs inside exshell (the app's own termi
   Thai text must not be cut in the middle of a character.
 * **Name and listing:** the tool is in `tools.txt` (one line), `versions.txt`, has `tools/NAME/{README.md,CHANGELOG.md,VERSION,LATEST,test.sh}`
   and the help pages of section 2; `cnf install NAME` then `NAME help` works at once, with no other step.
-* **Checks before it goes into the app** (the list of section 6 plus): runs with `EXSHELL=1` and a home folder that is not writable
+* **Checks before it goes into the app** (the list of section 6 plus): runs with `CMF=1` and a home folder that is not writable
   outside `~`; does not call `root`, `sudo`, `su`; `--install` / `--update` go through `ex`; the first command of the README works on a
   clean phone.
 
@@ -167,3 +167,21 @@ Tools that must follow this: simucli first (`/target`, `/ram`, `/set`, `/load` w
 
 ## 11. The words of a tool for the guess, and the shape core / command / sub / flag (owner, 2026-12-14; a proposal, nothing of the export is built yet)
 Every tool will export its words (`TOOL --words`) so that the shell and `cnf` guess a wrong word, a flag or a folder from one source; the tools take the shape of `gh`. The proposal, the format and the order of work: `docs/design/46-command-words.md`.
+
+## 12. Menus in a tool (owner, 2026-12-14: "an interactive menu for all CLIs, a selection list for settings, a command palette"; designed by AI at user request, adjustable)
+* A tool that asks the person to choose uses the library `menu` (`#import <menu>`), not its own loop: **`Menu::choose`** (a short list: Up/Down, Enter, a number 1-9, `q` or Esc leaves), **`Menu::palette`** (a long list or the commands: type to find, the letters in order, the best first), **`Menu::settings`** (many settings in one list: Space turns a mark, Enter keeps all, Esc keeps none).
+* A menu is **never the only way**: every choice also exists as a word of the command line (`cnf install NAME`), so a script and the guess (`--words`) work. The menu opens when the person types the command without what it needs and the terminal is a terminal; on a pipe it prints the page of help (section 4) and exits 2.
+* A menu draws under the cursor, over itself, and removes its picture when it ends; Esc always leaves and the answer is "nothing chosen" (exit 1), never a default choice.
+* The last line of a menu says the keys (`Up/Down  Enter choose  Esc leave`). Colours follow `NO_COLOR` and the theme like the rest.
+* Tested without a screen: the score, the filter and the lines are pure functions (`Menu::score`, `Menu::filter`, `Menu::render`); the keys by a pty (see `examples/menu_demo.jex`).
+
+## 13. Animation in a tool (owner, 2026-12-15: "put animations in every tool of ours; it gives it play"; designed by AI at user request, adjustable)
+* **A wait of more than about half a second shows that the tool is alive**, on a terminal only (error output is a terminal, `NO_COLOR` is not set; never in a pipe or a file):
+  * a wait the tool cannot draw itself (it is blocked in a call): `Busy::start("what it waits for")` ... `Busy::done()` (library `busy`: a spinner and a label; the result is written after `done`);
+  * a download or a list with a size: a bar (`Cgate`, `Anim::bar`), a count (`3/12`) and the name that is next;
+  * a scan or a search: the radar (`Anim::radar_color`), a green dot for each thing found (yellow older, grey absent);
+  * a number over time: a sparkline or a gauge (`Viz`).
+* **Nothing is drawn when it would be in the way**: the output of the tool is written on a clean line after the animation is taken away (`Busy::done`, `pic_erase`); the lines a person needs to keep (`installed X`) are never erased; a tool called by a script (no terminal) behaves as before.
+* **The four names of the animations** (owner's set B, 2026-12-15): **radar** (look before doing: the radar and the log), **bars** (many files), **spin** (a wait), **combo** (the radar over the bars: an update). Say these words in the docs and the code (`docs/anim.md` of Jcmp-libs has the table).
+* The names of the styles are the ones of the library `anim` (12 spinners); the colours are green (done, found), yellow (older, to do), grey (absent). One look in all the tools: the same spinner (`braille`) and the same radar.
+* Tested without a screen: the frames are pure functions (`Anim::*`, `Viz::*`); the drawing is checked by a pty test (`tests/busy_test.py` of Jcmp-libs).

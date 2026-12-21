@@ -1830,7 +1830,16 @@ bool lw_fuse_f32ld(i64 k, i64 b) {
     return true;
 }
 
+i64 lw_lastmark;
 bool lw_instr(i64 i, i64 b) {
+    if x_lines != null && ir_line[i] != lw_lastmark && ir_op[i] != IR_NOP && ir_op[i] != IR_PARAM {
+        lw_lastmark = ir_line[i];
+        rg_text(".line ");                               // a mark 0 ends the range of the last statement
+        rg_int(lw_lastmark % 1048576);
+        rg_put(32);
+        rg_int(lw_lastmark / 1048576);
+        rg_put(10);
+    }
     i64 op = ir_op[i];
     i64 d = ir_d[i];
     if op == IR_F32IN && lw_skipf[i] == 1 { lw_skipf[i] = 0; return true; }

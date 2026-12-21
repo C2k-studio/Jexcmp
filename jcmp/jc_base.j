@@ -283,4 +283,7 @@ i64 x_dyn;                       // 1: -dyn, a program that is a dynamic executa
 i64 x_lib;                       // 1: -l, the program is a shared library (.so) with the functions marked `export`
 char^ x_mc;                      // -mc NAME: the machine code of the function NAME: address, the words in hex, the assembler line
 char^ x_show;                    // -show NAME: the assembler text of the function NAME, as it is in the program, and the number of its instructions
+char ln_names[64 * 128];           // -xlines: the files that have lines (an id is the index)
+i64 ln_nfiles;
+char^ x_layout;                 // -layout FILE: the addresses of the sections (docs/syntax-design.md 134.2)
 char^ x_map;                     // -xmap FILE: the addresses of the functions (and the labels) of the program
