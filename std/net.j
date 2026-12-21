@@ -4,6 +4,34 @@
 // (The progress bar is not here: a download that wants a bar is drawn by the library libcgate, `#import <cgate>`: Cgate::get / get_many.
 //  The parameter `show` of the download calls is kept and ignored, so older programs still compile.)
 
+// THE ANSWER OF AN HTTP REQUEST (docs/plan-net.md N1): one type for the whole language; the library web had the same one (status, head, body, header) and uses this one now
+struct HttpResponse {
+    i64 status;                   // 200, 404 ...
+    String head;                  // the header lines WITHOUT the status line, each one ended by CR LF
+    String body;
+
+    // the header lines and the body are given back when the answer goes out of scope
+    void free(self) { self.head.free(); self.body.free(); }
+    // true for 200 .. 299
+    bool ok(self) { return self.status >= 200 && self.status < 300; }
+    // the value of a header of the answer (the name in any case); "" when it is not there
+    String header(self, String name) {
+        String want = "";
+        for i in 0..name.len { char c = name[i]; if c >= 'A' && c <= 'Z' { c = c + 32; } want.push(c); }
+        String all = "\r\n" + self.head;
+        String low = "";
+        for i in 0..all.len { char c = all[i]; if c >= 'A' && c <= 'Z' { c = c + 32; } low.push(c); }
+        String key = "\r\n" + want + ":";
+        i64 at = low.find(key);
+        if at < 0 { return ""; }
+        i64 from = at + key.len;
+        i64 end = low.len;
+        i64 k = from;
+        while k + 1 < low.len { if low[k] == '\r' && low[k + 1] == '\n' { end = k; break; } k += 1; }
+        return all.slice(from, end).trim() + "";
+    }
+}
+
 struct Net {
     static Error fail(String what, i64 e) {
         return Error::from_errno(e, what);
@@ -83,6 +111,9 @@ struct Net {
         if !Net::parse_ip(ip, @a) { return Result<i64, Error>::Err(Error::make(ErrorKind::Invalid, "not an address like 127.0.0.1: " + ip)); }
         i64 fd = Sys::socket_tcp();
         if fd < 0 { return Result<i64, Error>::Err(Net::fail("cannot make a socket", fd)); }
+        // a server that does not answer must not keep the program for ever (the radar of cnf turned for ever): at most 30 seconds without a byte, and 30 seconds to connect
+        Sys::set_receive_timeout(fd, 30);
+        Sys::set_send_timeout(fd, 30);
         char sa[16];
         Net::make_addr(@sa, a[0], a[1], a[2], a[3], port);
         i64 r = Sys::connect(fd, @sa, 16);
@@ -579,6 +610,25 @@ struct Net {
             return Result<String, Error>::Ok(head + "\r\n\r\n" + d);
         }
         return Result<String, Error>::Ok(head + "\r\n\r\n" + rbody);
+    }
+    // an HTTP request with the whole answer: status, header lines, body (redirects are followed when follow is 1; the answer is the last one)
+    static Result<HttpResponse, Error> request(String method, String url, String headers, String body, i64 follow) {
+        switch Net::http_exchange(method, url, headers, body, follow, 0) {
+            Result::Err(e): { return Result<HttpResponse, Error>::Err(Error::make(e.kind, e.message)); }
+            Result::Ok(all): {
+                i64 he = all.find("\r\n\r\n");
+                HttpResponse r;
+                r.status = 0;
+                String head = all.slice(0, he) + "";
+                r.body = all.slice(he + 4, all.len) + "";
+                i64 le = head.find("\r\n");
+                String line = head;
+                r.head = "";
+                if le >= 0 { line = head.slice(0, le) + ""; r.head = head.slice(le + 2, head.len) + "\r\n"; }
+                for i in 9..12 { r.status = r.status * 10 + (line[i] - '0'); }
+                return Result<HttpResponse, Error>::Ok(r);
+            }
+        }
     }
     // the parts of an http:// address: [host, host:port, path, port]; one text (the reason) when it cannot be used
     static String[] http_split(String url) {

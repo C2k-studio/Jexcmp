@@ -29,6 +29,7 @@ i64 stmt_t0;                 // own_count where the statement being parsed began
 i64 own_blk[256];            // the block it belongs to
 i64 bpar_off[16];            // frame offsets of the pointer parameters that only borrow (no own): they cannot be freed here (135)
 i64 bpar_n;
+i64 at_local_plain;           // 1 after  @x  where x is a plain local (no pointer, no dynamic array, no [ ] . ^): its address dies with the function (135 m4)
 i64 unsafe_depth;                    // > 0 inside an unsafe { } block
 i64 own_moved[256];          // 1 after the ownership went elsewhere (for the "used after move" warning)
 i64 own_count;
@@ -934,6 +935,9 @@ void check_local_name(char^ name) {
     }
 }
 
+i64 lloan[8192];             // a pointer made from an element of a dynamic array (@a[i]): the index of that array local, or -1 (135 m6)
+i64 lloanbad[8192];          // 1 after the array may have moved (push): the next read of the pointer is warned
+i64 at_arr_li;               // the array local of the last  @a[i]  that was read (-1: none)
 i64 luninit[8192];           // 1: a scalar declared without a value that nothing has written yet
 i64 lunloop[8192];           // the loop depth where it was declared
 
@@ -950,6 +954,8 @@ void add_local(char^ name, i64 kind, i64 elem, i64 bytes, i64 ptr) {
     ldyn[lcount] = ty_dyn;
     lblk[lcount] = cur_blk;
     luninit[lcount] = 0;
+    lloan[lcount] = 0 - 1;
+    lloanbad[lcount] = 0;
     lused[lcount] = 0;
     lalias[lcount] = 0;
     lwarn[lcount] = 0;
@@ -4203,6 +4209,7 @@ void gen_identifier() {
         die_name("unknown name", @id_name);
     }
     if v_local >= 1 && v_kind == 0 { uninit_read(find_local(@id_name)); }
+    if v_local >= 1 { loan_read(find_local(@id_name)); }
     char gi_name[256];
     str_copy(@gi_name, @id_name, 256);
     parse_lvalue();
@@ -4480,10 +4487,31 @@ void dyn_null_check() {
     place_label(lok);
 }
 
+// the loans of a dynamic array (135 m6): int^ first = @a[0]; a.push(x);  first[0]  -- the array may have moved, the pointer dangles
+void loan_break() {
+    if lv_base_local != 1 { return; }
+    i64 al = find_local(@lv_base);
+    if al < 0 { return; }
+    i64 j = 0;
+    while j < lcount { if lloan[j] == al { lloanbad[j] = 1; } j += 1; }
+}
+void loan_read(i64 li) {
+    if li < 0 || lloan[li] < 0 || lloanbad[li] == 0 { return; }
+    lloanbad[li] = 0;
+    char m[300];
+    str_copy(@m, "'", 300);
+    append_text(@m, @lname + li * 64);
+    append_text(@m, "' points into the array '");
+    append_text(@m, @lname + lloan[li] * 64);
+    append_text(@m, "' that has grown since (push may move it): take the pointer again after the push");
+    warn(@m, "own");
+}
+
 // the members of a String that are not those of every dynamic array; true if dm was one of them
 // (x0 = the address of the variable, the token is after the name)
 bool str_member(char^ dm) {
     if str_eq(dm, "push") {
+        loan_break();
         expect("(");
         load_through(8);
         push_x0();
@@ -4773,6 +4801,7 @@ void parse_list_value(i64 want) {
 // the members of an array of arrays: push copies the row (push(move(row)) hands it over; a new array is taken as it is)
 bool nest_member(char^ dm) {
     if str_eq(dm, "push") {
+        loan_break();
         i64 outer = lv_dyn;
         i64 row = nest_row_of(outer);
         expect("(");
@@ -4807,6 +4836,7 @@ bool nest_member(char^ dm) {
 
 bool strarr_member(char^ dm) {
     if str_eq(dm, "push") {
+        loan_break();
         expect("(");
         load_through(8);
         push_x0();
@@ -5145,6 +5175,7 @@ void dyn_member() {
         return;
     }
     if str_eq(@dm, "push") {
+        loan_break();
         expect("(");
         load_through(8);
         push_x0();                       // the header
@@ -5666,6 +5697,10 @@ void parse_unary_core() {
         // a name bound in a case to a struct that frees itself is already a pointer to that struct: @name is that pointer
         i64 al = find_local(@lv_base);
         if lv_fresh == 1 && lv_base_local == 1 && lv_kind == 0 && al >= 0 && lalias[al] == 1 { load_through(8); }
+        at_arr_li = 0 - 1;
+        if lv_fresh == 0 && lv_base_local == 1 && al >= 0 && ldyn[al] != 0 { at_arr_li = al; }
+        at_local_plain = 0;
+        if lv_fresh == 1 && lv_base_local == 1 && lv_kind == 0 && al >= 0 && lptr[al] == 0 && ldyn[al] == 0 { at_local_plain = 1; }
         ex_w = 8;
         ex_ty = 0;
         ex_isptr = 1;

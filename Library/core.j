@@ -1056,6 +1056,18 @@ struct Sys {
 #end
     }
 
+    // wait to send at most this many seconds on a socket (a connect counts too): the send time out
+    static i64 set_send_timeout(i64 fd, i64 seconds) {
+        i64 tv[2];
+        tv[0] = seconds;
+        tv[1] = 0;
+#if OS == "win"
+        return SysOs::sockopt(fd, 1, 21, @tv, 16);
+#else
+        return syscall(SYS_SETSOCKOPT, fd, NET_SOCKET, NET_SNDTIME, @tv, 16);
+#end
+    }
+
     // ---- the terminal (termios: the way the keyboard and the screen work; and the size of the window)
     // any request of the terminal or of a device; the named ones below are the ones that programs need
     static i64 ioctl(i64 fd, i64 request, void^ arg) {
@@ -1347,6 +1359,7 @@ struct Error {
         if e == 2 { return "there is no file or folder with this name"; }
         if e == 4 { return "interrupted"; }
         if e == 9 { return "the file number is not open"; }
+        if e == 11 { return "timed out: nothing came in the time that was given (30 seconds for a network call)"; }
         if e == 12 { return "out of memory"; }
         if e == 13 { return "permission denied"; }
         if e == 17 { return "it exists already"; }

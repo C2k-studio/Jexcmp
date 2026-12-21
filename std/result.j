@@ -34,6 +34,7 @@ struct Error {
         if e == 2 { return "there is no file or folder with this name"; }
         if e == 4 { return "interrupted"; }
         if e == 9 { return "the file number is not open"; }
+        if e == 11 { return "timed out: nothing came in the time that was given (30 seconds for a network call)"; }
         if e == 12 { return "out of memory"; }
         if e == 13 { return "permission denied"; }
         if e == 17 { return "it exists already"; }

@@ -384,6 +384,7 @@ void uninit_clear(char^ name) {
 
 void parse_assign(char^ target) {
     i64 li = find_local(target);
+    if li >= 0 && tok_is("=") { lloan[li] = 0 - 1; lloanbad[li] = 0; }          // given a new value: no loan any more
     if li >= 0 && luninit[li] == 1 && tok_is("=") {
         parse_assign_core(target);       // the right side is read first: x = x + 1 warns
         luninit[li] = 0;
@@ -452,6 +453,12 @@ void parse_assign_core(char^ target) {
     i64 is_incr = 0;
     if tok_is("=") {
         next();
+        // a pointer that is only lent to this function is stored in a field, an element or a global: the owner may free it, and the copy dangles (135 m5)
+        if a_ptr != 0 && (a_fresh == 0 || a_base_local == 0) && tok_kind == T_IDENT && lc_after_space_lex() == ';' && unsafe_depth == 0 {
+            i64 lent_i = find_local(@tok_text);
+            i64 lent_k = 0;
+            while lent_i >= 0 && lent_k < bpar_n { if bpar_off[lent_k] == loff[lent_i] { warn("this pointer is only lent to the function; storing it here keeps it after the owner may have freed it (take it with  own  and call f(own(p)), or copy what it points to)", "own"); } lent_k += 1; }
+        }
     } else if tok_is("++") || tok_is("--") {
         is_incr = 1;
         if tok_is("++") { str_copy(@op, "+", 8); } else { str_copy(@op, "-", 8); }
@@ -2623,7 +2630,11 @@ void parse_local_decl_core() {
         char alias_nm[256];
         alias_nm[0] = 0;
         if tok_kind == T_IDENT { str_copy(@alias_nm, @tok_text, 256); }
+        bool d_at = tok_is("@");
+        at_arr_li = 0 - 1;
         parse_expr();
+        i64 d_loan = 0 - 1;
+        if d_ptr != 0 && d_at && at_arr_li >= 0 { d_loan = at_arr_li; }
         if d_ptr != 0 && own_ok == 1 && !moved_ptr && rv_valid == 1 {
             // int^ q = p;  where p owns a block: q is a second name for it (an alias): a use after the free, or a second free, can follow (docs/syntax-design.md 135)
             i64 aoi = own_find(rv_off);
@@ -2648,6 +2659,7 @@ void parse_local_decl_core() {
         add_local(@d_name, 0, d_width, 8, d_ptr);
         lookup_var(@d_name);
         lused[lcount - 1] = 0;           // the declaration itself is not a use
+        lloan[lcount - 1] = d_loan;
         store_scalar();
         if d_own == 1 { own_add(v_off, 0, 0); }
         return;
@@ -2852,7 +2864,10 @@ void parse_statement_inner() {
                 parse_list_value(fretdyn[cur_fidx]);          // return [a, b];  a new array for the caller
                 fowned[cur_fidx] = 1;
             } else {
+                at_local_plain = 0;
+                bool ret_at = tok_is("@");
                 parse_expr();
+                if ret_at && at_local_plain == 1 && tok_is(";") && unsafe_depth == 0 { warn("this returns the address of a local variable; it is gone when the function returns (return the value, or a block from Mem::alloc)", "own"); }
             }
             if cur_ret_str == 1 && pass_no >= 2 {
                 // a String result: an owner or a temporary moves out, anything else is copied

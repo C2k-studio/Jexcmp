@@ -27,6 +27,6 @@ One table for a person who wants to **build his own machine software** (an opera
 | 20c | **the registers in a kernel**: the map, the boot, the switch of tasks | [22 Registers](22-registers-in-a-kernel.md) | `frame`, `#reserve`, `fnos` | have (the interrupt switch `frame Full` is next) |
 | 20 | threads, tasks, waiting (async, channels) | [Library lessons: jobs-tasks](https://github.com/C2k-studio/Jcmp-libs/blob/main/lessons/jobs-tasks.md) | `<jobs>`, `<tasks>`, the plan of `async` (spec 130) | have (the language part is being built) |
 | 21 | network and the web | [COOKBOOK](../COOKBOOK.md), [Library lessons](https://github.com/C2k-studio/Jcmp-libs/tree/main/lessons) | `Net`, `<web>`, `<websocket>`, `airn`, `chardrop` (planned) | have |
-| 22 | keep and share the work | [6 GitHub](06-github.md) | `jgit` | have |
+| 22 | keep and share the work | [6 GitHub](06-github.md) | `git` (the real one: `cnf install git`) | have |
 
 **How to use it.** Walk the rows from top to bottom; a row marked **to write** is where an outside lesson of [outside lessons](../outside/README.md) fills the place until ours is written. The owner's own projects (his operating system, his CPU emulator for x86 games, his game) are written by himself: the project gives the lessons, the libraries and the tools, not the project itself.

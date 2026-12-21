@@ -143,7 +143,7 @@ A tool that is installed from `cnf-pkg` runs inside cmf (the app's own terminal,
 ## 8. The migration (tool by tool, each is one piece with its tests)
 
 Order: the library `cli` (flags, groups, help pages, tables; from the friend's `cli.j`) → `simucli` (the friend's help and wrong-word patches
-are the model) → `ex` → `jsh` builtins and `help` → `cgate`, `jgit`, `makej` → `jbox` applets (each applet: `--help`, wrong flag) → `discli`,
+are the model) → `ex` → `jsh` builtins and `help` → `cgate`, `makej` → `jbox` applets (each applet: `--help`, wrong flag) → `discli`,
 `redev`, `authj`, `drive`, `cnflink` → the rest of `tools.txt`. A tool that is not migrated is listed in `docs/tools/TODO.md` with its missing
 points. The mandatory points of section 3 of `WORK-STANDARD.md` stay (login / logout / status, config, update, doctor).
 

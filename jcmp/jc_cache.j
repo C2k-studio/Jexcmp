@@ -534,8 +534,10 @@ void cc_str_tmp(char^ tmp, i64 f) {
 }
 
 // -xcachestat DIR: how many of the functions of this program are already known in DIR/keys.txt; the new keys are added
+char cc_stat_dir[300];                   // the folder is COPIED: `dir` is only lent to cc_stat (the ownership check of 2026-12-21 found the pointer kept in a global)
 void cc_stat(char^ dir) {
-    cc_dir = dir;
+    str_copy(@cc_stat_dir, dir, 299);
+    cc_dir = @cc_stat_dir;
     cc_scan();
     cc_keys();
     char path[300];

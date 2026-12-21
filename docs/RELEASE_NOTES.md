@@ -1,6 +1,8 @@
-# Jexcmp 1.2.49.9
+# Jexcmp 1.2.49.10
 
 Jexcmp is a self-hosting compiler for the Jex language that writes Linux ARM64 executables directly.
+
+**1.2.49.10: more ownership checks, a time out on network sockets, one type for an HTTP answer.** The compiler warns (`-Wown`) when a function returns the address of its own local (`return @x;`), when a pointer that was only lent is stored in a field or a global, and when a pointer into an array is used after the array grew (`push`). A program that waits for a server that never answers no longer waits for ever: a network client socket gives up after 30 seconds, and the error says `timed out`. The answer of an HTTP request is one type, `HttpResponse` (status, headers, body), with `Net::request`; the library `web` uses it (`web` 0.1.4 needs this version).
 
 **1.2.49.9: a function that is only lent a pointer cannot free it.** The compiler now warns (`-Wown`) when a pointer parameter without `own` is given to `Mem::free`; take it with `own` and call `f(own(p))`. Of the six audit programs of the ownership system, three (m1, m2, m3) now give their warning. The test kit for x86-64 (409 Linux and 404 Windows programs) is a file of the release; the project tests it on real machines first.
 

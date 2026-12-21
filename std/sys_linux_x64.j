@@ -158,6 +158,7 @@
 #define NET_DGRAM 2
 #define NET_SOCKET 1
 #define NET_RCVTIME 20
+#define NET_SNDTIME 21
 #define NET_STOP_SEND 1
 // questions about a network interface (ioctl): its name, flags, address, mask, hardware address (MAC) and the biggest packet (MTU)
 #define NET_IF_NAME 35088

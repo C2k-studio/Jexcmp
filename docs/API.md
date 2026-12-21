@@ -1317,6 +1317,22 @@ struct Crypto {
 // (The progress bar is not here: a download that wants a bar is drawn by the library libcgate, `#import <cgate>`: Cgate::get / get_many.
 //  The parameter `show` of the download calls is kept and ignored, so older programs still compile.)
 
+// THE ANSWER OF AN HTTP REQUEST (docs/plan-net.md N1): one type for the whole language; the library web had the same one (status, head, body, header) and uses this one now
+struct HttpResponse {
+    i64 status;
+                   // 200, 404 ...
+    String head;
+                  // the header lines WITHOUT the status line, each one ended by CR LF
+    String body;
+
+    // the header lines and the body are given back when the answer goes out of scope
+    void free(self);
+    // true for 200 .. 299
+    bool ok(self);
+    // the value of a header of the answer (the name in any case); "" when it is not there
+    String header(self, String name);
+}
+
 struct Net {
     static Error fail(String what, i64 e);
     // the four numbers of "a.b.c.d" in a[0..3]; false when it is not an address
@@ -1377,6 +1393,8 @@ struct Net {
     // added when it is not empty); the answer is the head, an empty line and the body (a chunked body is joined), as one text. follow: 1 goes on to the address of a
     // redirect (301 302 303 turn a POST into a GET, 307 and 308 keep the method), 0 gives the answer of the redirect. An HTTP code of 400 or more is an answer, not an error.
     static Result<String, Error> http_exchange(String method, String url, String headers, String body, i64 follow, i64 depth);
+    // an HTTP request with the whole answer: status, header lines, body (redirects are followed when follow is 1; the answer is the last one)
+    static Result<HttpResponse, Error> request(String method, String url, String headers, String body, i64 follow);
     // the parts of an http:// address: [host, host:port, path, port]; one text (the reason) when it cannot be used
     static String[] http_split(String url);
     static i64 http_now_ms();
