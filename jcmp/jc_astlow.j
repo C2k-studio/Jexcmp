@@ -6376,7 +6376,7 @@ void gl_slots(i64 n) {
 i64 at_find(char^ name) {
     i64 i = 0;
     while i < at_nfn {
-        if str_eq(@at_name + i * 64, name) { return i; }
+        if at_name[i * 64] == name[0] && str_eq(@at_name + i * 64, name) { return i; }
         i += 1;
     }
     return 0 - 1;

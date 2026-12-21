@@ -217,7 +217,7 @@ void ir_set_block(i64 b) {
 i64 ir_name_index(char^ name) {
     i64 i = 0;
     while i < ir_nnames {
-        if str_eq(@ir_name + i * 64, name) { return i; }
+        if ir_name[i * 64] == name[0] && str_eq(@ir_name + i * 64, name) { return i; }
         i += 1;
     }
     if ir_nnames >= 4096 { die("the IR has too many names in one function"); }

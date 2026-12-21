@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.49.7 (2026-12-21)
+**A small version: the compiler builds a program about 17 % faster, and `bootstrap.sh` can be repeated.**
+Measured on the phone (hello with `#import <stdlib>`, best of 7, no cache): 282 ms -> 235 ms (-17 %); the self-compile of the compiler is unchanged in output (jcmp2 == jcmp3 byte for byte); the suite: 1034 passed + docs_gate.
+* **Changed: `find_define` (jcmp/jc_lex.j).** New table `def_fc[256]` (1 = some `#define` name starts with this character). `find_define` returns -1 at once when the first character of the name is not in the table, and compares the first character of an entry before it calls `str_eq`. The table is filled in `add_define` and where a program `#define` ends its name, and cleared in `lex_init`. Before: every identifier of the source was compared with every define by `str_eq` (15 % of the build time in the profile).
+* **Changed: first-character test before `str_eq` in 7 more searches:** `find_struct`, `find_field`, `find_enum`, `find_local` (jcmp/jc_expr.j), the template search `gen_find_tpl` (jc_gen.j), the name search of the IR (jc_ir.j), the local search of the AST (jc_ast.j) and the function table of the AST lowering (jc_astlow.j). The result is the same; the call is not made when the first characters differ.
+* **Changed: `hint_add` (jcmp/jc_expr.j).** The entry is made in a small local buffer and copied to `hint_buf + hint_len`; before, `str_len` scanned the whole buffer (up to 16 KB) three times for every entry.
+* **Changed: `bootstrap.sh` compiles the three stages with `-j 4`.** The label numbers of the `.jasm` text depend on the number of worker processes, and the default of `-j` (the cores that the process may use) changes on a phone from minute to minute (measured: `nproc` 8, then 2); the stages could differ in label numbers only while the programs were identical (jcmp2 and jcmp3 are the same bytes). With a fixed number the check is repeatable (the same md5 three times with `-j 4`).
+* **Added: `tools/mkx86kit.sh`.** Builds the test kit for x86-64 Linux and Windows: 409 Linux programs and 364 Windows programs of the suite (the Windows ones that give the expected output on simucli), the expected output of each, 26 benchmark programs with their C sources, the runner scripts `run-linux.sh`, `bench-linux.sh`, `run-windows.ps1`, `bench-windows.ps1` and a `README.txt`; writes `_out/x86kit-VERSION.zip` and `.tar.gz` (60 MB).
+* **Added: `.gitignore` entry `_out/`** (the output of the kit script).
+* **Docs added:** `docs/bench-2026-12-21.md` (the measurement against gcc and clang: start 2.1 ms against 17-18 ms, the build of hello, the run-time ratios of 26 programs, peak memory, stack depth), `docs/plan-simucli-refactor.md`, `docs/PLAN-QUEUE-2026-12-21.md`.
+
 ## 1.2.49.6 (2026-12-21)
 **A small version: words for a kernel (memory access, sections, `isr`), a line table, and two x86-64 fixes.**
 * **Added: `Mem::read8/16/32/64` and `Mem::write8/16/32/64`** (decision 134.1): library functions for a device register or a physical address.

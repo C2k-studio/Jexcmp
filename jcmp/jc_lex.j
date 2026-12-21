@@ -50,6 +50,7 @@ i64 std_units;               // the units of the standard library that are read 
 char def_name[131072];         // 256 names x 64
 char def_val[524288];         // 256 values x 256
 i64 def_count;
+char def_fc[256];             // 1: some #define name begins with this character (find_define answers "no" at once for the others)
 i64 reserve_mask;            // #reserve x18, x19 ...: bit n = register xn is never used by the compiler (x18, x19 .. x25)
 
 // a #define whose text is an arithmetic expression of several tokens (`2+3`, `N * 4 - 1`) is kept in parentheses, so that `N * 2` is
@@ -86,9 +87,11 @@ bool define_is_expr(char^ s, i64 n) {
 }
 
 i64 find_define(char^ name) {
+    char c0 = name[0];
+    if def_fc[c0 & 255] == 0 { return -1; }
     i64 i = def_count - 1;                       // the newest first: a #define of a program replaces one that the compiler made
     while i >= 0 {
-        if str_eq(@def_name + i * 64, name) { return i; }
+        if def_name[i * 64] == c0 && str_eq(@def_name + i * 64, name) { return i; }
         i -= 1;
     }
     return -1;
@@ -100,6 +103,7 @@ i64 find_define(char^ name) {
 void add_define(char^ name, char^ val) {
     if def_count >= 2040 { return; }
     str_copy(@def_name + def_count * 64, name, 64);
+    def_fc[def_name[def_count * 64] & 255] = 1;
     str_copy(@def_val + def_count * 256, val, 256);
     def_count += 1;
 }
@@ -1417,6 +1421,7 @@ void pop_file() {
 
 void lex_init(char^ path) {
     def_count = 0;
+    for fci in 0..256 { def_fc[fci] = 0; }
     predefine_constants();
     gen_reset();
     lx_depth = 0;
@@ -3105,6 +3110,7 @@ void next() {
             adv();
         }
         def_name[di * 64 + dk] = 0;
+        def_fc[def_name[di * 64] & 255] = 1;
         while lc(0) == 32 || lc(0) == 9 { adv(); }
         i64 dv = 0;
         while cur_pos < cur_len && lc(0) != 10 && !(lc(0) == '/' && lc(1) == '/') {

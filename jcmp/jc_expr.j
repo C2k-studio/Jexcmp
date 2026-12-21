@@ -93,7 +93,7 @@ i64 fldcount;
 i64 find_struct(char^ name) {
     i64 i = 0;
     while i < scount {
-        if str_eq(@sname + i * 64, name) { return i; }
+        if sname[i * 64] == name[0] && str_eq(@sname + i * 64, name) { return i; }
         i += 1;
     }
     return -1;
@@ -103,7 +103,7 @@ i64 find_field(i64 s, char^ name) {
     i64 i = sfirst[s];
     i64 last = sfirst[s] + snf[s];
     while i < last {
-        if str_eq(@fldname + i * 64, name) { return i; }
+        if fldname[i * 64] == name[0] && str_eq(@fldname + i * 64, name) { return i; }
         i += 1;
     }
     return -1;
@@ -268,7 +268,7 @@ i64 ue_l[64];                // ... inside the current function
 i64 find_enum(char^ name) {
     i64 i = 0;
     while i < ecount {
-        if str_eq(@ename + i * 64, name) { return i; }
+        if ename[i * 64] == name[0] && str_eq(@ename + i * 64, name) { return i; }
         i += 1;
     }
     return -1;
@@ -850,7 +850,7 @@ i64 in_free_call;            // 1 while the argument of Mem::free is read (a sec
 i64 find_local(char^ name) {
     i64 i = lcount - 1;
     while i >= 0 {
-        if str_eq(@lname + i * 64, name) { return i; }
+        if lname[i * 64] == name[0] && str_eq(@lname + i * 64, name) { return i; }
         i -= 1;
     }
     return -1;
@@ -986,14 +986,17 @@ i64 hint_len;
 void hint_add(i64 off, i64 size, i64 flag) {
     if hint_len > 16300 { hint_len = 16383; return; }
     if hint_len == 16383 { return; }
-    hint_buf[hint_len] = 0;
-    append_int(@hint_buf, off);
-    str_copy(@hint_buf + str_len(@hint_buf), ":", 2);
-    append_int(@hint_buf, size);
-    str_copy(@hint_buf + str_len(@hint_buf), ":", 2);
-    append_int(@hint_buf, flag);
-    str_copy(@hint_buf + str_len(@hint_buf), " ", 2);
-    hint_len = str_len(@hint_buf);
+    char tmp[96];                                                 // the entry is made apart and put at the end (hint_len is the length of hint_buf: no scan)
+    tmp[0] = 0;
+    append_int(@tmp, off);
+    str_copy(@tmp + str_len(@tmp), ":", 2);
+    append_int(@tmp, size);
+    str_copy(@tmp + str_len(@tmp), ":", 2);
+    append_int(@tmp, flag);
+    str_copy(@tmp + str_len(@tmp), " ", 2);
+    i64 n = str_len(@tmp);
+    str_copy(@hint_buf + hint_len, @tmp, n + 1);
+    hint_len += n;
 }
 
 void add_global(char^ name, i64 kind, i64 elem, i64 bytes, i64 ptr) {

@@ -1,6 +1,8 @@
-# Jexcmp 1.2.49.6
+# Jexcmp 1.2.49.7
 
 Jexcmp is a self-hosting compiler for the Jex language that writes Linux ARM64 executables directly.
+
+**1.2.49.7: the compiler builds a program about 17 % faster.** The build of a program that imports the whole standard library takes 235 ms instead of 282 ms: the search of `#define` names answers "no" at once for a name that no define starts with, seven more searches (structs, fields, enums, locals, templates, the IR and the AST tables) compare the first character before they call `str_eq`, and `hint_add` does not scan its whole buffer for every entry. The output of the compiler is the same byte for byte. `bootstrap.sh` now uses `-j 4` (the label numbers of the assembler text depend on the number of worker processes). New: `tools/mkx86kit.sh` (the test kit for x86-64 Linux and Windows).
 
 **1.2.49.6: words for a kernel, a line table, two x86-64 fixes.** `Mem::read8..64` / `Mem::write8..64`, `section("name")` / `align(N)` with `-layout FILE`, the word `isr`, `-xlines FILE` (the source line of each range of code), and two x86-64 fixes (`init()` of global structs runs before `main`; the copy of a packed struct).
 

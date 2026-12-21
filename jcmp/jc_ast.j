@@ -218,7 +218,7 @@ i64 ast_clone(i64 n) {
 i64 ast_find_local(char^ name) {
     i64 i = ast_nl - 1;
     while i >= 0 {
-        if str_eq(@ast_lname + i * 64, name) { return i; }
+        if ast_lname[i * 64] == name[0] && str_eq(@ast_lname + i * 64, name) { return i; }
         i -= 1;
     }
     return 0 - 1;

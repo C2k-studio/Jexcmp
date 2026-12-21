@@ -10,6 +10,8 @@
 set -u
 cd "$(dirname "$0")"
 O=_test_out/boot
+# -j 4 fixed: the label numbers of the .jasm text depend on the number of worker processes, and the default (the cores this process may use) changes with the
+# phone from minute to minute (2026-12-21: nproc 8, then 2): the three stages must use the same number or jcmp2.jasm and jcmp3.jasm differ in the label numbers only
 export J2K_CACHE=          # no cache here: the text of the stages (.jasm) must be the same
 mkdir -p $O
 mkdir -p build
@@ -19,10 +21,10 @@ if [ -f seed/Jcmp-v1.s ]; then
 fi
 
 # stage 0 uses its own library (bin/Library, found next to it; the compilers before 0.9.181 have it inside); the others use the library of the sources
-JCMP_LIB= bin/jcmp jcmp/jcmp.jex -o $O/jcmp1 --emit-asm $O/jcmp1.jasm  || { echo "stage 0 FAILED"; exit 1; }
+JCMP_LIB= bin/jcmp jcmp/jcmp.jex -j 4 -o $O/jcmp1 --emit-asm $O/jcmp1.jasm  || { echo "stage 0 FAILED"; exit 1; }
 export JCMP_LIB=$PWD/Library
-$O/jcmp1 jcmp/jcmp.jex -o $O/jcmp2 --emit-asm $O/jcmp2.jasm  || { echo "stage 1 FAILED"; exit 1; }
-$O/jcmp2 jcmp/jcmp.jex -o $O/jcmp3 --emit-asm $O/jcmp3.jasm  || { echo "stage 2 FAILED"; exit 1; }
+$O/jcmp1 jcmp/jcmp.jex -j 4 -o $O/jcmp2 --emit-asm $O/jcmp2.jasm  || { echo "stage 1 FAILED"; exit 1; }
+$O/jcmp2 jcmp/jcmp.jex -j 4 -o $O/jcmp3 --emit-asm $O/jcmp3.jasm  || { echo "stage 2 FAILED"; exit 1; }
 chmod +x $O/jcmp1 $O/jcmp2 $O/jcmp3
 if cmp -s $O/jcmp2.jasm $O/jcmp3.jasm && cmp -s $O/jcmp2 $O/jcmp3; then
     echo "BOOTSTRAP OK: jcmp2 and jcmp3 are identical ($(wc -c < $O/jcmp3.jasm) bytes of .jasm)"

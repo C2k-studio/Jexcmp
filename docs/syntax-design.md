@@ -2707,3 +2707,65 @@ fnos mykernel {
 * **134.2 Places:** two words before a declaration, like `naked`: `section("name")` and `align(N)` (the owner chose option A of Q2: "OK"); the addresses of the sections are in a layout file read by the compiler (`-layout FILE`), option C of Q2. **Built for variables (2026-12-20):** `section("name") [align(N)] T x;` and `align(N) T x;`; the layout file has lines `section .name at ADDRESS` (`#` comments, decimal or 0x numbers); the variable gets a fixed address like `@ ADDRESS`, no start value. **Functions (built the same day, ARM64 only):** `section(".name") int f() {...}`; the text of each function begins with a `.sec NAME` line (only when `-layout` is given, so a normal build is unchanged) and at the end the chunks are put in the order of the layout file; the layout line may be `section .a at ADDRESS` (the assembler pads with nops to that address: `.org`), `section .b after .a align 4096` (`after` names a section above it; the order is the order of the file) and `.text` is the section of the functions without a word (first if the file does not list it). Variables need `at`. Not built: separate segments with different rights, x86-64/ARM32 targets, `section` for data that is loaded (start values).
 * **134.3 Interrupt handlers:** the word is **`isr`** (the owner chose it over `interrupt`, `irq`, `trap`, `handler`, 2026-12-20): `isr void timer() { ... }`. The compiler writes the entry and the exit (registers used by the body are kept; the return instruction of the target). Rules in the documents: no heap and no `String` in a handler. The vector table as data (option B) is not decided.
 * Teaching page: `docs/learn/23-device-words.md` (Thai: `docs/learn/th/23-device-words.md`); it marks what works today and what is not built.
+
+## 135. Ownership, borrowing and lifetimes (PROPOSAL, options, waits for the owner; nothing is built; 2026-12-21)
+**Owner's words:** "Memory Safety needs an Ownership System ... I suggest an idea like Rust, but not all of Rust." The audit of what exists and the six measured gaps: `docs/memory-safety-audit.md`.
+Rule of three score for each way: B = borrowed from other languages, H = easy for a human, M = easy for the machine (the compiler). 1 = poor, 3 = good.
+
+**The gap in one sentence:** the compiler knows who *owns* a block (a local from `alloc` / `arr`), but it does not know who only *looks* at it (a copy of the pointer, a parameter, `@a[0]`), so it cannot refuse a free, a store or a use that comes later.
+
+### Way A — keep as now and add run-time checks (`-san`, bounds on) — B 2, H 3, M 3
+Nothing new in the language. The sanitizer (step 10.3) finds what it can at run time. **Not enough** for the owner's goal: m1-m6 are found only when the line runs.
+
+### Way B — "second-class references": the light system (my proposal, recommended) — B 3 (Rust, Swift `inout`, Hylo / Val), H 3, M 3
+Five rules; **no lifetime annotations at all** (the part of Rust that people find hard):
+1. **One owner.** Every heap block has exactly one owner: a local, a field, an array slot. The owner frees it (exists). Copying an owning pointer (`q = p`) is a **move**; a use of the moved name is an **error** (today `-Wmoved` is a warning).
+2. **A borrow** is what a parameter, a local reference or `@a[0]` is: a pointer that does **not** own. Passing an owner to a function without `move` is a borrow for the time of the call.
+3. **A borrowed pointer is "second class":** it may be read, written, passed on as a borrow, but it **cannot be freed, moved, stored in a struct / global / array, or returned** (except a result that is derived from a parameter: see 4). That is why no lifetime names are needed: a borrow cannot live longer than the block that has it.
+4. **Return of a borrow:** a function that has exactly one borrowed parameter may return a pointer derived from it (`first(a)` gives a borrow of `a`); the caller sees the result as a borrow of the argument. A pointer to a local (`return @x`) is an error.
+5. **While a borrow into a container is alive the container may not change shape:** `first = @a[0]; a.push(..)` is an error until `first` is not used again (a simple rule on the straight line of the code, no complex graph).
+**Escape hatches for the low level (an OS needs them):** a pointer that is not checked, marked in the code (the word is the owner's choice: `raw`, `unsafe`, a pointer type `T^!`...); these are the pointers of today. The checks apply to the pointers that are not marked; the `-san` run-time check covers the marked ones.
+**Rollout (the same as other new checks):** first a warning (`-Wown`), after three clean releases an error; the library is moved to the rules before that.
+**What the six programs do:** m1, m2: `q = p` moves, so `free(p)` is an error ("p was moved to q"). m3: a callee cannot free a borrowed pointer ("x is lent, it cannot be freed here; take it with `own` / `move`"). m4: `return @x` is an error. m5: storing a borrow into a global is an error. m6: the borrow `first` is used after `a.push`: an error.
+
+### Way C — the full system of Rust (lifetime names `'a`, a borrow checker with regions, shared / unique references) — B 3, H 1, M 1
+The strongest, but the lifetime names make the code hard, the checker is big (many months), and it changes how people write every data structure. Not recommended now; Way B can grow into it later.
+
+**Questions for the owner (the syntax and the words are his):**
+1. Way A, B or C? (recommended: B)
+2. How is a parameter that **takes ownership** written? Options: (a) `own int^ p` (a word before the type), (b) `move int^ p`, (c) the type itself: `int^^ p`?? (a second caret, not recommended), (d) the call writes it: `eat(move(p))` (as today) and the parameter is a plain `int^`.
+3. The word for an unchecked pointer: `raw`, `unsafe`, or a mark on the type?
+4. Is a move by plain assignment (`q = p`) acceptable, or must a move always be written `move(p)` (more explicit, like today's `int[] b = move(a)`)?
+5. The first stage as a warning (`-Wown`) and later an error: yes?
+
+### 135.1 THE OWNER'S ANSWERS (2026-12-21) — what is decided
+| Question | Decision |
+|---|---|
+| Way | **B** (second-class references, no lifetime names) |
+| A parameter that takes ownership | `own int^ p` in the declaration, and `move(p)` at the call: `destroy(move(p));` |
+| A pointer that is not checked | the word **`unsafe`**: a block `unsafe { ... }` (the low-level pointer operations are written only inside) |
+| Run time safety | keep `-d`, and add **`-san`** (the sanitizer, step 10.3) |
+| Moving ownership | `move()` is a **compile time** operation: the checker knows at compile time that the name is empty after it; a use of the name afterwards is an error |
+The example of the owner (a **design proposal**; the exact syntax is not final until the checker is built and the examples are tried):
+```
+void inspect(int^ p) { jout << p^; }          // a borrow: it reads, it cannot free / move / store
+void destroy(own int^ p) { }                  // p is owned here: freed at the end of the scope
+fnv main() {
+    int^ p = alloc<int>(10);
+    inspect(p);
+    destroy(move(p));                         // p cannot be used any more
+}
+unsafe { /* low-level pointer operations */ }
+```
+**The owner's warnings (rules for the work):**
+1. **The system must not be a warning that only looks like safety.** If the checker sees a use after a move and the program still builds in a release build, the system gives no guarantee. The warning is only the first stage of the roll out.
+2. **Roll out in four releases:** (1) `-Wown` is a warning; (2) the next release: every warning of the library, the tools and the tests is repaired; (3) the third release: an **error** by default; (4) the fourth: the error is forced (no switch turns it off; only `unsafe` goes round it).
+3. **`unsafe` is not mixed with safe code without a border:** (a) the operations that need `unsafe` are listed in the manual (the use of a raw pointer: `^` on an unchecked pointer, pointer arithmetic, a cast of a pointer, `@` of an element to keep, `Mem::`, `Cpu::`, a `device` register, a call of a function marked `unsafe`); (b) an unchecked pointer cannot become a checked pointer (or the other way) without a visible `unsafe` conversion; (c) a function that has `unsafe` inside may be safe for its callers only if it keeps the rules of its signature (the author states it); (d) the compiler prints the **count and the places of `unsafe`** of a program (`-Wunsafe`), so that a review sees the whole surface.
+4. **The six programs of `test/ms_audit/` are the regression gate** of the ownership system: every change of the compiler runs them again (stage 1: each gives the warning; stage 3 and 4: each is refused; the repaired versions are accepted).
+Details still open (not blocking): the `own` for a field and a return type; whether `own` is also allowed on a local reference; the exact text of the messages; the form of the unsafe function (`unsafe void f()`); the file level `#unsafe`.
+
+### 135.2 The call site of an `own` parameter (owner, 2026-12-21: "use `eat(own(...))` too")
+`destroy(own(p));` is allowed as the call-site form for a parameter that is `own`, beside `destroy(move(p));` (`move(p)` stays: it already exists for `int[] b = move(a);` and for fields).
+Both do the same: a **compile time** move (`p` is empty after the call). For an `own` parameter the argument must be `own(p)` or `move(p)`; a plain `p` is an error ("this parameter takes ownership: write own(p)").
+`own(p)` is only allowed where a parameter is `own` (elsewhere: an error with help "use move(p)"). Design proposal; the final form is checked when the parser step 10.5a is built.
+**Owner (2026-12-21), confirmed:** the form for giving ownership to a function is **`eat(own(p))`** ("the function eats it"): `own(p)` is the standard spelling of an argument for an `own` parameter; `move(p)` stays for the other places (`int[] b = move(a);`, a field, an array slot) and is accepted for an argument as an old form (the messages and the examples use `own(p)`).

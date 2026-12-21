@@ -94,7 +94,7 @@ void gen_reset() {
 i64 gen_find_tpl(char^ name) {
     i64 i = 0;
     while i < tpl_count {
-        if str_eq(@tpl_name + i * 64, name) { return i; }
+        if tpl_name[i * 64] == name[0] && str_eq(@tpl_name + i * 64, name) { return i; }
         i += 1;
     }
     return 0 - 1;
