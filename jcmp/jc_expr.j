@@ -14,6 +14,9 @@
 
 // the type last read by parse_type (jc_stmt.j); width codes: 1 i8, 2 char,
 // 3 bool, 4 i32, 8 int
+char^ ty_txt;                  // the first word of the type that parse_type read last (`int`, `Point` ...): spawn writes the result type of a function again from it
+char^ frettxt;                 // that word for the result of each function (64 characters), "" when it is not known; a pointer result has a ^ at its end
+i64 spawn_wait;                // 1: the spawn that is read next is the operand of an await (gen_spawn adds .wait())
 i64 ty_elem;                 // code for one array element of this type
 i64 ty_width;                // code for a scalar of this type
 i64 ty_ptr;                  // 0, or the code of the pointee for T^
@@ -5510,6 +5513,26 @@ bool scope_follows() {
     return lc(k) == ':' && lc(k + 1) == ':';
 }
 
+// await t: waits for the task and gives its result (the same as t.wait()). The text `.wait()` is put after the operand.
+void gen_await() {
+    next();
+    if tok_is("spawn") && is_letter(lc_after_space_lex()) && find_func("spawn") < 0 {
+        spawn_wait = 1;                      // await spawn f(x): one call with .wait() at its end
+        parse_unary_core();
+        return;
+    }
+    parse_unary_core();
+    // the operand is read; the next token was read too: step back to its start and put .wait() in front of it
+    if err_base == cur_base {
+        cur_pos = err_ls + err_col - 1;
+        cur_line = err_line;
+        cur_line_start = err_ls;
+    }
+    push_macro(".wait()");
+    next();
+    call_postfix();
+}
+
 void parse_unary_core() {
     rv_valid = 0;
     last_call_owning = 0;
@@ -5546,6 +5569,14 @@ void parse_unary_core() {
         }
         if tok_is("sizeof") {
             gen_sizeof();
+            return;
+        }
+        if tok_is("spawn") && is_letter(lc_after_space_lex()) && find_func("spawn") < 0 {
+            gen_spawn();
+            return;
+        }
+        if tok_is("await") && (is_letter(lc_after_space_lex()) || lc_after_space_lex() == '(') && find_func("await") < 0 {
+            gen_await();
             return;
         }
         if tok_is("true") {
@@ -6795,6 +6826,8 @@ void emit_free_thunks() {
 
 // the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
 void tables_init_jc_expr() {
+    ty_txt = (char^)tbl_get((64) * 1);
+    frettxt = (char^)tbl_get((8192 * 64) * 1);
     svbody = (i64^)tbl_get((384 * 32) * 8);
     lname = (char^)tbl_get((524288) * 1);
     own_off = (i64^)tbl_get((256) * 8);

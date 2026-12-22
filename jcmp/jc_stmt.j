@@ -183,6 +183,7 @@ bool decl_moves() {
 }
 
 void parse_type() {
+    if tok_kind == T_IDENT { str_copy(ty_txt, tok_text, 64); } else { ty_txt[0] = 0; }
     ty_void = 0;
     ty_ptr = 0;
     ty_tid = 0;
@@ -2737,6 +2738,12 @@ void parse_defer() {
 
 void parse_statement_inner() {
     sg_statement();                      // alloc[..] free[..] grow[..] become their usual form
+    if tok_is("await") && is_letter(lc_after_space_lex()) && find_func("await") < 0 {
+        // await t;  : wait for the task and drop the result
+        parse_expr();
+        expect(";");
+        return;
+    }
     if tok_is("else") { die_help("else has no if before it", "an else follows the closing brace of an if (on the same line or the next one); look for a missing or an extra } above"); }
     if tok_is("defer") && in_func_stmt_ok() {
         parse_defer();
@@ -3047,6 +3054,11 @@ bool ovr_has(char^ name) {
 }
 
 void parse_function() {
+    char f_rtxt[64];
+    str_copy(@f_rtxt, ty_txt, 64);
+    if ty_ptr == 1 && str_len(@f_rtxt) < 62 { append_text(@f_rtxt, "^"); }
+    if ty_dyn != 0 { f_rtxt[0] = 0; }
+    if str_eq(@f_rtxt, "fn") { str_copy(@f_rtxt, "int", 64); }
     i64 f_void = ty_void;
     i64 f_rettid = ty_tid;
     i64 f_retw = 0;
@@ -3099,6 +3111,7 @@ void parse_function() {
         fself[fcount] = 0;
         fnpar[fcount] = 0;
         fret[fcount] = f_rettid;
+        str_copy(frettxt + fcount * 64, @f_rtxt, 64);
         fretw[fcount] = f_retw;
         fcharret[fcount] = 0;
         fretstr[fcount] = 0;
@@ -4313,6 +4326,11 @@ void parse_one_item() {
         if !tok_is("struct") { die_help("packed must be followed by struct", "write packed struct Name { ... }"); }
         st_packed = 1;
         parse_struct();
+    } else if tok_is("async") && is_letter(lc_after_space_lex()) && find_func("async") < 0 && find_struct("async") < 0 {
+        // async RESULT name(...) { ... }: a function that may be started with spawn and waited for with await (spec 130.3). It is
+        // an ordinary function today: spawn runs it on a thread of the library tasks, so the word only marks the intention.
+        next();
+        return;
     } else if tok_is("impl") && is_letter(lc_after_space_lex()) {
         parse_impl_for();
     } else if tok_is("struct") || tok_is("itf") {

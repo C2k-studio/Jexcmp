@@ -1,4 +1,6 @@
-# Jexcmp 1.2.49.11
+# Jexcmp 1.2.49.12
+
+**1.2.49.12:** x86-64 code is 1.3 to 3.6 times faster (registers by live intervals, six more registers in call-free code); `spawn`, `await`, `async`; a new index of the documents.
 
 Jexcmp is a self-hosting compiler for the Jex language that writes Linux ARM64 executables directly.
 

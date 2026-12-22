@@ -1076,6 +1076,25 @@ fnv main() {
 In this version a struct has one base **or** one interface (`struct Dog : Animal impl Speaker` is refused with a message; several interfaces are planned). A virtual
 method may also be written without a body in a plain struct (`virtual int value(self);`): calling it before a derived struct overrides it stops the program with a message.
 
+## Tasks: `spawn` and `await`
+
+With `#import <tasks>` (library `tasks` 0.2.0) a function can run on its own thread. `spawn f(args)` starts it at once and gives a `Task<R>`, where `R` is what `f` returns; `await t` waits for it and gives the result. `async` before a function says that it is meant to be spawned (today it only marks the intention).
+
+```jex
+#import <stdlib>
+#import <tasks>
+async int fetch(int x) { return x + 100; }
+fnv main() {
+    Task<int> a = spawn fetch(1);
+    Task<int> b = spawn fetch(2);
+    jout << await a << " " << await b << "\n";        // 101 102
+    int r = await spawn fetch(5);                        // start and wait at once
+    jout << r << "\n";                                   // 105
+}
+```
+
+`t.ready()` tells without waiting. A function without a result is spawned as `Task<int>` (the value is not meaningful). Limits of this first version, each one an error that says so: up to 6 parameters; parameters of whole-number, `bool`, `char` or pointer types (no decimal number, `String`, array or struct); the result may not be a `String`, an array or a struct; the text of the arguments of one `spawn` is at most about 250 characters. The tasks are threads, not a scheduler with small stacks (spec 130.3): the names stay when that comes. A task must not throw out of its function.
+
 ## Floats
 
 ```jex

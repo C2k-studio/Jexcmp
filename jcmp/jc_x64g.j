@@ -72,6 +72,14 @@ i64^ x64g_mem;
 i64 x64g_rv;                     // the vreg that rax holds right now (it was just stored from rax) and where the code was then: a load of the same vreg into rax at
 i64 x64g_rv_pos;                 // the same place (nothing was emitted since, and no jump comes here) is left out. -1: nothing is known
 i64^ x64g_vreg;          // the register of the vreg + 1, 0: in its cell
+i64^ x64g_ilo;           // the live interval of a vreg: the first and the last instruction (in the order of the blocks) that has it, made longer over the loops
+i64^ x64g_ihi;
+i64^ x64g_idef;          // 1: the first instruction that has the vreg only gives it a value (no read): a value made inside a loop is not carried to the next turn
+i64^ x64g_nxtst;         // the vregs that start at the same instruction (a list), and the first of each instruction
+i64^ x64g_headst;
+i64^ x64g_cum;           // how many instructions before the instruction k may change rsi, rdi, r8 .. r11 (calls, system calls, atomics ...)
+i64^ x64g_regend;        // the last instruction of the interval that holds each of the five registers now
+i64^ x64g_regv;          // and which vreg it is
 i64^ x64g_xr;            // a double vreg that lives in xmm8 .. xmm13: the number of the register + 1, 0: in its cell (the function saves the ones it uses)
 i64 opt_xreg = 1;                // 1: doubles in xmm8 .. xmm13 (no switch yet: set to 0 here to turn it off)
 i64 x64g_nxs;                    // how many of the six xmm registers this function saves
@@ -95,6 +103,146 @@ i64 x64g_saved_reg(i64 k) {
     if k == 0 { return X64_RBX; }
     if k == 1 { return X64_RBP; }
     return 10 + k;                                          // 12, 13, 14
+}
+
+// ---- live intervals (the second step of the speed work, docs/bench-x86-2026-12-22.md): two vregs whose intervals do not overlap may use the
+// same register. An interval is [x64g_ilo, x64g_ihi] over the number of the instruction in the order of the blocks.
+void x64g_touch(i64 v, i64 i, bool isdef) {
+    if v <= 0 || v >= IR_MAXV { return; }
+    if x64g_ilo[v] < 0 { x64g_ilo[v] = i; x64g_idef[v] = 0; if isdef { x64g_idef[v] = 1; } }
+    if i > x64g_ihi[v] { x64g_ihi[v] = i; }
+}
+
+void x64g_intervals() {
+    i64 v = 0;
+    while v < ir_nv && v < IR_MAXV { x64g_ilo[v] = 0 - 1; x64g_ihi[v] = 0 - 1; x64g_idef[v] = 0; v += 1; }
+    i64 i = 0;
+    while i < ir_n {
+        i64 op = ir_op[i];
+        // the reads first (an instruction that reads and writes the same vreg is a read at its first appearance)
+        x64g_touch(ir_a[i], i, false);
+        if ir_uses_b(op) && ir_bi[i] == 0 { x64g_touch(ir_b[i], i, false); }
+        if op == IR_CALL || op == IR_CALLIND || op == IR_SYSCALL {
+            i64 q = 0;
+            while q < ir_ac[i] { x64g_touch(ir_args[ir_as[i] + q], i, false); q += 1; }
+        }
+        x64g_touch(ir_d[i], i, true);
+        i += 1;
+    }
+    // a loop: a jump back to a block at or before the one it is in. What is alive when it enters, leaves, or is read before it is written
+    // inside, must stay alive over the whole loop.
+    i64 pass = 0;
+    bool again = true;
+    while again && pass < 4 {
+        again = false;
+        pass += 1;
+        i64 e = 0;
+        while e < ir_nb {
+            if ir_be[e] > ir_bs[e] {
+                i64 last = ir_be[e] - 1;
+                i64 lop = ir_op[last];
+                i64 h = 0 - 1;
+                if lop == IR_JMP && ir_t1[last] <= e { h = ir_t1[last]; }
+                if (lop == IR_BR || lop == IR_FBR) {
+                    if ir_t1[last] <= e { h = ir_t1[last]; }
+                    if ir_t2[last] <= e && (h < 0 || ir_t2[last] < h) { h = ir_t2[last]; }
+                }
+                if h >= 0 {
+                    i64 ls = ir_bs[h];
+                    i64 le = ir_be[e] - 1;
+                    i64 w = 1;
+                    while w < ir_nv && w < IR_MAXV {
+                        if x64g_ilo[w] >= 0 && x64g_ilo[w] <= le && x64g_ihi[w] >= ls {
+                            bool carried = x64g_ilo[w] < ls || x64g_ihi[w] > le || x64g_idef[w] == 0;
+                            if carried && (x64g_ilo[w] > ls || x64g_ihi[w] < le) {
+                                if x64g_ilo[w] > ls { x64g_ilo[w] = ls; }
+                                if x64g_ihi[w] < le { x64g_ihi[w] = le; }
+                                again = true;
+                            }
+                        }
+                        w += 1;
+                    }
+                }
+            }
+            e += 1;
+        }
+    }
+}
+
+// an instruction after which the registers rsi rdi r8 .. r11 may hold something else (a call, a system call, an atomic, anything that the list of
+// the plain instructions does not name): a vreg that lives over it cannot be in one of them
+bool x64g_clobbers(i64 op) {
+    if op >= IR_CONST && op <= IR_ADDR_FUNC { return false; }
+    if op == IR_JMP || op == IR_BR || op == IR_FBR || op == IR_RET || op == IR_PARAM || op == IR_NOP || op == IR_FCONST { return false; }
+    return true;
+}
+
+// the registers for the vregs (class 0) that have most uses: a linear scan over the intervals, five registers (rbx rbp r12 r13 r14). When no
+// register is free the vreg with the fewest uses of the ones that hold a register and of the new one goes to its cell.
+void x64g_assign() {
+    x64g_intervals();
+    i64 i = 0;
+    while i <= ir_n { x64g_headst[i] = 0 - 1; i += 1; }
+    i64 w = 1;
+    while w < ir_nv && w < IR_MAXV {
+        x64g_nxtst[w] = 0 - 1;
+        if x64g_ilo[w] >= 0 && x64g_use[w] > 3 && x64g_mem[w] == 0 && x64g_vreg[w] == 0 && w != 28 && w != 29 && w != 30 && ir_vcls[w] == 0 {
+            x64g_nxtst[w] = x64g_headst[x64g_ilo[w]];
+            x64g_headst[x64g_ilo[w]] = w;
+        }
+        w += 1;
+    }
+    x64g_cum[0] = 0;
+    i = 0;
+    while i < ir_n {
+        x64g_cum[i + 1] = x64g_cum[i];
+        if x64g_clobbers(ir_op[i]) { x64g_cum[i + 1] += 1; }
+        i += 1;
+    }
+    // the registers: 0 .. 4 rbx rbp r12 r13 r14 (kept by the callee: the function saves the ones it uses), 5 .. 10 rsi rdi r8 r9 r10 r11 (free for a vreg
+    // that lives over no instruction that clobbers them: nothing to save)
+    i64 r = 0;
+    while r < 11 { x64g_regend[r] = 0 - 1; x64g_regv[r] = 0; r += 1; }
+    x64g_nsave = 0;
+    i = 0;
+    while i < ir_n {
+        i64 c = x64g_headst[i];
+        while c >= 0 {
+            i64 nxt = x64g_nxtst[c];
+            bool callfree = x64g_cum[x64g_ihi[c] + 1] - x64g_cum[x64g_ilo[c]] == 0;
+            i64 top = 5;
+            if callfree { top = 11; }
+            i64 pick = 0 - 1;
+            i64 weak = 0 - 1;
+            // a register that no call can change first (nothing to save), then the saved ones
+            r = 5;
+            while r < top {
+                if x64g_regend[r] < i { if pick < 0 { pick = r; } }
+                else if weak < 0 || x64g_use[x64g_regv[r]] < x64g_use[x64g_regv[weak]] { weak = r; }
+                r += 1;
+            }
+            r = 0;
+            while r < 5 {
+                if x64g_regend[r] < i { if pick < 0 { pick = r; } }
+                else if weak < 0 || x64g_use[x64g_regv[r]] < x64g_use[x64g_regv[weak]] { weak = r; }
+                r += 1;
+            }
+            if pick < 0 && weak >= 0 && x64g_use[x64g_regv[weak]] < x64g_use[c] {
+                x64g_vreg[x64g_regv[weak]] = 0;                // the weaker one goes back to its cell (this is a plan: no code was made yet)
+                pick = weak;
+            }
+            if pick >= 0 {
+                i64 hr = x64g_saved_reg(pick) + 1;
+                if pick >= 5 { hr = 6 + (pick - 5) + 1; }      // rsi 6, rdi 7, r8 .. r11 = 8 .. 11
+                x64g_vreg[c] = hr;
+                x64g_regend[pick] = x64g_ihi[c];
+                x64g_regv[pick] = c;
+                if pick < 5 && pick + 1 > x64g_nsave { x64g_nsave = pick + 1; }
+            }
+            c = nxt;
+        }
+        i += 1;
+    }
 }
 
 i64 x64g_slot(i64 v) {
@@ -798,12 +946,18 @@ bool x64g_instr(i64 i, i64 b) {
         str_copy(x64g_why + str_len(x64g_why), ir_opname(op), 40);
         return false;
     }
+    // a result that lives in a register of its own is made in that register (no trip through rax and no copy back): the first step of the
+    // speed work of the x86-64 back end (docs/bench-x86-2026-12-22.md). Only when the register is known (the second run).
+    i64 dreg = 0 - 1;
+    if d > 0 && d < IR_MAXV && ir_vcls[d] == 0 && x64g_vreg[d] != 0 { dreg = x64g_vreg[d] - 1; }
     if op == IR_CONST {
+        if dreg >= 0 { x64g_const(dreg, ir_k[i]); return true; }
         x64g_const(X64_RAX, ir_k[i]);
         x64g_store(X64_RAX, d);
         return true;
     }
     if op == IR_COPY {
+        if dreg >= 0 { if ir_a[i] != d { x64g_load(dreg, ir_a[i]); } return true; }
         x64g_load(X64_RAX, ir_a[i]);
         x64g_store(X64_RAX, d);
         return true;
@@ -814,6 +968,18 @@ bool x64g_instr(i64 i, i64 b) {
         if op == IR_AND { aop = 4; }
         if op == IR_SUB { aop = 5; }
         if op == IR_XOR { aop = 6; }
+        if dreg >= 0 && !(ir_bi[i] == 0 && ir_b[i] == d && ir_a[i] != d) {
+            // d = a op b in the register of d: d = a (nothing when d is a), then the operation with b (a number, a register or a cell)
+            if ir_a[i] != d { x64g_load(dreg, ir_a[i]); }
+            if ir_bi[i] == 1 && x64_fits32(ir_b[i]) {
+                x64_alu_ri(aop, 8, dreg, ir_b[i]);
+            } else {
+                if ir_bi[i] == 1 { x64g_const(X64_RCX, ir_b[i]); x64_alu_rr(aop, 8, dreg, X64_RCX); }
+                else if ir_b[i] > 0 && ir_b[i] < IR_MAXV && x64g_vreg[ir_b[i]] != 0 { x64_alu_rr(aop, 8, dreg, x64g_vreg[ir_b[i]] - 1); }
+                else { x64g_load(X64_RCX, ir_b[i]); x64_alu_rr(aop, 8, dreg, X64_RCX); }
+            }
+            return true;
+        }
         x64g_load(X64_RAX, ir_a[i]);
         if ir_bi[i] == 1 && x64_fits32(ir_b[i]) {
             x64_alu_ri(aop, 8, X64_RAX, ir_b[i]);
@@ -1351,21 +1517,7 @@ void x64_function() {
     x64g_nj = 0;
     x64g_bad = 0;
     if !has_try && !has_defer {
-        while x64g_nsave < 5 {
-            i64 best = 0;
-            i64 bu = 3;                                     // fewer uses than this do not pay for the save and the restore
-            i64 w = 1;
-            while w < ir_nv && w < IR_MAXV {
-                if x64g_use[w] > bu && x64g_mem[w] == 0 && x64g_vreg[w] == 0 && w != 28 && w != 29 && w != 30 && ir_vcls[w] == 0 {
-                    best = w;
-                    bu = x64g_use[w];
-                }
-                w += 1;
-            }
-            if best == 0 { break; }
-            x64g_vreg[best] = x64g_saved_reg(x64g_nsave) + 1;
-            x64g_nsave += 1;
-        }
+        x64g_assign();
     }
     if has_try { x64g_nsave = 5; }
     // the doubles that are used most (and only by the instructions that know xmm registers): xmm8 .. xmm13
@@ -2493,6 +2645,14 @@ void x64_finish(char^ path) {
 
 // the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
 void tables_init_jc_x64g() {
+    x64g_ilo = (i64^)tbl_get((IR_MAXV) * 8);
+    x64g_ihi = (i64^)tbl_get((IR_MAXV) * 8);
+    x64g_idef = (i64^)tbl_get((IR_MAXV) * 8);
+    x64g_nxtst = (i64^)tbl_get((IR_MAXV) * 8);
+    x64g_headst = (i64^)tbl_get((IR_MAXI + 1) * 8);
+    x64g_cum = (i64^)tbl_get((IR_MAXI + 2) * 8);
+    x64g_regend = (i64^)tbl_get((16) * 8);
+    x64g_regv = (i64^)tbl_get((16) * 8);
     x64g_fname = (char^)tbl_get((262144) * 1);
     x64g_foff = (i64^)tbl_get((X64G_MAXF) * 8);
     x64g_fok = (i64^)tbl_get((X64G_MAXF) * 8);

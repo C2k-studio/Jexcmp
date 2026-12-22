@@ -1401,6 +1401,83 @@ void bind_param(i64 ti, i64 q, char^ text) {
 }
 
 // Name(args): the instance is entered and queued; id_name becomes its name. The current token is "(".
+// spawn f(a, b): the function f runs on its own thread; the value is a Task<R> (R = what f returns) that `await` waits for.
+// Made by the text: `spawn2<R>((void^)f, a, b)` of the library tasks, written in front of the arguments that stand in the source.
+void gen_spawn() {
+    next();                                  // the name of the function
+    if tok_kind != T_IDENT { die_help("spawn: the name of a function was expected", "write  spawn name(arguments)"); }
+    char sp_name[64];
+    str_copy(@sp_name, tok_text, 64);
+    i64 fi = find_func(@sp_name);
+    if fi < 0 { die_help("spawn: this is not a function that is known here", "write  spawn name(arguments)  with a function that is declared before"); }
+    if find_struct("TaskCell") < 0 { die_help("spawn needs the library tasks", "write  #import <tasks>  at the top of the file"); }
+    i64 np = fnpar[fi];
+    if np > 6 { die("spawn: a function with more than 6 parameters cannot be spawned yet (6 at most)"); }
+    i64 k = 0;
+    while k < np {
+        i64 pt = fptid[fi * 8 + k];
+        if is_float(pt) || pt == 99 || pt == 80 || pt >= 100 { die("spawn: a parameter of this function is a decimal number, a String, an array or a struct: only whole numbers, bool, char and pointers can be passed to a task for now"); }
+        k += 1;
+    }
+    if fretstr[fi] != 0 || fretdyn[fi] != 0 || fret[fi] >= 100 && fvoid[fi] == 0 { die("spawn: a function that returns a String, an array or a struct cannot be spawned yet"); }
+    char m[300];
+    char rt[128];
+    if fvoid[fi] == 1 { str_copy(@rt, "i32", 128); }
+    else if frettxt[fi * 64] != 0 { str_copy(@rt, frettxt + fi * 64, 128); }
+    else { str_copy(@rt, "i64", 128); }
+    char gn[16];
+    str_copy(@gn, "spawn", 16);
+    if spawn_wait == 1 { str_copy(@gn, "spawnw", 16); spawn_wait = 0; }    // await spawn f(x): the library function that waits and gives the result
+    char dg[4];
+    dg[0] = '0' + np;
+    dg[1] = 0;
+    append_text(@gn, @dg);
+    i64 sti = gen_find_tpl(@gn);
+    if sti < 0 { die_help("spawn needs a newer library tasks (0.2.0)", "update it:  cnf install tasks   or   jex install tasks"); }
+    gen_full_names(@rt);                              // the same spelling of the type as in a declaration (i64 and int are one type here)
+    i64 sins = gen_register(sti, @rt);               // the instance spawnN<R>, compiled after this item like a call without <...>
+    str_copy(@m, ins_name + sins * 64, 300);
+    append_text(@m, "((void^)");
+    append_text(@m, @sp_name);
+    if np > 0 { append_text(@m, ","); }
+    next();                                  // the ( of the arguments
+    if !tok_is("(") { die_help("spawn: ( expected after the name of the function", "write  spawn name(arguments)"); }
+    // the text of the arguments is read from the source up to the matching ) (a generic call is worked out from the text of one piece)
+    char^ sb = src_bufs + cur_base;
+    i64 q = cur_pos;
+    i64 dp = 0;
+    while q < cur_len {
+        i64 jq = gen_skip_lit(sb, q, cur_len);
+        if jq != q {
+            q = jq;
+        } else {
+            i64 ch = sb[q];
+            if ch == '(' || ch == '[' || ch == '{' { dp += 1; }
+            if ch == ')' || ch == ']' || ch == '}' {
+                if dp == 0 { break; }
+                dp -= 1;
+            }
+            q += 1;
+        }
+    }
+    if q >= cur_len { die("spawn: ) expected at the end of the arguments"); }
+    i64 an = str_len(@m);
+    if an + (q - cur_pos) + 4 >= 290 { die("spawn: the arguments are too long (about 250 characters at most): put them in variables first"); }
+    i64 z = 0;
+    while cur_pos + z < q {
+        char cc = sb[cur_pos + z];
+        if cc == 10 { cc = 32; }
+        m[an + z] = cc;
+        z += 1;
+    }
+    m[an + z] = ')';
+    m[an + z + 1] = 0;
+    cur_pos = q + 1;
+    push_macro(@m);
+    next();
+    parse_unary_core();
+}
+
 void gen_infer_call() {
     i64 ti = gen_find_tpl(id_name);
     if err_base != cur_base { die("a call of a generic without <...> cannot be inside a #define"); }
