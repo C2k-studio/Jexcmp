@@ -24,28 +24,28 @@ i64 cf_flag;                 // parse_const found a float constant
 i64 cf_mant;
 i64 cf_exp;
 i64 cf_neg;
-i64 gfi_off[4096];            // global floats set at startup
-i64 gfi_mant[4096];
-i64 gfi_exp[4096];
-i64 gfi_neg[4096];
-i64 gfi_f32[4096];
+i64^ gfi_off;            // global floats set at startup
+i64^ gfi_mant;
+i64^ gfi_exp;
+i64^ gfi_neg;
+i64^ gfi_f32;
 i64 gfi_count;
 i64 cur_in_func;             // 1 while compiling a function body
 i64 fn_noparen;              // 1: the next function has no ( ) (see parse_top_item)
 i64 using_line;
-i64 gsi_off[4096];            // global structs whose init() runs at startup
-i64 gsi_s[4096];
-i64 gsi_n[4096];
+i64^ gsi_off;            // global structs whose init() runs at startup
+i64^ gsi_s;
+i64^ gsi_n;
 i64 gsi_count;
 i64 fn_self_struct = -1;     // set while a struct's method is parsed
 i64 cur_ret_off;             // frame slot holding the hidden result address (struct results)
-i64 xp_pos[8];               // places in the output where the offset of an argument 9.. is patched in
-i64 xp_reg[8];
+i64^ xp_pos;               // places in the output where the offset of an argument 9.. is patched in
+i64^ xp_reg;
 i64 xp_count;
-i64 cp_src[8];               // struct parameters to copy in the prologue
-i64 cp_dst[8];
-i64 cp_size[8];
-i64 cp_sidx[8];
+i64^ cp_src;               // struct parameters to copy in the prologue
+i64^ cp_dst;
+i64^ cp_size;
+i64^ cp_sidx;
 i64 cp_count;
 i64 stmt_ends;               // 1 if the statement just parsed never falls through to the next one (or it is not known)
 i64 fn_returns;              // 1 once the function has a return with a value or a throw
@@ -66,10 +66,10 @@ i64 body_pending;            // 1 just before a function body is parsed
 i64 for_step;                // 1 while parsing a for-loop step: the assignment has no ';'
 i64 try_depth;               // try blocks that are open at this point of the function
 i64 used_try;                // 1 if try / throw was used: the exception routines are emitted
-i64 loop_own[64];            // own_count when each open loop began
-i64 loop_try[64];            // try_depth when each open loop began
-i64 brk_stack[64];           // labels for break / continue, one per open loop
-i64 cont_stack[64];
+i64^ loop_own;            // own_count when each open loop began
+i64^ loop_try;            // try_depth when each open loop began
+i64^ brk_stack;           // labels for break / continue, one per open loop
+i64^ cont_stack;
 i64 loop_depth;
 
 i64 parse_fn_type_ok = 1;      // parse_type may read RET(PARAMS)^
@@ -136,8 +136,8 @@ i64 lc_after_space() {
 bool at_type() {
     if tok_kind == T_IDENT && tok_is("reg") && find_struct("reg") < 0 && lc_after_space() == '<' { return true; }
     if tok_kind == T_IDENT && tok_is("vec") && find_struct("vec") < 0 && find_struct("vec3") >= 0 { return true; }
-    if tok_kind == T_IDENT && find_enum(@tok_text) >= 0 { return true; }
-    if tok_kind == T_IDENT && find_struct(@tok_text) >= 0 { return true; }
+    if tok_kind == T_IDENT && find_enum(tok_text) >= 0 { return true; }
+    if tok_kind == T_IDENT && find_struct(tok_text) >= 0 { return true; }
     if tok_kind == T_IDENT && tok_is("String") { return true; }
     return tok_is("int") || tok_is("char") || tok_is("bool") || tok_is("void") || tok_is("i8") || tok_is("i16") || tok_is("u16") || tok_is("i32") || tok_is("float") || tok_is("double") || tok_is("f32") || tok_is("f64") || tok_is("u8") || tok_is("u32") || tok_is("u64");
 }
@@ -194,7 +194,7 @@ void parse_type() {
         tok_text[3] = '0' + vn;
         tok_text[4] = 0;
     }
-    if tok_kind == T_IDENT && tok_is("String") && find_struct(@tok_text) < 0 {
+    if tok_kind == T_IDENT && tok_is("String") && find_struct(tok_text) < 0 {
         // String: a dynamic array of char marked with the type id 70 (see is_str_dyn)
         next();
         if tok_is("^") { die_help("String^ is not a type", "a String is already a handle to its text: write String s to pass one (the function borrows it), or char^ for raw bytes"); }
@@ -260,12 +260,12 @@ void parse_type() {
         ty_elem = 10;                    // void^ : a pointer to nothing in particular
         ty_width = 8;
         ty_void = 1;
-    } else if tok_kind == T_IDENT && find_enum(@tok_text) >= 0 {
-        ty_tid = 3 + find_enum(@tok_text);
+    } else if tok_kind == T_IDENT && find_enum(tok_text) >= 0 {
+        ty_tid = 3 + find_enum(tok_text);
         ty_elem = 8;
         ty_width = 8;
-    } else if tok_kind == T_IDENT && find_struct(@tok_text) >= 0 {
-        i64 st = find_struct(@tok_text);
+    } else if tok_kind == T_IDENT && find_struct(tok_text) >= 0 {
+        i64 st = find_struct(tok_text);
         ty_tid = 100 + st;
         ty_elem = 16 + st;
         ty_width = 16 + st;
@@ -372,7 +372,7 @@ void uninit_read(i64 li) {
     luninit[li] = 0;
     char m[200];
     str_copy(@m, "'", 200);
-    append_text(@m, @lname + li * 64);
+    append_text(@m, lname + li * 64);
     append_text(@m, "' is read before it is given a value");
     warn(@m, "uninit");
 }
@@ -396,7 +396,7 @@ void parse_assign(char^ target) {
 void parse_assign_core(char^ target) {
     char op[8];
     op[0] = 0;
-    str_copy(@id_name, target, 256);
+    str_copy(id_name, target, 256);
     parse_lvalue();
     if lv_done == 1 {
         if for_step == 0 { expect(";"); }
@@ -409,8 +409,8 @@ void parse_assign_core(char^ target) {
     if lv_swz == 1 { die_help("a swizzle with several components can only be read", "assign the parts one by one: v.x = ..."); }
     if lv_base_local == 0 && pass_no >= 2 {
         // a write to a global variable that is read-only (#pragma read): the plain variable, or an element / field of it
-        i64 ro_g = find_global(@id_name);
-        if ro_g >= 0 && gro[ro_g] == 1 && !(gptr[ro_g] != 0 && lv_fresh == 0) { die_name("this variable is read-only (#pragma read) and cannot be written", @id_name); }
+        i64 ro_g = find_global(id_name);
+        if ro_g >= 0 && gro[ro_g] == 1 && !(gptr[ro_g] != 0 && lv_fresh == 0) { die_name("this variable is read-only (#pragma read) and cannot be written", id_name); }
     }
     i64 a_code = lv_code;
     i64 a_wcode = fl32_code(a_code);       // the width to read and write the target with (a float local: its whole 8-byte slot)
@@ -455,7 +455,7 @@ void parse_assign_core(char^ target) {
         next();
         // a pointer that is only lent to this function is stored in a field, an element or a global: the owner may free it, and the copy dangles (135 m5)
         if a_ptr != 0 && (a_fresh == 0 || a_base_local == 0) && tok_kind == T_IDENT && lc_after_space_lex() == ';' && unsafe_depth == 0 {
-            i64 lent_i = find_local(@tok_text);
+            i64 lent_i = find_local(tok_text);
             i64 lent_k = 0;
             while lent_i >= 0 && lent_k < bpar_n { if bpar_off[lent_k] == loff[lent_i] { warn("this pointer is only lent to the function; storing it here keeps it after the owner may have freed it (take it with  own  and call f(own(p)), or copy what it points to)", "own"); } lent_k += 1; }
         }
@@ -463,8 +463,8 @@ void parse_assign_core(char^ target) {
         is_incr = 1;
         if tok_is("++") { str_copy(@op, "+", 8); } else { str_copy(@op, "-", 8); }
         next();
-    } else if tok_kind == T_OP && str_len(@tok_text) >= 2 && tok_text[str_len(@tok_text) - 1] == '=' {
-        str_copy(@op, @tok_text, 8);
+    } else if tok_kind == T_OP && str_len(tok_text) >= 2 && tok_text[str_len(tok_text) - 1] == '=' {
+        str_copy(@op, tok_text, 8);
         op[str_len(@op) - 1] = 0;         // "+=" -> "+"
         next();
     } else {
@@ -496,7 +496,7 @@ void parse_assign_core(char^ target) {
                 push_x0();
                 emit_line("ldr x0, [sp, #16]");
                 char sfree[128];
-                str_copy(@sfree, @sname + (a_code - 16) * 64, 64);
+                str_copy(@sfree, sname + (a_code - 16) * 64, 64);
                 append_text(@sfree, "__free");
                 rt_call(@sfree);
                 emit_line("ldr x0, [sp, #0]");
@@ -698,11 +698,13 @@ void recover_skip() {
 }
 
 // one statement; a mistake in it is written and the reading goes on with the next statement (die_end throws while recover_on is 1)
+i64 rec_depth;                       // statements being read inside each other: only the first 16 levels get their own try (the table of try blocks holds 24)
 void recover_statement() {
-    if recover_on != 1 {
+    if recover_on != 1 || rec_depth >= 16 {
         parse_statement();
         return;
     }
+    rec_depth += 1;
     i64 at = cur_pos;
     i64 sv_blk = cur_blk;
     i64 sv_base = scope_base;
@@ -711,13 +713,16 @@ void recover_statement() {
     i64 sv_loop = loop_depth;
     i64 sv_try = try_depth;
     i64 sv_stash = stash_depth;
+    i64 sv_rec = rec_depth - 1;
     bool bad = false;
     try {
         parse_statement();
     } catch (re) {
         bad = true;
     }
+    rec_depth = sv_rec;
     if bad {
+        gen_pending_busy = 0;
         cur_blk = sv_blk;
         scope_base = sv_base;
         own_ok = sv_ok;
@@ -741,7 +746,7 @@ void parse_block() {
     }
     i64 saved_blk = cur_blk;
     blk_serial += 1;
-    if blk_serial >= 4000 { die("too many nested or consecutive blocks in one function"); }
+    if blk_serial >= 4000 * tbl_mult { die("too many nested or consecutive blocks in one function"); }
     blk_parent[blk_serial] = cur_blk;
     cur_blk = blk_serial;
     i64 saved_ok = own_ok;
@@ -954,7 +959,7 @@ void parse_for_each(char^ f_name, i64 lstart, i64 lbody, i64 lstep, i64 lend, i6
     lcount = for_mark;
 }
 
-char for_tmp[65536];           // the text of the condition of a for loop while the step is written
+char^ for_tmp;           // the text of the condition of a for loop while the step is written
 
 void parse_for() {
     i64 for_mark = lcount;
@@ -999,7 +1004,7 @@ void parse_for() {
         // for i in a..b : i counts a, a+1, ... b-1
         if tok_kind != T_IDENT { die_help("a loop variable was expected", "for i in 0..10 { }  or  for int i = 0; i < 10; i += 1 { }  (Jex has no parentheses round the head of a for)"); }
         char f_name[256];
-        str_copy(@f_name, @tok_text, 256);
+        str_copy(@f_name, tok_text, 256);
         next();
         if tok_is("=") { die_help("this for loop mixes two forms: `for i = A; i < B; i++` has no type and no bound after the `<`", "the counting loop is  for i = 1 < 101; i++ { }  (the bound after <)  or with a type  for int i = 1; i < 101; i++ { }  or  for i in 1..101 { }"); }
         expect("in");
@@ -1060,7 +1065,7 @@ void parse_for() {
     lcount = for_mark;
 }
 
-char mt_buf[1048576];        // ARM32: the workers of the #multitask loops of the function, as functions of their own (they follow the function)
+char^ mt_buf;        // ARM32: the workers of the #multitask loops of the function, as functions of their own (they follow the function)
 i64 mt_len;
 i64 mt_seq;
 i64 mt_active;               // 1 while the body of a #multitask loop is compiled
@@ -1144,7 +1149,7 @@ void parse_mt_for() {
     next();                              // "for"
     if tok_kind != T_IDENT || at_type() { die("#multitask needs a loop of the form  for i = a < b; i++ { ... }"); }
     char m_name[256];
-    str_copy(@m_name, @tok_text, 256);
+    str_copy(@m_name, tok_text, 256);
     next();
     if !tok_is("in") { die("#multitask needs a loop of the form  for i = a < b; i++ { ... }"); }
     next();
@@ -1357,7 +1362,7 @@ void read_into_object(i64 is_f) {
     if lv_kind == 1 {
         if lv_code != 2 || lv_nd != 1 { die("cin can read into a char array (a word) but not into other arrays"); }
         push_x0();                       // the array's address
-        place_text(@lv_base, str_len(@lv_base));
+        place_text(lv_base, str_len(lv_base));
         emit_line("mov x2, x0");
         emit_line("ldr x0, [sp, #0]");
         emit_line("add sp, sp, #16");
@@ -1412,8 +1417,8 @@ void parse_cin() {
         next();
         if tok_kind != T_IDENT { die("a variable was expected after >>"); }
         char ci_name[256];
-        str_copy(@ci_name, @tok_text, 256);
-        str_copy(@id_name, @tok_text, 256);
+        str_copy(@ci_name, tok_text, 256);
+        str_copy(id_name, tok_text, 256);
         next();
         if !lookup_var(@ci_name) { die_name("unknown name", @ci_name); }
         uninit_clear(@ci_name);
@@ -1486,11 +1491,11 @@ void parse_enum() {
     next();                              // "enum"
     expect("class");
     if tok_kind != T_IDENT { die("an enum name was expected"); }
-    i64 en = find_enum(@tok_text);
+    i64 en = find_enum(tok_text);
     if en < 0 {
         if ecount >= 64 { die("too many enums"); }
         en = ecount;
-        str_copy(@ename + en * 64, @tok_text, 64);
+        str_copy(ename + en * 64, tok_text, 64);
         ecount += 1;
     }
     i64 register_members = 0;
@@ -1502,8 +1507,8 @@ void parse_enum() {
         if tok_kind != T_IDENT { die_help("an enum member name was expected", "write the names of the members: enum class Color { Red, Green }"); }
         i64 mi = emcount;
         if register_members == 1 {
-            if emcount >= 8192 { die("too many enum members"); }
-            str_copy(@emname + mi * 64, @tok_text, 64);
+            if emcount >= 8192 * tbl_mult { die("too many enum members"); }
+            str_copy(emname + mi * 64, tok_text, 64);
             emenum[mi] = en;
         }
         next();
@@ -1537,7 +1542,7 @@ void parse_enum() {
 // using enum Name;   |   using ...; (other forms are skipped)
 // using A, B, C;  is  using A; using B; using C;  (docs/syntax-design.md 112). The text of the statement is read as it is written; if there is a
 // comma in it, the current token (using) up to the ; is replaced by the separate statements.
-char ul_out[400];
+char^ ul_out;
 bool using_list() {
     i64 k = 0;
     i64 parts = 0;
@@ -1556,9 +1561,9 @@ bool using_list() {
             while pn > 0 && is_space(part[pn - 1]) { pn -= 1; }
             part[pn] = 0;
             if pn > 0 {
-                append_text(@ul_out, "using ");
-                append_text(@ul_out, @part);
-                append_text(@ul_out, "; ");
+                append_text(ul_out, "using ");
+                append_text(ul_out, @part);
+                append_text(ul_out, "; ");
                 parts += 1;
             }
             pn = 0;
@@ -1573,12 +1578,12 @@ bool using_list() {
         k += 1;
     }
     if !comma || parts < 2 { return false; }
-    if str_len(@ul_out) > 380 { die("this using list is too long"); }
+    if str_len(ul_out) > 380 { die("this using list is too long"); }
     while !tok_is(";") {
         if tok_kind == T_EOF { die("a ; was expected at the end of using"); }
         next();
     }
-    push_macro(@ul_out);
+    push_macro(ul_out);
     next();
     return true;
 }
@@ -1599,15 +1604,15 @@ void parse_using() {
     }
     if tok_is("enum") {
         next();
-        i64 en = find_enum(@tok_text);
-        i64 dden = dv_find_enum(@tok_text);
+        i64 en = find_enum(tok_text);
+        i64 dden = dv_find_enum(tok_text);
         if dden >= 0 {
             dv_set_using(dden, cur_in_func);        // a data enum: its members can be named without Name::
             next();
             expect(";");
             return;
         }
-        if en < 0 { die_name("unknown enum", @tok_text); }
+        if en < 0 { die_name("unknown enum", tok_text); }
         if cur_in_func == 1 {
             ue_l[en] = 1;
         } else {
@@ -1626,7 +1631,7 @@ void parse_using() {
             next();
             if tok_is("thread") { us_s = find_struct("Thread"); }
             else if tok_is("mutex") { us_s = find_struct("Mutex"); }
-            else { die_name("unknown cpu module", @tok_text); }
+            else { die_name("unknown cpu module", tok_text); }
             next();
         } else {
             i64 uc = find_struct("Thread");
@@ -1658,19 +1663,19 @@ void parse_using() {
                 // using stdlib::alloc;  one function of the library opens alone
                 char u1full[256];
                 if us1_n >= 63 { die("too many single functions in use"); }
-                str_copy(@us1_name + us1_n * 64, @tok_text, 64);
+                str_copy(us1_name + us1_n * 64, tok_text, 64);
                 us1_loc[us1_n] = cur_in_func;
                 us1_n += 1;
-                if pass_no >= 2 && !us1_resolve(@tok_text, @u1full) { die_name("unknown std module or function", @tok_text); }
+                if pass_no >= 2 && !us1_resolve(tok_text, @u1full) { die_name("unknown std module or function", tok_text); }
             }
-            else { die_name("unknown std module", @tok_text); }
+            else { die_name("unknown std module", tok_text); }
             next();
         } else {
             // using std : every module
             if cur_in_func == 0 { using_std_seen = 1; }
             i64 um = 0;
             while um < scount {
-                char^ mn = @sname + um * 64;
+                char^ mn = sname + um * 64;
                 if str_eq(mn, "Sys") || str_eq(mn, "Mem") || str_eq(mn, "Str") || str_eq(mn, "Math") || str_eq(mn, "File") {
                     if cur_in_func == 1 {
                         us_l[um] = 1;
@@ -1681,16 +1686,16 @@ void parse_using() {
                 um += 1;
             }
         }
-    } else if tok_kind == T_IDENT && mod_is_namespace(@tok_text) && find_struct(@tok_text) >= 0 {
+    } else if tok_kind == T_IDENT && mod_is_namespace(tok_text) && find_struct(tok_text) >= 0 {
         // using Fs;  (the modules of Fs are open, and the names of its own functions are bare)   using Fs::fs;   using Fs::fs.read;
         char ns[64];
-        str_copy(@ns, @tok_text, 64);
+        str_copy(@ns, tok_text, 64);
         next();
         if tok_is("::") {
             next();
             if tok_kind != T_IDENT { die_help("a module name was expected after ::", "write for example  using Fs::fs;  or  using Fs::fs.read;"); }
-            i64 mrow = mod_find(@ns, @tok_text);
-            if mrow < 0 { die_name("this namespace has no such module", @tok_text); }
+            i64 mrow = mod_find(@ns, tok_text);
+            if mrow < 0 { die_name("this namespace has no such module", tok_text); }
             next();
             if tok_is(".") {
                 next();
@@ -1698,7 +1703,7 @@ void parse_using() {
                 if uf_n >= 63 { die("too many single functions in use"); }
                 uf_st[uf_n] = mrow;
                 uf_loc[uf_n] = cur_in_func;
-                str_copy(@uf_name + uf_n * 64, @tok_text, 64);
+                str_copy(uf_name + uf_n * 64, tok_text, 64);
                 uf_n += 1;
                 next();
             } else if cur_in_func == 1 {
@@ -1718,15 +1723,15 @@ void parse_using() {
             us_s = find_struct(@ns);
         }
     } else if tok_kind == T_IDENT {
-        us_s = find_struct(@tok_text);
+        us_s = find_struct(tok_text);
         if us_s < 0 && tok_text[0] >= 'a' && tok_text[0] <= 'z' {
             // using net;  the name of a module: the struct with the same name and a capital letter (Net)
             char capn[64];
-            str_copy(@capn, @tok_text, 64);
+            str_copy(@capn, tok_text, 64);
             capn[0] = capn[0] - 32;
             us_s = find_struct(@capn);
         }
-        if us_s < 0 && pass_no >= 2 { die_name("unknown struct", @tok_text); }
+        if us_s < 0 && pass_no >= 2 { die_name("unknown struct", tok_text); }
         next();
     }
     if us_s >= 0 {
@@ -1828,13 +1833,13 @@ i64 parse_const() {
     } else if tok_is("null") {
         next();
     } else if tok_kind == T_IDENT {
-        i64 en = find_enum(@tok_text);
+        i64 en = find_enum(tok_text);
         char cn[256];
-        str_copy(@cn, @tok_text, 256);
+        str_copy(@cn, tok_text, 256);
         next();
         if en >= 0 && tok_is("::") {
             next();
-            if !find_member(en, @tok_text) { die_name("not a member of the enum", @tok_text); }
+            if !find_member(en, tok_text) { die_name("not a member of the enum", tok_text); }
             v = found_val;
             ex_ty = 3 + en;
             next();
@@ -1854,7 +1859,7 @@ i64 parse_const() {
 // a switch on a data enum (a struct with a tag, see gen_data_enum): the cases are  Name::Member  or
 // Name::Member(a, b)  which also makes a and b (copies of the members' values) for the case
 void parse_switch_data(i64 sw_off, i64 sd, i64 sv_line, i64 sv_col, i64 sv_base, i64 sv_ls) {
-    i64 d = dv_find(@sname + sd * 64);
+    i64 d = dv_find(sname + sd * 64);
     i64 covered[64];
     i64 ci = 0;
     while ci < 64 {
@@ -1883,18 +1888,18 @@ void parse_switch_data(i64 sw_off, i64 sd, i64 sv_line, i64 sv_col, i64 sv_base,
             i64 labels = 0;
             while true {
                 i64 gv = 0 - 1;
-                if tok_kind == T_IDENT && dv_using(d) && dv_variant(d, @tok_text) >= 0 && !dv_label_ok(d, @tok_text) {
-                    gv = dv_variant(d, @tok_text);               // after  using enum Name;  the member alone
+                if tok_kind == T_IDENT && dv_using(d) && dv_variant(d, tok_text) >= 0 && !dv_label_ok(d, tok_text) {
+                    gv = dv_variant(d, tok_text);               // after  using enum Name;  the member alone
                     next();
                 } else {
-                    if tok_kind != T_IDENT || !dv_label_ok(d, @tok_text) {
+                    if tok_kind != T_IDENT || !dv_label_ok(d, tok_text) {
                         die_name("a case of this switch is written Enum::Member; the enum is", dv_name_of(d));
                     }
                     next();
                     expect("::");
                     if tok_kind != T_IDENT { die_help("a member name was expected", "write the name of a field or a method after the dot"); }
-                    gv = dv_variant(d, @tok_text);
-                    if gv < 0 { die_name("not a member of the enum", @tok_text); }
+                    gv = dv_variant(d, tok_text);
+                    if gv < 0 { die_name("not a member of the enum", tok_text); }
                     next();
                 }
                 i64 vi = gv - dv_first_of(d);
@@ -1912,7 +1917,7 @@ void parse_switch_data(i64 sw_off, i64 sd, i64 sv_line, i64 sv_col, i64 sv_base,
                         while true {
                             if tok_kind != T_IDENT { die("a name was expected (or _ to ignore a value)"); }
                             if bind_n >= 8 { die("a case can name at most 8 values"); }
-                            str_copy(@bind_name + bind_n * 64, @tok_text, 64);
+                            str_copy(@bind_name + bind_n * 64, tok_text, 64);
                             bind_n += 1;
                             next();
                             if tok_is(",") {
@@ -1947,7 +1952,7 @@ void parse_switch_data(i64 sw_off, i64 sd, i64 sv_line, i64 sv_col, i64 sv_base,
                         i64 fk = sfirst[sd];
                         char^ want = dv_pfield(bind_gv, k);
                         while fk < sfirst[sd] + snf[sd] {
-                            if str_eq(@fldname + fk * 64, want) { fi = fk; }
+                            if str_eq(fldname + fk * 64, want) { fi = fk; }
                             fk += 1;
                         }
                         if fi < 0 {
@@ -2048,7 +2053,7 @@ void parse_switch() {
     add_local("..switch", 0, 8, 8, 0);
     i64 sw_off = loff[lcount - 1];
     ins_mem("str", "x0", "x29", sw_off);
-    if sw_ty >= 100 && dv_find(@sname + (sw_ty - 100) * 64) >= 0 {
+    if sw_ty >= 100 && dv_find(sname + (sw_ty - 100) * 64) >= 0 {
         parse_switch_data(sw_off, sw_ty - 100, sv_line, sv_col, sv_base, sv_ls);
         return;
     }
@@ -2109,7 +2114,7 @@ void parse_switch() {
             if emenum[mm] == sw_ty - 3 && covered[mm] == 0 {
                 if missing > 0 { append_text(@wmsg, ", "); }
                 append_text(@wmsg, "'");
-                append_text(@wmsg, @emname + mm * 64);
+                append_text(@wmsg, emname + mm * 64);
                 append_text(@wmsg, "'");
                 missing += 1;
             }
@@ -2133,7 +2138,7 @@ void parse_switch() {
 // does struct s have a method free(self)? Then a local variable of it is freed by the compiler at the end of its block
 bool struct_has_free(i64 s) {
     char nm[128];
-    str_copy(@nm, @sname + s * 64, 64);
+    str_copy(@nm, sname + s * 64, 64);
     append_text(@nm, "__free");
     return find_func(@nm) >= 0;
 }
@@ -2168,7 +2173,7 @@ bool struct_needs_zero(i64 s) {
 
 bool struct_has_init(i64 s) {
     char hn[64];
-    str_copy(@hn, @sname + s * 64, 64);
+    str_copy(@hn, sname + s * 64, 64);
     str_copy(@hn + str_len(@hn), "__init", 8);
     if find_func(@hn) >= 0 {
         note_call(@hn);                  // an init() runs where a variable of this struct is made
@@ -2180,7 +2185,7 @@ bool struct_has_init(i64 s) {
 // run init() on the struct whose address is in x0
 void emit_init_call(i64 s) {
     emit_str("bl ");
-    emit_str(@sname + s * 64);
+    emit_str(sname + s * 64);
     emit_line("__init");
 }
 
@@ -2278,7 +2283,7 @@ void parse_try() {
     if tok_kind != T_IDENT { die("a name for the thrown text was expected"); }
     i64 catch_mark = lcount;
     char c_name[256];
-    str_copy(@c_name, @tok_text, 256);
+    str_copy(@c_name, tok_text, 256);
     next();
     expect(")");
     ty_tid = 0;
@@ -2304,7 +2309,7 @@ void parse_throw() {
 
 // a local declaration:  TYPE name;  TYPE name = e;  TYPE name[N];
 // a struct without fields only groups functions: a variable of it does nothing
-i64 nofree_warned[2048];                // 1 when the struct was already named in the warning "holds memory and has no free"
+i64^ nofree_warned;                // 1 when the struct was already named in the warning "holds memory and has no free"
 
 // a variable of a struct that holds a String or an array in a field and has no free(self): what it holds is not freed by itself
 // (LANGUAGE.md, "Values that free themselves"): easy to forget, so it is said once for each struct
@@ -2314,7 +2319,7 @@ void warn_owns_memory(i64 s) {
     nofree_warned[s] = 1;
     char nmsg[300];
     str_copy(@nmsg, "'", 300);
-    append_text(@nmsg, @sname + s * 64);
+    append_text(@nmsg, sname + s * 64);
     append_text(@nmsg, "' holds a String or an array but has no free(self): a variable of it does not free what it holds (add  void free(self) { ... }, see LANGUAGE.md, 'Values that free themselves')");
     warn(@nmsg, "struct-no-free");
 }
@@ -2323,7 +2328,7 @@ void warn_static_only(i64 s) {
     if snf[s] == 0 && pass_no >= 2 {
         char smsg[200];
         str_copy(@smsg, "'", 200);
-        append_text(@smsg, @sname + s * 64);
+        append_text(@smsg, sname + s * 64);
         append_text(@smsg, "' is a static-only struct, instantiating it has no effect");
         warn(@smsg, "static-struct");
     }
@@ -2344,7 +2349,7 @@ void warn_unused(i64 from) {
             err_ls = lw_ls[i];
             char um[200];
             str_copy(@um, "'", 200);
-            append_text(@um, @lname + i * 64);
+            append_text(@um, lname + i * 64);
             append_text(@um, "' is declared but never used");
             warn(@um, "unused");
             err_line = sl;
@@ -2365,7 +2370,7 @@ void parse_local_decl() {
 
 void parse_local_decl_core() {
     char first_word[256];
-    str_copy(@first_word, @tok_text, 256);
+    str_copy(@first_word, tok_text, 256);
     i64 reg_pr = 0;
     if tok_is("reg") && find_struct("reg") < 0 && lc_after_space() == '<' {
         // reg<int x19> c = 0;  the variable lives in that register (x18, x19 .. x25) for its whole life
@@ -2373,15 +2378,15 @@ void parse_local_decl_core() {
         expect("<");
         parse_type();
         if tok_kind != T_IDENT { die("a register (x18, x19 .. x25) was expected after the type in reg< >"); }
-        reg_pr = nk_xnum(@tok_text);
-        if reg_pr != 18 && !(reg_pr >= 19 && reg_pr <= 25) { die_name("a variable can be pinned to x18 or x19 .. x25 only (the other registers are used by the code of every expression)", @tok_text); }
+        reg_pr = nk_xnum(tok_text);
+        if reg_pr != 18 && !(reg_pr >= 19 && reg_pr <= 25) { die_name("a variable can be pinned to x18 or x19 .. x25 only (the other registers are used by the code of every expression)", tok_text); }
         next();
         expect(">");
     } else {
         parse_type();
     }
     if tok_is("::") && ty_ptr == 0 {         // Struct::function(...);
-        str_copy(@id_name, @first_word, 256);
+        str_copy(id_name, @first_word, 256);
         gen_scope();
         expect(";");
         return;
@@ -2394,7 +2399,7 @@ void parse_local_decl_core() {
     i64 d_dyn = ty_dyn;
     if tok_kind != T_IDENT { die_help("a variable name was expected", "after the type comes a name made of letters, digits and _ (not starting with a digit), for example: int i = 0;  or in a for: for int i = 0; i < 12; i += 1 { }"); }
     char d_name[256];
-    str_copy(@d_name, @tok_text, 256);
+    str_copy(@d_name, tok_text, 256);
     decl_line = err_line;                // where a warning about the unused variable will point
     decl_col = err_col;
     decl_base = err_base;
@@ -2412,8 +2417,8 @@ void parse_local_decl_core() {
         // int n @ x19 = 0;  the variable lives in that register (x18, x19 .. x25) for its whole life
         next();
         if tok_kind != T_IDENT { die("a register (x18, x19 .. x25) was expected after @"); }
-        i64 pr = nk_xnum(@tok_text);
-        if pr != 18 && !(pr >= 19 && pr <= 25) { die_name("a variable can be pinned to x18 or x19 .. x25 only (the other registers are used by the code of every expression)", @tok_text); }
+        i64 pr = nk_xnum(tok_text);
+        if pr != 18 && !(pr >= 19 && pr <= 25) { die_name("a variable can be pinned to x18 or x19 .. x25 only (the other registers are used by the code of every expression)", tok_text); }
         if tok_is("[") || d_dyn != 0 || (d_width >= 16 && d_ptr == 0) || d_tid == 91 { die("only a whole number, a pointer, a bool, a char or an enum can be pinned to a register"); }
         d_pin = pr;
         pin_used = 1;
@@ -2629,7 +2634,7 @@ void parse_local_decl_core() {
         bool moved_ptr = decl_moves();            // int^ q = move(p);  q owns what p owned
         char alias_nm[256];
         alias_nm[0] = 0;
-        if tok_kind == T_IDENT { str_copy(@alias_nm, @tok_text, 256); }
+        if tok_kind == T_IDENT { str_copy(@alias_nm, tok_text, 256); }
         bool d_at = tok_is("@");
         at_arr_li = 0 - 1;
         parse_expr();
@@ -2761,7 +2766,7 @@ void parse_statement_inner() {
             if tok_kind != T_IDENT { die("_. { ... } or _.name; was expected"); }
             char ub[256];
             str_copy(@ub, "__blk_", 256);
-            append_text(@ub, @tok_text);
+            append_text(@ub, tok_text);
             next();
             expect(";");
             note_call(@ub);
@@ -2967,8 +2972,8 @@ void parse_statement_inner() {
     }
     if tok_kind != T_IDENT { die_found("a statement", "a statement starts with a name, a type (a declaration), or one of if while for loop switch return; check for a stray ; } or ) before this place"); }
     char s_name[256];
-    str_copy(@s_name, @tok_text, 256);
-    str_copy(@id_name, @tok_text, 256);
+    str_copy(@s_name, tok_text, 256);
+    str_copy(id_name, tok_text, 256);
     next();
     if tok_is("(") && !(lookup_var(@s_name) && v_tid < 0 && v_kind != 2) {   // a call used as a statement
         resolve_callee();
@@ -2991,7 +2996,7 @@ void parse_statement_inner() {
         return;
     }
     if tok_is("::") || module_dot(@s_name) {   // Struct::function(...);  or  module.function(...);
-        str_copy(@id_name, @s_name, 256);
+        str_copy(id_name, @s_name, 256);
         gen_scope();
         if last_call_owning == 1 { warn("the memory returned here is not kept, so it can never be freed", "leak"); }
         expect(";");
@@ -3004,7 +3009,7 @@ void parse_statement_inner() {
 // ------------------------------------------------------------- top level
 
 // a function: the type was read, the name is in d_fname, the token is "("
-char d_fname[256];
+char^ d_fname;
 
 // store incoming parameter number `reg` into the frame slot `off`: the first 8 arrive
 // in x0..x7, the others in the overflow area of the global block (see pop_args)
@@ -3019,7 +3024,7 @@ void emit_param_store(i64 reg, i64 off) {
         // arguments 9.. were left on the caller's stack; their distance from x29 is only known at the
         // end of the function (frame size and number of arguments): patched in parse_function
         emit_str("ldr x9, [x29, #");
-        if xp_count >= 8 { die("too many parameters"); }
+        if xp_count >= 128 * tbl_mult { die("too many parameters"); }
         xp_pos[xp_count] = out_len;
         xp_reg[xp_count] = reg;
         xp_count += 1;
@@ -3030,12 +3035,12 @@ void emit_param_store(i64 reg, i64 off) {
 
 i64 blk_virtual;               // 1: a function made from  _.name { ... }  (no parameters, naked)
 
-char ovr_names[2048];          // the names of the library functions that a function of the user replaced
+char^ ovr_names;          // the names of the library functions that a function of the user replaced
 i64 ovr_n;
 bool ovr_has(char^ name) {
     i64 i = 0;
     while i < ovr_n {
-        if str_eq(@ovr_names + i * 64, name) { return true; }
+        if str_eq(ovr_names + i * 64, name) { return true; }
         i += 1;
     }
     return false;
@@ -3055,17 +3060,17 @@ void parse_function() {
     cur_ret_w = f_retw;
     // a function of the user that has the name of a function of the built-in library replaces it (1.2.13): the library one is kept
     // under the name NAME__std (nothing calls it by that name) so that new functions of the library never break old programs
-    if lvl_lib[lx_depth] == 1 && ovr_n > 0 && pass_no >= 2 && ovr_has(@d_fname) { append_text(@d_fname, "__std"); }
-    i64 f_idx = find_func(@d_fname);
+    if lvl_lib[lx_depth] == 1 && ovr_n > 0 && pass_no >= 2 && ovr_has(d_fname) { append_text(d_fname, "__std"); }
+    i64 f_idx = find_func(d_fname);
     if f_idx >= 0 && pass_no == 1 {
         if fbuiltin[f_idx] == 1 && lvl_lib[lx_depth] == 0 && ovr_n < 32 {
-            str_copy(@ovr_names + ovr_n * 64, @d_fname, 64);
+            str_copy(ovr_names + ovr_n * 64, d_fname, 64);
             ovr_n += 1;
-            append_text(@fname + f_idx * 64, "__std");
+            append_text(fname + f_idx * 64, "__std");
             ft_add(f_idx);
             f_idx = 0 - 1;
         } else {
-            die_name("this function is defined twice (a name can be used for one function only)", @d_fname);
+            die_name("this function is defined twice (a name can be used for one function only)", d_fname);
         }
     }
     i64 f_oper = op_pending;
@@ -3077,16 +3082,16 @@ void parse_function() {
     i64 f_align = fn_align;
     fn_align = 0;
     char f_sec[32];
-    str_copy(@f_sec, @sec_want, 32);                       // section("name") before a function (134.2): its text goes to that section of the layout file
+    str_copy(@f_sec, sec_want, 32);                       // section("name") before a function (134.2): its text goes to that section of the layout file
     sec_want[0] = 0;
     i64 f_export = fn_export;
     i64 f_local = fn_local;
     fn_export = 0;
     if f_interrupt == 1 && f_naked == 1 { die("a function is naked or interrupt, not both (an interrupt function has a prologue that saves the registers)"); }
     if f_idx < 0 {
-        if fcount >= 16384 { die("too many functions"); }
+        if fcount >= 16384 * tbl_mult { die("too many functions"); }
         fop[fcount] = 0;
-        str_copy(@fname + fcount * 64, @d_fname, 64);
+        str_copy(fname + fcount * 64, d_fname, 64);
         farr[fcount] = 0;
         fvoid[fcount] = 0;
         fbuiltin[fcount] = lvl_lib[lx_depth];
@@ -3110,7 +3115,7 @@ void parse_function() {
     if expect_pending > 0 && f_idx >= 0 && f_idx < 16384 {
         fexp_n[f_idx] = expect_pending;
         fexp_line[f_idx] = expect_line;
-        str_copy(@fexp_file + f_idx * 128, @expect_file, 128);
+        str_copy(fexp_file + f_idx * 128, expect_file, 128);
     }
     expect_pending = 0;
     i64 f_declared = 0;
@@ -3160,7 +3165,7 @@ void parse_function() {
         i64 r1 = 0;
         while r1 < us1_n {
             if us1_loc[r1] == 0 {
-                if w1 != r1 { str_copy(@us1_name + w1 * 64, @us1_name + r1 * 64, 64); us1_loc[w1] = 0; }
+                if w1 != r1 { str_copy(us1_name + w1 * 64, us1_name + r1 * 64, 64); us1_loc[w1] = 0; }
                 w1 += 1;
             }
             r1 += 1;
@@ -3184,11 +3189,11 @@ void parse_function() {
     blk_serial = 0;
     own_ok = 1;
     cur_is_main = 0;
-    if str_eq(@d_fname, "main") {
+    if str_eq(d_fname, "main") {
         cur_is_main = 1;
         if x_os == 1 && x_nostd == 0 { note_call("rt_win_args"); }            // Windows: main is called after the library has made argc / argv from the command line
         // a .j file is a component to import, not a program
-        i64 fl = str_len(@lvl_name + lx_depth * 128);
+        i64 fl = str_len(lvl_name + lx_depth * 128);
         if fl >= 2 && lvl_name[lx_depth * 128 + fl - 1] == 'j' && lvl_name[lx_depth * 128 + fl - 2] == '.' {
             die("a .j component file cannot define main");
         }
@@ -3204,10 +3209,10 @@ void parse_function() {
         emit_int(f_align);
         emit_nl();
     }
-    emit_str(@d_fname);
+    emit_str(d_fname);
     emit_str(":\n");
     if pass_no == 3 && f_skip == 0 && ft_count < 4096 {
-        str_copy(@ft_names + ft_count * 64, @d_fname, 64);
+        str_copy(ft_names + ft_count * 64, d_fname, 64);
         ft_count += 1;
     }
     if f_naked == 1 {
@@ -3296,22 +3301,21 @@ void parse_function() {
             if p_own && (ty_ptr == 0 || ty_dyn != 0) { die_help("an own parameter is a pointer for now", "write  own int^ p  (other kinds come later)"); }
             if ty_void == 1 && ty_ptr == 0 { die("a parameter cannot be void"); }
             if tok_kind != T_IDENT { die_help("a parameter name was expected", "write the type and then the name: int count (the words in and out are reserved for register blocks: do not use them as names)"); }
-            if nparams >= 16 { die_help("too many parameters (16 at most)", "pass a struct or a pointer to a struct instead of many values"); }
+            if nparams >= 128 { die_help("too many parameters (128 at most)", "pass a struct or a pointer to a struct instead of many values"); }
             char p_name[256];
-            str_copy(@p_name, @tok_text, 256);
+            str_copy(@p_name, tok_text, 256);
             i64 p_tid = ty_tid;
             i64 p_dyn = ty_dyn;
             if ty_ptr != 0 { p_tid = 0; }
             if f_declared < 8 { fptid[f_idx * 8 + f_declared] = p_tid; }
-            if f_declared >= 8 && f_declared < 16 { fptid2[f_idx * 8 + f_declared - 8] = p_tid; }
-            if f_declared == 8 { fpd8[f_idx] = 0; }
-            if f_declared >= 8 && f_declared < 16 && ty_ptr == 0 && p_tid == 91 && ty_dyn == 0 { fpd8[f_idx] = fpd8[f_idx] + (1 << (f_declared - 8)); }
+            if f_declared >= 8 && f_declared < 128 { fptid2[f_idx * 120 + f_declared - 8] = p_tid; }
+            if f_declared >= 8 && f_declared < 128 { fpd2[f_idx * 120 + f_declared - 8] = 0; if ty_ptr == 0 && p_tid == 91 && ty_dyn == 0 { fpd2[f_idx * 120 + f_declared - 8] = 1; } }
             if f_declared < 8 { fpstr[f_idx * 8 + f_declared] = 0; if ty_ptr != 0 { fpstr[f_idx * 8 + f_declared] = 2; } if is_str_dyn(p_dyn) { fpstr[f_idx * 8 + f_declared] = 1; } }
             next();
             if tok_is("=") {
                 // a default value: a constant; the call may leave this parameter (and the ones after it) out
                 next();
-                fdefv[f_idx * 16 + f_declared] = parse_const();
+                fdefv[f_idx * 128 + f_declared] = parse_const();
                 if cf_flag == 1 { die("a default value must be a whole number, a bool, a char or null"); }
                 if fdefn[f_idx] == 0 { fdefn[f_idx] = f_declared + 1; }
             } else if fdefn[f_idx] != 0 {
@@ -3321,7 +3325,7 @@ void parse_function() {
                 // T name[] : an address and a length (name__len) arrive together
                 next();
                 expect("]");
-                if nparams >= 15 { die_help("too many parameters (16 at most)", "pass a struct or a pointer to a struct instead of many values"); }
+                if nparams >= 127 { die_help("too many parameters (128 at most)", "pass a struct or a pointer to a struct instead of many values"); }
                 ty_tid = 0;
                 add_local(@p_name, 0, 8, 8, ty_elem);
                 emit_param_store(nparams, loff[lcount - 1]);
@@ -3332,6 +3336,7 @@ void parse_function() {
                 emit_param_store(nparams + 1, loff[lcount - 1]);
                 nparams += 2;
                 f_declared += 1;
+                if f_declared > 62 { die_help("an array parameter must be among the first 62 parameters", "pass a struct or a pointer for the later ones"); }
                 farr[f_idx] = farr[f_idx] | (1 << (f_declared - 1));
                 if tok_is(",") {
                     next();
@@ -3365,7 +3370,7 @@ void parse_function() {
                 if ssize[p_tid - 100] > 64 && pass_no >= 2 && lvl_inst[lx_depth] == 0 {
                     char bmsg[300];
                     str_copy(@bmsg, "passing '", 300);
-                    append_text(@bmsg, @sname + (p_tid - 100) * 64);
+                    append_text(@bmsg, sname + (p_tid - 100) * 64);
                     append_text(@bmsg, "' (");
                     append_int(@bmsg, ssize[p_tid - 100]);
                     append_text(@bmsg, " bytes) by value; consider a pointer to avoid the copy");
@@ -3386,8 +3391,8 @@ void parse_function() {
             }
             add_local(@p_name, 0, ty_width, 8, ty_ptr);
             emit_param_store(nparams, loff[lcount - 1]);
-            if !p_own && ty_ptr != 0 && bpar_n < 16 { bpar_off[bpar_n] = loff[lcount - 1]; bpar_n += 1; }
-            if p_own { own_add(loff[lcount - 1], 0, 0); if f_idx >= 0 && f_declared < 16 { fpown[f_idx * 16 + f_declared] = 1; } }
+            if !p_own && ty_ptr != 0 && bpar_n < 128 { bpar_off[bpar_n] = loff[lcount - 1]; bpar_n += 1; }
+            if p_own { own_add(loff[lcount - 1], 0, 0); if f_idx >= 0 && f_declared < 128 { fpown[f_idx * 128 + f_declared] = 1; } }
             nparams += 1;
             f_declared += 1;
             if tok_is(",") {
@@ -3425,15 +3430,16 @@ void parse_function() {
     if abs_body_ok == 1 && tok_is(";") {
         // a virtual method without a body (always in an itf): a body that stops the program with a message is made here
         push_macro("{ throw \"a method without a body was called\"; }");
+        abs_semi = 1;
         next();
     }
     if pass_no >= 2 && f_self >= 0 && f_self < scount && svcnt[f_self] > 0 && tok_is("{") {
-        i64 dl = str_len(@d_fname);
+        i64 dl = str_len(d_fname);
         if dl > 6 && d_fname[dl - 1] == 't' && d_fname[dl - 2] == 'i' && d_fname[dl - 3] == 'n' && d_fname[dl - 4] == 'i' && d_fname[dl - 5] == '_' && d_fname[dl - 6] == '_' {
             // init of a struct with virtual methods: its first statement sets the pointer to the table of the methods
             char inj[300];
             str_copy(@inj, "{ self.__vt = (int)@__vtab_", 40);
-            append_text(@inj, @sname + f_self * 64);
+            append_text(@inj, sname + f_self * 64);
             append_text(@inj, "; ");
             push_macro(@inj);
             next();
@@ -3446,7 +3452,7 @@ void parse_function() {
     own_free_from(0, 1);                 // what the parameters own (the body's own variables were given back at its end)
     if hint_len > 0 && hint_len < 16383 {
         emit_str(";H ");
-        emit_str(@hint_buf);
+        emit_str(hint_buf);
         emit_nl();
     }
     if fvoid[f_idx] == 0 && cur_is_main == 0 && fn_returns == 1 && stmt_ends == 0 && in_lambda == 0 && pass_no >= 2 {
@@ -3456,7 +3462,7 @@ void parse_function() {
         err_ls = fn_ls;
         char em[200];
         str_copy(@em, "function '", 200);
-        append_text(@em, @d_fname);
+        append_text(@em, d_fname);
         append_text(@em, "' can reach its end without returning a value (add a return at the end, or an else branch)");
         die(@em);
     }
@@ -3467,7 +3473,7 @@ void parse_function() {
         err_ls = fn_ls;
         char rm[200];
         str_copy(@rm, "function '", 200);
-        append_text(@rm, @d_fname);
+        append_text(@rm, d_fname);
         append_text(@rm, "' must return a value but has no return statement (make it void, or return something)");
         if pass_no >= 2 { die(@rm); }
     }
@@ -3643,7 +3649,7 @@ void parse_global(char^ name) {
                 i64 gl_at = gl_off + gl_i * gl_es;
                 if cf_flag == 1 {
                     if g_tid != 91 { die("a float constant needs a double array"); }
-                    if gfi_count >= 4096 { die("too many global float initializers"); }
+                    if gfi_count >= 4096 * tbl_mult { die("too many global float initializers"); }
                     if pass_no >= 2 {
                         gfi_off[gfi_count] = gl_at;
                         gfi_mant[gfi_count] = cf_mant;
@@ -3683,7 +3689,7 @@ void parse_global(char^ name) {
             expect(";");
         }
         if g_elem >= 16 && g_str == 0 && pass_no >= 2 && struct_has_init(g_elem - 16) {
-            if gsi_count >= 4096 { die("too many global structs with init()"); }
+            if gsi_count >= 4096 * tbl_mult { die("too many global structs with init()"); }
             gsi_off[gsi_count] = goff[gcount - 1];
             gsi_s[gsi_count] = g_elem - 16;
             gsi_n[gsi_count] = g_count;
@@ -3715,7 +3721,7 @@ void parse_global(char^ name) {
         warn_static_only(g_width - 16);
         add_global(name, 0, g_width, ssize[g_width - 16], 0);
         if pass_no >= 2 && struct_has_init(g_width - 16) {
-            if gsi_count >= 4096 { die("too many global structs with init()"); }
+            if gsi_count >= 4096 * tbl_mult { die("too many global structs with init()"); }
             gsi_off[gsi_count] = goff[gcount - 1];
             gsi_s[gsi_count] = g_width - 16;
             gsi_n[gsi_count] = 1;
@@ -3730,7 +3736,7 @@ void parse_global(char^ name) {
         i64 value = parse_const();
         if cf_flag == 1 {
             if g_tid != 90 && g_tid != 91 { die("a float constant needs a float or double variable"); }
-            if gfi_count >= 4096 { die("too many global float initializers"); }
+            if gfi_count >= 4096 * tbl_mult { die("too many global float initializers"); }
             if pass_no >= 2 {
                 gfi_off[gfi_count] = goff[gcount - 1];
                 gfi_mant[gfi_count] = cf_mant;
@@ -3755,6 +3761,79 @@ void parse_global(char^ name) {
     expect(";");
 }
 
+// impl Name for Type { methods }  (spec 138 A3): the interface Name is added to a struct that exists already; the methods are plain methods of that struct
+// (written here instead of inside it). A call through a bound of a generic (`T largest<T impl Name>`) is static; a pointer `Name^` to it is NOT possible,
+// because the table of the methods is made with the struct (write `struct Type impl Name` for that).
+i64^ imp_ty;                         // the struct and the interface of each `impl ... for ...` (spec 138)
+i64^ imp_it;
+i64 imp_count;
+
+bool type_has_itf(i64 sd, i64 ib) {
+    if sparent[sd] > 0 && sparent[sd] - 1 == ib && sitf[ib] == 1 { return true; }
+    i64 k = 0;
+    while k < imp_count {
+        if imp_ty[k] == sd && imp_it[k] == ib { return true; }
+        k += 1;
+    }
+    return false;
+}
+
+void parse_impl_for() {
+    next();                              // impl
+    if tok_kind != T_IDENT { die("the name of an interface was expected after impl"); }
+    i64 ib = find_struct(tok_text);
+    if ib < 0 || sitf[ib] == 0 { die_help("impl names an interface (itf) that is not known here", "write the itf before it:  itf Shape { double area(self); }"); }
+    next();
+    if !tok_is("for") { die_help("for was expected after the name of the interface", "write  impl Shape for Circle { ... }"); }
+    next();
+    if tok_kind != T_IDENT { die("the name of a struct was expected after for"); }
+    i64 sd = find_struct(tok_text);
+    if sd < 0 { die_help("impl ... for: this type is not a struct that is known here", "only a struct can get an interface this way for now (a number type cannot yet); write the struct before it"); }
+    if sitf[sd] == 1 { die("an interface cannot get an interface"); }
+    next();
+    expect("{");
+    while !tok_is("}") {
+        if tok_kind == T_EOF { die_help("} expected", "a '{' was opened and is not closed; check the braces above this place"); }
+        i64 is_static = 0;
+        if tok_is("static") { is_static = 1; next(); }
+        if tok_kind == T_IDENT && tok_is("fn") && lambda_fn_ahead_name() { str_copy(tok_text, "i32", 8); }
+        else if tok_kind == T_IDENT && tok_is("fnv") && lambda_fn_ahead_name() { str_copy(tok_text, "void", 8); }
+        else if tok_kind == T_IDENT && tok_is("fnf") && lambda_fn_ahead_name() { str_copy(tok_text, "float", 8); }
+        else if tok_kind == T_IDENT && tok_is("fnd") && lambda_fn_ahead_name() { str_copy(tok_text, "double", 8); }
+        parse_type();
+        if tok_kind != T_IDENT { die_help("the name of a method was expected", "write the type, the name and the parameters:  double area(self) { ... }"); }
+        char m_name[256];
+        str_copy(@m_name, tok_text, 256);
+        next();
+        if !tok_is("(") { die_help("a method was expected: ( after the name", "an impl block holds methods only (no fields)"); }
+        str_copy(d_fname, sname + sd * 64, 64);
+        str_copy(d_fname + str_len(d_fname), "__", 4);
+        str_copy(d_fname + str_len(d_fname), @m_name, 100);
+        fn_self_struct = sd;
+        if is_static == 1 { fn_self_struct = 0 - 1; }
+        parse_function();
+    }
+    expect("}");
+    accept(";");
+    if pass_no == 1 {
+        if imp_count >= 1024 { die("too many impl ... for blocks (1024 at most)"); }
+        imp_ty[imp_count] = sd;
+        imp_it[imp_count] = ib;
+        imp_count += 1;
+    }
+    if pass_no >= 2 {
+        i64 ik = 0;
+        while ik < svcnt[ib] {
+            char imn[160];
+            str_copy(@imn, sname + sd * 64, 64);
+            append_text(@imn, "__");
+            append_text(@imn, svname + (ib * 32 + ik) * 64);
+            if find_func(@imn) < 0 { die_name("this impl does not write a method of its interface (a default method of the itf is used by `struct X impl Name` only, for now: write every method here)", svname + (ib * 32 + ik) * 64); }
+            ik += 1;
+        }
+    }
+}
+
 // struct Name { TYPE field; TYPE field[N]; [static] RET method([self,] params) { ... } }
 i64 st_packed = 0;                   // 1 while a `packed struct` is read: no filling between the fields, the size is the sum (spec 133)
 
@@ -3763,12 +3842,12 @@ void parse_struct() {
     if tok_is("itf") { is_itf = 1; }
     next();                              // "struct" or "itf"
     if tok_kind != T_IDENT { die("a struct name was expected"); }
-    i64 sd = find_struct(@tok_text);
+    i64 sd = find_struct(tok_text);
     if pass_no == 1 {
-        if sd >= 0 { die_name("this struct already exists", @tok_text); }
-        if scount >= 256 { die("too many structs (256 at most, generic instances count)"); }
+        if sd >= 0 { die_name("this struct already exists", tok_text); }
+        if scount >= 384 { die_help("too many structs (384 at most; the instances of generic structs count)", "the codes that tell the type of a value hold a struct number below 400: the limit is lifted when the codes are made wider (docs/plan-parts.md L2b)"); }
         sd = scount;
-        str_copy(@sname + sd * 64, @tok_text, 64);
+        str_copy(sname + sd * 64, tok_text, 64);
         sfirst[sd] = fldcount;
         snf[sd] = 0;
         ssize[sd] = 8;
@@ -3785,7 +3864,7 @@ void parse_struct() {
         // struct Dog : Animal { ... }: the fields of the base come first (the same places), then the fields of Dog; a Dog uses the methods of the base
         next();
         if tok_kind != T_IDENT { die_help("the name of the base struct was expected after the colon", "write struct Dog : Animal { ... }"); }
-        i64 bs = find_struct(@tok_text);
+        i64 bs = find_struct(tok_text);
         if bs < 0 { die_help("the base struct is not known here", "the base struct must be written before the struct that inherits from it"); }
         if bs == sd { die("a struct cannot inherit from itself"); }
         if via_impl == 1 && sitf[bs] == 0 { die_help("impl names an interface (itf), and this is a struct", "declare it with itf, or write struct Dog : Base"); }
@@ -3794,9 +3873,9 @@ void parse_struct() {
             i64 bi = sfirst[bs];
             i64 bend = sfirst[bs] + snf[bs];
             while bi < bend {
-                if fldcount >= 8192 { die("too many struct fields"); }
+                if fldcount >= 8192 * tbl_mult { die("too many struct fields"); }
                 i64 dx = fldcount;
-                str_copy(@fldname + dx * 64, @fldname + bi * 64, 64);
+                str_copy(fldname + dx * 64, fldname + bi * 64, 64);
                 fldcode[dx] = fldcode[bi];
                 fldoff[dx] = fldoff[bi];
                 fldkind[dx] = fldkind[bi];
@@ -3818,7 +3897,7 @@ void parse_struct() {
             svcnt[sd] = svcnt[bs];
             i64 vk = 0;
             while vk < svcnt[bs] {
-                str_copy(@svname + (sd * 32 + vk) * 64, @svname + (bs * 32 + vk) * 64, 64);
+                str_copy(svname + (sd * 32 + vk) * 64, svname + (bs * 32 + vk) * 64, 64);
                 vk += 1;
             }
         }
@@ -3830,7 +3909,7 @@ void parse_struct() {
         // the table of the virtual methods of this struct is a global array (filled when the program starts)
         char vtn[80];
         str_copy(@vtn, "__vtab_", 16);
-        append_text(@vtn, @sname + sd * 64);
+        append_text(@vtn, sname + sd * 64);
         ty_tid = 0;
         ty_dyn = 0;
         add_global(@vtn, 1, 8, svcnt[sd] * 8, 0);
@@ -3853,14 +3932,14 @@ void parse_struct() {
             next();
         }
         // `fn name(...)` returns int and `fnv name(...)` returns nothing in a struct too (docs/syntax-design.md 111); a field or a method that is called fn / fnv is not touched when no ( follows
-        if tok_kind == T_IDENT && tok_is("fn") && lambda_fn_ahead_name() { str_copy(@tok_text, "i32", 8); }
-        else if tok_kind == T_IDENT && tok_is("fnv") && lambda_fn_ahead_name() { str_copy(@tok_text, "void", 8); }
-        else if tok_kind == T_IDENT && tok_is("fnf") && lambda_fn_ahead_name() { str_copy(@tok_text, "float", 8); }
-        else if tok_kind == T_IDENT && tok_is("fnd") && lambda_fn_ahead_name() { str_copy(@tok_text, "double", 8); }
+        if tok_kind == T_IDENT && tok_is("fn") && lambda_fn_ahead_name() { str_copy(tok_text, "i32", 8); }
+        else if tok_kind == T_IDENT && tok_is("fnv") && lambda_fn_ahead_name() { str_copy(tok_text, "void", 8); }
+        else if tok_kind == T_IDENT && tok_is("fnf") && lambda_fn_ahead_name() { str_copy(tok_text, "float", 8); }
+        else if tok_kind == T_IDENT && tok_is("fnd") && lambda_fn_ahead_name() { str_copy(tok_text, "double", 8); }
         parse_type();
         if tok_kind != T_IDENT { die_help("a field or method name was expected", "write the name after the dot"); }
         char m_name[256];
-        str_copy(@m_name, @tok_text, 256);
+        str_copy(@m_name, tok_text, 256);
         i64 f_code = ty_elem;
         i64 f_wid = ty_width;
         i64 f_ptr = ty_ptr;
@@ -3880,10 +3959,10 @@ void parse_struct() {
                 if svcnt[sd] >= 32 { die("a struct can have 32 virtual methods at most"); }
                 if svoff[sd] == 0 {
                     // the first virtual method of the family: the pointer to the table of the methods is a hidden field (8 bytes) here
-                    if fldcount >= 8192 { die("too many struct fields"); }
+                    if fldcount >= 8192 * tbl_mult { die("too many struct fields"); }
                     off = (off + 7) / 8 * 8;
                     i64 vx = fldcount;
-                    str_copy(@fldname + vx * 64, "__vt", 64);
+                    str_copy(fldname + vx * 64, "__vt", 64);
                     fldcode[vx] = 8;
                     fldoff[vx] = off;
                     fldkind[vx] = 0;
@@ -3899,18 +3978,23 @@ void parse_struct() {
                     fldcount += 1;
                     snf[sd] += 1;
                 }
-                str_copy(@svname + (sd * 32 + svcnt[sd]) * 64, @m_name, 64);
+                str_copy(svname + (sd * 32 + svcnt[sd]) * 64, @m_name, 64);
                 svcnt[sd] += 1;
             }
         }
         if tok_is("(") {
-            str_copy(@d_fname, @sname + sd * 64, 64);
-            str_copy(@d_fname + str_len(@d_fname), "__", 4);
-            str_copy(@d_fname + str_len(@d_fname), @m_name, 100);
+            str_copy(d_fname, sname + sd * 64, 64);
+            str_copy(d_fname + str_len(d_fname), "__", 4);
+            str_copy(d_fname + str_len(d_fname), @m_name, 100);
             fn_self_struct = sd;
             if is_static == 1 { fn_self_struct = 0 - 1; }
             if is_virtual == 1 { abs_body_ok = 1; }
+            abs_semi = 0;
             parse_function();
+            if abs_semi == 0 && is_itf == 1 && is_virtual == 1 {
+                i64 sl = virt_slot(sd, @m_name);
+                if sl >= 0 { svbody[sd * 32 + sl] = 1; }          // a default method: the body is in the itf
+            }
             abs_body_ok = 0;
             continue;
         }
@@ -3932,7 +4016,7 @@ void parse_struct() {
         }
         expect(";");
         if pass_no == 1 {
-            if fldcount >= 8192 { die("too many struct fields"); }
+            if fldcount >= 8192 * tbl_mult { die("too many struct fields"); }
             i64 f_size = size_of(f_store);
             i64 f_align = f_size;
             if f_store >= 16 || f_align > 8 { f_align = 8; }
@@ -3940,7 +4024,7 @@ void parse_struct() {
             if st_packed == 1 { f_align = 1; }
             off = (off + f_align - 1) / f_align * f_align;
             i64 fx = fldcount;
-            str_copy(@fldname + fx * 64, @m_name, 64);
+            str_copy(fldname + fx * 64, @m_name, 64);
             fldcode[fx] = f_store;
             if f_kind == 0 && f_ptr == 0 && f_wid == 8 && f_tid != 1 { fldcode[fx] = 8; }       // a bool field stays one byte (code 3): it was read and written with 8 bytes over its neighbours
             fldoff[fx] = off;
@@ -3969,19 +4053,19 @@ void parse_struct() {
     accept(";");
     if pass_no >= 2 && svcnt[sd] > 0 && sitf[sd] == 0 {
         char vin[80];
-        str_copy(@vin, @sname + sd * 64, 64);
+        str_copy(@vin, sname + sd * 64, 64);
         append_text(@vin, "__init");
-        if find_func(@vin) < 0 { die_name("a struct with virtual methods needs a method  void init(self) { }  (it sets the pointer to the table of the methods; a derived struct needs its own)", @sname + sd * 64); }
+        if find_func(@vin) < 0 { die_name("a struct with virtual methods needs a method  void init(self) { }  (it sets the pointer to the table of the methods; a derived struct needs its own)", sname + sd * 64); }
     }
     if pass_no >= 2 && sitf[sd] == 0 && sparent[sd] > 0 && sitf[sparent[sd] - 1] == 1 {
         // struct Dog impl Speaker: every method of the interface must be written
         i64 ik = 0;
         while ik < svcnt[sd] {
             char imn[160];
-            str_copy(@imn, @sname + sd * 64, 64);
+            str_copy(@imn, sname + sd * 64, 64);
             append_text(@imn, "__");
-            append_text(@imn, @svname + (sd * 32 + ik) * 64);
-            if find_func(@imn) < 0 { die_name("this struct does not write a method of its interface", @svname + (sd * 32 + ik) * 64); }
+            append_text(@imn, svname + (sd * 32 + ik) * 64);
+            if find_func(@imn) < 0 && svbody[(sparent[sd] - 1) * 32 + ik] == 0 { die_name("this struct does not write a method of its interface", svname + (sd * 32 + ik) * 64); }
             ik += 1;
         }
     }
@@ -3995,10 +4079,10 @@ void parse_struct() {
 // -layout FILE has one line for each section:   section .name at ADDRESS      (# starts a comment; the number is decimal or 0x...)
 // A variable written as  section(".name") int x;  gets the next place of that section (its address is fixed like `int x @ ADDRESS;`, nothing is loaded:
 // it has no start value). Not built yet: `after .other` and `align` in the layout file, and `section` for functions (they need the assembler to write several parts).
-char lay_buf[16384];
-char lay_name[512];                 // 16 sections, 32 bytes each
-i64 lay_addr[16];
-i64 lay_cur[16];                    // the next free address of each section
+char^ lay_buf;
+char^ lay_name;                 // 16 sections, 32 bytes each
+i64^ lay_addr;
+i64^ lay_cur;                    // the next free address of each section
 i64 lay_n;
 i64 lay_loaded;
 
@@ -4026,9 +4110,9 @@ i64 lay_num(i64 p, i64 e) {
     return v;
 }
 
-i64 lay_has_at[16];
-i64 lay_after[16];                  // index + 1 of the section named after `after`, 0 = none
-i64 lay_alignv[16];
+i64^ lay_has_at;
+i64^ lay_after;                  // index + 1 of the section named after `after`, 0 = none
+i64^ lay_alignv;
 
 // is the text lay_buf[ws..we) the word w?
 bool lay_is(i64 ws, i64 we, char^ w) {
@@ -4054,7 +4138,7 @@ i64 lay_find_n(i64 ws, i64 we) {
 void layout_load() {
     lay_loaded = 1;
     if x_layout == null { die_help("section(\"name\") needs a layout file", "give the addresses of the sections with  -layout FILE  (a line: section .name at 0x40000000)"); }
-    i64 n = read_file(x_layout, @lay_buf, 16383);
+    i64 n = read_file(x_layout, lay_buf, 16383);
     if n < 0 { die("-layout: the file cannot be read"); }
     lay_buf[n] = 10;
     i64 p = 0;
@@ -4110,7 +4194,7 @@ i64 section_place(i64 size, i64 al) {
     if lay_loaded == 0 { layout_load(); }
     i64 i = 0;
     while i < lay_n {
-        if str_eq(@lay_name[i * 32], @sec_want) {
+        if str_eq((lay_name + (i * 32)), sec_want) {
             if lay_has_at[i] == 0 { die_help("a variable is in a section that has no address", "a section of variables needs  at ADDRESS  in the layout file (after is for the code of functions)"); }
             i64 a = lay_cur[i];
             if al < 1 { al = 1; }
@@ -4134,7 +4218,7 @@ void parse_top_item() {
     fn_export = 0;
     fn_local = 0;
     sec_want[0] = 0;
-    while tok_is("section") && lc(0) == '(' { next(); next(); if tok_kind != T_STR || tok_str_len < 1 || tok_str_len > 31 { die("section(\"name\") takes a name of 1 to 31 characters"); } str_copy(@sec_want, @tok_str, 32); next(); if !tok_is(")") { die(") expected after section(\"name\""); } next(); }
+    while tok_is("section") && lc(0) == '(' { next(); next(); if tok_kind != T_STR || tok_str_len < 1 || tok_str_len > 31 { die("section(\"name\") takes a name of 1 to 31 characters"); } str_copy(sec_want, tok_str, 32); next(); if !tok_is(")") { die(") expected after section(\"name\""); } next(); }
     while tok_is("naked") || tok_is("noreturn") || tok_is("interrupt") || tok_is("isr") || tok_is("align") || tok_is("export") || tok_is("local") {
         if tok_is("export") { fn_export = 1; }
         else if tok_is("local") { fn_local = 1; }
@@ -4152,13 +4236,13 @@ void parse_top_item() {
         next();
     }
     // Jex (docs/syntax-design.md 111): `fn name(...)` returns int, `fnv name(...)` returns nothing; only where a function can start
-    if tok_kind == T_IDENT && tok_is("fn") { str_copy(@tok_text, "i32", 8); }
-    else if tok_kind == T_IDENT && tok_is("fnv") { str_copy(@tok_text, "void", 8); }
-    else if tok_kind == T_IDENT && tok_is("fnf") { str_copy(@tok_text, "float", 8); }
-    else if tok_kind == T_IDENT && tok_is("fnd") { str_copy(@tok_text, "double", 8); }
+    if tok_kind == T_IDENT && tok_is("fn") { str_copy(tok_text, "i32", 8); }
+    else if tok_kind == T_IDENT && tok_is("fnv") { str_copy(tok_text, "void", 8); }
+    else if tok_kind == T_IDENT && tok_is("fnf") { str_copy(tok_text, "float", 8); }
+    else if tok_kind == T_IDENT && tok_is("fnd") { str_copy(tok_text, "double", 8); }
     parse_type();
     if tok_kind != T_IDENT { die_found("the name of the function", "write the name after the return type:  int name(...) { ... }"); }
-    str_copy(@d_fname, @tok_text, 256);
+    str_copy(d_fname, tok_text, 256);
     next();
     if tok_is("(") {
         parse_function();
@@ -4181,7 +4265,7 @@ void parse_top_item() {
         while lc(sg_k) != ';' && lc(sg_k) != 0 { if lc(sg_k) == '=' && lc(sg_k + 1) != '=' { die_help("a variable in a section has no start value", "a section is not loaded: write the value in a function"); } sg_k += 1; }
         i64 sg_saved = gl_bytes;
         i64 sg_n0 = gcount;
-        parse_global(@d_fname);
+        parse_global(d_fname);
         i64 sg_delta = gl_bytes - sg_saved;
         gl_bytes = sg_saved;
         i64 sg_gi = sg_n0;
@@ -4197,7 +4281,7 @@ void parse_top_item() {
         return;
     }
     if sg_align != 0 { gl_bytes = (gl_bytes + sg_align - 1) / sg_align * sg_align; }       // align(N) before a variable: its place in the global area starts at a multiple of N
-    parse_global(@d_fname);
+    parse_global(d_fname);
 }
 
 // one top-level item (generic declarations and the instances an item needs are handled first)
@@ -4206,13 +4290,13 @@ bool top_statement_follows() {
     if tok_kind != T_IDENT { return false; }
     if tok_is("while") || tok_is("if") || tok_is("for") || tok_is("loop") || tok_is("switch") || tok_is("return") || tok_is("break") || tok_is("continue") { return true; }
     if tok_is("cout") || tok_is("cerr") || tok_is("cin") || tok_is("coutf") || tok_is("cinf") || tok_is("defer") || tok_is("try") || tok_is("throw") { return true; }
-    if find_struct(@tok_text) >= 0 || find_enum(@tok_text) >= 0 || at_type() { return false; }
+    if find_struct(tok_text) >= 0 || find_enum(tok_text) >= 0 || at_type() { return false; }
     // a name that is not a type, then = or ( : an assignment or a call
     i64 k = 0;
     while lc(k) == ' ' || lc(k) == 9 { k += 1; }
     i64 c = lc(k);
     if c == '=' && lc(k + 1) != '=' { return true; }
-    if c == '(' { return find_func(@tok_text) >= 0 || lookup_var(@tok_text); }
+    if c == '(' { return find_func(tok_text) >= 0 || lookup_var(tok_text); }
     if (c == '+' || c == '-') && lc(k + 1) == c { return true; }
     return false;
 }
@@ -4229,6 +4313,8 @@ void parse_one_item() {
         if !tok_is("struct") { die_help("packed must be followed by struct", "write packed struct Name { ... }"); }
         st_packed = 1;
         parse_struct();
+    } else if tok_is("impl") && is_letter(lc_after_space_lex()) {
+        parse_impl_for();
     } else if tok_is("struct") || tok_is("itf") {
         parse_struct();
     } else if tok_is("using") {
@@ -4244,8 +4330,8 @@ void parse_one_item() {
         next();
         expect(".");
         if tok_kind != T_IDENT { die("a name was expected after _.  (_.name { ... })"); }
-        str_copy(@d_fname, "__blk_", 256);
-        append_text(@d_fname, @tok_text);
+        str_copy(d_fname, "__blk_", 256);
+        append_text(d_fname, tok_text);
         next();
         if !tok_is("{") { die("{ was expected after _.name"); }
         ty_void = 1; ty_ptr = 0; ty_dyn = 0; ty_tid = 0; ty_elem = 0;
@@ -4278,6 +4364,7 @@ void parse_program() {
                 bad = true;
             }
             if bad {
+                gen_pending_busy = 0;                    // an error inside an instance leaves the loop of gen_pending
                 cur_in_func = 0;
                 loop_depth = 0;
                 try_depth = 0;
@@ -4319,7 +4406,7 @@ void emit_divzero_helper() {
 }
 
 // SIGSEGV (a null pointer, or a stack that ran out): say so and stop (the handler runs on its own stack)
-char segv_text[192];
+char^ segv_text;
 // writes  text  and the value that the line `load` puts in x5, as 16 hexadecimal digits and a newline, to the standard error
 void emit_segv_hex(char^ text, i64 n, char^ load, i64 k) {
     emit_text_chunks(text, n);
@@ -4369,9 +4456,9 @@ void emit_segv_hex(char^ text, i64 n, char^ load, i64 k) {
 }
 
 void emit_segv_handler() {
-    str_copy(@segv_text, "runtime error: segmentation fault (null pointer, stack overflow, or a write to read-only data)\n", 120);
-    if opt_debug == 1 { str_copy(@segv_text, "runtime error: segmentation fault (null pointer, stack overflow, a memory block used after free or past its end, or a write to read-only data)\n", 190); }
-    i64 n = str_len(@segv_text);
+    str_copy(segv_text, "runtime error: segmentation fault (null pointer, stack overflow, or a write to read-only data)\n", 120);
+    if opt_debug == 1 { str_copy(segv_text, "runtime error: segmentation fault (null pointer, stack overflow, a memory block used after free or past its end, or a write to read-only data)\n", 190); }
+    i64 n = str_len(segv_text);
     emit_line("j2k_segv:");
     emit_line("sub sp, sp, #128");
     emit_line("mov x20, x1");                  // the siginfo and the saved state (SA_SIGINFO)
@@ -4386,9 +4473,9 @@ void emit_segv_handler() {
     emit_line("mov x9, 131072");
     emit_line("cmp x7, x9");
     emit_line("b.hs j2k_segv_plain");
-    str_copy(@segv_text, "runtime error: stack overflow (a function calls itself too deep, or an array on the stack is too big)\n", 120);
-    i64 n2 = str_len(@segv_text);
-    emit_text_chunks(@segv_text, n2);
+    str_copy(segv_text, "runtime error: stack overflow (a function calls itself too deep, or an array on the stack is too big)\n", 120);
+    i64 n2 = str_len(segv_text);
+    emit_text_chunks(segv_text, n2);
     emit_line("mov x0, 2");
     emit_line("add x1, sp, #0");
     emit_str("mov x2, ");
@@ -4398,10 +4485,10 @@ void emit_segv_handler() {
     emit_line("svc 0");
     emit_line("b j2k_segv_tail");
     emit_line("j2k_segv_plain:");
-    str_copy(@segv_text, "runtime error: segmentation fault (null pointer, or a write to read-only data)\n", 120);
-    if opt_debug == 1 { str_copy(@segv_text, "runtime error: segmentation fault (null pointer, a memory block used after free or past its end, or a write to read-only data)\n", 160); }
-    n = str_len(@segv_text);
-    emit_text_chunks(@segv_text, n);
+    str_copy(segv_text, "runtime error: segmentation fault (null pointer, or a write to read-only data)\n", 120);
+    if opt_debug == 1 { str_copy(segv_text, "runtime error: segmentation fault (null pointer, a memory block used after free or past its end, or a write to read-only data)\n", 160); }
+    n = str_len(segv_text);
+    emit_text_chunks(segv_text, n);
     emit_line("mov x0, 2");
     emit_line("add x1, sp, #0");
     emit_str("mov x2, ");
@@ -4441,12 +4528,12 @@ void emit_vtable_fill() {
         if svcnt[vts] > 0 {
             char vtn[80];
             str_copy(@vtn, "__vtab_", 16);
-            append_text(@vtn, @sname + vts * 64);
+            append_text(@vtn, sname + vts * 64);
             i64 vg = find_global(@vtn);
             i64 vk = 0;
             while vg >= 0 && vk < svcnt[vts] {
                 char vfull[128];
-                i64 vf = find_method_in(vts, @svname + (vts * 32 + vk) * 64, @vfull);
+                i64 vf = find_method_in(vts, svname + (vts * 32 + vk) * 64, @vfull);
                 if vf >= 0 {
                     emit_str("adr x9, ");
                     emit_line(@vfull);
@@ -4509,7 +4596,7 @@ void emit_global_init() {
         while gi_n < gsi_n[gi_k] {
             ins_n("add x0, x28, #", gsi_off[gi_k] + gi_n * ssize[gsi_s[gi_k]]);
             emit_str("bl ");
-            emit_str(@sname + gsi_s[gi_k] * 64);
+            emit_str(sname + gsi_s[gi_k] * 64);
             emit_line("__init");
             gi_n += 1;
         }
@@ -4562,7 +4649,7 @@ void emit_lib_stub() {
     i64 k = 0;
     while k < fcount {
         if fexport[k] == 1 && freach[k] == 1 {
-            char^ en = @fname + k * 64;
+            char^ en = fname + k * 64;
             if fnpar[k] > 8 { die_name("an export function takes 8 parameters at most", en); }
             i64 ci = 0;
             i64 cf = 0;
@@ -4637,13 +4724,13 @@ void emit_lib_stub() {
 void tg_check_reach() {
     i64 e = 0;
     while e < edge_count {
-        char^ to = @edge_to + e * 64;
+        char^ to = edge_to + e * 64;
         if str_eq(to, "__thread_start") || str_eq(to, "j2k_thread_start") {
             i64 f = edge_from[e];
             if f >= 0 && f < fcount && fbuiltin[f] == 0 {
                 char msg[200];
                 str_copy(@msg, "the function ", 200);
-                append_text(@msg, @fname + f * 64);
+                append_text(@msg, fname + f * 64);
                 append_text(@msg, " of a #target program starts a thread");
                 die_help(@msg, "the machine has one core and no scheduler: tasks are written by the kernel (see docs/BARE.md)");
             }
@@ -4904,7 +4991,7 @@ void emit_stub_tail() {
         i64 ft_i = 0;
         while ft_i < ft_count {
             emit_str(".quad ");
-            emit_line(@ft_names + ft_i * 64);
+            emit_line(ft_names + ft_i * 64);
             emit_str(".quad j2k_fs");
             emit_int(ft_i);
             emit_nl();
@@ -4918,7 +5005,7 @@ void emit_stub_tail() {
             emit_int(ft_i);
             emit_line(":");
             emit_str(".asciz \"");
-            emit_str(@ft_names + ft_i * 64);
+            emit_str(ft_names + ft_i * 64);
             emit_line("\"");
             ft_i += 1;
         }
@@ -5124,7 +5211,7 @@ void emit_fprint_helper() {
 }
 
 // text of the bounds error, written before the size
-char oob_text[64];
+char^ oob_text;
 i64 oob_len;
 
 // store `text` (len bytes) at the stack pointer, 8 bytes at a time
@@ -5145,13 +5232,13 @@ void emit_text_chunks(char^ text, i64 len) {
 }
 
 void emit_oob_chunks() {
-    emit_text_chunks(@oob_text, oob_len);
+    emit_text_chunks(oob_text, oob_len);
 }
 
 // -d : the routine that reports an index out of range (x1 = the array size)
 void emit_oob_helper() {
-    str_copy(@oob_text, "runtime error: index out of bounds, array size is ", 64);
-    oob_len = str_len(@oob_text);
+    str_copy(oob_text, "runtime error: index out of bounds, array size is ", 64);
+    oob_len = str_len(oob_text);
     emit_line("j2k_oob:");
     emit_line("sub sp, sp, #16");
     emit_line("stp x0, x1, [sp, #0]");
@@ -5199,15 +5286,15 @@ void emit_oob_helper() {
     emit_line("svc 0");
 }
 
-char exc_text[64];
+char^ exc_text;
 i64 exc_len;
 
 // try / throw: handler records live in the global block (depth at 80, thrown text at 72,
 // records of 3 words from 88); a throw restores sp and x29 of the try and returns again
 // to the instruction after its `bl j2k_try_enter`, now with x0 = 1
 void emit_exc_helper() {
-    str_copy(@exc_text, "uncaught exception: ", 64);
-    exc_len = str_len(@exc_text);
+    str_copy(exc_text, "uncaught exception: ", 64);
+    exc_len = str_len(exc_text);
     emit_line("j2k_try_enter:");
     emit_line("ldr x1, [x27, #8]");
     emit_line("cmp x1, 24");
@@ -5291,7 +5378,7 @@ void emit_exc_helper() {
     emit_line("add sp, sp, #16");
     emit_line("mov x6, x0");
     emit_line("sub sp, sp, #64");
-    emit_text_chunks(@exc_text, exc_len);
+    emit_text_chunks(exc_text, exc_len);
     emit_line("mov x0, 2");
     emit_line("add x1, sp, #0");
     emit_str("mov x2, ");
@@ -5414,4 +5501,44 @@ void emit_copy_helper() {
 
 bool in_func_stmt_ok() {
     return cur_in_func == 1;
+}
+
+// the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
+void tables_init_jc_stmt() {
+    imp_ty = (i64^)tbl_get((1024) * 8);
+    imp_it = (i64^)tbl_get((1024) * 8);
+    gfi_off = (i64^)tbl_get((4096) * 8);
+    gfi_mant = (i64^)tbl_get((4096) * 8);
+    gfi_exp = (i64^)tbl_get((4096) * 8);
+    gfi_neg = (i64^)tbl_get((4096) * 8);
+    gfi_f32 = (i64^)tbl_get((4096) * 8);
+    gsi_off = (i64^)tbl_get((4096) * 8);
+    gsi_s = (i64^)tbl_get((4096) * 8);
+    gsi_n = (i64^)tbl_get((4096) * 8);
+    xp_pos = (i64^)tbl_get((128) * 8);
+    xp_reg = (i64^)tbl_get((128) * 8);
+    cp_src = (i64^)tbl_get((8) * 8);
+    cp_dst = (i64^)tbl_get((8) * 8);
+    cp_size = (i64^)tbl_get((8) * 8);
+    cp_sidx = (i64^)tbl_get((8) * 8);
+    loop_own = (i64^)tbl_get((64) * 8);
+    loop_try = (i64^)tbl_get((64) * 8);
+    brk_stack = (i64^)tbl_get((64) * 8);
+    cont_stack = (i64^)tbl_get((64) * 8);
+    for_tmp = (char^)tbl_get((65536) * 1);
+    mt_buf = (char^)tbl_get((1048576) * 1);
+    ul_out = (char^)tbl_get((400) * 1);
+    nofree_warned = (i64^)tbl_get((2048) * 8);
+    d_fname = (char^)tbl_get((256) * 1);
+    ovr_names = (char^)tbl_get((2048) * 1);
+    lay_buf = (char^)tbl_get((16384) * 1);
+    lay_name = (char^)tbl_get((512) * 1);
+    lay_addr = (i64^)tbl_get((16) * 8);
+    lay_cur = (i64^)tbl_get((16) * 8);
+    lay_has_at = (i64^)tbl_get((16) * 8);
+    lay_after = (i64^)tbl_get((16) * 8);
+    lay_alignv = (i64^)tbl_get((16) * 8);
+    segv_text = (char^)tbl_get((192) * 1);
+    oob_text = (char^)tbl_get((64) * 1);
+    exc_text = (char^)tbl_get((64) * 1);
 }

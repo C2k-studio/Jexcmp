@@ -9,7 +9,7 @@
 //   cmp x0, A / mov x0, 1 / b.C L / mov x0, 0 / L: / cmp x0, 0 / b.eq|b.ne T     cmp x0, A / b.C' T   (a comparison used as a condition)
 //   b L / L:                                                the jump to the next line goes
 
-char peep_buf[16777216];      // as large as out_buf. It was 8 MB: the text of the compiler itself is 10 MB before the back end, and the copy wrote past the end of the buffer (the 'assembler could not read this line' bug of 2026-11-26)
+char^ peep_buf;      // as large as out_buf. It was 8 MB: the text of the compiler itself is 10 MB before the back end, and the copy wrote past the end of the buffer (the 'assembler could not read this line' bug of 2026-11-26)
 i64 peep_len;
 i64 peep_next;               // the index in out_buf of the line after the one that was just copied (for the rules that look ahead)
 
@@ -150,6 +150,139 @@ bool peep_next_free0() {
     return true;
 }
 
+// ---- is x0 dead from the line at p of out_buf on? Followed down the lines AND to the targets of the jumps (a rule that drops a write of x0 must
+// know that no path reads it: the register allocator may have taken the reload of a variable away because x0 holds it already after a compare,
+// so a line two places after a branch, or at its target, can read x0: `i += 1; if i < n && p[i] == c` with `add x0, x24, #1 / mov x24, x0 / cmp x0, x1 /
+// b.ge Lelse / ldr x1, [..] / ldrb x0, [x0, x1]`). 0: x0 is not mentioned in the line; 1: the line only writes x0; 2: the line reads x0 (or may).
+i64 peep_line_x0(i64 p, i64 q) {
+    i64 k = p;
+    while k < q && out_buf[k] != ' ' { k += 1; }
+    if k >= q { return 2 * peep_ret_or_call(p, q); }
+    i64 mn = k - p;
+    bool writer = false;
+    if mn == 3 && ((out_buf[p] == 'm' && out_buf[p + 1] == 'o' && out_buf[p + 2] == 'v') || (out_buf[p] == 'l' && out_buf[p + 1] == 'd' && out_buf[p + 2] == 'r') || (out_buf[p] == 'a' && out_buf[p + 1] == 'd' && out_buf[p + 2] == 'd') || (out_buf[p] == 's' && out_buf[p + 1] == 'u' && out_buf[p + 2] == 'b') || (out_buf[p] == 'm' && out_buf[p + 1] == 'u' && out_buf[p + 2] == 'l') || (out_buf[p] == 'a' && out_buf[p + 1] == 'n' && out_buf[p + 2] == 'd') || (out_buf[p] == 'o' && out_buf[p + 1] == 'r' && out_buf[p + 2] == 'r') || (out_buf[p] == 'e' && out_buf[p + 1] == 'o' && out_buf[p + 2] == 'r') || (out_buf[p] == 'l' && out_buf[p + 1] == 's' && out_buf[p + 2] == 'l') || (out_buf[p] == 'l' && out_buf[p + 1] == 's' && out_buf[p + 2] == 'r') || (out_buf[p] == 'a' && out_buf[p + 1] == 's' && out_buf[p + 2] == 'r') || (out_buf[p] == 'a' && out_buf[p + 1] == 'd' && out_buf[p + 2] == 'r')) { writer = true; }
+    if mn == 4 && out_buf[p] == 'l' && out_buf[p + 1] == 'd' && out_buf[p + 2] == 'r' && out_buf[p + 3] == 'b' { writer = true; }
+    if mn == 4 && out_buf[p] == 'l' && out_buf[p + 1] == 'd' && out_buf[p + 2] == 'r' && out_buf[p + 3] == 'h' { writer = true; }
+    if mn == 5 && out_buf[p] == 'l' && out_buf[p + 1] == 'd' && out_buf[p + 2] == 'r' && out_buf[p + 3] == 's' && out_buf[p + 4] == 'w' { writer = true; }
+    bool first0 = out_buf[k + 1] == 'x' && out_buf[k + 2] == '0' && out_buf[k + 3] == ',';
+    i64 from = k + 1;
+    if writer && first0 { from = k + 4; }
+    bool seen = false;
+    i64 r = from;
+    while r + 1 < q {
+        if out_buf[r] == 'x' && out_buf[r + 1] == '0' && !(out_buf[r + 2] >= '0' && out_buf[r + 2] <= '9') && !(r > p && out_buf[r - 1] >= '0' && out_buf[r - 1] <= '9') { seen = true; }
+        r += 1;
+    }
+    if seen { return 2; }
+    if writer && first0 { return 1; }
+    if !writer && !first0 {
+        // a call, a return and a system call read x0 (an argument, the result): the register is not free
+        if peep_ret_or_call(p, q) == 1 { return 2; }
+    }
+    if first0 { return 2; }                   // a line with x0 as first operand that is not a plain writer (cmp, str ...)
+    return 0;
+}
+
+// 1 for  bl / blr / ret / svc / br  (they read x0), 0 for the others
+i64 peep_ret_or_call(i64 p, i64 q) {
+    if q - p >= 2 && out_buf[p] == 'b' && out_buf[p + 1] == 'l' { return 1; }
+    if q - p >= 3 && out_buf[p] == 'r' && out_buf[p + 1] == 'e' && out_buf[p + 2] == 't' { return 1; }
+    if q - p >= 3 && out_buf[p] == 's' && out_buf[p + 1] == 'v' && out_buf[p + 2] == 'c' { return 1; }
+    if q - p >= 2 && out_buf[p] == 'b' && out_buf[p + 1] == 'r' { return 1; }
+    return 0;
+}
+
+// the start of the line "L<n>:" for the label named at out_buf[nm ..) (a name like L123), searched 300000 bytes after and before `near`; -1 when it is not there
+i64 peep_label_line(i64 nm, i64 near) {
+    i64 n = 0;
+    while out_buf[nm + n] != 10 && out_buf[nm + n] != ' ' && out_buf[nm + n] != ',' && n < 20 { n += 1; }
+    i64 lo = near - 300000;
+    if lo < 0 { lo = 0; }
+    i64 hi = near + 300000;
+    if hi > out_len { hi = out_len; }
+    i64 at = lo;
+    while at < hi {
+        // `at` is the start of a line
+        if out_buf[at] == 'L' {
+            i64 j = 0;
+            while j < n && out_buf[at + j] == out_buf[nm + j] { j += 1; }
+            if j == n && out_buf[at + n] == ':' { return at; }
+        }
+        while at < hi && out_buf[at] != 10 { at += 1; }
+        at += 1;
+    }
+    return 0 - 1;
+}
+
+// x0 is dead from the line at p on, on every path (fall through and the jumps): within `steps` lines, depth levels of conditional jumps
+bool peep_dead0(i64 p, i64 steps, i64 depth) {
+    while steps > 0 {
+        if p >= out_len { return true; }
+        i64 q = p;
+        while q < out_len && out_buf[q] != 10 { q += 1; }
+        steps -= 1;
+        if q == p || out_buf[p] == '.' || out_buf[q - 1] == ':' { p = q + 1; continue; }
+        // a jump: b L (follow it) or b.cc L / cbz xN, L / cbnz / tbz / tbnz (both ways)
+        if out_buf[p] == 'b' && out_buf[p + 1] == ' ' {
+            i64 t = peep_label_line(p + 2, p);
+            if t < 0 { return false; }
+            p = t;
+            continue;
+        }
+        bool cond = (out_buf[p] == 'b' && out_buf[p + 1] == '.') || (out_buf[p] == 'c' && out_buf[p + 1] == 'b') || (out_buf[p] == 't' && out_buf[p + 1] == 'b');
+        if cond {
+            if depth <= 0 { return false; }
+            i64 lq = q;
+            while lq > p && out_buf[lq - 1] != ' ' { lq -= 1; }
+            // cbz x0, L reads x0
+            if out_buf[p] != 'b' && peep_line_x0(p, lq - 1) == 2 { return false; }
+            i64 t2 = peep_label_line(lq, p);
+            if t2 < 0 { return false; }
+            if !peep_dead0(t2, steps, depth - 1) { return false; }
+            p = q + 1;
+            continue;
+        }
+        i64 m = peep_line_x0(p, q);
+        if m == 2 { return false; }
+        if m == 1 { return true; }
+        p = q + 1;
+    }
+    return false;
+}
+
+// is x0 dead after the b.cc line that was just copied (at l0 of peep_buf): on the next lines and at the target of the jump
+bool peep_x0_dead_after_branch(i64 l0) {
+    if peep_next >= out_len { return true; }
+    // the label of the jump: "b.lt L123"
+    i64 e = l0;
+    while peep_buf[e] != 10 && peep_buf[e] != ' ' { e += 1; }
+    if peep_buf[e] != ' ' { return false; }
+    i64 ls = e + 1;
+    i64 n = 0;
+    char lab[24];
+    while peep_buf[ls + n] != 10 && n < 20 { lab[n] = peep_buf[ls + n]; n += 1; }
+    lab[n] = 10;
+    if !peep_dead0(peep_next, 60, 3) { return false; }
+    // the target: search it in out_buf next to the next line (the label may be before or after)
+    i64 t = 0 - 1;
+    i64 lo = peep_next - 300000;
+    if lo < 0 { lo = 0; }
+    i64 hi = peep_next + 300000;
+    if hi > out_len { hi = out_len; }
+    i64 at = lo;
+    while at < hi {
+        if out_buf[at] == 'L' {
+            i64 j = 0;
+            while j < n && out_buf[at + j] == lab[j] { j += 1; }
+            if j == n && out_buf[at + n] == ':' { t = at; at = hi; }
+        }
+        while at < hi && out_buf[at] != 10 { at += 1; }
+        at += 1;
+    }
+    if t < 0 { return false; }
+    return peep_dead0(t, 60, 3);
+}
+
 // is there a register name x19 .. x25 at p?
 bool peep_isreg(i64 p) {
     i64 a = peep_buf[p];
@@ -213,7 +346,7 @@ bool peep_try() {
     // add x0, xK, #c / mov xK, x0 / (add/ldr/mov lines that do not touch x0 or xK) / cmp x0, A / b.cc L
     //   ->  add xK, xK, #c / (those lines) / cmp xK, A / b.cc L      (x0 is a temporary of the statement; nobody reads it after the compare)
     // (not with -d: a bounds check splits the statement, and the branch target still reads x0)
-    if opt_debug == 0 && (ir_opt & 2251799813685248) == 0 && peep_has(l0, "b.") && peep_next_free0() {
+    if opt_debug == 0 && (ir_opt & 2251799813685248) == 0 && peep_has(l0, "b.") && peep_next_free0() && peep_x0_dead_after_branch(l0) {
         i64 l1 = peep_start(1);
         if l1 >= 0 && peep_has(l1, "cmp x0, ") {
             i64 e1 = peep_end(l1);
@@ -344,9 +477,9 @@ bool peep_try() {
             if n >= 0 && n < 4096 {
                 // rewrite: the mov line becomes the instruction with the number
                 peep_len = l1;
-                if is_add { str_copy(@peep_buf + peep_len, "add x0, x0, #", 20); peep_len += 13; }
-                if is_sub { str_copy(@peep_buf + peep_len, "sub x0, x0, #", 20); peep_len += 13; }
-                if is_cmp { str_copy(@peep_buf + peep_len, "cmp x0, ", 20); peep_len += 8; }
+                if is_add { str_copy(peep_buf + peep_len, "add x0, x0, #", 20); peep_len += 13; }
+                if is_sub { str_copy(peep_buf + peep_len, "sub x0, x0, #", 20); peep_len += 13; }
+                if is_cmp { str_copy(peep_buf + peep_len, "cmp x0, ", 20); peep_len += 8; }
                 // the digits are still in place after the old line start: they were overwritten, so write the number again
                 char d[12];
                 i64 dn = 0;
@@ -396,7 +529,7 @@ bool peep_try() {
                     }
                     oper[14] = 0;
                     peep_len = l5;
-                    str_copy(@peep_buf + peep_len, "mov x1, x0\n", 20);
+                    str_copy(peep_buf + peep_len, "mov x1, x0\n", 20);
                     peep_len += 11;
                     peep_buf[peep_len] = 'l';
                     peep_buf[peep_len + 1] = 'd';
@@ -650,16 +783,16 @@ void peep_run() {
 //   b Lh / Lb: body / Lh: cmp A, B / b.!cc Lb / Lx:     (the same flow: the test is at the bottom, one jump less per turn).
 // Only the plain form is changed: the header is exactly two lines (cmp, b.cc to the exit) and the loop ends with  b Lh  right in front
 // of the exit label. Other jumps to Lh (a `continue`) land on the test at the bottom, which does the same as the header did.
-i64 rot_lpos[262144];        // the start of the line "L<n>:" (-1: none)
-i64 rot_lsemi[262144];       // the number of ';' lines before it
-i64 rot_hdr[262144];          // candidate + 1 for a header label
-i64 rot_cb[32768];           // the start of the line  b Lh
-i64 rot_ch[32768];           // Lh
-i64 rot_cx[32768];           // Lx
-i64 rot_cs[32768];           // the ';' lines before the jump
-i64 rot_cn[32768];           // the label number made for the body
-i64 rot_c1[32768];           // the start of the cmp line of the header
-i64 rot_c2[32768];           // the start of the  b.cc  line of the header
+i64^ rot_lpos;        // the start of the line "L<n>:" (-1: none)
+i64^ rot_lsemi;       // the number of ';' lines before it
+i64^ rot_hdr;          // candidate + 1 for a header label
+i64^ rot_cb;           // the start of the line  b Lh
+i64^ rot_ch;           // Lh
+i64^ rot_cx;           // Lx
+i64^ rot_cs;           // the ';' lines before the jump
+i64^ rot_cn;           // the label number made for the body
+i64^ rot_c1;           // the start of the cmp line of the header
+i64^ rot_c2;           // the start of the  b.cc  line of the header
 i64 rot_cnt;
 
 // the number in "L<digits>" at p (up to the end e, or a ':' ), -1 if the text is not that
@@ -781,4 +914,19 @@ void rot_run() {
         t += 1;
     }
     out_len = regs_len;
+}
+
+// the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
+void tables_init_jc_peep() {
+    peep_buf = (char^)tbl_get((16777216) * 1);
+    rot_lpos = (i64^)tbl_get((262144) * 8);
+    rot_lsemi = (i64^)tbl_get((262144) * 8);
+    rot_hdr = (i64^)tbl_get((262144) * 8);
+    rot_cb = (i64^)tbl_get((32768) * 8);
+    rot_ch = (i64^)tbl_get((32768) * 8);
+    rot_cx = (i64^)tbl_get((32768) * 8);
+    rot_cs = (i64^)tbl_get((32768) * 8);
+    rot_cn = (i64^)tbl_get((32768) * 8);
+    rot_c1 = (i64^)tbl_get((32768) * 8);
+    rot_c2 = (i64^)tbl_get((32768) * 8);
 }

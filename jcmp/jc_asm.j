@@ -6,18 +6,18 @@
 // Compile it with the assembly compiler:  Jcmp j2k_asm.jex j2k_asm.jasm
 // then assemble it with j2k_asm_v1 and compare its output to j2k_asm_v1's.
 
-char as_src[16777216];          // the .jasm text
+char^ as_src;          // the .jasm text
 i64 as_src_len;
 i64 as_ci;                      // cursor: index into src
 
-char as_code[8388608];          // machine code, 4 bytes per instruction
+char^ as_code;          // machine code, 4 bytes per instruction
 i64 as_pos;                     // bytes of code emitted so far (also the address)
 i64 as_pass;                    // 1: collect labels, 2: encode
 
-char as_lnames[8388608];        // label table: 131072 names x 64 bytes
-i64 as_laddr[131072];
+char^ as_lnames;        // label table: 131072 names x 64 bytes
+i64^ as_laddr;
 i64 as_label_count;
-char as_nbuf[64];               // the label name just read (zero padded)
+char^ as_nbuf;               // the label name just read (zero padded)
 
 i64 as_bss_size;
 // the machine without an OS (#target, spec 120): where the code is loaded, where the RAM is, and whether the file is an ELF or only the bytes of the code
@@ -29,20 +29,20 @@ i64 as_dyn;                     // 1: a dynamic executable (with -l's layout): P
 i64 as_lib;                     // 1: the output is a shared library (.so), not a program
 i64 as_xn_n;                    // the symbols a library gives to others (.export NAME LABEL)
 char^ x_lines;                  // -xlines FILE: the source line of each range of code (docs/design/53-line-table.md)
-i64 as_ln_pos[65536];                // -xlines: the offset and the source line of each .line
-i64 as_ln_line[65536];
+i64^ as_ln_pos;                // -xlines: the offset and the source line of each .line
+i64^ as_ln_line;
 i64 as_ln_n;
-i64 as_ln_file[65536];
+i64^ as_ln_file;
 i64 as_has_init;                // 1: .init LABEL, the function the loader runs when the library is loaded (DT_INIT)
 i64 as_init_slot;
-char as_xn_name[4096];          // 64 names x 64 bytes
-i64 as_xn_slot[64];             // the label that holds the address
-char as_so_hdr[344];            // the ELF header and the 4 program headers of a library
-char as_so_meta[65536];         // after the code: the symbols, their names, the hash table and the dynamic section
+char^ as_xn_name;          // 64 names x 64 bytes
+i64^ as_xn_slot;             // the label that holds the address
+char^ as_so_hdr;            // the ELF header and the 4 program headers of a library
+char^ as_so_meta;         // after the code: the symbols, their names, the hash table and the dynamic section
 i64 as_so_m0;                   // the file place of as_so_meta
 i64 as_so_metalen;
 i64 as_so_v;                    // where the global area (.bss) starts in the library, a page boundary
-char as_so_zero[4096];
+char^ as_so_zero;
 
 // the address (in the file and in memory) of the first instruction: 176 in a program, 288 in a library
 i64 as_base() {
@@ -56,14 +56,14 @@ i64 as_h() {
     return 288;
 }
 i64 as_last_is_sp;              // parse_reg_or_sp: was it "sp"?
-char as_hdr[176];               // the ELF header
+char^ as_hdr;               // the ELF header
 
 // ---------------------------------------------------------------- errors
 
 i64 opt_nofp = 0;            // -nofp: a kernel build: no FP / SIMD register at all (an instruction that uses one is an error); it also turns the vector loops off, and the start code leaves the unit trapped
 i64 as_embedded;                // 1 inside jcmp: the text is written by the compiler, so an error here is a compiler bug
 
-char as_user_buf[65536];        // the lines of the asm { } blocks that the person wrote (one per line): a line that the assembler cannot read is theirs, not a bug of the compiler
+char^ as_user_buf;        // the lines of the asm { } blocks that the person wrote (one per line): a line that the assembler cannot read is theirs, not a bug of the compiler
 i64 as_user_len;
 
 void as_user_add(char^ line) {
@@ -103,14 +103,14 @@ void as_fail_internal() {
     if as_is_user_line(a, b) == 1 {
         char u1[96] = "error: the assembler does not know this line of an asm { } block:\n  ";
         cos_write(2, @u1, 68);
-        cos_write(2, @as_src[a], b - a);
+        cos_write(2, (as_src + (a)), b - a);
         char u2[400] = "\n  help: it knows the instructions that the compiler itself writes (about 190 names); for another one write its machine word with raw<u32>[0x........] (BARE.md, depth 6), or name it with Cpu::inst(\"name\", ...)\n";
         cos_write(2, @u2, 210);
         cos_exit(1);
     }
     char m1[96] = "internal error: the assembler could not read this line of the code written by jexcmp:\n  ";
     cos_write(2, @m1, 86);
-    cos_write(2, @as_src[a], b - a);
+    cos_write(2, (as_src + (a)), b - a);
     char m2[200] = "\nThis is a bug in jexcmp, not in your program. Please report it with your source file (jexcmp file.jex -o out -emit-asm file.s keeps the text).\n";
     cos_write(2, @m2, 139);
     cos_exit(1);
@@ -122,7 +122,7 @@ void as_fail_nofp_line() {
     while a > 0 && as_src[a - 1] != 10 { a -= 1; }
     i64 b = a;
     while b < as_src_len && as_src[b] != 10 && b - a < 200 { b += 1; }
-    cos_write(2, @as_src[a], b - a);
+    cos_write(2, (as_src + (a)), b - a);
     cos_write(2, "\n", 1);
     cos_exit(1);
 }
@@ -549,12 +549,12 @@ bool as_name_matches(i64 slot) {
     return true;
 }
 
-i64 as_lhash[262144];             // the labels by name: slot + 1 (open addressing)
-i64 as_fx_pos[131072];          // the references to labels that are not defined yet: where the word is, its kind, the label, the word, the place in the text
-i64 as_fx_kind[131072];
-i64 as_fx_slot[131072];
-i64 as_fx_base[131072];
-i64 as_fx_ci[131072];
+i64^ as_lhash;             // the labels by name: slot + 1 (open addressing)
+i64^ as_fx_pos;          // the references to labels that are not defined yet: where the word is, its kind, the label, the word, the place in the text
+i64^ as_fx_kind;
+i64^ as_fx_slot;
+i64^ as_fx_base;
+i64^ as_fx_ci;
 i64 as_fx_n;
 
 i64 as_name_hash() {
@@ -1410,7 +1410,7 @@ void as_h_svc() {
 // ------------------------------------------------------- one instruction
 
 // the mnemonic is in mn (zero padded, lower case); the cursor is after it
-char as_mn[16];
+char^ as_mn;
 
 bool as_mn_is(char^ s) {
     i64 i = 0;
@@ -1499,18 +1499,18 @@ i64 as_barrier_option(i64 dflt) {
     as_skip_spaces();
     if !as_is_letter(as_cur()) { return dflt; }
     as_read_label_name();
-    if as_seq(@as_nbuf, "sy") { return 15; }
-    if as_seq(@as_nbuf, "st") { return 14; }
-    if as_seq(@as_nbuf, "ld") { return 13; }
-    if as_seq(@as_nbuf, "ish") { return 11; }
-    if as_seq(@as_nbuf, "ishst") { return 10; }
-    if as_seq(@as_nbuf, "ishld") { return 9; }
-    if as_seq(@as_nbuf, "nsh") { return 7; }
-    if as_seq(@as_nbuf, "nshst") { return 6; }
-    if as_seq(@as_nbuf, "nshld") { return 5; }
-    if as_seq(@as_nbuf, "osh") { return 3; }
-    if as_seq(@as_nbuf, "oshst") { return 2; }
-    if as_seq(@as_nbuf, "oshld") { return 1; }
+    if as_seq(as_nbuf, "sy") { return 15; }
+    if as_seq(as_nbuf, "st") { return 14; }
+    if as_seq(as_nbuf, "ld") { return 13; }
+    if as_seq(as_nbuf, "ish") { return 11; }
+    if as_seq(as_nbuf, "ishst") { return 10; }
+    if as_seq(as_nbuf, "ishld") { return 9; }
+    if as_seq(as_nbuf, "nsh") { return 7; }
+    if as_seq(as_nbuf, "nshst") { return 6; }
+    if as_seq(as_nbuf, "nshld") { return 5; }
+    if as_seq(as_nbuf, "osh") { return 3; }
+    if as_seq(as_nbuf, "oshst") { return 2; }
+    if as_seq(as_nbuf, "oshld") { return 1; }
     as_fail();
     return 0;
 }
@@ -1597,11 +1597,11 @@ void as_h_prfm() {
     as_skip_spaces();
     as_read_label_name();
     i64 op = 0;
-    if as_seq(@as_nbuf, "pldl1keep") { op = 0; }
-    else if as_seq(@as_nbuf, "pldl1strm") { op = 1; }
-    else if as_seq(@as_nbuf, "pldl2keep") { op = 2; }
-    else if as_seq(@as_nbuf, "pldl3keep") { op = 4; }
-    else if as_seq(@as_nbuf, "pstl1keep") { op = 16; }
+    if as_seq(as_nbuf, "pldl1keep") { op = 0; }
+    else if as_seq(as_nbuf, "pldl1strm") { op = 1; }
+    else if as_seq(as_nbuf, "pldl2keep") { op = 2; }
+    else if as_seq(as_nbuf, "pldl3keep") { op = 4; }
+    else if as_seq(as_nbuf, "pstl1keep") { op = 16; }
     else { as_fail(); }
     as_expect_comma();
     if as_cur() != '[' { as_fail(); }
@@ -1707,7 +1707,7 @@ i64 as_sysreg_code(char^ n) {
 i64 as_sysreg() {
     as_skip_spaces();
     as_read_label_name();
-    i64 c = as_sysreg_code(@as_nbuf);
+    i64 c = as_sysreg_code(as_nbuf);
     if c < 0 { as_fail(); }
     return c;
 }
@@ -1749,17 +1749,17 @@ void as_h_cache(bool data) {
     i64 enc = 0;
     bool needs_reg = true;
     if data {
-        if as_seq(@as_nbuf, "cvac") { enc = 0xD50B7A20; }
-        else if as_seq(@as_nbuf, "cvau") { enc = 0xD50B7B20; }
-        else if as_seq(@as_nbuf, "civac") { enc = 0xD50B7E20; }
-        else if as_seq(@as_nbuf, "ivac") { enc = 0xD5087620; }
-        else if as_seq(@as_nbuf, "zva") { enc = 0xD50B7420; }
-        else if as_seq(@as_nbuf, "cvap") { enc = 0xD50B7C20; }
+        if as_seq(as_nbuf, "cvac") { enc = 0xD50B7A20; }
+        else if as_seq(as_nbuf, "cvau") { enc = 0xD50B7B20; }
+        else if as_seq(as_nbuf, "civac") { enc = 0xD50B7E20; }
+        else if as_seq(as_nbuf, "ivac") { enc = 0xD5087620; }
+        else if as_seq(as_nbuf, "zva") { enc = 0xD50B7420; }
+        else if as_seq(as_nbuf, "cvap") { enc = 0xD50B7C20; }
         else { as_fail(); }
     } else {
-        if as_seq(@as_nbuf, "ivau") { enc = 0xD50B7520; }
-        else if as_seq(@as_nbuf, "iallu") { enc = 0xD508751F; needs_reg = false; }
-        else if as_seq(@as_nbuf, "ialluis") { enc = 0xD508711F; needs_reg = false; }
+        if as_seq(as_nbuf, "ivau") { enc = 0xD50B7520; }
+        else if as_seq(as_nbuf, "iallu") { enc = 0xD508751F; needs_reg = false; }
+        else if as_seq(as_nbuf, "ialluis") { enc = 0xD508711F; needs_reg = false; }
         else { as_fail(); }
     }
     if needs_reg {
@@ -2081,9 +2081,9 @@ void as_skip_to_eol() {
 i64 mc_from;
 i64 mc_to;                      // 0: nothing is listed
 i64 mc_n;
-i64 mc_pos[8192];               // where the code of the line begins and ends (bytes from the start of the code), and where the line is in the text
-i64 mc_end[8192];
-i64 mc_at[8192];
+i64^ mc_pos;               // where the code of the line begins and ends (bytes from the start of the code), and where the line is in the text
+i64^ mc_end;
+i64^ mc_at;
 
 // the assembler takes one line (a label may stand before it): when the line is in the part to list, what it made is remembered
 void as_line_listed() {
@@ -2193,10 +2193,10 @@ void as_lib_layout() {
         i64 sl = as_xn_slot[k];
         if as_laddr[sl] < 0 { as_fail(); }
         i64 so = symoff + 24 * (k + 1);
-        as_so_put(@as_so_meta, so, 4, sp - stroff);                  // st_name
+        as_so_put(as_so_meta, so, 4, sp - stroff);                  // st_name
         as_so_meta[so + 4] = 0x12;                                    // GLOBAL, FUNC
-        as_so_put(@as_so_meta, so + 6, 2, 1);                         // st_shndx: not undefined
-        as_so_put(@as_so_meta, so + 8, 8, as_h() + as_laddr[sl]);        // st_value
+        as_so_put(as_so_meta, so + 6, 2, 1);                         // st_shndx: not undefined
+        as_so_put(as_so_meta, so + 8, 8, as_h() + as_laddr[sl]);        // st_value
         i64 j = 0;
         while as_xn_name[k * 64 + j] != 0 && j < 63 {
             as_so_meta[sp] = as_xn_name[k * 64 + j];
@@ -2229,14 +2229,14 @@ void as_lib_layout() {
     }
     i64 strsize = sp - stroff;
     i64 hashoff = (sp + 3) & ~3;
-    as_so_put(@as_so_meta, hashoff, 4, 1);                            // nbucket
-    as_so_put(@as_so_meta, hashoff + 4, 4, n + 1);                    // nchain
+    as_so_put(as_so_meta, hashoff, 4, 1);                            // nbucket
+    as_so_put(as_so_meta, hashoff + 4, 4, n + 1);                    // nchain
     i64 first = 0;
     if n > 0 { first = 1; }
-    as_so_put(@as_so_meta, hashoff + 8, 4, first);                    // bucket[0]
+    as_so_put(as_so_meta, hashoff + 8, 4, first);                    // bucket[0]
     k = 1;
     while k < n {
-        as_so_put(@as_so_meta, hashoff + 12 + 4 * k, 4, k + 1);       // chain[k] = the next symbol, the last one 0
+        as_so_put(as_so_meta, hashoff + 12 + 4 * k, 4, k + 1);       // chain[k] = the next symbol, the last one 0
         k += 1;
     }
     i64 dynoff = (hashoff + 12 + 4 * (n + 1) + 7) & ~7;
@@ -2246,36 +2246,36 @@ void as_lib_layout() {
     if as_dyn == 1 { dynextra = 48; }
     if as_has_init == 1 {
         if as_laddr[as_init_slot] < 0 { as_fail(); }
-        as_so_put(@as_so_meta, dynoff + 80, 8, 12);                     // DT_INIT: the loader calls it (the address is moved by the load address)
-        as_so_put(@as_so_meta, dynoff + 88, 8, as_h() + as_laddr[as_init_slot]);
+        as_so_put(as_so_meta, dynoff + 80, 8, 12);                     // DT_INIT: the loader calls it (the address is moved by the load address)
+        as_so_put(as_so_meta, dynoff + 88, 8, as_h() + as_laddr[as_init_slot]);
         dynlen = 112;
     }
-    as_so_put(@as_so_meta, dynoff, 8, 4);                  as_so_put(@as_so_meta, dynoff + 8, 8, mbase + hashoff);       // DT_HASH
-    as_so_put(@as_so_meta, dynoff + 16, 8, 5);             as_so_put(@as_so_meta, dynoff + 24, 8, mbase + stroff);       // DT_STRTAB
-    as_so_put(@as_so_meta, dynoff + 32, 8, 6);             as_so_put(@as_so_meta, dynoff + 40, 8, mbase + symoff);       // DT_SYMTAB
-    as_so_put(@as_so_meta, dynoff + 48, 8, 10);            as_so_put(@as_so_meta, dynoff + 56, 8, strsize);              // DT_STRSZ
-    as_so_put(@as_so_meta, dynoff + 64, 8, 11);            as_so_put(@as_so_meta, dynoff + 72, 8, 24);                   // DT_SYMENT
+    as_so_put(as_so_meta, dynoff, 8, 4);                  as_so_put(as_so_meta, dynoff + 8, 8, mbase + hashoff);       // DT_HASH
+    as_so_put(as_so_meta, dynoff + 16, 8, 5);             as_so_put(as_so_meta, dynoff + 24, 8, mbase + stroff);       // DT_STRTAB
+    as_so_put(as_so_meta, dynoff + 32, 8, 6);             as_so_put(as_so_meta, dynoff + 40, 8, mbase + symoff);       // DT_SYMTAB
+    as_so_put(as_so_meta, dynoff + 48, 8, 10);            as_so_put(as_so_meta, dynoff + 56, 8, strsize);              // DT_STRSZ
+    as_so_put(as_so_meta, dynoff + 64, 8, 11);            as_so_put(as_so_meta, dynoff + 72, 8, 24);                   // DT_SYMENT
     if as_dyn == 1 {                                                    // DT_NEEDED libdl.so, libc.so (after the optional DT_INIT entry), then the end
         i64 ne = dynoff + 80;
         if as_has_init == 1 { ne = dynoff + 96; }
-        as_so_put(@as_so_meta, ne, 8, 1);        as_so_put(@as_so_meta, ne + 8, 8, needed1);
-        as_so_put(@as_so_meta, ne + 16, 8, 1);   as_so_put(@as_so_meta, ne + 24, 8, needed2);
+        as_so_put(as_so_meta, ne, 8, 1);        as_so_put(as_so_meta, ne + 8, 8, needed1);
+        as_so_put(as_so_meta, ne + 16, 8, 1);   as_so_put(as_so_meta, ne + 24, 8, needed2);
         dynlen = dynlen + dynextra;
     }
     // two sections only, because the loader of Android wants a section table with a name table: the empty one, and the names (.dynstr)
     i64 shoff = dynoff + dynlen;
-    as_so_put(@as_so_meta, shoff + 64 + 4, 4, 3);                      // sh_type = SHT_STRTAB
-    as_so_put(@as_so_meta, shoff + 64 + 24, 8, as_so_m0 + stroff);     // sh_offset
-    as_so_put(@as_so_meta, shoff + 64 + 32, 8, strsize);               // sh_size
-    as_so_put(@as_so_meta, shoff + 64 + 48, 8, 1);                     // sh_addralign
-    as_so_put(@as_so_meta, shoff + 128 + 4, 4, 6);                    // section 2: the dynamic section (SHT_DYNAMIC); the loader looks for it
-    as_so_put(@as_so_meta, shoff + 128 + 8, 8, 2);                     // sh_flags = ALLOC
-    as_so_put(@as_so_meta, shoff + 128 + 16, 8, as_so_m0 + dynoff);    // sh_addr
-    as_so_put(@as_so_meta, shoff + 128 + 24, 8, as_so_m0 + dynoff);    // sh_offset
-    as_so_put(@as_so_meta, shoff + 128 + 32, 8, dynlen);               // sh_size
-    as_so_put(@as_so_meta, shoff + 128 + 40, 4, 1);                    // sh_link = the string table
-    as_so_put(@as_so_meta, shoff + 128 + 48, 8, 8);                    // sh_addralign
-    as_so_put(@as_so_meta, shoff + 128 + 56, 8, 16);                   // sh_entsize
+    as_so_put(as_so_meta, shoff + 64 + 4, 4, 3);                      // sh_type = SHT_STRTAB
+    as_so_put(as_so_meta, shoff + 64 + 24, 8, as_so_m0 + stroff);     // sh_offset
+    as_so_put(as_so_meta, shoff + 64 + 32, 8, strsize);               // sh_size
+    as_so_put(as_so_meta, shoff + 64 + 48, 8, 1);                     // sh_addralign
+    as_so_put(as_so_meta, shoff + 128 + 4, 4, 6);                    // section 2: the dynamic section (SHT_DYNAMIC); the loader looks for it
+    as_so_put(as_so_meta, shoff + 128 + 8, 8, 2);                     // sh_flags = ALLOC
+    as_so_put(as_so_meta, shoff + 128 + 16, 8, as_so_m0 + dynoff);    // sh_addr
+    as_so_put(as_so_meta, shoff + 128 + 24, 8, as_so_m0 + dynoff);    // sh_offset
+    as_so_put(as_so_meta, shoff + 128 + 32, 8, dynlen);               // sh_size
+    as_so_put(as_so_meta, shoff + 128 + 40, 4, 1);                    // sh_link = the string table
+    as_so_put(as_so_meta, shoff + 128 + 48, 8, 8);                    // sh_addralign
+    as_so_put(as_so_meta, shoff + 128 + 56, 8, 16);                   // sh_entsize
     as_so_metalen = shoff + 192;
     i64 metaend = as_so_m0 + as_so_metalen;
     as_so_v = (metaend + 4095) & ~4095;
@@ -2284,57 +2284,57 @@ void as_lib_layout() {
     while i < 344 { as_so_hdr[i] = 0; i += 1; }
     as_so_hdr[0] = 0x7f; as_so_hdr[1] = 0x45; as_so_hdr[2] = 0x4c; as_so_hdr[3] = 0x46;
     as_so_hdr[4] = 2; as_so_hdr[5] = 1; as_so_hdr[6] = 1;
-    as_so_put(@as_so_hdr, 16, 2, 3);                  // ET_DYN
-    as_so_put(@as_so_hdr, 18, 2, 0xb7);               // AArch64
-    as_so_put(@as_so_hdr, 20, 4, 1);
-    as_so_put(@as_so_hdr, 32, 8, 64);                 // e_phoff
-    as_so_put(@as_so_hdr, 52, 2, 64);
-    as_so_put(@as_so_hdr, 54, 2, 56);
-    if as_dyn == 1 { as_so_put(@as_so_hdr, 56, 2, 5); } else { as_so_put(@as_so_hdr, 56, 2, 4); }       // four program headers (a dynamic executable: five)
-    as_so_put(@as_so_hdr, 40, 8, as_so_m0 + shoff);  // e_shoff
-    as_so_put(@as_so_hdr, 58, 2, 64);                 // e_shentsize
-    as_so_put(@as_so_hdr, 60, 2, 3);                  // e_shnum
-    as_so_put(@as_so_hdr, 62, 2, 1);                  // e_shstrndx
-    as_so_put(@as_so_hdr, 64, 4, 1);                  // 1: PT_LOAD, R+X: the headers, the code, the tables
-    as_so_put(@as_so_hdr, 68, 4, 5);
-    as_so_put(@as_so_hdr, 96, 8, metaend);
-    as_so_put(@as_so_hdr, 104, 8, metaend);
-    as_so_put(@as_so_hdr, 112, 8, 4096);
-    as_so_put(@as_so_hdr, 120, 4, 1);                 // 2: PT_LOAD, R+W: the global area (.bss), nothing in the file
-    as_so_put(@as_so_hdr, 124, 4, 6);
-    as_so_put(@as_so_hdr, 128, 8, as_so_v);
-    as_so_put(@as_so_hdr, 136, 8, as_so_v);
-    as_so_put(@as_so_hdr, 144, 8, as_so_v);
+    as_so_put(as_so_hdr, 16, 2, 3);                  // ET_DYN
+    as_so_put(as_so_hdr, 18, 2, 0xb7);               // AArch64
+    as_so_put(as_so_hdr, 20, 4, 1);
+    as_so_put(as_so_hdr, 32, 8, 64);                 // e_phoff
+    as_so_put(as_so_hdr, 52, 2, 64);
+    as_so_put(as_so_hdr, 54, 2, 56);
+    if as_dyn == 1 { as_so_put(as_so_hdr, 56, 2, 5); } else { as_so_put(as_so_hdr, 56, 2, 4); }       // four program headers (a dynamic executable: five)
+    as_so_put(as_so_hdr, 40, 8, as_so_m0 + shoff);  // e_shoff
+    as_so_put(as_so_hdr, 58, 2, 64);                 // e_shentsize
+    as_so_put(as_so_hdr, 60, 2, 3);                  // e_shnum
+    as_so_put(as_so_hdr, 62, 2, 1);                  // e_shstrndx
+    as_so_put(as_so_hdr, 64, 4, 1);                  // 1: PT_LOAD, R+X: the headers, the code, the tables
+    as_so_put(as_so_hdr, 68, 4, 5);
+    as_so_put(as_so_hdr, 96, 8, metaend);
+    as_so_put(as_so_hdr, 104, 8, metaend);
+    as_so_put(as_so_hdr, 112, 8, 4096);
+    as_so_put(as_so_hdr, 120, 4, 1);                 // 2: PT_LOAD, R+W: the global area (.bss), nothing in the file
+    as_so_put(as_so_hdr, 124, 4, 6);
+    as_so_put(as_so_hdr, 128, 8, as_so_v);
+    as_so_put(as_so_hdr, 136, 8, as_so_v);
+    as_so_put(as_so_hdr, 144, 8, as_so_v);
     i64 mem = (as_bss_size + 4095) & ~4095;
     if mem < 4096 { mem = 4096; }
-    as_so_put(@as_so_hdr, 160, 8, mem);
-    if as_dyn == 1 { as_so_put(@as_so_hdr, 152, 8, 4088); }          // the kernel needs the file data of the writable part to end inside a page (not on a page boundary) when it starts the program itself
-    as_so_put(@as_so_hdr, 168, 8, 4096);
-    as_so_put(@as_so_hdr, 176, 4, 2);                 // 3: PT_DYNAMIC
-    as_so_put(@as_so_hdr, 180, 4, 4);
-    as_so_put(@as_so_hdr, 184, 8, as_so_m0 + dynoff);
-    as_so_put(@as_so_hdr, 192, 8, as_so_m0 + dynoff);
-    as_so_put(@as_so_hdr, 200, 8, as_so_m0 + dynoff);
-    as_so_put(@as_so_hdr, 208, 8, dynlen);
-    as_so_put(@as_so_hdr, 216, 8, dynlen);
-    as_so_put(@as_so_hdr, 224, 8, 8);
+    as_so_put(as_so_hdr, 160, 8, mem);
+    if as_dyn == 1 { as_so_put(as_so_hdr, 152, 8, 4088); }          // the kernel needs the file data of the writable part to end inside a page (not on a page boundary) when it starts the program itself
+    as_so_put(as_so_hdr, 168, 8, 4096);
+    as_so_put(as_so_hdr, 176, 4, 2);                 // 3: PT_DYNAMIC
+    as_so_put(as_so_hdr, 180, 4, 4);
+    as_so_put(as_so_hdr, 184, 8, as_so_m0 + dynoff);
+    as_so_put(as_so_hdr, 192, 8, as_so_m0 + dynoff);
+    as_so_put(as_so_hdr, 200, 8, as_so_m0 + dynoff);
+    as_so_put(as_so_hdr, 208, 8, dynlen);
+    as_so_put(as_so_hdr, 216, 8, dynlen);
+    as_so_put(as_so_hdr, 224, 8, 8);
     if as_dyn == 1 {
-        as_so_put(@as_so_hdr, 232, 4, 3);              // 4: PT_INTERP, the loader of the system
-        as_so_put(@as_so_hdr, 236, 4, 4);
-        as_so_put(@as_so_hdr, 240, 8, as_so_m0 + stroff + interp_at - stroff);
-        as_so_put(@as_so_hdr, 248, 8, as_so_m0 + stroff + interp_at - stroff);
-        as_so_put(@as_so_hdr, 256, 8, as_so_m0 + stroff + interp_at - stroff);
-        as_so_put(@as_so_hdr, 264, 8, 21);
-        as_so_put(@as_so_hdr, 272, 8, 21);
-        as_so_put(@as_so_hdr, 280, 8, 1);
-        as_so_put(@as_so_hdr, 288, 4, 6);              // 5: PT_PHDR (the loader of Android looks for it)
-        as_so_put(@as_so_hdr, 292, 4, 4);
-        as_so_put(@as_so_hdr, 296, 8, 64);
-        as_so_put(@as_so_hdr, 304, 8, 64);
-        as_so_put(@as_so_hdr, 312, 8, 64);
-        as_so_put(@as_so_hdr, 320, 8, 280);
-        as_so_put(@as_so_hdr, 328, 8, 280);
-        as_so_put(@as_so_hdr, 336, 8, 8);
+        as_so_put(as_so_hdr, 232, 4, 3);              // 4: PT_INTERP, the loader of the system
+        as_so_put(as_so_hdr, 236, 4, 4);
+        as_so_put(as_so_hdr, 240, 8, as_so_m0 + stroff + interp_at - stroff);
+        as_so_put(as_so_hdr, 248, 8, as_so_m0 + stroff + interp_at - stroff);
+        as_so_put(as_so_hdr, 256, 8, as_so_m0 + stroff + interp_at - stroff);
+        as_so_put(as_so_hdr, 264, 8, 21);
+        as_so_put(as_so_hdr, 272, 8, 21);
+        as_so_put(as_so_hdr, 280, 8, 1);
+        as_so_put(as_so_hdr, 288, 4, 6);              // 5: PT_PHDR (the loader of Android looks for it)
+        as_so_put(as_so_hdr, 292, 4, 4);
+        as_so_put(as_so_hdr, 296, 8, 64);
+        as_so_put(as_so_hdr, 304, 8, 64);
+        as_so_put(as_so_hdr, 312, 8, 64);
+        as_so_put(as_so_hdr, 320, 8, 280);
+        as_so_put(as_so_hdr, 328, 8, 280);
+        as_so_put(as_so_hdr, 336, 8, 8);
         i64 mv = 343;                                  // PT_PHDR must come before the PT_LOADs: the first four headers move up by one entry, PT_PHDR goes first
         char ph[56];
         i64 pk = 0;
@@ -2343,11 +2343,11 @@ void as_lib_layout() {
         while mv >= 64 { as_so_hdr[mv + 56] = as_so_hdr[mv]; mv -= 1; }
         pk = 0;
         while pk < 56 { as_so_hdr[64 + pk] = ph[pk]; pk += 1; }
-        as_so_put(@as_so_hdr, 24, 8, as_h());             // e_entry: the first instruction of the code (it jumps to the start of the program)
+        as_so_put(as_so_hdr, 24, 8, as_h());             // e_entry: the first instruction of the code (it jumps to the start of the program)
     } else {
-        as_so_put(@as_so_hdr, 232, 4, 0x6474e551);        // 4: PT_GNU_STACK, not executable
-        as_so_put(@as_so_hdr, 236, 4, 6);
-        as_so_put(@as_so_hdr, 280, 8, 16);
+        as_so_put(as_so_hdr, 232, 4, 0x6474e551);        // 4: PT_GNU_STACK, not executable
+        as_so_put(as_so_hdr, 236, 4, 6);
+        as_so_put(as_so_hdr, 280, 8, 16);
     }
     // the label of the global area: the code reaches it with adr (the distance must be less than 1 MB)
     as_nbuf[0] = 'j'; as_nbuf[1] = '2'; as_nbuf[2] = 'k'; as_nbuf[3] = '_'; as_nbuf[4] = 'g'; as_nbuf[5] = 'l'; as_nbuf[6] = 0;
@@ -2371,18 +2371,18 @@ void as_write_so(char^ path) {
         cos_write(2, @e2, 48);
         cos_exit(1);
     }
-    cos_write(out, @as_so_hdr, as_h());
-    cos_write(out, @as_code, as_pos);
-    cos_write(out, @as_so_zero, as_so_m0 - (as_h() + as_pos));
-    cos_write(out, @as_so_meta, as_so_metalen);
+    cos_write(out, as_so_hdr, as_h());
+    cos_write(out, as_code, as_pos);
+    cos_write(out, as_so_zero, as_so_m0 - (as_h() + as_pos));
+    cos_write(out, as_so_meta, as_so_metalen);
     i64 rest = as_so_v - (as_so_m0 + as_so_metalen);
     while rest > 0 {
         i64 chunk = rest;
         if chunk > 4096 { chunk = 4096; }
-        cos_write(out, @as_so_zero, chunk);
+        cos_write(out, as_so_zero, chunk);
         rest -= chunk;
     }
-    if as_dyn == 1 { cos_write(out, @as_so_zero, 4096); }
+    if as_dyn == 1 { cos_write(out, as_so_zero, 4096); }
     cos_close(out);
 }
 
@@ -2420,7 +2420,36 @@ void as_write_elf(char^ path) {
         cos_write(2, @e2, 74);
         cos_exit(1);
     }
-    if tg_format == 0 { cos_write(out, @as_hdr, 176); }
-    cos_write(out, @as_code, as_pos);
+    if tg_format == 0 { cos_write(out, as_hdr, 176); }
+    cos_write(out, as_code, as_pos);
     cos_close(out);
+}
+
+// the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
+void tables_init_jc_asm() {
+    as_src = (char^)tbl_get((16777216) * 1);
+    as_code = (char^)tbl_get((8388608) * 1);
+    as_lnames = (char^)tbl_get((8388608) * 1);
+    as_laddr = (i64^)tbl_get((131072) * 8);
+    as_nbuf = (char^)tbl_get((64) * 1);
+    as_ln_pos = (i64^)tbl_get((65536) * 8);
+    as_ln_line = (i64^)tbl_get((65536) * 8);
+    as_ln_file = (i64^)tbl_get((65536) * 8);
+    as_xn_name = (char^)tbl_get((4096) * 1);
+    as_xn_slot = (i64^)tbl_get((64) * 8);
+    as_so_hdr = (char^)tbl_get((344) * 1);
+    as_so_meta = (char^)tbl_get((65536) * 1);
+    as_so_zero = (char^)tbl_get((4096) * 1);
+    as_hdr = (char^)tbl_get((176) * 1);
+    as_user_buf = (char^)tbl_get((65536) * 1);
+    as_lhash = (i64^)tbl_get((262144) * 8);
+    as_fx_pos = (i64^)tbl_get((131072) * 8);
+    as_fx_kind = (i64^)tbl_get((131072) * 8);
+    as_fx_slot = (i64^)tbl_get((131072) * 8);
+    as_fx_base = (i64^)tbl_get((131072) * 8);
+    as_fx_ci = (i64^)tbl_get((131072) * 8);
+    as_mn = (char^)tbl_get((16) * 1);
+    mc_pos = (i64^)tbl_get((8192) * 8);
+    mc_end = (i64^)tbl_get((8192) * 8);
+    mc_at = (i64^)tbl_get((8192) * 8);
 }

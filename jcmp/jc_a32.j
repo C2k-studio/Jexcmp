@@ -5,89 +5,89 @@
 // Our own calling rules: every argument takes 8 bytes at [sp + 8 * k] of the caller, the result is in r0 (low) and r1 (high).
 // What it cannot do yet stops the build with the name of the function and of the instruction (a function that nobody calls is not looked at).
 
-char a32_code[33554432];
+char^ a32_code;
 i64 a32_pos;                      // bytes of code so far
 #define A32_MAXF 8192
-char a32_fname[524288];           // 64 characters each
-i64 a32_foff[A32_MAXF];           // the offset of the code of the function
-i64 a32_fok[A32_MAXF];            // 1: made, 0: not (a32_fwhy says why)
-char a32_fwhy[1048576];            // 128 characters each
+char^ a32_fname;           // 64 characters each
+i64^ a32_foff;           // the offset of the code of the function
+i64^ a32_fok;            // 1: made, 0: not (a32_fwhy says why)
+char^ a32_fwhy;            // 128 characters each
 i64 a32_nf;
 #define A32_MAXC 131072
-i64 a32_cat[A32_MAXC];            // the calls: the place of the `bl`, the function that makes it, the name of what it calls
-i64 a32_cfn[A32_MAXC];
-i64 a32_ckind[A32_MAXC];          // 0 a `bl`, 1 the address of the function (movw + movt)
-char a32_cname[8388608];          // 64 characters each
+i64^ a32_cat;            // the calls: the place of the `bl`, the function that makes it, the name of what it calls
+i64^ a32_cfn;
+i64^ a32_ckind;          // 0 a `bl`, 1 the address of the function (movw + movt)
+char^ a32_cname;          // 64 characters each
 i64 a32_nc;
 // the jumps inside one function
-i64 a32_jat[8192];
-i64 a32_jblk[8192];
-i64 a32_jcond[8192];
+i64^ a32_jat;
+i64^ a32_jblk;
+i64^ a32_jcond;
 i64 a32_nj;
-i64 a32_boff[IR_MAXB];
-i64 a32_vmap[IR_MAXV];            // the cell of a virtual register, -1: none
+i64^ a32_boff;
+i64^ a32_vmap;            // the cell of a virtual register, -1: none
 i64 a32_nvc;
 i64 a32_total;                    // the frame of the function
 i64 a32_outb;                     // the bytes of the arguments of the calls that the function makes (at the bottom of the frame)
 i64 a32_cellbase;                 // the offset of the cells (the negative offsets of the frame pointer) from sp
-i64 a32_kver[IR_MAXV];            // the vregs that hold a known number in the block being made (a32_kver[v] == a32_blkver), and the number
-i64 a32_kval[IR_MAXV];
+i64^ a32_kver;            // the vregs that hold a known number in the block being made (a32_kver[v] == a32_blkver), and the number
+i64^ a32_kval;
 i64 a32_blkver;
-i64 a32_dead[IR_MAXI];            // 1: nobody reads the result of the instruction (not in the block after it, not in the blocks that follow): no store
+i64^ a32_dead;            // 1: nobody reads the result of the instruction (not in the block after it, not in the blocks that follow): no store
 i64 a32_skipd;                    // the vreg whose store is left out in the instruction being made (0: none)
 i64 a32_skipped;                  // 1: the store was left out (a load of it in the same instruction would be wrong)
 i64 a32_ebad;                     // 1: that happened: the function is made again with all the stores
 i64 a32_elide;                    // 1: a32_dead is valid for this function
 i64 a32_elide_off;                // 1: do not leave stores out
-i64 a32_lvs[IR_MAXV];             // the live vregs while a block is looked at backwards (a32_lvs[v] == a32_lvstamp)
+i64^ a32_lvs;             // the live vregs while a block is looked at backwards (a32_lvs[v] == a32_lvstamp)
 i64 a32_lvstamp;
-i64 a32_nohi[IR_MAXI];            // 1: the high word of the result is never read (an address, a counter that is only added to ...): it is not worked out and not stored
-i64 a32_hid[IR_MAXV];             // a32_hid[v] == a32_lvstamp: a later instruction of the block needs the high word of v
+i64^ a32_nohi;            // 1: the high word of the result is never read (an address, a counter that is only added to ...): it is not worked out and not stored
+i64^ a32_hid;             // a32_hid[v] == a32_lvstamp: a later instruction of the block needs the high word of v
 i64 a32_clo;                      // the vreg whose low word r0 holds right after a store of the low word only (valid while a32_pos == a32_clopos)
 i64 a32_clopos;
-i64 a32_chain[IR_MAXI];           // 1: only the next instruction reads the result, and it takes it first: the result need not be stored (checked: if it is not taken from r0:r1 the function is made again with all the stores)
+i64^ a32_chain;           // 1: only the next instruction reads the result, and it takes it first: the result need not be stored (checked: if it is not taken from r0:r1 the function is made again with all the stores)
 i64 a32_chp;                      // the vreg whose store was left out because the instruction being made reads it from the registers (0: none)
 i64 a32_chn;                      // the same, set by the instruction being made for the next one
 i64 a32_chmode;                   // 1: the store being left out is such a one (the value stays in r0:r1)
 i64 a32_nohi_cur;                 // the instruction being made: the high word of its result is not wanted
 // the variables of the frame that live in registers: the slot index (a plain 8-byte slot at v30 + k: k / 8, a cell at v30 - k: 8192 + k / 8) to a pair, 0: r4 r5, 1: r8 r9
-i64 a32_sst[16384];               // a32_sst[idx] == a32_sstamp: the slot was seen in this function
+i64^ a32_sst;               // a32_sst[idx] == a32_sstamp: the slot was seen in this function
 i64 a32_sstamp;
-i64 a32_scnt[16384];              // how often it is used (a use in a loop counts more)
-i64 a32_sbad[16384];              // 1: it cannot live in a register
-i64 a32_sreg[16384];              // the pair, -1: none
+i64^ a32_scnt;              // how often it is used (a use in a loop counts more)
+i64^ a32_sbad;              // 1: it cannot live in a register
+i64^ a32_sreg;              // the pair, -1: none
 i64 a32_salloc;                   // 1: this function keeps variables in r4 .. r9
 i64 a32_special;                  // 1: this function changes r4, r5, r8 or r9 itself (atomics, bit count, a raw system call, the routines of try and threads)
 i64 a32_nsave;                    // 4: the registers are saved in the frame (a function that uses them or changes them)
-i64 a32_bdepth[IR_MAXB];          // how deep in loops a block is (a jump back over it)
+i64^ a32_bdepth;          // how deep in loops a block is (a jump back over it)
 // the doubles that live in d8 .. d15 for the whole function (callee-saved: a function that uses them saves them in its frame)
-i64 a32_dhome[IR_MAXV];           // the register 8 .. 15 of a double vreg (valid when a32_dst[v] == a32_dstamp)
-i64 a32_dst[IR_MAXV];
+i64^ a32_dhome;           // the register 8 .. 15 of a double vreg (valid when a32_dst[v] == a32_dstamp)
+i64^ a32_dst;
 i64 a32_dstamp;
-i64 a32_dcnt[IR_MAXV];            // how often a double vreg is used (a use in a loop counts more)
-i64 a32_dbad[IR_MAXV];            // a32_dbad[v] == a32_dstamp: it cannot live in a register (a single precision operation or something else reads its cell)
-i64 a32_dseen[IR_MAXV];            // a32_dseen[v] == a32_dstamp: a32_dcnt[v] is valid in this function
+i64^ a32_dcnt;            // how often a double vreg is used (a use in a loop counts more)
+i64^ a32_dbad;            // a32_dbad[v] == a32_dstamp: it cannot live in a register (a single precision operation or something else reads its cell)
+i64^ a32_dseen;            // a32_dseen[v] == a32_dstamp: a32_dcnt[v] is valid in this function
 // the whole numbers that live in a pair of registers (r4:r5, r6:r7, r8:r9) for the whole function, like the variables of the frame
-i64 a32_ihome[IR_MAXV];           // the low register 4, 6 or 8 (valid when a32_ist[v] == a32_istamp)
-i64 a32_ist[IR_MAXV];
+i64^ a32_ihome;           // the low register 4, 6 or 8 (valid when a32_ist[v] == a32_istamp)
+i64^ a32_ist;
 i64 a32_istamp;
-i64 a32_icnt[IR_MAXV];
-i64 a32_iseen[IR_MAXV];
+i64^ a32_icnt;
+i64^ a32_iseen;
 i64 a32_ialloc;                   // 1: a whole number vreg lives in a pair
 i64 a32_noireg;                   // -xnoireg: no whole numbers in registers (to compare)
 i64 a32_direct = 4095;             // -xdirect N: which direct register paths are on (bit 0 const, 1 copy, 2 add nohi, 3 add, 4 compare, 5 base register, 6 load into a pair, 7 store from a pair)
 i64 a32_nodreg;                   // -xnodreg: no doubles in d8 .. d15 (to compare)
 i64 a32_dmask;                    // bit k: d(8 + k) is saved in the prologue and restored by the epilogue
 i64 a32_dsoff;                    // where in the frame the saved d registers are
-i64 a32_selidx[3];                // the slots that were chosen
+i64^ a32_selidx;                // the slots that were chosen
 i64 a32_cv;                       // the vreg that r0:r1 hold right after a store (valid while a32_pos == a32_cpos)
 i64 a32_cpos;
-i64 a32_lcat[1024];               // the local calls (bl to a block of the same function): place, block
-i64 a32_lcblk[1024];
+i64^ a32_lcat;               // the local calls (bl to a block of the same function): place, block
+i64^ a32_lcblk;
 i64 a32_nlc;
 i64 a32_cur2;
-char a32_thn[4096];               // the routines that run a defer body for the unwinder (names), the block of each
-i64 a32_thblk[64];
+char^ a32_thn;               // the routines that run a defer body for the unwinder (names), the block of each
+i64^ a32_thblk;
 i64 a32_nth;
 i64 a32_thg;                      // counts all of them (the names)
 
@@ -113,7 +113,7 @@ void a32_thname(char^ dst, i64 n) {
 }
 i64 a32_vbase;                    // the offset of the cells of the virtual registers from sp
 i64 a32_bad;                      // 1: the function cannot be made
-char a32_why[128];
+char^ a32_why;
 i64 a32_cur;                      // the number of the function being made
 i64 a32_wrap_ok;                  // 1: a system call goes through __a32_sys
 
@@ -135,7 +135,7 @@ void a32_set(i64 at, i64 v) {
 void a32_fail(char^ what) {
     if a32_bad == 0 {
         a32_bad = 1;
-        str_copy(@a32_why, what, 128);
+        str_copy(a32_why, what, 128);
     }
 }
 
@@ -717,7 +717,7 @@ void a32_bl(char^ name) {
     a32_cat[a32_nc] = a32_pos;
     a32_cfn[a32_nc] = a32_cur;
     a32_ckind[a32_nc] = 0;
-    str_copy(@a32_cname + a32_nc * 64, name, 64);
+    str_copy(a32_cname + a32_nc * 64, name, 64);
     a32_nc += 1;
     a32_w(0xEB000000);                         // bl (the place is filled in at the end)
 }
@@ -1216,7 +1216,7 @@ bool a32_instr(i64 i, i64 b) {
     }
     if op == IR_PARAM {
         // the arguments are at [sp + total + 8 * k]; only those that the function has are read
-        i64 fi = find_func(@ir_fname);
+        i64 fi = find_func(ir_fname);
         i64 np = 8;
         if fi >= 0 { np = as1_nregs(fi) + as1_hidden(fi); }
         if lf_naked == 1 { np = 8; }                  // a naked function reads x0 .. x7 as they come (a named block has no parameters)
@@ -1236,7 +1236,7 @@ bool a32_instr(i64 i, i64 b) {
             a32_str(1, 13, 8 * k + 4);
             k += 1;
         }
-        a32_bl(@ir_name + ir_k[i] * 64);
+        a32_bl(ir_name + ir_k[i] * 64);
         if d != 0 { a32_store(0, 1, d); }
         return true;
     }
@@ -1560,7 +1560,7 @@ bool a32_instr(i64 i, i64 b) {
         a32_cat[a32_nc] = a32_pos;
         a32_cfn[a32_nc] = a32_cur;
         a32_ckind[a32_nc] = 1;
-        str_copy(@a32_cname + a32_nc * 64, @ir_name + ir_k[i] * 64, 64);
+        str_copy(a32_cname + a32_nc * 64, ir_name + ir_k[i] * 64, 64);
         a32_nc += 1;
         a32_w(0xE3000000);
         a32_w(0xE3400000);
@@ -1693,13 +1693,13 @@ bool a32_instr(i64 i, i64 b) {
         char tn[64];
         a32_thname(@tn, a32_thg);
         a32_thg += 1;
-        str_copy(@a32_thn + a32_nth * 64, @tn, 64);
+        str_copy(a32_thn + a32_nth * 64, @tn, 64);
         a32_thblk[a32_nth] = ir_t1[i];
         a32_nth += 1;
         a32_cat[a32_nc] = a32_pos;
         a32_cfn[a32_nc] = a32_cur;
         a32_ckind[a32_nc] = 1;
-        str_copy(@a32_cname + a32_nc * 64, @tn, 64);
+        str_copy(a32_cname + a32_nc * 64, @tn, 64);
         a32_nc += 1;
         a32_w(0xE3000000);
         a32_w(0xE3400000);
@@ -1729,19 +1729,19 @@ bool a32_instr(i64 i, i64 b) {
         return true;
     }
     a32_fail("an IR instruction that is not made yet");
-    str_copy(@a32_why, "the IR instruction ", 128);
-    str_copy(@a32_why + str_len(@a32_why), ir_opname(op), 40);
+    str_copy(a32_why, "the IR instruction ", 128);
+    str_copy(a32_why + str_len(a32_why), ir_opname(op), 40);
     return false;
 }
 
 // a function that the lifter could not read: known by name, not made
 void a32_unlifted(char^ name, char^ why) {
     if a32_nf >= A32_MAXF { return; }
-    str_copy(@a32_fname + a32_nf * 64, name, 64);
+    str_copy(a32_fname + a32_nf * 64, name, 64);
     a32_foff[a32_nf] = 0;
     a32_fok[a32_nf] = 0;
-    str_copy(@a32_fwhy + a32_nf * 128, "it is not lifted to the IR: ", 128);
-    str_copy(@a32_fwhy + a32_nf * 128 + 28, why, 100);
+    str_copy(a32_fwhy + a32_nf * 128, "it is not lifted to the IR: ", 128);
+    str_copy(a32_fwhy + a32_nf * 128 + 28, why, 100);
     a32_nf += 1;
 }
 
@@ -1882,7 +1882,7 @@ void a32_plan_regs() {
         if op == IR_SYSCALL && ir_k[i] != 0 { a32_special = 1; }
         if op == IR_LCALL || op == IR_LRET || op == IR_LENTRY || op == IR_ADDR_BLOCK { noalloc = true; }
         if op == IR_CALL {
-            char^ cn = @ir_name + ir_k[i] * 64;
+            char^ cn = ir_name + ir_k[i] * 64;
             if str_eq(cn, "j2k_try_enter") || str_eq(cn, "j2k_try_leave") || str_eq(cn, "j2k_throw") || str_eq(cn, "j2k_thread_start") { a32_special = 1; noalloc = true; }
             if str_eq(cn, "j2k_try_enter") { a32_dmask = 255; }          // a catch point: d8 .. d15 come back as they were when it was entered
             if str_eq(cn, "__Mt__run") { noalloc = true; }
@@ -2097,7 +2097,7 @@ void a32_function() {
     if a32_nf >= A32_MAXF { die("the ARM32 back end: too many functions"); }
     a32_cur = a32_nf;
     a32_nf += 1;
-    str_copy(@a32_fname + a32_cur * 64, @ir_fname, 64);
+    str_copy(a32_fname + a32_cur * 64, ir_fname, 64);
     a32_foff[a32_cur] = a32_pos;
     a32_fok[a32_cur] = 0;
     a32_bad = 0;
@@ -2232,7 +2232,7 @@ if a32_ebad == 1 && a32_bad == 0 {
     while tk < a32_nth && a32_bad == 0 {
         a32_cur2 = a32_nf;
         a32_nf += 1;
-        str_copy(@a32_fname + a32_cur2 * 64, @a32_thn + tk * 64, 64);
+        str_copy(a32_fname + a32_cur2 * 64, a32_thn + tk * 64, 64);
         a32_foff[a32_cur2] = a32_pos;
         a32_fok[a32_cur2] = 1;
         a32_ldr(0, 13, 0);
@@ -2269,7 +2269,7 @@ if a32_ebad == 1 && a32_bad == 0 {
         a32_pos = mark;
         a32_nc = markc;
         a32_nf = a32_cur + 1;
-        str_copy(@a32_fwhy + a32_cur * 128, @a32_why, 128);
+        str_copy(a32_fwhy + a32_cur * 128, a32_why, 128);
         return;
     }
     a32_fok[a32_cur] = 1;
@@ -2295,7 +2295,7 @@ i64 a32_instr_count(char^ name) {
     i64 g = 0 - 1;
     i64 f = 0;
     while f < a32_nf {
-        if str_eq(@a32_fname + f * 64, name) { g = f; }
+        if str_eq(a32_fname + f * 64, name) { g = f; }
         f += 1;
     }
     if g < 0 || a32_fok[g] == 0 { return 0 - 1; }
@@ -2322,8 +2322,8 @@ bool a32_has(char^ text, char^ word) {
 }
 
 // the 32 bit ELF file
-char a32_hdr[116];
-char a32_mapbuf[2097152];
+char^ a32_hdr;
+char^ a32_mapbuf;
 
 void a32_hput(i64 at, i64 bytes, i64 v) {
     i64 i = 0;
@@ -2338,7 +2338,7 @@ i64 a32_find(char^ name) {
     i64 g = 0 - 1;
     i64 f = 0;
     while f < a32_nf {
-        if str_eq(@a32_fname + f * 64, name) { g = f; }
+        if str_eq(a32_fname + f * 64, name) { g = f; }
         f += 1;
     }
     if (g < 0 || a32_fok[g] == 0) && name[0] == 'j' && name[1] == '2' && name[2] == 'k' && name[3] == '_' {
@@ -2347,7 +2347,7 @@ i64 a32_find(char^ name) {
         str_copy(@alt + 6, name + 4, 70);
         f = 0;
         while f < a32_nf {
-            if str_eq(@a32_fname + f * 64, @alt) && a32_fok[f] == 1 { g = f; }
+            if str_eq(a32_fname + f * 64, @alt) && a32_fok[f] == 1 { g = f; }
             f += 1;
         }
     }
@@ -2357,10 +2357,10 @@ i64 a32_find(char^ name) {
 // ---- the routines of try / catch / throw, by hand (they work on sp and lr): j2k_try_enter, j2k_try_leave, j2k_throw
 // The block of the thread is at 0x10000048: [0] the thrown value, [8] the depth, entry i at 32 * i: sp [+16], lr [+32], head of the cleanup chain [+40];
 // the head of the cleanup chain (a list of records: next, address, function, mode) is at [784]; [768..783]: sp, lr of a defer body run by the unwinder and the state of the unwinder (the block is 792 bytes).
-i64 a32_xl_at[8];                 // the places of the labels of the routine being written
-i64 a32_xp_at[16];                // the branches to patch: place, label, condition
-i64 a32_xp_lab[16];
-i64 a32_xp_cond[16];
+i64^ a32_xl_at;                 // the places of the labels of the routine being written
+i64^ a32_xp_at;                // the branches to patch: place, label, condition
+i64^ a32_xp_lab;
+i64^ a32_xp_cond;
 i64 a32_xp_n;
 
 void a32_xbranch(i64 cond, i64 lab) {
@@ -2389,7 +2389,7 @@ void a32_xpatch() {
 void a32_xfunc(char^ name) {
     a32_cur = a32_nf;
     a32_nf += 1;
-    str_copy(@a32_fname + a32_cur * 64, name, 64);
+    str_copy(a32_fname + a32_cur * 64, name, 64);
     a32_foff[a32_cur] = a32_pos;
     a32_fok[a32_cur] = 1;
     a32_xp_n = 0;
@@ -2566,7 +2566,7 @@ void a32_finish(char^ path) {
     i64 main_fn = 0 - 1;
     i64 f = 0;
     while f < a32_nf {
-        if str_eq(@a32_fname + f * 64, "main") { main_fn = f; }
+        if str_eq(a32_fname + f * 64, "main") { main_fn = f; }
         f += 1;
     }
     if main_fn < 0 { die("the ARM32 back end: there is no main"); }
@@ -2589,11 +2589,11 @@ void a32_finish(char^ path) {
         i64 c = 0;
         while c < a32_nc {
             if a32_cat[c] >= 0 && reach[a32_cfn[c]] == 1 {
-                i64 g = a32_find(@a32_cname + c * 64);
-                if g < 0 && str_eq(@a32_cname + c * 64, "j2k_fntab") { g = main_fn; }          // the table of names for the trace: a zero word is made below
+                i64 g = a32_find(a32_cname + c * 64);
+                if g < 0 && str_eq(a32_cname + c * 64, "j2k_fntab") { g = main_fn; }          // the table of names for the trace: a zero word is made below
                 if g < 0 {
                     write_err("jexcmp: the ARM32 back end: the function '");
-                    write_err(@a32_cname + c * 64);
+                    write_err(a32_cname + c * 64);
                     write_err("' is called but not made (the runtime of the ARM32 target is not written yet)\n");
                     cos_exit(1);
                 }
@@ -2609,11 +2609,11 @@ void a32_finish(char^ path) {
     while f < a32_nf {
         if reach[f] == 1 && a32_fok[f] == 0 {
             write_err("jexcmp: the ARM32 back end cannot make the function '");
-            write_err(@a32_fname + f * 64);
+            write_err(a32_fname + f * 64);
             write_err("': ");
-            write_err(@a32_fwhy + f * 128);
+            write_err(a32_fwhy + f * 128);
             write_err("\n");
-            if a32_has(@a32_fwhy + f * 128, "not understood") {
+            if a32_has(a32_fwhy + f * 128, "not understood") {
                 write_err("  help: the function has an instruction that is written for ARM64 (Cpu::inst, Sys:: registers, Cache::clean ...); for -target arm32 use the words of docs/syntax-design.md section 84, or raw<u32>[...] with ARM32 machine words\n");
             }
             cos_exit(1);
@@ -2624,8 +2624,8 @@ void a32_finish(char^ path) {
     i64 c2 = 0;
     while c2 < a32_nc {
         if reach[a32_cfn[c2]] == 1 {
-            i64 g2 = a32_find(@a32_cname + c2 * 64);
-            if g2 < 0 && str_eq(@a32_cname + c2 * 64, "j2k_fntab") {
+            i64 g2 = a32_find(a32_cname + c2 * 64);
+            if g2 < 0 && str_eq(a32_cname + c2 * 64, "j2k_fntab") {
                 // no names for the trace on this target: the table is empty (a word that is 0, the last one of the global area)
                 i64 zaddr = 268435456 + (a32_systab() + 1024 + 4095) / 4096 * 4096 - 8;
                 a32_set(a32_cat[c2], 0xE3000000 | (((zaddr & 65535) >> 12) << 16) | (zaddr & 4095));
@@ -2761,7 +2761,7 @@ void a32_finish(char^ path) {
     if reclen > 0 { a32_set(rec0 + 4, reclen); }
     if x_map != null {
         // -xmap FILE: "address name" for every function
-        char^ mb = @a32_mapbuf;
+        char^ mb = a32_mapbuf;
         i64 mp = 0;
         i64 mf = 0;
         while mf < a32_nf && mp < 400000 {
@@ -2835,8 +2835,59 @@ void a32_finish(char^ path) {
         write_err("jexcmp: cannot write the program file\n");
         cos_exit(1);
     }
-    cos_write(out, @a32_hdr, 116);
-    cos_write(out, @a32_code, a32_pos);
+    cos_write(out, a32_hdr, 116);
+    cos_write(out, a32_code, a32_pos);
     cos_close(out);
     cos_exit(0);
+}
+
+// the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
+void tables_init_jc_a32() {
+    a32_code = (char^)tbl_get((33554432) * 1);
+    a32_fname = (char^)tbl_get((524288) * 1);
+    a32_foff = (i64^)tbl_get((A32_MAXF) * 8);
+    a32_fok = (i64^)tbl_get((A32_MAXF) * 8);
+    a32_fwhy = (char^)tbl_get((1048576) * 1);
+    a32_cat = (i64^)tbl_get((A32_MAXC) * 8);
+    a32_cfn = (i64^)tbl_get((A32_MAXC) * 8);
+    a32_ckind = (i64^)tbl_get((A32_MAXC) * 8);
+    a32_cname = (char^)tbl_get((8388608) * 1);
+    a32_jat = (i64^)tbl_get((8192) * 8);
+    a32_jblk = (i64^)tbl_get((8192) * 8);
+    a32_jcond = (i64^)tbl_get((8192) * 8);
+    a32_boff = (i64^)tbl_get((IR_MAXB) * 8);
+    a32_vmap = (i64^)tbl_get((IR_MAXV) * 8);
+    a32_kver = (i64^)tbl_get((IR_MAXV) * 8);
+    a32_kval = (i64^)tbl_get((IR_MAXV) * 8);
+    a32_dead = (i64^)tbl_get((IR_MAXI) * 8);
+    a32_lvs = (i64^)tbl_get((IR_MAXV) * 8);
+    a32_nohi = (i64^)tbl_get((IR_MAXI) * 8);
+    a32_hid = (i64^)tbl_get((IR_MAXV) * 8);
+    a32_chain = (i64^)tbl_get((IR_MAXI) * 8);
+    a32_sst = (i64^)tbl_get((16384) * 8);
+    a32_scnt = (i64^)tbl_get((16384) * 8);
+    a32_sbad = (i64^)tbl_get((16384) * 8);
+    a32_sreg = (i64^)tbl_get((16384) * 8);
+    a32_bdepth = (i64^)tbl_get((IR_MAXB) * 8);
+    a32_dhome = (i64^)tbl_get((IR_MAXV) * 8);
+    a32_dst = (i64^)tbl_get((IR_MAXV) * 8);
+    a32_dcnt = (i64^)tbl_get((IR_MAXV) * 8);
+    a32_dbad = (i64^)tbl_get((IR_MAXV) * 8);
+    a32_dseen = (i64^)tbl_get((IR_MAXV) * 8);
+    a32_ihome = (i64^)tbl_get((IR_MAXV) * 8);
+    a32_ist = (i64^)tbl_get((IR_MAXV) * 8);
+    a32_icnt = (i64^)tbl_get((IR_MAXV) * 8);
+    a32_iseen = (i64^)tbl_get((IR_MAXV) * 8);
+    a32_selidx = (i64^)tbl_get((3) * 8);
+    a32_lcat = (i64^)tbl_get((1024) * 8);
+    a32_lcblk = (i64^)tbl_get((1024) * 8);
+    a32_thn = (char^)tbl_get((4096) * 1);
+    a32_thblk = (i64^)tbl_get((64) * 8);
+    a32_why = (char^)tbl_get((128) * 1);
+    a32_hdr = (char^)tbl_get((116) * 1);
+    a32_mapbuf = (char^)tbl_get((2097152) * 1);
+    a32_xl_at = (i64^)tbl_get((8) * 8);
+    a32_xp_at = (i64^)tbl_get((16) * 8);
+    a32_xp_lab = (i64^)tbl_get((16) * 8);
+    a32_xp_cond = (i64^)tbl_get((16) * 8);
 }

@@ -6,8 +6,8 @@
 // jcmp fmt -p FILE     print the formatted text on the standard output
 // Applying it twice gives the same text (tested on every file of test/, std/ and jcmp/).
 
-char fmt_in[4194304];
-char fmt_out[4194304];
+char^ fmt_in;
+char^ fmt_out;
 
 // the formatted text of fmt_in[0..n) goes to fmt_out; returns its length
 i64 fmt_text(i64 n) {
@@ -42,7 +42,7 @@ i64 fmt_text(i64 n) {
 
 // mode 0: write back, 1: check, 2: print. Returns 0 (not changed), 1 (changed or would change), -1 (cannot read or write)
 i64 fmt_file(char^ path, i64 mode) {
-    i64 n = read_file(path, @fmt_in, 4194304);
+    i64 n = read_file(path, fmt_in, 4194304);
     if n < 0 { return 0 - 1; }
     i64 m = fmt_text(n);
     bool same = m == n;
@@ -51,12 +51,12 @@ i64 fmt_file(char^ path, i64 mode) {
         while k < n { if fmt_in[k] != fmt_out[k] { same = false; break; } k += 1; }
     }
     if mode == 2 {
-        cos_write(1, @fmt_out, m);
+        cos_write(1, fmt_out, m);
         return 0;
     }
     if same { return 0; }
     if mode == 1 { return 1; }
-    if write_file(path, @fmt_out, m) < 0 { return 0 - 1; }
+    if write_file(path, fmt_out, m) < 0 { return 0 - 1; }
     return 1;
 }
 
@@ -160,7 +160,7 @@ i64 migrate_main(i64 first) {
         if str_eq(a, "-c") { check = true; }
         else {
             files += 1;
-            i64 n = read_file(a, @fmt_in, 4194304);
+            i64 n = read_file(a, fmt_in, 4194304);
             if n < 0 { write_err("jexcmp migrate: cannot read "); write_err(a); write_err("\n"); bad = 1; }
             else {
                 i64 m = mig_text(n);
@@ -171,7 +171,7 @@ i64 migrate_main(i64 first) {
                     write_out(a);
                     if check { write_out(": would change\n"); }
                     else {
-                        if write_file(a, @fmt_out, m) < 0 { write_err("jexcmp migrate: cannot write "); write_err(a); write_err("\n"); bad = 1; }
+                        if write_file(a, fmt_out, m) < 0 { write_err("jexcmp migrate: cannot write "); write_err(a); write_err("\n"); bad = 1; }
                         else { write_out(": migrated\n"); }
                     }
                 }
@@ -183,4 +183,10 @@ i64 migrate_main(i64 first) {
     if bad == 1 { return 2; }
     if check && changed > 0 { return 1; }
     return 0;
+}
+
+// the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
+void tables_init_jc_fmt() {
+    fmt_in = (char^)tbl_get((4194304) * 1);
+    fmt_out = (char^)tbl_get((4194304) * 1);
 }

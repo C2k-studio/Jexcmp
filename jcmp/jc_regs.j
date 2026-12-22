@@ -13,51 +13,51 @@
 // puts x19..x25 / d8..d15 back as they were when the try began when it catches (a throw jumps over the frames in between without
 // giving their registers back; jc_stmt.j parse_try). Lines ";H" are always removed. -noregs switches the pass off.
 
-char regs_buf[16777216];       // as large as out_buf (it was 8 MB: a text of 10 MB was written past the end, 2026-11-26)
+char^ regs_buf;       // as large as out_buf (it was 8 MB: a text of 10 MB was written past the end, 2026-11-26)
 i64 regs_len;
-i64 rg_ls[65536];            // the start of each line of the function
+i64^ rg_ls;            // the start of each line of the function
 i64 rg_n;
-i64 rg_state[8192];          // by 8-byte slot of the frame: 0 unknown, 1 a plain value that may move, 2 not allowed
-i64 rg_wt[8192];
-i64 rg_dep[65536];
-i64 rg_bmax[8192];           // by label: the last line that branches back to it (-1: none)
-i64 rg_ltgt[65536];          // per line, worked out once before the live analysis: the line a jump goes to (-1: none)
-i64 rg_lfall[65536];         // 1: the flow goes on to the next line
-i64 rg_lc[65536];            // the candidate that this line loads or stores (-1: none)
-i64 rg_lload[65536];         // 1: it is a load
-i64 rg_skip[65536];
-i64 rg_dead[65536];          // 1: a store of a slot that nobody reads any more (the line is not written)
-i64 rg_labn[8192];
-i64 rg_labl[8192];
+i64^ rg_state;          // by 8-byte slot of the frame: 0 unknown, 1 a plain value that may move, 2 not allowed
+i64^ rg_wt;
+i64^ rg_dep;
+i64^ rg_bmax;           // by label: the last line that branches back to it (-1: none)
+i64^ rg_ltgt;          // per line, worked out once before the live analysis: the line a jump goes to (-1: none)
+i64^ rg_lfall;         // 1: the flow goes on to the next line
+i64^ rg_lc;            // the candidate that this line loads or stores (-1: none)
+i64^ rg_lload;         // 1: it is a load
+i64^ rg_skip;
+i64^ rg_dead;          // 1: a store of a slot that nobody reads any more (the line is not written)
+i64^ rg_labn;
+i64^ rg_labl;
 i64 rg_nlab;
-i64 rg_pick[8];              // the slots that got a register
+i64^ rg_pick;              // the slots that got a register
 i64 rg_npick;
 i64 rg_main_off;             // -irdbg 4398046511104 (1<<42): main does not get the caller-saved extras
 i64 rg_leaf;                 // 1: the function makes no call (only calls that never return)
 i64 rg_nextra;               // caller-saved registers that a leaf function may use for variables: they are not mentioned in its text
-i64 rg_extra[8];
-i64 rg_callpre[65538];         // rg_callpre[i]: the calls (that come back) in the lines before i: an interval without a call may use the extras of a function that is not a leaf
+i64^ rg_extra;
+i64^ rg_callpre;         // rg_callpre[i]: the calls (that come back) in the lines before i: an interval without a call may use the extras of a function that is not a leaf
 i64 rg_elide;                // 1: the frame of the function is not needed (no stack slot is left)
 i64 rg_mask;                 // the registers x0 .. x30 that the text of the function mentions
 i64 al_to = 32;              // every function starts at a multiple of this many bytes (0: no padding)
 i64 rg_novecw;               // -irdbg 137438953472: the variables of a vector loop weigh as much as the others
 i64 rg_nostruct;             // -irdbg 274877906944: the words of small structs stay in the frame
 i64 rg_i32_off;              // -irdbg 34359738368: 32-bit variables stay in the frame
-i64 rg_w32[8192];            // 1: the slot holds a 32-bit number (hint flag 2): its register always holds the sign-extended value
-i64 rg_pin[8192];            // the register (18, 19 .. 25) a slot is pinned to, or 0 (int n @ x19)
-i64 rg_slotreg[8192];        // the register number (19..25) of a slot, or 0
-i64 rg_slotd[8192];          // the double register number (8..15) of a slot, or 0
-i64 rg_fl[8192];             // how many uses of the slot are conversions to and from a double register
-i64 rg_tot[8192];            // how many uses the slot has
-i64 rg_first[8192];          // the first and the last line where the slot is live
-i64 rg_last[8192];
-i64 rg_cand[8192];           // the slots that are looked at by the allocator
+i64^ rg_w32;            // 1: the slot holds a 32-bit number (hint flag 2): its register always holds the sign-extended value
+i64^ rg_pin;            // the register (18, 19 .. 25) a slot is pinned to, or 0 (int n @ x19)
+i64^ rg_slotreg;        // the register number (19..25) of a slot, or 0
+i64^ rg_slotd;          // the double register number (8..15) of a slot, or 0
+i64^ rg_fl;             // how many uses of the slot are conversions to and from a double register
+i64^ rg_tot;            // how many uses the slot has
+i64^ rg_first;          // the first and the last line where the slot is live
+i64^ rg_last;
+i64^ rg_cand;           // the slots that are looked at by the allocator
 i64 rg_ncand;
-i64 rg_cidx[8192];           // the number of a slot in rg_cand, or -1
-i64 rg_live[524288];         // live-in sets: 8 words of 32 bits for each line (the first 256 candidates)
-i64 rg_xsave[8];             // the frame slot where the old value of x(19 + k) is kept, or -1
-i64 rg_dsave[8];             // the same for d(8 + k)
-i64 rg_act[16];              // the slots that hold a register now (the linear scan)
+i64^ rg_cidx;           // the number of a slot in rg_cand, or -1
+i64^ rg_live;         // live-in sets: 8 words of 32 bits for each line (the first 256 candidates)
+i64^ rg_xsave;             // the frame slot where the old value of x(19 + k) is kept, or -1
+i64^ rg_dsave;             // the same for d(8 + k)
+i64^ rg_act;              // the slots that hold a register now (the linear scan)
 i64 rg_nact;
 
 // the end of the line that starts at st (the index of its newline)
@@ -1238,11 +1238,11 @@ void regs_run_loop() {
 // The lines of the function are copied into slots of 64 bytes (a line that does not fit: the function is left as it is); a deleted
 // line has an empty slot.
 
-char pt_txt[4194304];
+char^ pt_txt;
 i64 pt_n;
-char pt_m[64];               // a parsed line: the mnemonic and the operands (slot s: 16 + 4 * 40 bytes)
-char pt_o[640];
-i64 pt_no[4];
+char^ pt_m;               // a parsed line: the mnemonic and the operands (slot s: 16 + 4 * 40 bytes)
+char^ pt_o;
+i64^ pt_no;
 
 // parse the line idx into the slot s; false for a label, a deleted line or a line that is not an instruction
 bool pt_parse(i64 s, i64 idx) {
@@ -1406,7 +1406,7 @@ i64 pt_call_args(i64 s) {
     return 8;
 }
 i64 pt_steps;
-i64 pt_vis[65536];                // the labels that this question has been to (a loop: nothing reads the register on the way round)
+i64^ pt_vis;                // the labels that this question has been to (a loop: nothing reads the register on the way round)
 i64 pt_vstamp;
 bool pt_dead(i64 idx, i64 r, i64 budget) {
     if budget == 40 { pt_steps = 400; pt_vstamp += 1; }                  // a new question: the whole search may take 400 lines
@@ -1529,7 +1529,7 @@ i64 pt_next(i64 idx) {
 }
 
 // build "mnem op1, op2, op3" from the slot s with the operand k replaced by the text r (r may be null)
-char pt_line[64];
+char^ pt_line;
 void pt_build(i64 s, i64 k, char^ r) {
     i64 n = 0;
     i64 m = s * 16;
@@ -1714,7 +1714,7 @@ i64 pt_regno(i64 s, i64 k, char prefix) {
     return v;
 }
 
-i64 pt_val[64];              // the value number of each register: x0..x30 are 0..30, d0..d31 are 32..63 (0: not known)
+i64^ pt_val;              // the value number of each register: x0..x30 are 0..30, d0..d31 are 32..63 (0: not known)
 i64 pt_vnext;
 
 void pt_vn_clear() {
@@ -1807,7 +1807,7 @@ bool pt_mirror() {
                     i64 dm = pt_vn_find_d(id, dk);
                     if dm >= 0 {
                         pt_line_dd("fmov", dk - 32, dm - 32);
-                        pt_set(i, @pt_line);
+                        pt_set(i, pt_line);
                         changed = true;
                     }
                     pt_val[dk] = id;
@@ -1952,8 +1952,8 @@ bool pt_branch_over(i64 i) {
 // the copy of a double `fmov dT, dV` at the line i: every read of dT in the lines that follow (up to the first label, jump or call, or until
 // dT or dV is written) reads dV instead; the copy goes when dT is not needed after that. Nothing is changed unless all of it works.
 char pt_fk = 'd';              // the kind of the float registers that pt_fwd_copy looks at: 'd' (doubles) or 's' (floats)
-i64 pt_fc_line[16];
-char pt_fc_txt[1024];
+i64^ pt_fc_line;
+char^ pt_fc_txt;
 
 bool pt_op_is_d(i64 s, i64 o, i64 n) {
     i64 b = (s * 4 + o) * 40;
@@ -1968,8 +1968,8 @@ bool pt_op_is_d(i64 s, i64 o, i64 n) {
 // the copy of an integer `mov xT, xV` at the line i: the reads of xT in the lines that follow (a b.cond whose target does not need xT is looked through)
 // read xV instead; the copy goes when xT is not needed after that. Only the instructions of the list below are changed; any other line that
 // mentions xT or xV ends it. Nothing is changed unless all of it works.
-i64 pt_ic_line[16];
-char pt_ic_txt[1024];
+i64^ pt_ic_line;
+char^ pt_ic_txt;
 bool pt_fwd_icopy(i64 i) {
     if !pt_parse(0, i) { return false; }
     i64 rt = pt_regno(0, 0, 'x');
@@ -2034,7 +2034,7 @@ bool pt_fwd_icopy(i64 i) {
     }
     i64 r = 0;
     while r < nrep {
-        pt_set(pt_ic_line[r], @pt_ic_txt + r * 64);
+        pt_set(pt_ic_line[r], pt_ic_txt + r * 64);
         r += 1;
     }
     pt_set(i, "");
@@ -2152,7 +2152,7 @@ bool pt_fwd_copy(i64 i) {
     }
     i64 r = 0;
     while r < nrep {
-        pt_set(pt_fc_line[r], @pt_fc_txt + r * 64);
+        pt_set(pt_fc_line[r], pt_fc_txt + r * 64);
         r += 1;
     }
     pt_set(i, "");
@@ -3061,7 +3061,7 @@ bool pt_rules(i64 i) {
         while pt_o[o1 + c] != 0 { dd[c] = pt_o[o1 + c]; c += 1; }
         dd[c] = 0;
         pt_build(0, 0, @dd);
-        pt_set(i, @pt_line);
+        pt_set(i, pt_line);
         pt_set(j, "");
         return true;
     }
@@ -3073,7 +3073,7 @@ bool pt_rules(i64 i) {
         while pt_o[o1 + c] != 0 { dd[c] = pt_o[o1 + c]; c += 1; }
         dd[c] = 0;
         pt_build(0, 0, @dd);
-        pt_set(i, @pt_line);
+        pt_set(i, pt_line);
         pt_set(j, "");
         return true;
     }
@@ -3084,7 +3084,7 @@ bool pt_rules(i64 i) {
         while pt_o[o1 + c] != 0 { dd[c] = pt_o[o1 + c]; c += 1; }
         dd[c] = 0;
         pt_build(1, 0, @dd);
-        pt_set(j, @pt_line);
+        pt_set(j, pt_line);
         pt_set(i, "");
         return true;
     }
@@ -3399,7 +3399,7 @@ bool pt_rules(i64 i) {
         i64 mv = pt_regno(0, 1, 'x');
         if mt < 29 && mv < 29 && pt_regno(1, 0, 'x') == mv && pt_regno(1, 1, 'x') != mv {
             pt_build_subst(1, mv, mt);
-            pt_set(j, @pt_line);
+            pt_set(j, pt_line);
             return true;
         }
     }
@@ -3575,7 +3575,7 @@ bool pt_rules(i64 i) {
             // a store or a compare has no destination: the first operand is read
             if reads && (dest_t || pt_dead(pt_next(j), rt, 40)) {
                 pt_build_subst(1, rt, rv);
-                pt_set(j, @pt_line);
+                pt_set(j, pt_line);
                 pt_set(i, "");
                 return true;
             }
@@ -3733,7 +3733,7 @@ bool pt_rules(i64 i) {
             rn[rq] = '0' + fb1 % 10; rq += 1;
             rn[rq] = 0;
             pt_build(0, 0, @rn);
-            pt_set(i, @pt_line);
+            pt_set(i, pt_line);
             pt_set(j, "");
             return true;
         }
@@ -3801,7 +3801,7 @@ bool pt_rules(i64 i) {
                 dd[c] = 0;
                 pt_parse(0, i);
                 pt_build(0, 0, @dd);
-                pt_set(k5, @pt_line);
+                pt_set(k5, pt_line);
                 pt_set(i, "");
                 return true;
             }
@@ -3834,7 +3834,7 @@ bool pt_rules(i64 i) {
             while pt_o[o0 + c] != 0 { aa[c] = pt_o[o0 + c]; c += 1; }
             aa[c] = 0;
             pt_build(1, 1, @aa);
-            pt_set(j, @pt_line);
+            pt_set(j, pt_line);
             pt_set(i, "");
             return true;
         }
@@ -4557,7 +4557,7 @@ bool pt_rename_run(i64 q, i64 jj, i64 rk, i64 f) {
         while w < last {
             if pt_txt[w * 64] != 0 && pt_parse(2, w) {
                 pt_subst(2, rr, (char^)@rep, false);
-                pt_set(w, (char^)@pt_line);
+                pt_set(w, (char^)pt_line);
             }
             w += 1;
         }
@@ -4567,7 +4567,7 @@ bool pt_rename_run(i64 q, i64 jj, i64 rk, i64 f) {
     return true;
 }
 
-i64 pt_hl[8];
+i64^ pt_hl;
 bool pt_hoist_loop(i64 a, i64 lab, i64 jj, i64 used) {
     // the body: no call, no store (a store of an array element is allowed); which registers are written
     i64 bad = 0;                      // registers that are written by something else than `add xA, xB, xC (, lsl #k)`
@@ -4952,7 +4952,7 @@ bool pt_addstr(i64 i) {
             }
             pt_line[n] = ']'; n += 1;
             pt_line[n] = 0;
-            pt_set(j, (char^)@pt_line);
+            pt_set(j, (char^)pt_line);
             pt_set(i, "");
             return true;
         }
@@ -5009,7 +5009,7 @@ void regs_post(i64 start) {
     if !fits { return; }
     pt_n = n;
     rg_nofma_fn = 0;
-    if n > 0 && nofma_has(@pt_txt) { rg_nofma_fn = 1; }
+    if n > 0 && nofma_has(pt_txt) { rg_nofma_fn = 1; }
     pt_pushpop();
     i64 changed = 1;
     i64 rounds = 0;
@@ -5044,4 +5044,51 @@ void regs_post(i64 start) {
         }
         i2 += 1;
     }
+}
+
+// the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
+void tables_init_jc_regs() {
+    regs_buf = (char^)tbl_get((16777216) * 1);
+    rg_ls = (i64^)tbl_get((65536) * 8);
+    rg_state = (i64^)tbl_get((8192) * 8);
+    rg_wt = (i64^)tbl_get((8192) * 8);
+    rg_dep = (i64^)tbl_get((65536) * 8);
+    rg_bmax = (i64^)tbl_get((8192) * 8);
+    rg_ltgt = (i64^)tbl_get((65536) * 8);
+    rg_lfall = (i64^)tbl_get((65536) * 8);
+    rg_lc = (i64^)tbl_get((65536) * 8);
+    rg_lload = (i64^)tbl_get((65536) * 8);
+    rg_skip = (i64^)tbl_get((65536) * 8);
+    rg_dead = (i64^)tbl_get((65536) * 8);
+    rg_labn = (i64^)tbl_get((8192) * 8);
+    rg_labl = (i64^)tbl_get((8192) * 8);
+    rg_pick = (i64^)tbl_get((8) * 8);
+    rg_extra = (i64^)tbl_get((8) * 8);
+    rg_callpre = (i64^)tbl_get((65538) * 8);
+    rg_w32 = (i64^)tbl_get((8192) * 8);
+    rg_pin = (i64^)tbl_get((8192) * 8);
+    rg_slotreg = (i64^)tbl_get((8192) * 8);
+    rg_slotd = (i64^)tbl_get((8192) * 8);
+    rg_fl = (i64^)tbl_get((8192) * 8);
+    rg_tot = (i64^)tbl_get((8192) * 8);
+    rg_first = (i64^)tbl_get((8192) * 8);
+    rg_last = (i64^)tbl_get((8192) * 8);
+    rg_cand = (i64^)tbl_get((8192) * 8);
+    rg_cidx = (i64^)tbl_get((8192) * 8);
+    rg_live = (i64^)tbl_get((524288) * 8);
+    rg_xsave = (i64^)tbl_get((8) * 8);
+    rg_dsave = (i64^)tbl_get((8) * 8);
+    rg_act = (i64^)tbl_get((16) * 8);
+    pt_txt = (char^)tbl_get((4194304) * 1);
+    pt_m = (char^)tbl_get((64) * 1);
+    pt_o = (char^)tbl_get((640) * 1);
+    pt_no = (i64^)tbl_get((4) * 8);
+    pt_vis = (i64^)tbl_get((65536) * 8);
+    pt_line = (char^)tbl_get((64) * 1);
+    pt_val = (i64^)tbl_get((64) * 8);
+    pt_fc_line = (i64^)tbl_get((16) * 8);
+    pt_fc_txt = (char^)tbl_get((1024) * 1);
+    pt_ic_line = (i64^)tbl_get((16) * 8);
+    pt_ic_txt = (char^)tbl_get((1024) * 1);
+    pt_hl = (i64^)tbl_get((8) * 8);
 }

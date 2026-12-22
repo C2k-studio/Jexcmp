@@ -217,6 +217,8 @@ If the repository or its releases are private, `curl`/`wget` need a token
 (`curl -fL -H "Authorization: Bearer $TOKEN" ...`) or use `gh release download`.
 
 New to Jex? Start with the tutorial: [docs/TUTORIAL.md](docs/TUTORIAL.md); every lesson of the project (the language, the machine, the kernel, the tools) is listed in the [learn hub](docs/LEARN_HUB.md).
+**All the documents, in four ways (by reader, by task, by topic, by language): [docs/README.md](docs/README.md).**
+
 More: [docs/BUILDING.md](docs/BUILDING.md) (every way to build: programs, `.so`, ARM32), [docs/USAGE.md](docs/USAGE.md) (command line, building, testing) and
 [docs/LANGUAGE.md](docs/LANGUAGE.md) (a tour of the language), [docs/LIBRARIES.md](docs/LIBRARIES.md) (how to use each part of the library, by category), [docs/LIMITS.md](docs/LIMITS.md) (what it does not do yet) and [docs/API.md](docs/API.md) (every library function).
 

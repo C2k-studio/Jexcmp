@@ -75,34 +75,34 @@
 #define AO_LAND 17
 #define AO_LOR 18
 
-i64 ast_kind[AST_MAXN];
-i64 ast_a[AST_MAXN];
-i64 ast_b[AST_MAXN];
-i64 ast_c[AST_MAXN];
-i64 ast_val[AST_MAXN];
-i64 ast_nx[AST_MAXN];
-i64 ast_ue[64];                  // the enums that `using enum` made visible in the body read now
-i64 ast_cls[AST_MAXN];           // AK_ENUMV: what the name is (ast_classify), 0 when it is not resolved
-char ast_pool[65536];            // names that nodes keep (methods, members, built-in names), 0 ended
+i64^ ast_kind;
+i64^ ast_a;
+i64^ ast_b;
+i64^ ast_c;
+i64^ ast_val;
+i64^ ast_nx;
+i64^ ast_ue;                  // the enums that `using enum` made visible in the body read now
+i64^ ast_cls;           // AK_ENUMV: what the name is (ast_classify), 0 when it is not resolved
+char^ ast_pool;            // names that nodes keep (methods, members, built-in names), 0 ended
 i64 ast_plen;            // the next one in a list (the arguments of a call, the items of a list or cout, the statements of a block)
-i64 ast_line[AST_MAXN];          // -xlines: ln_mark of a statement (0: none)
-i64 ast_ty[AST_MAXN];            // the type of an expression node: base + 65536 * kind (kind 0 scalar, 1 pointer to, 2 array of, 3 struct)
+i64^ ast_line;          // -xlines: ln_mark of a statement (0: none)
+i64^ ast_ty;            // the type of an expression node: base + 65536 * kind (kind 0 scalar, 1 pointer to, 2 array of, 3 struct)
 i64 ast_n;
 i64 ast_root;                    // the block of the last body read (0: it is not in the subset)
 
 // the locals of the body: names (the probe's own table; the parameters come first)
-char ast_lname[16384];           // 256 x 64
-i64 ast_usig[1024];               // by the unique number of a local: the signature (its number) of the function pointer that it is, else -1
-i64 ast_lid[256];                // the unique number of each local of the body (a slot of this table is reused when a block ends)
+char^ ast_lname;           // 256 x 64
+i64^ ast_usig;               // by the unique number of a local: the signature (its number) of the function pointer that it is, else -1
+i64^ ast_lid;                // the unique number of each local of the body (a slot of this table is reused when a block ends)
 i64 ast_nuid;
-i64 ast_uname[1024];             // unique number -> the name (an offset in ast_pool)
-i64 ast_lkind[256];              // 0 a scalar, 1 a pointer, 2 a fixed array of one dimension, 3 a struct
+i64^ ast_uname;             // unique number -> the name (an offset in ast_pool)
+i64^ ast_lkind;              // 0 a scalar, 1 a pointer, 2 a fixed array of one dimension, 3 a struct
 i64 ast_ndims = 1;               // the dimensions of the name that ast_name_node read (a fixed array)
-i64 ast_ldims[256];              // a fixed array: how many dimensions
-i64 ast_lbase[256];              // the width code of the scalar / the pointee / the element (16 + n: the struct n)
+i64^ ast_ldims;              // a fixed array: how many dimensions
+i64^ ast_lbase;              // the width code of the scalar / the pointee / the element (16 + n: the struct n)
 i64 ast_nl;
 i64 ast_ok;                      // 0 while reading, set to 0 by the first thing that is not understood
-char ast_why[128];
+char^ ast_why;
 i64 ast_lower_on = 1;            // the functions of the subset are built from the tree (jc_astlow.j); -noast: all from the text
 i64 ast_main_on = 1;             // main is made from the tree too (-noastmain: from the text)
 i64 ast_lower_report;            // -ast2: a line for every function that was tried
@@ -116,9 +116,9 @@ i64 ast_in_cout;                 // 1 while an item of cout is read: `<<` is the
 void ast_fail(char^ why) {
     if ast_ok == 1 {
         ast_ok = 0;
-        str_copy(@ast_why, why, 90);
+        str_copy(ast_why, why, 90);
         // the token where it happened
-        i64 n = str_len(@ast_why);
+        i64 n = str_len(ast_why);
         if n < 100 && tok_kind != T_EOF {
             ast_why[n] = ' ';
             ast_why[n + 1] = '[';
@@ -130,7 +130,7 @@ void ast_fail(char^ why) {
             ast_why[n + 2 + k] = ']';
             ast_why[n + 3 + k] = 0;
             // and the line: the file of the token is the one that is read now
-            i64 len2 = str_len(@ast_why);
+            i64 len2 = str_len(ast_why);
             if len2 < 110 {
                 ast_why[len2] = ' ';
                 ast_why[len2 + 1] = '@';
@@ -218,7 +218,7 @@ i64 ast_clone(i64 n) {
 i64 ast_find_local(char^ name) {
     i64 i = ast_nl - 1;
     while i >= 0 {
-        if ast_lname[i * 64] == name[0] && str_eq(@ast_lname + i * 64, name) { return i; }
+        if ast_lname[i * 64] == name[0] && str_eq(ast_lname + i * 64, name) { return i; }
         i -= 1;
     }
     return 0 - 1;
@@ -229,7 +229,7 @@ i64 ast_add_local(char^ name) {
         ast_fail("too many locals");
         return 0 - 1;
     }
-    str_copy(@ast_lname + ast_nl * 64, name, 64);
+    str_copy(ast_lname + ast_nl * 64, name, 64);
     ast_lid[ast_nl] = ast_nuid;
     if ast_nuid < 1023 {
         ast_uname[ast_nuid] = ast_pool_add(name);
@@ -270,7 +270,7 @@ i64 ast_tryq_ty(i64 call) {
     if t / 65536 != 3 { return ast_mkty(8, 0); }
     i64 s = t % 65536 - 16;
     if s < 0 || s >= scount { return ast_mkty(8, 0); }
-    i64 d = dv_find(@sname + s * 64);
+    i64 d = dv_find(sname + s * 64);
     if d < 0 { return ast_mkty(8, 0); }
     char^ dn = dv_name_of(d);
     bool ok = (dn[0] == 'R' && dn[1] == 'e' && dn[2] == 's' && dn[3] == 'u' && dn[4] == 'l' && dn[5] == 't' && dn[6] == '_' && dn[7] == '_')
@@ -337,11 +337,11 @@ void ast_load_params() {
     ast_np0 = lcount;
     i64 i = 0;
     while i < lcount {
-        i64 li = ast_add_local(@lname + i * 64);
+        i64 li = ast_add_local(lname + i * 64);
         if li < 0 { return; }
         if ltid[i] < 0 && ast_lid[li] < 1023 { ast_usig[ast_lid[li]] = 0 - ltid[i] - 1; }
         // `self` of a method of a generic instance (Option<String>) carries the dynamic type of T: it is still the address of the struct
-        bool self_ptr = str_eq(@lname + i * 64, "self") && ldyn[i] != 0 && (lptr[i] != 0 || lelem[i] >= 16);
+        bool self_ptr = str_eq(lname + i * 64, "self") && ldyn[i] != 0 && (lptr[i] != 0 || lelem[i] >= 16);
         if ldyn[i] != 0 && !self_ptr {
             if is_str_dyn(ldyn[i]) { ast_lkind[li] = 4; ast_lbase[li] = 8; } else { ast_lkind[li] = 5; ast_lbase[li] = ast_dyn_base(ldyn[i]); }
             i += 1;
@@ -470,7 +470,7 @@ i64 ast_call(i64 fidx) {
     next();
     if fdefn[fidx] != 0 && n < fnpar[fidx] && n >= fdefn[fidx] - 1 {
         while n < fnpar[fidx] {                          // the parameters left out get their default value
-            i64 dnode = ast_node(AK_NUM, 0, 0, 0, fdefv[fidx * 16 + n]);
+            i64 dnode = ast_node(AK_NUM, 0, 0, 0, fdefv[fidx * 128 + n]);
             if first == 0 { first = dnode; } else { ast_nx[last] = dnode; }
             last = dnode;
             n += 1;
@@ -659,14 +659,14 @@ i64 ast_postfix(i64 base, i64 kind, i64 tb) {
                 ast_fail("a field name was expected");
                 return 0;
             }
-            if ast_pkind == 1 && ast_kind[cur] == AK_VAR && str_eq(@tok_text, "len") {
+            if ast_pkind == 1 && ast_kind[cur] == AK_VAR && str_eq(tok_text, "len") {
                 // `a.len` of a parameter `T a[]` (an array of structs too): the hidden local a__len
                 i64 qli = 0;
                 bool qgot = false;
                 while qli < ast_nl {
                     if ast_lid[qli] == ast_val[cur] {
                         char qln[96];
-                        str_copy(@qln, @ast_lname + qli * 64, 64);
+                        str_copy(@qln, ast_lname + qli * 64, 64);
                         str_copy(@qln + str_len(@qln), "__len", 8);
                         i64 qlen = ast_find_local(@qln);
                         if qlen >= 0 {
@@ -691,7 +691,7 @@ i64 ast_postfix(i64 base, i64 kind, i64 tb) {
                 ast_pkind = 3;
             }
             char mn[64];
-            str_copy(@mn, @tok_text, 64);
+            str_copy(@mn, tok_text, 64);
             i64 st = 0 - 1;
             if ast_pkind == 3 { st = ast_pbase - 16; }
             i64 fi = 0 - 1;
@@ -765,7 +765,7 @@ i64 ast_postfix(i64 base, i64 kind, i64 tb) {
                     while pli < ast_nl {
                         if ast_lid[pli] == ast_val[cur] {
                             char pln[96];
-                            str_copy(@pln, @ast_lname + pli * 64, 64);
+                            str_copy(@pln, ast_lname + pli * 64, 64);
                             str_copy(@pln + str_len(@pln), "__len", 8);
                             plen = ast_find_local(@pln);
                         }
@@ -795,7 +795,7 @@ i64 ast_nkind;                   // the kind (0 scalar, 1 pointer, 2 array) of t
 i64 ast_name_node() {
     // a name (the current token) that is a local or a global of the subset: a node (0 when it is not); the kind in ast_nkind
     char nm[64];
-    str_copy(@nm, @tok_text, 64);
+    str_copy(@nm, tok_text, 64);
     i64 li = ast_find_local(@nm);
     if li >= 0 {
         next();
@@ -823,7 +823,7 @@ i64 ast_name_node() {
     ast_cur_ty = ast_mkty(0, 8);
     char noq[4];
     noq[0] = 0;
-    return ast_enumv(0, 0, ast_classify(@noq, @ast_pool + poolat), poolat);
+    return ast_enumv(0, 0, ast_classify(@noq, ast_pool + poolat), poolat);
 }
 // the next characters after the current token (without reading): `::`
 bool ast_colons_follow() {
@@ -885,8 +885,8 @@ i64 ast_classify(char^ qual, char^ name) {
 // open is not read here: the body stays on the text path, which gives the message.
 bool ast_module_dot() {
     if tok_kind != T_IDENT || tok_text[0] < 'a' || tok_text[0] > 'z' { return false; }
-    if ast_find_local(@tok_text) >= 0 || find_global(@tok_text) >= 0 || find_func(@tok_text) >= 0 || find_device(@tok_text) >= 0 || find_enum(@tok_text) >= 0 { return false; }
-    i64 row = mod_find("", @tok_text);
+    if ast_find_local(tok_text) >= 0 || find_global(tok_text) >= 0 || find_func(tok_text) >= 0 || find_device(tok_text) >= 0 || find_enum(tok_text) >= 0 { return false; }
+    i64 row = mod_find("", tok_text);
     if row < 0 { return false; }
     char^ stn = mod_row(row, 2);
     i64 k = 0;
@@ -911,16 +911,16 @@ bool ast_module_dot() {
     str_copy(@full + str_len(@full), @fnm, 60);
     i64 fi = find_func(@full);
     if fi < 0 || fself[fi] == 1 || !mod_open(row, @fnm) { return false; }
-    str_copy(@tok_text, stn, 64);
-    str_copy(@mod_prefix, mod_row(row, 3), 60);
+    str_copy(tok_text, stn, 64);
+    str_copy(mod_prefix, mod_row(row, 3), 60);
     return true;
 }
 
 i64 ast_static_call(bool as_value) {
     char full[128];
     char full_q[64];
-    str_copy(@full, @tok_text, 64);
-    str_copy(@full_q, @tok_text, 64);
+    str_copy(@full, tok_text, 64);
+    str_copy(@full_q, tok_text, 64);
     i64 is_enum = find_enum(@full);
     bool is_reg = str_eq(@full, "Reg");
     next();                                  // Name
@@ -931,10 +931,10 @@ i64 ast_static_call(bool as_value) {
     }
     if is_enum < 0 && lc(0) == '.' && lc(1) != '.' {
         // Fs::fs.read(p) : the namespace, the module, the function
-        i64 mrow = mod_find(@full, @tok_text);
+        i64 mrow = mod_find(@full, tok_text);
         if mrow >= 0 {
             str_copy(@full, mod_row(mrow, 2), 64);
-            str_copy(@mod_prefix, mod_row(mrow, 3), 60);
+            str_copy(mod_prefix, mod_row(mrow, 3), 60);
             next();                              // the module
             next();                              // the dot
             if tok_kind != T_IDENT {
@@ -945,7 +945,7 @@ i64 ast_static_call(bool as_value) {
     }
     mod_apply_prefix();                      // a module of a merged struct: the function is named <module>_<name>
     if is_reg {
-        i64 rpool = ast_pool_add(@tok_text);
+        i64 rpool = ast_pool_add(tok_text);
         next();
         ast_cur_ty = ast_mkty(0, 8);
         return ast_node(AK_REG, 0, 0, 0, rpool);
@@ -963,7 +963,7 @@ i64 ast_static_call(bool as_value) {
     i64 fi = find_func(@full);
     if fi < 0 {
         // a member of an enum (or a name of the library that is not a function: `Math::pi`)
-        i64 poolat = ast_pool_add(@tok_text);
+        i64 poolat = ast_pool_add(tok_text);
         next();
         i64 args = 0;
         if tok_is("(") {
@@ -975,7 +975,7 @@ i64 ast_static_call(bool as_value) {
         } else {
             ast_cur_ty = ast_mkty(0, 0);
         }
-        return ast_enumv(args, 0, ast_classify(@full_q, @ast_pool + poolat), poolat);
+        return ast_enumv(args, 0, ast_classify(@full_q, ast_pool + poolat), poolat);
     }
     if fop[fi] == 1 {
         ast_fail("a static function that is an operator");
@@ -989,7 +989,7 @@ i64 ast_static_call(bool as_value) {
         ast_fail("a static function that returns nothing used as a value");
         return 0;
     }
-    i64 pool2 = ast_pool_add(@tok_text);
+    i64 pool2 = ast_pool_add(tok_text);
     next();                                  // the function name; the current token is (
     if !tok_is("(") {
         // a member of a data enum written without values (`Option::None`): the library makes it with a function that has no
@@ -999,7 +999,7 @@ i64 ast_static_call(bool as_value) {
             return ast_postfix(ast_node(AK_CALL, 0, 0, 0, fi), ast_cur_ty / 65536, ast_cur_ty % 65536);
         }
         ast_cur_ty = ast_mkty(0, 0);
-        return ast_enumv(0, 0, ast_classify(@full_q, @ast_pool + pool2), pool2);
+        return ast_enumv(0, 0, ast_classify(@full_q, ast_pool + pool2), pool2);
     }
     i64 cn = ast_call(fi);
     if ast_ok == 0 { return 0; }
@@ -1017,7 +1017,7 @@ i64 ast_resolve_func(char^ name) {
     while k < scount {
         if us_g[k] == 1 || us_l[k] == 1 {
             char full[256];
-            str_copy(@full, @sname + k * 64, 64);
+            str_copy(@full, sname + k * 64, 64);
             str_copy(@full + str_len(@full), "__", 4);
             str_copy(@full + str_len(@full), name, 100);
             i64 g = find_func(@full);
@@ -1069,7 +1069,7 @@ i64 ast_lambda() {
     i64 saved_loop = ast_loop_depth;
     ast_loop_depth = 0;
     while !tok_is(")") {
-        if ast_type_kw() == 0 && !(tok_kind == T_IDENT && find_struct(@tok_text) >= 0) && !tok_is("String") {
+        if ast_type_kw() == 0 && !(tok_kind == T_IDENT && find_struct(tok_text) >= 0) && !tok_is("String") {
             ast_fail("a parameter of a lambda that is not understood");
             return 0;
         }
@@ -1080,7 +1080,7 @@ i64 ast_lambda() {
             ast_fail("a parameter of a lambda that is not understood");
             return 0;
         }
-        i64 pl = ast_add_local(@tok_text);
+        i64 pl = ast_add_local(tok_text);
         if pl >= 0 {
             ast_lkind[pl] = 0;
             ast_lbase[pl] = pt;
@@ -1101,7 +1101,7 @@ i64 ast_lambda() {
 // the name in the pool is one of the instructions of the double unit: 1 sqrt, 2 floor, 3 ceil, 4 trunc (0 for another name)
 i64 ast_fop_of(i64 at) {
     if at < 0 { return 0; }
-    char^ nm = @ast_pool + at;
+    char^ nm = ast_pool + at;
     if str_eq(nm, "__fsqrt") { return 1; }
     if str_eq(nm, "__ffloor") { return 2; }
     if str_eq(nm, "__fceil") { return 3; }
@@ -1176,7 +1176,7 @@ i64 ast_primary() {
         return ast_list();
     }
     if tok_kind == T_STR {
-        i64 sp = ast_pool_add(@tok_str);
+        i64 sp = ast_pool_add(tok_str);
         i64 sl = tok_str_len;
         next();
         ast_cur_ty = ast_mkty(4, 8);
@@ -1185,8 +1185,8 @@ i64 ast_primary() {
     if tok_is("(") {
         next();
         i64 tc = ast_type_kw();
-        if tc == 0 && tok_kind == T_IDENT && find_struct(@tok_text) >= 0 && ast_find_local(@tok_text) < 0 && ast_cast_follows() { tc = 16 + find_struct(@tok_text); }
-        if tc == 0 && tok_kind == T_IDENT && find_enum(@tok_text) >= 0 && ast_find_local(@tok_text) < 0 && ast_cast_follows() { tc = 3 + find_enum(@tok_text); }
+        if tc == 0 && tok_kind == T_IDENT && find_struct(tok_text) >= 0 && ast_find_local(tok_text) < 0 && ast_cast_follows() { tc = 16 + find_struct(tok_text); }
+        if tc == 0 && tok_kind == T_IDENT && find_enum(tok_text) >= 0 && ast_find_local(tok_text) < 0 && ast_cast_follows() { tc = 3 + find_enum(tok_text); }
         if tc != 0 {
             // a cast to a scalar type or a pointer: (int)x  (Node^)p
             next();
@@ -1244,7 +1244,7 @@ i64 ast_primary() {
             // -a on a struct: its method neg
             i64 nst = ast_ty[a] % 65536 - 16;
             char nfn[128];
-            str_copy(@nfn, @sname + nst * 64, 64);
+            str_copy(@nfn, sname + nst * 64, 64);
             str_copy(@nfn + str_len(@nfn), "__neg", 8);
             i64 nfi = find_func(@nfn);
             if nfi < 0 || fop[nfi] == 0 || simd_kind(100 + nst) != 0 {
@@ -1285,7 +1285,7 @@ i64 ast_primary() {
         return ast_node(AK_ADDR, tgt, 0, 0, 0);
     }
     if tok_kind == T_IDENT {
-        if tok_is("nl") && ast_find_local(@tok_text) < 0 && find_global(@tok_text) < 0 && find_func(@tok_text) < 0 {
+        if tok_is("nl") && ast_find_local(tok_text) < 0 && find_global(tok_text) < 0 && find_func(tok_text) < 0 {
             next();
             ast_cur_ty = ast_mkty(0, 2);
             return ast_node(AK_NUM, 0, 0, 0, 10);               // nl : a new line, a char
@@ -1301,7 +1301,7 @@ i64 ast_primary() {
             return ast_lambda();
         }
         // fn(..) { } fnv(..) { } fnf(..) { } fnd(..) { }: a lambda with the result type in its name (a variable that is called fn is still a call)
-        if (tok_is("fn") || tok_is("fnv") || tok_is("fnf") || tok_is("fnd")) && ast_find_local(@tok_text) < 0 && find_global(@tok_text) < 0 && ast_lambda_follows() {
+        if (tok_is("fn") || tok_is("fnv") || tok_is("fnf") || tok_is("fnd")) && ast_find_local(tok_text) < 0 && find_global(tok_text) < 0 && ast_lambda_follows() {
             return ast_lambda();
         }
         if tok_is("null") {
@@ -1309,15 +1309,15 @@ i64 ast_primary() {
             ast_cur_ty = ast_mkty(1, 8);
             return ast_node(AK_NUM, 0, 0, 0, 0);
         }
-        if ast_is_builtin(@tok_text) && !ast_colons_follow() && ast_find_local(@tok_text) < 0 && find_global(@tok_text) < 0 && (ast_resolve_func(@tok_text) < 0 || !(str_eq(@tok_text, "assert") || str_eq(@tok_text, "exit") || str_eq(@tok_text, "panic") || str_eq(@tok_text, "len")) && find_func(@tok_text) < 0 || tok_is("alloc") || tok_is("arr") || tok_is("free") || tok_is("move")) {
-            i64 bp = ast_pool_add(@tok_text);
-            bool is_arr_name = str_eq(@tok_text, "arr");
+        if ast_is_builtin(tok_text) && !ast_colons_follow() && ast_find_local(tok_text) < 0 && find_global(tok_text) < 0 && (ast_resolve_func(tok_text) < 0 || !(str_eq(tok_text, "assert") || str_eq(tok_text, "exit") || str_eq(tok_text, "panic") || str_eq(tok_text, "len")) && find_func(tok_text) < 0 || tok_is("alloc") || tok_is("arr") || tok_is("free") || tok_is("move")) {
+            i64 bp = ast_pool_add(tok_text);
+            bool is_arr_name = str_eq(tok_text, "arr");
             next();
             if tok_is("[") && is_arr_name && sg_read(1) {
                 // arr[n] is arr(n): the parser's own rewriting
                 sg_skip(1);
                 sg_make(4);
-                push_macro(@sg_out);
+                push_macro(sg_out);
                 next();
             }
             if tok_is("[") {
@@ -1339,7 +1339,7 @@ i64 ast_primary() {
                     } else if saw_caret && tok_kind == T_IDENT {
                         // alloc[int^ p = n]: a pointer variable is declared here
                         char pn[64];
-                        str_copy(@pn, @tok_text, 64);
+                        str_copy(@pn, tok_text, 64);
                         saw_caret = false;
                         next();
                         if tok_is("=") || tok_is("]") {
@@ -1431,12 +1431,12 @@ i64 ast_primary() {
             ast_fail("a built-in name that is not called");
             return 0;
         }
-        if (ast_colons_follow() && ast_find_local(@tok_text) < 0) || ast_module_dot() {
+        if (ast_colons_follow() && ast_find_local(tok_text) < 0) || ast_module_dot() {
             return ast_static_call(true);
         }
         // a call?
         char nm[64];
-        str_copy(@nm, @tok_text, 64);
+        str_copy(@nm, tok_text, 64);
         i64 fi = ast_resolve_func(@nm);
         if fi != 0 - 1 && ast_find_local(@nm) < 0 && find_global(@nm) < 0 {
             // look ahead: `name (`: the lexer has no peek, so read the name and see
@@ -1542,7 +1542,7 @@ i64 ast_expr(i64 level) {
             if code == AO_DIV { opn = "div"; }
             if code == AO_EQ || code == AO_NE { opn = "eq"; }
             char ofn[128];
-            str_copy(@ofn, @sname + ost * 64, 64);
+            str_copy(@ofn, sname + ost * 64, 64);
             str_copy(@ofn + str_len(@ofn), "__", 4);
             str_copy(@ofn + str_len(@ofn), opn, 16);
             i64 ofi = find_func(@ofn);
@@ -1809,7 +1809,7 @@ i64 ast_decl(i64 base) {
         return 0;
     }
     char dn[64];
-    str_copy(@dn, @tok_text, 64);
+    str_copy(@dn, tok_text, 64);
     next();
     i64 kind = 0;
     if ptr > 0 { kind = 1; }
@@ -1966,10 +1966,10 @@ i64 ast_case_patterns() {
             next();
         } else if tok_kind == T_IDENT && ast_colons_follow() {
             char pq[64];
-            str_copy(@pq, @tok_text, 64);
+            str_copy(@pq, tok_text, 64);
             next();                          // the enum
             next();                          // ::
-            i64 pa = ast_pool_add(@tok_text);
+            i64 pa = ast_pool_add(tok_text);
             next();
             i64 bound = 0;
             if tok_is("(") {
@@ -1980,7 +1980,7 @@ i64 ast_case_patterns() {
                         return 0;
                     }
                     if !tok_is("_") {
-                        i64 bl = ast_add_local(@tok_text);
+                        i64 bl = ast_add_local(tok_text);
                         if bl >= 0 {
                             ast_lkind[bl] = 5;
                             ast_lbase[bl] = 0;
@@ -1992,10 +1992,10 @@ i64 ast_case_patterns() {
                 }
                 next();
             }
-            item = ast_enumv(0, bound, ast_classify(@pq, @ast_pool + pa), pa);
-        } else if tok_kind == T_IDENT && ast_find_local(@tok_text) < 0 && find_global(@tok_text) < 0 && find_func(@tok_text) < 0 {
+            item = ast_enumv(0, bound, ast_classify(@pq, ast_pool + pa), pa);
+        } else if tok_kind == T_IDENT && ast_find_local(tok_text) < 0 && find_global(tok_text) < 0 && find_func(tok_text) < 0 {
             // a member of an enum written without its name (`using enum`)
-            i64 pa2 = ast_pool_add(@tok_text);
+            i64 pa2 = ast_pool_add(tok_text);
             next();
             i64 bound2 = 0;
             if tok_is("(") {
@@ -2006,7 +2006,7 @@ i64 ast_case_patterns() {
                         return 0;
                     }
                     if !tok_is("_") {
-                        i64 bl2 = ast_add_local(@tok_text);
+                        i64 bl2 = ast_add_local(tok_text);
                         if bl2 >= 0 {
                             ast_lkind[bl2] = 5;
                             ast_lbase[bl2] = 0;
@@ -2020,7 +2020,7 @@ i64 ast_case_patterns() {
             }
             char noq2[4];
             noq2[0] = 0;
-            item = ast_enumv(0, bound2, ast_classify(@noq2, @ast_pool + pa2), pa2);
+            item = ast_enumv(0, bound2, ast_classify(@noq2, ast_pool + pa2), pa2);
         } else {
             item = ast_expr(0);
             if ast_ok == 0 { return 0; }
@@ -2051,11 +2051,11 @@ i64 ast_data_case(i64 sd, i64 d) {
             next();
         } else if tok_kind == T_IDENT {
             i64 gv = 0 - 1;
-            if dv_using(d) && dv_variant(d, @tok_text) >= 0 && !dv_label_ok(d, @tok_text) {
-                gv = dv_variant(d, @tok_text);
+            if dv_using(d) && dv_variant(d, tok_text) >= 0 && !dv_label_ok(d, tok_text) {
+                gv = dv_variant(d, tok_text);
                 next();
             } else {
-                if !dv_label_ok(d, @tok_text) {
+                if !dv_label_ok(d, tok_text) {
                     ast_fail("a case of a data enum that is not Enum::Member");
                     return 0;
                 }
@@ -2069,7 +2069,7 @@ i64 ast_data_case(i64 sd, i64 d) {
                     ast_fail("a name of a member was expected");
                     return 0;
                 }
-                gv = dv_variant(d, @tok_text);
+                gv = dv_variant(d, tok_text);
                 next();
             }
             if gv < 0 {
@@ -2093,14 +2093,14 @@ i64 ast_data_case(i64 sd, i64 d) {
                         i64 fi = 0 - 1;
                         i64 fk = sfirst[sd];
                         while fk < sfirst[sd] + snf[sd] {
-                            if str_eq(@fldname + fk * 64, want) { fi = fk; }
+                            if str_eq(fldname + fk * 64, want) { fi = fk; }
                             fk += 1;
                         }
                         if fi < 0 {
                             ast_fail("a member of a data enum without its field");
                             return 0;
                         }
-                        i64 bl = ast_add_local(@tok_text);
+                        i64 bl = ast_add_local(tok_text);
                         if bl < 0 { return 0; }
                         i64 bk = 0;
                         i64 bb = 8;
@@ -2154,7 +2154,7 @@ i64 ast_switch() {
     i64 data_d = 0 - 1;
     if ast_ty[v] / 65536 == 3 && ast_ty[v] % 65536 >= 16 && ast_ty[v] % 65536 < 16 + scount {
         i64 sd0 = ast_ty[v] % 65536 - 16;
-        i64 d0 = dv_find(@sname + sd0 * 64);
+        i64 d0 = dv_find(sname + sd0 * 64);
         if d0 >= 0 { data_sd = sd0; data_d = d0; }
     }
     if !tok_is("{") {
@@ -2217,7 +2217,7 @@ i64 ast_try() {
         return 0;
     }
     i64 saved_nl = ast_nl;
-    i64 el = ast_add_local(@tok_text);
+    i64 el = ast_add_local(tok_text);
     if el >= 0 {
         ast_lkind[el] = 1;                   // the thrown text: a char^ (it was typed like a String before the lowering needed it)
         ast_lbase[el] = 2;
@@ -2244,7 +2244,7 @@ i64 ast_stmt() {
 
 i64 ast_stmt_inner() {
     if tok_is("{") { return ast_block(); }
-    if tok_kind == T_IDENT && ast_find_local(@tok_text) < 0 { sg_statement(); }
+    if tok_kind == T_IDENT && ast_find_local(tok_text) < 0 { sg_statement(); }
     if tok_kind == T_IDENT && ast_type_kw() != 0 { decl_commas(); }        // int a = 1, b = 2;  is  int a = 1; int b = 2;      // alloc[int^ p = n]; free[p]; grow[p = n]: the usual form, read the same way as the parser does
     if tok_is("@") {
         // @no_reorder { ... }
@@ -2292,7 +2292,7 @@ i64 ast_stmt_inner() {
                 i64 stp = 0;
                 if tok_kind == T_IDENT {
                     char sn[64];
-                    str_copy(@sn, @tok_text, 64);
+                    str_copy(@sn, tok_text, 64);
                     i64 tgt = ast_name_node();
                     if ast_ok == 0 { return 0; }
                     tgt = ast_postfix(tgt, ast_nkind, ast_nbase);
@@ -2302,7 +2302,7 @@ i64 ast_stmt_inner() {
                         stp = ast_node(AK_INCDEC, tgt, 1, 0, 0);
                     } else {
                         i64 opc2 = 0;
-                        if tok_is("=") { opc2 = 0; } else { opc2 = ast_stmt_assign_op(@tok_text); }
+                        if tok_is("=") { opc2 = 0; } else { opc2 = ast_stmt_assign_op(tok_text); }
                         next();
                         i64 sval = ast_expr(0);
                         if ast_ok == 0 { return 0; }
@@ -2325,7 +2325,7 @@ i64 ast_stmt_inner() {
                 return 0;
             }
             char vn[64];
-            str_copy(@vn, @tok_text, 64);
+            str_copy(@vn, tok_text, 64);
             next();
             if !tok_is("in") {
                 ast_fail("a for loop that is not over a range");
@@ -2434,9 +2434,9 @@ i64 ast_stmt_inner() {
             if tok_is("enum") {
                 // using enum Name;  its members are visible in the rest of the block
                 next();
-                i64 uen = find_enum(@tok_text);
+                i64 uen = find_enum(tok_text);
                 if uen >= 0 && uen < 64 { ast_ue[uen] = 1; }
-                i64 uden = dv_find_enum(@tok_text);
+                i64 uden = dv_find_enum(tok_text);
                 if uden >= 0 { dv_set_using(uden, 1); }          // a data enum: its members can be named without Name:: (as in the text path)
             }
             while !tok_is(";") && tok_kind != T_EOF { next(); }
@@ -2496,17 +2496,17 @@ i64 ast_stmt_inner() {
         }
         i64 tcode = ast_type_kw();
         if tcode != 0 && !(tcode == 10 && !ast_decl_follows() && !ast_lambda_follows()) { return ast_decl(tcode); }
-        if tok_is("String") && ast_find_local(@tok_text) < 0 {
+        if tok_is("String") && ast_find_local(tok_text) < 0 {
             return ast_decl(0 - 2);
         }
-        if find_struct(@tok_text) < 0 && find_enum(@tok_text) < 0 && ast_find_local(@tok_text) < 0 && find_global(@tok_text) < 0
-            && ast_resolve_func(@tok_text) == 0 - 1 && ast_decl_follows() && !ast_is_builtin(@tok_text) {
+        if find_struct(tok_text) < 0 && find_enum(tok_text) < 0 && ast_find_local(tok_text) < 0 && find_global(tok_text) < 0
+            && ast_resolve_func(tok_text) == 0 - 1 && ast_decl_follows() && !ast_is_builtin(tok_text) {
             return ast_decl(0);
         }
-        if find_enum(@tok_text) >= 0 && ast_find_local(@tok_text) < 0 && ast_decl_follows() {
-            return ast_decl(0 - 10 - find_enum(@tok_text));
+        if find_enum(tok_text) >= 0 && ast_find_local(tok_text) < 0 && ast_decl_follows() {
+            return ast_decl(0 - 10 - find_enum(tok_text));
         }
-        if ast_is_builtin(@tok_text) && ast_find_local(@tok_text) < 0 && find_global(@tok_text) < 0 && (ast_resolve_func(@tok_text) < 0 || !(str_eq(@tok_text, "assert") || str_eq(@tok_text, "exit") || str_eq(@tok_text, "panic") || str_eq(@tok_text, "len")) && find_func(@tok_text) < 0 || tok_is("alloc") || tok_is("arr") || tok_is("free") || tok_is("move")) {
+        if ast_is_builtin(tok_text) && ast_find_local(tok_text) < 0 && find_global(tok_text) < 0 && (ast_resolve_func(tok_text) < 0 || !(str_eq(tok_text, "assert") || str_eq(tok_text, "exit") || str_eq(tok_text, "panic") || str_eq(tok_text, "len")) && find_func(tok_text) < 0 || tok_is("alloc") || tok_is("arr") || tok_is("free") || tok_is("move")) {
             i64 bx = ast_expr(0);
             if ast_ok == 0 { return 0; }
             if !tok_is(";") {
@@ -2516,7 +2516,7 @@ i64 ast_stmt_inner() {
             next();
             return ast_node(AK_EXPR, bx, 0, 0, 0);
         }
-        if (ast_colons_follow() && ast_find_local(@tok_text) < 0) || ast_module_dot() {
+        if (ast_colons_follow() && ast_find_local(tok_text) < 0) || ast_module_dot() {
             i64 sc = ast_static_call(false);
             if ast_ok == 0 { return 0; }
             if tok_is("=") {
@@ -2538,12 +2538,12 @@ i64 ast_stmt_inner() {
             next();
             return ast_node(AK_EXPR, sc, 0, 0, 0);
         }
-        if tok_kind == T_IDENT && find_struct(@tok_text) >= 0 && ast_find_local(@tok_text) < 0 && ast_decl_follows() {
-            return ast_decl(16 + find_struct(@tok_text));
+        if tok_kind == T_IDENT && find_struct(tok_text) >= 0 && ast_find_local(tok_text) < 0 && ast_decl_follows() {
+            return ast_decl(16 + find_struct(tok_text));
         }
         // `f(args);`   `target = e;`   `target += e;`   `name++;`
         char nm[64];
-        str_copy(@nm, @tok_text, 64);
+        str_copy(@nm, tok_text, 64);
         i64 fi = ast_resolve_func(@nm);
         if fi != 0 - 1 && ast_find_local(@nm) < 0 && find_global(@nm) < 0 {
             i64 sv_pos = cur_pos;
@@ -2612,8 +2612,8 @@ i64 ast_stmt_inner() {
         i64 opc = 0;
         if tok_kind == T_OP && tok_is("=") {
             opc = 0;
-        } else if ast_stmt_assign_op(@tok_text) != 0 {
-            opc = ast_stmt_assign_op(@tok_text);
+        } else if ast_stmt_assign_op(tok_text) != 0 {
+            opc = ast_stmt_assign_op(tok_text);
         } else {
             ast_fail("a statement that is not in the subset");
             return 0;
@@ -2635,7 +2635,7 @@ i64 ast_stmt_inner() {
             else if opc != AO_ADD { ast_fail("this operator does not work on a struct"); return 0; }
             i64 sst = ast_ty[target] % 65536 - 16;
             char sfn[128];
-            str_copy(@sfn, @sname + sst * 64, 64);
+            str_copy(@sfn, sname + sst * 64, 64);
             str_copy(@sfn + str_len(@sfn), "__", 4);
             str_copy(@sfn + str_len(@sfn), opn2, 16);
             i64 sfi = find_func(@sfn);
@@ -2683,7 +2683,7 @@ i64 ast_block() {
 }
 
 // ---------------------------------------------------------------- the printer (-xastdump)
-char ast_obuf[65536];
+char^ ast_obuf;
 i64 ast_olen;
 
 void ast_pc(i64 c) {
@@ -2734,7 +2734,7 @@ void ast_pbase(i64 b) {
     else if b == 11 { ast_ps("u8"); }
     else if b == 12 { ast_ps("u32"); }
     else if b == 13 { ast_ps("u64"); }
-    else if b >= 16 && b - 16 < scount { ast_ps(@sname + (b - 16) * 64); }
+    else if b >= 16 && b - 16 < scount { ast_ps(sname + (b - 16) * 64); }
     else { ast_ps("?"); }
 }
 
@@ -2776,10 +2776,10 @@ void ast_pexpr(i64 n) {
     } else if k == AK_FNUM {
         ast_ps("<float>");
     } else if k == AK_VAR {
-        ast_ps(@ast_pool + ast_uname[ast_val[n]]);
+        ast_ps(ast_pool + ast_uname[ast_val[n]]);
     } else if k == AK_GVAR {
         ast_ps("$");
-        ast_ps(@gname + ast_val[n] * 64);
+        ast_ps(gname + ast_val[n] * 64);
     } else if k == AK_STR {
         ast_ps("\"..\"");
     } else if k == AK_BIN {
@@ -2806,7 +2806,7 @@ void ast_pexpr(i64 n) {
         ast_pc(')');
     } else if k == AK_CALL {
         ast_pc('(');
-        ast_ps(@fname + ast_val[n] * 64);
+        ast_ps(fname + ast_val[n] * 64);
         i64 a = ast_a[n];
         while a != 0 {
             ast_pc(' ');
@@ -2834,12 +2834,12 @@ void ast_pexpr(i64 n) {
     } else if k == AK_FIELD {
         ast_pexpr(ast_a[n]);
         ast_pc('.');
-        if ast_val[n] >= 0 { ast_ps(@fldname + ast_val[n] * 64); } else { ast_ps(@ast_pool + ast_b[n] - 1); }
+        if ast_val[n] >= 0 { ast_ps(fldname + ast_val[n] * 64); } else { ast_ps(ast_pool + ast_b[n] - 1); }
     } else if k == AK_METHOD {
         ast_pc('(');
         ast_pexpr(ast_a[n]);
         ast_pc('.');
-        ast_ps(@ast_pool + ast_val[n]);
+        ast_ps(ast_pool + ast_val[n]);
         i64 ma = ast_b[n];
         while ma != 0 {
             ast_pc(' ');
@@ -2852,7 +2852,7 @@ void ast_pexpr(i64 n) {
         ast_pc('?');
     } else if k == AK_BUILTIN {
         ast_pc('(');
-        ast_ps(@ast_pool + ast_val[n]);
+        ast_ps(ast_pool + ast_val[n]);
         i64 ba = ast_a[n];
         while ba != 0 {
             ast_pc(' ');
@@ -2861,7 +2861,7 @@ void ast_pexpr(i64 n) {
         }
         ast_pc(')');
     } else if k == AK_ENUMV {
-        ast_ps(@ast_pool + ast_val[n]);
+        ast_ps(ast_pool + ast_val[n]);
     } else if k == AK_RAW || k == AK_LAMBDA || k == AK_REG {
         ast_ps("<raw>");
     } else if k == AK_LISTV {
@@ -2913,7 +2913,7 @@ void ast_pstmt(i64 n, i64 d) {
         ast_ps("}\n");
     } else if k == AK_DECL {
         ast_ps("decl ");
-        ast_ps(@ast_pool + ast_uname[ast_val[n]]);
+        ast_ps(ast_pool + ast_uname[ast_val[n]]);
         if ast_a[n] != 0 {
             ast_ps(" = ");
             ast_pexpr(ast_a[n]);
@@ -2949,7 +2949,7 @@ void ast_pstmt(i64 n, i64 d) {
         ast_pstmt(ast_b[n], d + 1);
     } else if k == AK_FOR {
         ast_ps("for ");
-        ast_ps(@ast_pool + ast_uname[ast_val[n]]);
+        ast_ps(ast_pool + ast_uname[ast_val[n]]);
         ast_ps(" in ");
         ast_pexpr(ast_a[n]);
         if ast_b[n] != 0 {
@@ -3033,9 +3033,9 @@ i64 aq_kind; i64 aq_num; i64 aq_float; i64 aq_mant; i64 aq_exp; i64 aq_char; i64
 i64 aq_ptl; i64 aq_pel; i64 aq_pec; i64 aq_peb; i64 aq_pels;
 i64 aq_eline; i64 aq_ecol; i64 aq_ebase; i64 aq_els;
 i64 aq_mt; i64 aq_ro_next; i64 aq_ro_block; i64 aq_ro_file;
-char aq_text[256];
+char^ aq_text;
 i64 aq_grow;
-char aq_str[1024];
+char^ aq_str;
 
 void ast_save() {
     aq_grow = grow_count[lx_depth];
@@ -3045,8 +3045,8 @@ void ast_save() {
     aq_ptl = prev_tok_line; aq_pel = prev_end_line; aq_pec = prev_end_col; aq_peb = prev_end_base; aq_pels = prev_end_ls;
     aq_eline = err_line; aq_ecol = err_col; aq_ebase = err_base; aq_els = err_ls;
     aq_mt = mt_pending; aq_ro_next = ro_next; aq_ro_block = ro_block; aq_ro_file = ro_file;
-    str_copy(@aq_text, @tok_text, 256);
-    str_copy(@aq_str, @tok_str, 1024);
+    str_copy(aq_text, tok_text, 256);
+    str_copy(aq_str, tok_str, 8192);
 }
 
 void ast_restore() {
@@ -3061,8 +3061,8 @@ void ast_restore() {
     prev_tok_line = aq_ptl; prev_end_line = aq_pel; prev_end_col = aq_pec; prev_end_base = aq_peb; prev_end_ls = aq_pels;
     err_line = aq_eline; err_col = aq_ecol; err_base = aq_ebase; err_ls = aq_els;
     mt_pending = aq_mt; ro_next = aq_ro_next; ro_block = aq_ro_block; ro_file = aq_ro_file;
-    str_copy(@tok_text, @aq_text, 256);
-    str_copy(@tok_str, @aq_str, 1024);
+    str_copy(tok_text, aq_text, 256);
+    str_copy(tok_str, aq_str, 8192);
 }
 
 // the current token is the `{` of the body of the function f_idx. Returns true when the body is in the subset (ast_root is its block).
@@ -3094,9 +3094,9 @@ bool ast_probe(i64 f_idx) {
     ast_funcs += 1;
     if ast_ok == 0 && ast_lower_report == 1 {
         write_err("astlow: ");
-        write_err(@fname + f_idx * 64);
+        write_err(fname + f_idx * 64);
         write_err(" not in the tree: ");
-        write_err(@ast_why);
+        write_err(ast_why);
         write_err("\n");
     }
     if ast_ok == 1 {
@@ -3107,14 +3107,14 @@ bool ast_probe(i64 f_idx) {
     if ast_ok == 1 && ast_dump == 1 {
         ast_olen = 0;
         ast_ps("tree ");
-        ast_ps(@fname + f_idx * 64);
+        ast_ps(fname + f_idx * 64);
         ast_pc(10);
         ast_pstmt(root, 1);
-        cos_write(2, @ast_obuf, ast_olen);
+        cos_write(2, ast_obuf, ast_olen);
     }
     if ast_report >= 1 {
         write_err("ast: ");
-        write_err(@fname + f_idx * 64);
+        write_err(fname + f_idx * 64);
         if ast_ok == 1 {
             write_err(" is in the subset");
             // what the tree holds without having understood it (A2 brings these to zero)
@@ -3125,7 +3125,7 @@ bool ast_probe(i64 f_idx) {
             while nn <= ast_n {
                 if ast_kind[nn] == AK_ENUMV && ast_cls[nn] == 0 {
                     ne += 1;
-                    if ast_report == 2 { write_err("enumv "); write_err(@ast_pool + ast_val[nn]); write_err("\n"); }
+                    if ast_report == 2 { write_err("enumv "); write_err(ast_pool + ast_val[nn]); write_err("\n"); }
                 }
                 if ast_kind[nn] == AK_RAW { nr += 1; }
                 if ast_ty[nn] / 65536 == 8 {
@@ -3133,7 +3133,7 @@ bool ast_probe(i64 f_idx) {
                     if ast_report == 2 {
                         write_err("unk ");
                         write_err_int(ast_kind[nn]);
-                        if ast_kind[nn] == AK_METHOD || ast_kind[nn] == AK_BUILTIN { write_err(" "); write_err(@ast_pool + ast_val[nn]); }
+                        if ast_kind[nn] == AK_METHOD || ast_kind[nn] == AK_BUILTIN { write_err(" "); write_err(ast_pool + ast_val[nn]); }
                         write_err("\n");
                     }
                 }
@@ -3151,9 +3151,35 @@ bool ast_probe(i64 f_idx) {
             write_err("\n");
         } else {
             write_err(" is not: ");
-            write_err(@ast_why);
+            write_err(ast_why);
             write_err("\n");
         }
     }
     return ast_ok == 1;
+}
+
+// the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
+void tables_init_jc_ast() {
+    ast_kind = (i64^)tbl_get((AST_MAXN) * 8);
+    ast_a = (i64^)tbl_get((AST_MAXN) * 8);
+    ast_b = (i64^)tbl_get((AST_MAXN) * 8);
+    ast_c = (i64^)tbl_get((AST_MAXN) * 8);
+    ast_val = (i64^)tbl_get((AST_MAXN) * 8);
+    ast_nx = (i64^)tbl_get((AST_MAXN) * 8);
+    ast_ue = (i64^)tbl_get((64) * 8);
+    ast_cls = (i64^)tbl_get((AST_MAXN) * 8);
+    ast_pool = (char^)tbl_get((65536) * 1);
+    ast_line = (i64^)tbl_get((AST_MAXN) * 8);
+    ast_ty = (i64^)tbl_get((AST_MAXN) * 8);
+    ast_lname = (char^)tbl_get((16384) * 1);
+    ast_usig = (i64^)tbl_get((1024) * 8);
+    ast_lid = (i64^)tbl_get((256) * 8);
+    ast_uname = (i64^)tbl_get((1024) * 8);
+    ast_lkind = (i64^)tbl_get((256) * 8);
+    ast_ldims = (i64^)tbl_get((256) * 8);
+    ast_lbase = (i64^)tbl_get((256) * 8);
+    ast_why = (char^)tbl_get((128) * 1);
+    ast_obuf = (char^)tbl_get((65536) * 1);
+    aq_text = (char^)tbl_get((256) * 1);
+    aq_str = (char^)tbl_get((8192) * 1);
 }

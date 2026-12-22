@@ -4,9 +4,9 @@
 // (of the source and of the interface), so that a tool can tell "the interface changed" from "only a body changed".
 // This is text made by reading the source (not by the checking of the compiler), so it shows the names and types as they were written.
 
-char jh_in[4194304];
-char jh_out[2097152];
-char jh_pend[262144];
+char^ jh_in;
+char^ jh_out;
+char^ jh_pend;
 i64 jh_n;                      // the length of the source
 i64 jh_o;                      // the length of the interface
 i64 jh_p;                      // the length of the text that waits (pend)
@@ -220,12 +220,12 @@ void jh_make() {
 
 // jcmp -jh FILE : the interface of FILE on the standard output (or in out)
 void jh_run(char^ path, char^ out) {
-    jh_n = read_file(path, @jh_in, 4194000);
+    jh_n = read_file(path, jh_in, 4194000);
     if jh_n < 0 { die_file(path); }
     jh_in[jh_n] = 0;
     jh_make();
-    i64 src = jh_hash(@jh_in, jh_n);
-    i64 itf = jh_hash(@jh_out, jh_o);
+    i64 src = jh_hash(jh_in, jh_n);
+    i64 itf = jh_hash(jh_out, jh_o);
     char head[200];
     head[0] = 0;
     append_text(@head, "// jh 1  compiler ");
@@ -242,7 +242,7 @@ void jh_run(char^ path, char^ out) {
     append_text(@head, "\n");
     if out == null {
         write_out(@head);
-        cos_write(1, @jh_out, jh_o);
+        cos_write(1, jh_out, jh_o);
     } else {
         i64 hl = str_len(@head);
         i64 k = 0;
@@ -251,7 +251,14 @@ void jh_run(char^ path, char^ out) {
         i64 fd = cos_open(out, 577, 420);
         if fd < 0 { die_file(out); }
         cos_write(fd, @head, hl);
-        cos_write(fd, @jh_out, jh_o);
+        cos_write(fd, jh_out, jh_o);
         cos_close(fd);
     }
+}
+
+// the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
+void tables_init_jc_jh() {
+    jh_in = (char^)tbl_get((4194304) * 1);
+    jh_out = (char^)tbl_get((2097152) * 1);
+    jh_pend = (char^)tbl_get((262144) * 1);
 }

@@ -7,7 +7,7 @@ void push_std_units(int mask) {
     stk_line[lx_depth] = cur_line;
     stk_ls[lx_depth] = cur_line_start;
     stk_len[lx_depth] = cur_len;
-    str_copy(@lvl_name + (lx_depth + 1) * 128, @lvl_name + lx_depth * 128, 128);
+    str_copy(lvl_name + (lx_depth + 1) * 128, lvl_name + lx_depth * 128, 128);
     lx_depth += 1;
     lvl_lib[lx_depth] = 1;
     cur_base = lx_depth * 524288;
@@ -52,7 +52,7 @@ void push_prelude() {
     stk_line[lx_depth] = cur_line;
     stk_ls[lx_depth] = cur_line_start;
     stk_len[lx_depth] = cur_len;
-    str_copy(@lvl_name + (lx_depth + 1) * 128, @lvl_name + lx_depth * 128, 128);
+    str_copy(lvl_name + (lx_depth + 1) * 128, lvl_name + lx_depth * 128, 128);
     lx_depth += 1;
     lvl_lib[lx_depth] = 1;
     cur_base = lx_depth * 524288;
@@ -71,7 +71,7 @@ void push_prelude_core() {
     stk_line[lx_depth] = cur_line;
     stk_ls[lx_depth] = cur_line_start;
     stk_len[lx_depth] = cur_len;
-    str_copy(@lvl_name + (lx_depth + 1) * 128, @lvl_name + lx_depth * 128, 128);
+    str_copy(lvl_name + (lx_depth + 1) * 128, lvl_name + lx_depth * 128, 128);
     lx_depth += 1;
     lvl_lib[lx_depth] = 1;
     cur_base = lx_depth * 524288;
@@ -90,7 +90,7 @@ void push_prelude_x64() {
     stk_line[lx_depth] = cur_line;
     stk_ls[lx_depth] = cur_line_start;
     stk_len[lx_depth] = cur_len;
-    str_copy(@lvl_name + (lx_depth + 1) * 128, @lvl_name + lx_depth * 128, 128);
+    str_copy(lvl_name + (lx_depth + 1) * 128, lvl_name + lx_depth * 128, 128);
     lx_depth += 1;
     lvl_lib[lx_depth] = 1;
     cur_base = lx_depth * 524288;

@@ -14,67 +14,68 @@
 //   3. the lexer (next) turns `Name<args>` into the single identifier of the instance.
 // A generic must be written before its first use. The tables are rebuilt in every pass.
 
-char lam_buf[262144];
+char^ lam_buf;
 i64 lam_used;
-i64 lam_off[512];
-i64 lam_len[512];
-i64 lam_line[512];
-char lam_file[65536];        // 512 x 128
+i64^ lam_off;
+i64^ lam_len;
+i64^ lam_line;
+char^ lam_file;        // 512 x 128
 i64 lam_count;
 i64 lam_done;
 i64 lam_warned;
 // data enums (enum class E { A(int x), B, ... }): rewritten as a struct with a tag, see gen_data_enum
-char dv_name[4096];          // 64 x 64
+char^ dv_name;          // 64 x 64
 i64 dv_count;
-i64 dv_first[64];            // first variant of each
-i64 dv_nvar[64];
-char dvv_name[65536];        // 1024 x 64: variant names
-i64 dvv_nparam[1024];
-i64 dvv_pfirst[1024];
-char dvp_field[262144];      // 4096 x 64: the field of the struct that holds each parameter
-char dvp_pname[262144];      // 4096 x 64: the name the parameter was given
+i64^ dv_first;            // first variant of each
+i64^ dv_nvar;
+char^ dvv_name;        // 1024 x 64: variant names
+i64^ dvv_nparam;
+i64^ dvv_pfirst;
+char^ dvp_field;      // 4096 x 64: the field of the struct that holds each parameter
+char^ dvp_pname;      // 4096 x 64: the name the parameter was given
 i64 dvv_count;
 i64 dvp_count;
-i64 dvp_isarr[4096];         // 1: the member is an array (T[])
-i64 dvp_owns[4096];          // 1: that member holds something that frees itself
-char de_buf[262144];
+i64^ dvp_isarr;         // 1: the member is an array (T[])
+i64^ dvp_owns;          // 1: that member holds something that frees itself
+char^ de_buf;
 i64 de_len;
 
-char tpl_text[1048576];      // the texts of the generic declarations
+char^ tpl_text;      // the texts of the generic declarations
 i64 tpl_used;
-char tpl_name[4096];         // 64 x 64
-char tpl_par[32768];         // 64 templates x 8 parameters x 64
-i64 tpl_np[64];
-i64 tpl_off[64];
-i64 tpl_len[64];
-i64 tpl_line[64];
-char tpl_file[8192];         // 64 x 128
+char^ tpl_name;         // 64 x 64
+char^ tpl_par;         // 64 templates x 8 parameters x 64
+char^ tpl_bound;                // the interface that a parameter must implement (`T impl Shape`, spec 138 A1), 64 characters for each parameter; "" = no bound
+i64^ tpl_np;
+i64^ tpl_off;
+i64^ tpl_len;
+i64^ tpl_line;
+char^ tpl_file;         // 64 x 128
 i64 tpl_count;
 
-char ins_key[65536];         // 256 x 256: Name<arg,arg>
-char ins_name[16384];        // 256 x 64: the name of the instance
-i64 ins_state[256];          // 0 entered, 1 compiled
-i64 ins_ti[256];
-char ins_args[65536];        // 256 x 256
+char^ ins_key;         // 256 x 256: Name<arg,arg>
+char^ ins_name;        // 256 x 64: the name of the instance
+i64^ ins_state;          // 0 entered, 1 compiled
+i64^ ins_ti;
+char^ ins_args;        // 256 x 256
 i64 ins_count;
 
-char gen_buf[524288];        // the text of the instance being made
+char^ gen_buf;        // the text of the instance being made
 
 // the lexer state saved while an instance is parsed (one slot per level)
-i64 gs_kind[16];
-i64 gs_num[16];
-i64 gs_float[16];
-i64 gs_mant[16];
-i64 gs_exp[16];
-i64 gs_char[16];
-i64 gs_strlen[16];
-i64 gs_line[16];
-i64 gs_col[16];
-i64 gs_base[16];
-i64 gs_ls[16];
-i64 gs_mt[16];
-char gs_text[4096];          // 16 x 256
-char gs_str[16384];          // 16 x 1024
+i64^ gs_kind;
+i64^ gs_num;
+i64^ gs_float;
+i64^ gs_mant;
+i64^ gs_exp;
+i64^ gs_char;
+i64^ gs_strlen;
+i64^ gs_line;
+i64^ gs_col;
+i64^ gs_base;
+i64^ gs_ls;
+i64^ gs_mt;
+char^ gs_text;          // 16 x 256
+char^ gs_str;          // 16 x 1024
 
 void gen_reset() {
     lam_used = 0;
@@ -94,7 +95,7 @@ void gen_reset() {
 i64 gen_find_tpl(char^ name) {
     i64 i = 0;
     while i < tpl_count {
-        if tpl_name[i * 64] == name[0] && str_eq(@tpl_name + i * 64, name) { return i; }
+        if tpl_name[i * 64] == name[0] && str_eq(tpl_name + i * 64, name) { return i; }
         i += 1;
     }
     return 0 - 1;
@@ -294,7 +295,7 @@ i64 gen_arg_count(char^ args) {
 i64 gen_find_ins(char^ key) {
     i64 i = 0;
     while i < ins_count {
-        if str_eq(@ins_key + i * 256, key) { return i; }
+        if str_eq(ins_key + i * 256, key) { return i; }
         i += 1;
     }
     return 0 - 1;
@@ -354,7 +355,7 @@ void gen_build(i64 ti, i64 ins, char^ args) {
     char argv[256];
     char word[64];
     char skip[256];
-    char^ t = @tpl_text + tpl_off[ti];
+    char^ t = tpl_text + tpl_off[ti];
     i64 n = tpl_len[ti];
     i64 i = 0;
     i64 head = 0;
@@ -371,13 +372,13 @@ void gen_build(i64 ti, i64 ins, char^ args) {
             i64 pi = 0 - 1;
             i64 q = 0;
             while q < tpl_np[ti] {
-                if str_eq(@tpl_par + (ti * 8 + q) * 64, @word) { pi = q; }
+                if str_eq(tpl_par + (ti * 8 + q) * 64, @word) { pi = q; }
                 q += 1;
             }
             i64 nx = gen_blanks(t, k, n);
-            if head == 0 && str_eq(@word, @tpl_name + ti * 64) && nx < n && t[nx] == '<' {
+            if head == 0 && str_eq(@word, tpl_name + ti * 64) && nx < n && t[nx] == '<' {
                 head = 1;
-                gen_put_str(@ins_name + ins * 64);
+                gen_put_str(ins_name + ins * 64);
                 i64 e = gen_args(t, nx, n, @skip);
                 if e < 0 { die("a generic declaration: > expected"); }
                 // keep the blanks and new lines of the skipped part (line numbers stay right)
@@ -422,7 +423,7 @@ void gen_save(i64 d) {
     gs_base[d] = err_base;
     gs_ls[d] = err_ls;
     gs_mt[d] = mt_pending;
-    str_copy(@gs_text + d * 256, @tok_text, 256);
+    str_copy(gs_text + d * 256, tok_text, 256);
     i64 i = 0;
     while i <= tok_str_len && i < 1023 {
         gs_str[d * 1024 + i] = tok_str[i];
@@ -443,7 +444,7 @@ void gen_restore(i64 d) {
     err_base = gs_base[d];
     err_ls = gs_ls[d];
     mt_pending = gs_mt[d];
-    str_copy(@tok_text, @gs_text + d * 256, 256);
+    str_copy(tok_text, gs_text + d * 256, 256);
     i64 i = 0;
     while i <= tok_str_len && i < 1023 {
         tok_str[i] = gs_str[d * 1024 + i];
@@ -457,33 +458,56 @@ i64 gen_register(i64 ti, char^ args) {
     char key[256];
     char nm[64];
     key[0] = 0;
-    append_text(@key, @tpl_name + ti * 64);
+    append_text(@key, tpl_name + ti * 64);
     append_text(@key, "<");
     append_text(@key, args);
     append_text(@key, ">");
     i64 f = gen_find_ins(@key);
     if f >= 0 { return f; }
     if gen_arg_count(args) != tpl_np[ti] {
-        die_name("wrong number of generic arguments for", @tpl_name + ti * 64);
+        die_name("wrong number of generic arguments for", tpl_name + ti * 64);
     }
-    if ins_count >= 256 { die("too many generic instances"); }
+    // the bounds (spec 138 A1): every argument must implement the interface that its parameter names
+    i64 bk = 0;
+    while bk < tpl_np[ti] {
+        if tpl_bound[(ti * 8 + bk) * 64] != 0 {
+            char barg[256];
+            gen_arg(args, bk, @barg);
+            i64 ib = find_struct(tpl_bound + (ti * 8 + bk) * 64);
+            if ib < 0 || sitf[ib] == 0 { die_name("the bound of a generic parameter names an interface that is not known", tpl_bound + (ti * 8 + bk) * 64); }
+            i64 bs = find_struct(@barg);
+            if bs < 0 || !type_has_itf(bs, ib) {
+                char bm[300];
+                str_copy(@bm, "the type '", 300);
+                append_text(@bm, @barg);
+                append_text(@bm, "' does not implement the interface '");
+                append_text(@bm, tpl_bound + (ti * 8 + bk) * 64);
+                append_text(@bm, "' that '");
+                append_text(@bm, tpl_name + ti * 64);
+                append_text(@bm, "' asks for (write struct X impl Name, or impl Name for X { ... })");
+                die(@bm);
+            }
+        }
+        bk += 1;
+    }
+    if ins_count >= 256 * tbl_mult { die("too many generic instances"); }
     i64 ins = ins_count;
     ins_count += 1;
     ins_state[ins] = 0;
     ins_ti[ins] = ti;
-    str_copy(@ins_args + ins * 256, args, 256);
-    str_copy(@ins_key + ins * 256, @key, 256);
-    gen_mangle(@nm, @tpl_name + ti * 64, args);
+    str_copy(ins_args + ins * 256, args, 256);
+    str_copy(ins_key + ins * 256, @key, 256);
+    gen_mangle(@nm, tpl_name + ti * 64, args);
     // a name that is too long or already taken by another instance: number it
     i64 taken = 0;
     i64 q = 0;
     while q < ins {
-        if str_eq(@ins_name + q * 64, @nm) { taken = 1; }
+        if str_eq(ins_name + q * 64, @nm) { taken = 1; }
         q += 1;
     }
     if taken == 1 || str_len(@nm) >= 56 {
         nm[0] = 0;
-        i64 tl = str_len(@tpl_name + ti * 64);
+        i64 tl = str_len(tpl_name + ti * 64);
         if tl > 40 { tl = 40; }
         i64 w = 0;
         while w < tl { nm[w] = tpl_name[ti * 64 + w]; w += 1; }
@@ -491,7 +515,7 @@ i64 gen_register(i64 ti, char^ args) {
         append_text(@nm, "__g");
         append_int(@nm, ins);
     }
-    str_copy(@ins_name + ins * 64, @nm, 64);
+    str_copy(ins_name + ins * 64, @nm, 64);
     return ins;
 }
 
@@ -499,10 +523,10 @@ i64 gen_register(i64 ti, char^ args) {
 void gen_compile(i64 ins) {
     i64 ti = ins_ti[ins];
     ins_state[ins] = 1;
-    gen_build(ti, ins, @ins_args + ins * 256);
+    gen_build(ti, ins, ins_args + ins * 256);
     i64 d = lx_depth;
     gen_save(d);
-    push_text(@gen_buf, gen_len, @tpl_file + ti * 128, tpl_line[ti]);
+    push_text(gen_buf, gen_len, tpl_file + ti * 128, tpl_line[ti]);
     next();
     while tok_kind != T_EOF { parse_one_item(); }
     pop_file();
@@ -517,12 +541,18 @@ i64 gen_instance(i64 ti, char^ args) {
 }
 
 // the instances that a call without <...> asked for (see gen_infer_call) are compiled after the item
+// not called inside itself: the item of an instance ends with a call of gen_pending too, so every pending instance was compiled one level deeper than the one before
+// and a function that called a generic with more than 15 types hit "generic instances nested too deeply" (found 2026-12-22). The outer loop goes on to the end of the
+// list (ins_count is read again at each turn, so an instance that is found while the loop runs is compiled too).
 void gen_pending() {
+    if gen_pending_busy == 1 { return; }
+    gen_pending_busy = 1;
     i64 i = 0;
     while i < ins_count {
         if ins_state[i] == 0 { gen_compile(i); }
         i += 1;
     }
+    gen_pending_busy = 0;
 }
 
 // ------------------------------------------------------------------ the items
@@ -593,11 +623,43 @@ i64 gen_declaration(char^ b, i64 s, i64 n, i64 line) {
     if open < 0 { return 0 - 1; }
     if tpl_count >= 64 { die("too many generic declarations"); }
     i64 ti = tpl_count;
-    str_copy(@tpl_name + ti * 64, @name, 64);
+    str_copy(tpl_name + ti * 64, @name, 64);
     // the parameter names between < and >
     char plist[256];
     i64 pe = gen_args(b, open, n, @plist);
     if pe < 0 { die("a generic declaration: > expected"); }
+    // the raw head <T impl Shape, U>: the names make plist again (without the bounds), the bounds are kept (spec 138 A1)
+    char bnd[512];
+    i64 bi = 0;
+    while bi < 512 { bnd[bi] = 0; bi += 1; }
+    {
+        i64 hq = open + 1;
+        i64 ho = 0;
+        i64 hk = 0;
+        while hq < pe - 1 {
+            hq = gen_blanks(b, hq, n);
+            if hq >= pe - 1 { break; }
+            char hw[64];
+            i64 he = gen_word(b, hq, n, @hw);
+            if he == hq { break; }
+            i64 hc = 0;
+            while hw[hc] != 0 && ho < 240 { plist[ho] = hw[hc]; ho += 1; hc += 1; }
+            hq = gen_blanks(b, he, n);
+            char hw2[64];
+            i64 he2 = gen_word(b, hq, n, @hw2);
+            if he2 > hq && str_eq(@hw2, "impl") {
+                hq = gen_blanks(b, he2, n);
+                char hb[64];
+                i64 he3 = gen_word(b, hq, n, @hb);
+                if he3 == hq { die_help("a bound needs the name of an interface", "write  T impl Shape"); }
+                if hk < 8 { str_copy(@bnd + hk * 64, @hb, 64); }
+                hq = gen_blanks(b, he3, n);
+            }
+            hk += 1;
+            if hq < pe - 1 && b[hq] == ',' { plist[ho] = ','; ho += 1; hq += 1; }
+        }
+        if ho > 0 { plist[ho] = 0; }
+    }
     i64 np = gen_arg_count(@plist);
     if np < 1 || np > 8 { die("a generic declaration needs 1 to 8 parameters"); }
     char one[256];
@@ -611,7 +673,8 @@ i64 gen_declaration(char^ b, i64 s, i64 n, i64 line) {
             oi += 1;
         }
         if ok == 0 || !is_letter(one[0]) { die("a generic parameter must be a name"); }
-        str_copy(@tpl_par + (ti * 8 + pk) * 64, @one, 64);
+        str_copy(tpl_par + (ti * 8 + pk) * 64, @one, 64);
+        str_copy(tpl_bound + (ti * 8 + pk) * 64, @bnd + pk * 64, 64);
         pk += 1;
     }
     i64 end = gen_item_end(b, s, n);
@@ -629,7 +692,7 @@ i64 gen_declaration(char^ b, i64 s, i64 n, i64 line) {
     tpl_len[ti] = len;
     tpl_used += len + 1;
     tpl_line[ti] = line;
-    str_copy(@tpl_file + ti * 128, @err_file, 128);
+    str_copy(tpl_file + ti * 128, err_file, 128);
     tpl_np[ti] = np;
     tpl_count += 1;
     return end;
@@ -640,7 +703,7 @@ void gen_item() {
     if tok_kind != T_IDENT { return; }
     if err_base != cur_base { return; }
     if tok_is("import") || tok_is("using") { return; }
-    char^ b = @src_bufs + cur_base;
+    char^ b = src_bufs + cur_base;
     i64 s = err_ls + err_col - 1;
     i64 n = cur_len;
     i64 line = err_line;
@@ -736,9 +799,9 @@ void gen_item() {
 // then the token becomes the name of the instance and the text up to the > is consumed
 void gen_use() {
     if tpl_count == 0 { return; }
-    i64 ti = gen_find_tpl(@tok_text);
+    i64 ti = gen_find_tpl(tok_text);
     if ti < 0 { return; }
-    char^ b = @src_bufs + cur_base;
+    char^ b = src_bufs + cur_base;
     i64 nx = gen_blanks(b, cur_pos, cur_len);
     if nx >= cur_len || b[nx] != '<' { return; }
     char args[256];
@@ -746,14 +809,14 @@ void gen_use() {
     i64 ae = gen_args(b, nx, cur_len, @args);
     if ae < 0 { return; }
     key[0] = 0;
-    append_text(@key, @tok_text);
+    append_text(@key, tok_text);
     append_text(@key, "<");
     append_text(@key, @args);
     append_text(@key, ">");
     i64 f = gen_find_ins(@key);
     if f < 0 { return; }
     while cur_pos < ae { adv(); }
-    str_copy(@tok_text, @ins_name + f * 64, 256);
+    str_copy(tok_text, ins_name + f * 64, 256);
 }
 
 // ---------------------------------------------------------------- lambdas
@@ -766,7 +829,7 @@ void gen_use() {
 // is the "(" (the current token) the start of a lambda? Looks at the text after it: a type and then a name,
 // or ")" and "->"
 bool lambda_ahead() {
-    char^ b = @src_bufs + cur_base;
+    char^ b = src_bufs + cur_base;
     i64 n = cur_len;
     i64 i = gen_blanks(b, cur_pos, n);
     if i < n && b[i] == ')' {
@@ -787,12 +850,12 @@ bool lambda_ahead() {
     return i < n && is_letter(b[i]);
 }
 
-i64 lam_ptmp[16];
+i64^ lam_ptmp;
 
 // the common end of a lambda: the raw text of the return type [r_start, r_end), of the parameters [p_start, p_end)
 // and of the body [b_start, b_end) become a function; the expression is its address
 void lam_finish(i64 r_tid, i64 pn, i64 r_start, i64 r_end, i64 p_start, i64 p_end, i64 b_start, i64 b_end, i64 line) {
-    char^ b = @src_bufs + cur_base;
+    char^ b = src_bufs + cur_base;
     char name[64];
     str_copy(@name, "__lambda_", 64);
     append_int(@name, lam_seq);
@@ -835,7 +898,7 @@ void lam_finish(i64 r_tid, i64 pn, i64 r_start, i64 r_end, i64 p_start, i64 p_en
     lam_off[lam_count] = lam_used;
     lam_len[lam_count] = o - lam_used;
     lam_line[lam_count] = line;
-    str_copy(@lam_file + lam_count * 128, @err_file, 128);
+    str_copy(lam_file + lam_count * 128, err_file, 128);
     lam_used = o;
     lam_count += 1;
     // the lexer goes on after the body
@@ -884,12 +947,12 @@ i64 lam_params() {
 // the older form  (int a) -> int { ... }  : still accepted, with a warning
 void gen_lambda() {
     if err_base != cur_base { die("a lambda cannot be written inside a #define"); }
-    if lam_count >= 500 { die("too many lambdas in one program"); }
+    if lam_count >= 500 * tbl_mult { die("too many lambdas in one program"); }
     if lam_warned == 0 {
         lam_warned = 1;
         warn("write a lambda like a function: int(int a, int b) { return a + b; } (the form with -> will be removed)", "deprecated");
     }
-    char^ b = @src_bufs + cur_base;
+    char^ b = src_bufs + cur_base;
     i64 p_start = cur_pos;               // just after the "("
     i64 line = err_line;
     next();
@@ -911,7 +974,7 @@ void gen_lambda() {
 
 // the current token is fn / fnv and a name and a ( follow: `fnv name(...)` in a struct (a field called fn is not a function)
 bool lambda_fn_ahead_name() {
-    char^ fb = @src_bufs + cur_base;
+    char^ fb = src_bufs + cur_base;
     i64 i = gen_blanks(fb, cur_pos, cur_len);
     if i >= cur_len || !is_letter(fb[i]) { return false; }
     while i < cur_len && (is_alnum(fb[i]) || fb[i] == '_') { i += 1; }
@@ -923,13 +986,13 @@ bool lambda_fn_ahead_name() {
 bool lambda_fn_ahead() {
     if tok_kind == T_IDENT && (tok_is("fn") || tok_is("fnv") || tok_is("fnf") || tok_is("fnd")) {
         // Jex (docs/syntax-design.md 111): fn(int a, int b) { return a + b; } and fnv(...) { ... }; but a variable or a function that is called fn is a call
-        if find_local(@tok_text) >= 0 || find_global(@tok_text) >= 0 || find_func(@tok_text) >= 0 { return false; }
-        char^ fb = @src_bufs + cur_base;
+        if find_local(tok_text) >= 0 || find_global(tok_text) >= 0 || find_func(tok_text) >= 0 { return false; }
+        char^ fb = src_bufs + cur_base;
         i64 fi = gen_blanks(fb, cur_pos, cur_len);
         return fi < cur_len && fb[fi] == '(';
     }
     if !at_type() { return false; }
-    char^ b = @src_bufs + cur_base;
+    char^ b = src_bufs + cur_base;
     i64 n = cur_len;
     i64 i = gen_blanks(b, cur_pos, n);
     while i < n && b[i] == '^' { i = gen_blanks(b, i + 1, n); }
@@ -939,13 +1002,13 @@ bool lambda_fn_ahead() {
 // a lambda written like a function without a name:  int(int a, int b) { return a + b; }
 void gen_lambda_fn() {
     if err_base != cur_base { die("a lambda cannot be written inside a #define"); }
-    if lam_count >= 500 { die("too many lambdas in one program"); }
-    char^ b = @src_bufs + cur_base;
+    if lam_count >= 500 * tbl_mult { die("too many lambdas in one program"); }
+    char^ b = src_bufs + cur_base;
     i64 r_start = err_ls + err_col - 1;
     i64 line = err_line;
     i64 sv_fn = parse_fn_type_ok;
     parse_fn_type_ok = 0;                // the "(" after the type starts the parameters, not a function pointer type
-    if tok_is("fn") { str_copy(@tok_text, "i32", 8); } else if tok_is("fnv") { str_copy(@tok_text, "void", 8); } else if tok_is("fnf") { str_copy(@tok_text, "float", 8); } else if tok_is("fnd") { str_copy(@tok_text, "double", 8); }
+    if tok_is("fn") { str_copy(tok_text, "i32", 8); } else if tok_is("fnv") { str_copy(tok_text, "void", 8); } else if tok_is("fnf") { str_copy(tok_text, "float", 8); } else if tok_is("fnd") { str_copy(tok_text, "double", 8); }
     parse_type();
     parse_fn_type_ok = sv_fn;
     i64 r_tid = ty_tid;
@@ -971,7 +1034,7 @@ void gen_lambdas() {
         lam_done += 1;
         i64 d = lx_depth;
         gen_save(d);
-        push_text(@lam_buf + lam_off[i], lam_len[i], @lam_file + i * 128, lam_line[i]);
+        push_text(lam_buf + lam_off[i], lam_len[i], lam_file + i * 128, lam_line[i]);
         next();
         while tok_kind != T_EOF { parse_one_item(); }
         pop_file();
@@ -988,17 +1051,17 @@ void gen_lambdas() {
 // (write Name<T>(...)). Struct generics are always written with <>.
 
 i64 ia_n;
-i64 ia_s[16];
-i64 ia_e[16];
-i64 ia_class[16];            // 0 a type (in ia_text), 1 a whole number, 2 a decimal number
-char ia_text[2048];          // 16 x 128
+i64^ ia_s;
+i64^ ia_e;
+i64^ ia_class;            // 0 a type (in ia_text), 1 a whole number, 2 a decimal number
+char^ ia_text;          // 16 x 128
 i64 tp_n;
-i64 tp_mode[16];             // 0 T  1 T^  2 T[]  3 T name[]  -1 something else
-i64 tp_q[16];                // which template parameter
-char bd_text[1024];          // 8 x 128: what each template parameter is bound to
-i64 bd_n[8];
-i64 bd_w[8];
-i64 bd_d[8];
+i64^ tp_mode;             // 0 T  1 T^  2 T[]  3 T name[]  -1 something else
+i64^ tp_q;                // which template parameter
+char^ bd_text;          // 8 x 128: what each template parameter is bound to
+i64^ bd_n;
+i64^ bd_w;
+i64^ bd_d;
 
 bool gen_is_template(char^ name) {
     return gen_find_tpl(name) >= 0;
@@ -1010,7 +1073,7 @@ bool code_text(i64 code, i64 tid, char^ out) {
     if tid < 0 { return false; }
     if tid >= 3 && tid <= 66 {
         if tid - 3 >= ecount { return false; }
-        str_copy(out, @ename + (tid - 3) * 64, 64);
+        str_copy(out, ename + (tid - 3) * 64, 64);
         return true;
     }
     if tid == 1 { str_copy(out, "bool", 8); return true; }
@@ -1031,7 +1094,7 @@ bool code_text(i64 code, i64 tid, char^ out) {
     if code == 11 { str_copy(out, "u8", 8); return true; }
     if code == 12 { str_copy(out, "u32", 8); return true; }
     if code == 13 { str_copy(out, "u64", 8); return true; }
-    if code >= 16 && code < 400 { str_copy(out, @sname + (code - 16) * 64, 64); return true; }
+    if code >= 16 && code < 400 { str_copy(out, sname + (code - 16) * 64, 64); return true; }
     return false;
 }
 
@@ -1083,7 +1146,7 @@ bool var_type_text(char^ out) {
 
 // argument number idx is b[s..e): a number, a char, a text, true/false, a variable or @variable?
 bool classify_arg(char^ b, i64 s, i64 e, i64 idx) {
-    char^ out = @ia_text + idx * 128;
+    char^ out = ia_text + idx * 128;
     out[0] = 0;
     ia_class[idx] = 0;
     s = gen_blanks(b, s, e);
@@ -1200,7 +1263,7 @@ bool classify_arg(char^ b, i64 s, i64 e, i64 idx) {
 
 // the types of the parameters of template ti (how each one uses a template parameter)
 void template_params(i64 ti) {
-    char^ t = @tpl_text + tpl_off[ti];
+    char^ t = tpl_text + tpl_off[ti];
     i64 n = tpl_len[ti];
     char skip[256];
     char tmp[256];
@@ -1215,7 +1278,7 @@ void template_params(i64 ti) {
         } else if is_letter(t[i]) {
             i64 k = gen_word(t, i, n, @word);
             i64 nx = gen_blanks(t, k, n);
-            if str_eq(@word, @tpl_name + ti * 64) && nx < n && t[nx] == '<' {
+            if str_eq(@word, tpl_name + ti * 64) && nx < n && t[nx] == '<' {
                 pos = nx;
                 break;
             }
@@ -1276,7 +1339,7 @@ void template_params(i64 ti) {
                     tp_q[tp_n] = 0;
                     i64 q = 0;
                     while q < tpl_np[ti] {
-                        char^ pn = @tpl_par + (ti * 8 + q) * 64;
+                        char^ pn = tpl_par + (ti * 8 + q) * 64;
                         i64 pl = str_len(pn);
                         i64 m = 0 - 1;
                         if str_eq(@tmp, pn) {
@@ -1317,7 +1380,7 @@ bool is_integer_type(char^ t) {
 }
 
 void bind_param(i64 ti, i64 q, char^ text) {
-    char^ cur = @bd_text + q * 128;
+    char^ cur = bd_text + q * 128;
     if bd_n[q] == 0 {
         str_copy(cur, text, 128);
         bd_n[q] = 1;
@@ -1326,22 +1389,22 @@ void bind_param(i64 ti, i64 q, char^ text) {
     if str_eq(cur, text) { return; }
     char m[300];
     str_copy(@m, "cannot work out ", 300);
-    append_text(@m, @tpl_par + (ti * 8 + q) * 64);
+    append_text(@m, tpl_par + (ti * 8 + q) * 64);
     append_text(@m, ": it is both ");
     append_text(@m, cur);
     append_text(@m, " and ");
     append_text(@m, text);
     append_text(@m, " (cast one of them, or write the type: ");
-    append_text(@m, @tpl_name + ti * 64);
+    append_text(@m, tpl_name + ti * 64);
     append_text(@m, "<...>(...))");
     die(@m);
 }
 
 // Name(args): the instance is entered and queued; id_name becomes its name. The current token is "(".
 void gen_infer_call() {
-    i64 ti = gen_find_tpl(@id_name);
+    i64 ti = gen_find_tpl(id_name);
     if err_base != cur_base { die("a call of a generic without <...> cannot be inside a #define"); }
-    char^ b = @src_bufs + cur_base;
+    char^ b = src_bufs + cur_base;
     i64 n = cur_len;
     // the arguments: b[i..) up to the matching )
     ia_n = 0;
@@ -1374,7 +1437,7 @@ void gen_infer_call() {
         }
     }
     template_params(ti);
-    char^ name = @tpl_name + ti * 64;
+    char^ name = tpl_name + ti * 64;
     if ia_n != tp_n { die_name("wrong number of arguments for the generic", name); }
     i64 q = 0;
     while q < 8 {
@@ -1397,7 +1460,7 @@ void gen_infer_call() {
         i64 mode = tp_mode[a];
         i64 pq = tp_q[a];
         if mode >= 0 {
-            char^ at = @ia_text + a * 128;
+            char^ at = ia_text + a * 128;
             if ia_class[a] == 1 && mode == 0 {
                 bd_w[pq] = 1;
             } else if ia_class[a] == 2 && mode == 0 {
@@ -1426,18 +1489,18 @@ void gen_infer_call() {
     args[0] = 0;
     q = 0;
     while q < tpl_np[ti] {
-        char^ pn = @tpl_par + (ti * 8 + q) * 64;
+        char^ pn = tpl_par + (ti * 8 + q) * 64;
         if bd_n[q] == 1 {
-            char^ bt = @bd_text + q * 128;
+            char^ bt = bd_text + q * 128;
             if bd_d[q] == 1 && !(str_eq(bt, "float") || str_eq(bt, "double")) { die_name("a decimal number does not fit this type (write 2.0 only for float / double)", name); }
             if bd_w[q] == 1 && !is_integer_type(bt) { die_name("a whole number does not fit this type (write 2.0 for float / double)", name); }
         } else if bd_w[q] == 1 && bd_d[q] == 1 {
             die_name("cannot work out the type: a whole number and a decimal number (write the type)", name);
         } else if bd_d[q] == 1 {
-            str_copy(@bd_text + q * 128, "double", 128);
+            str_copy(bd_text + q * 128, "double", 128);
             bd_n[q] = 1;
         } else if bd_w[q] == 1 {
-            str_copy(@bd_text + q * 128, "int", 128);
+            str_copy(bd_text + q * 128, "int", 128);
             bd_n[q] = 1;
         } else {
             char m[300];
@@ -1449,11 +1512,11 @@ void gen_infer_call() {
             die(@m);
         }
         if q > 0 { append_text(@args, ","); }
-        append_text(@args, @bd_text + q * 128);
+        append_text(@args, bd_text + q * 128);
         q += 1;
     }
     i64 ins = gen_register(ti, @args);
-    str_copy(@id_name, @ins_name + ins * 64, 256);
+    str_copy(id_name, ins_name + ins * 64, 256);
 }
 
 // ------------------------------------------------------------- data enums
@@ -1487,7 +1550,7 @@ void de_range(char^ b, i64 s, i64 e) {
 i64 dv_find(char^ name) {
     i64 i = 0;
     while i < dv_count {
-        if str_eq(@dv_name + i * 64, name) { return i; }
+        if str_eq(dv_name + i * 64, name) { return i; }
         i += 1;
     }
     return 0 - 1;
@@ -1497,7 +1560,7 @@ i64 dv_find(char^ name) {
 i64 dv_variant(i64 d, char^ name) {
     i64 v = 0;
     while v < dv_nvar[d] {
-        if str_eq(@dvv_name + (dv_first[d] + v) * 64, name) { return dv_first[d] + v; }
+        if str_eq(dvv_name + (dv_first[d] + v) * 64, name) { return dv_first[d] + v; }
         v += 1;
     }
     return 0 - 1;
@@ -1554,9 +1617,9 @@ i64 gen_data_enum(char^ b, i64 s, i64 n, i64 line) {
     i64 close = end - 1;
     // the members: name, and the text between ( ) if there is one
     i64 m_n = 0;
-    i64 m_ps[64];
-    i64 m_pe[64];
-    char m_name[4096];
+    i64 m_ps[2048];
+    i64 m_pe[2048];
+    char m_name[131072];
     i64 any = 0;
     i64 has_eq = 0;
     i64 methods = close;
@@ -1574,7 +1637,7 @@ i64 gen_data_enum(char^ b, i64 s, i64 n, i64 line) {
             break;
         }
         if !is_letter(b[q]) { die_help("an enum member name was expected", "write the names of the members: enum class Color { Red, Green }"); }
-        if m_n >= 64 { die("too many members in a data enum"); }
+        if m_n >= 2048 { die("too many members in a data enum (2048 at most)"); }
         i64 we = gen_word(b, q, close, @m_name + m_n * 64);
         m_ps[m_n] = 0 - 1;
         m_pe[m_n] = 0 - 1;
@@ -1609,7 +1672,7 @@ i64 gen_data_enum(char^ b, i64 s, i64 n, i64 line) {
     if dv_count >= 64 { die("too many data enums"); }
     i64 d = dv_count;
     dv_count += 1;
-    str_copy(@dv_name + d * 64, @en_name, 64);
+    str_copy(dv_name + d * 64, @en_name, 64);
     dv_first[d] = dvv_count;
     dv_nvar[d] = m_n;
     i64 dvp_first_of_enum = dvp_count;
@@ -1621,9 +1684,9 @@ i64 gen_data_enum(char^ b, i64 s, i64 n, i64 line) {
     i64 v = 0;
     while v < m_n {
         i64 gv = dvv_count;
-        if gv >= 1024 { die("too many data enum members"); }
+        if gv >= 1024 * tbl_mult { die("too many data enum members"); }
         dvv_count += 1;
-        str_copy(@dvv_name + gv * 64, @m_name + v * 64, 64);
+        str_copy(dvv_name + gv * 64, @m_name + v * 64, 64);
         dvv_pfirst[gv] = dvp_count;
         dvv_nparam[gv] = 0;
         if m_ps[v] >= 0 {
@@ -1641,7 +1704,7 @@ i64 gen_data_enum(char^ b, i64 s, i64 n, i64 line) {
                 i64 nb = pe;
                 while nb > ps && is_alnum(b[nb - 1]) { nb -= 1; }
                 if nb == pe || nb == ps { die("a parameter of an enum member is written: type name"); }
-                if dvp_count >= 4096 { die("too many enum parameters"); }
+                if dvp_count >= 4096 * tbl_mult { die("too many enum parameters"); }
                 i64 px = dvp_count;
                 dvp_count += 1;
                 dvv_nparam[gv] += 1;
@@ -1652,12 +1715,12 @@ i64 gen_data_enum(char^ b, i64 s, i64 n, i64 line) {
                     z += 1;
                 }
                 dvp_pname[px * 64 + z] = 0;
-                str_copy(@dvp_field + px * 64, @m_name + v * 64, 64);
-                append_text(@dvp_field + px * 64, "_");
-                append_text(@dvp_field + px * 64, @dvp_pname + px * 64);
+                str_copy(dvp_field + px * 64, @m_name + v * 64, 64);
+                append_text(dvp_field + px * 64, "_");
+                append_text(dvp_field + px * 64, dvp_pname + px * 64);
                 de_str("    ");
                 de_range(b, ps, nb);
-                de_str(@dvp_field + px * 64);
+                de_str(dvp_field + px * 64);
                 de_str(";\n");
                 dvp_owns[px] = de_type_owns(b, ps, nb);
                 dvp_isarr[px] = 0;
@@ -1688,9 +1751,9 @@ i64 gen_data_enum(char^ b, i64 s, i64 n, i64 line) {
         while pk < dvv_nparam[gv2] {
             i64 px2 = dvv_pfirst[gv2] + pk;
             de_str(" __r.");
-            de_str(@dvp_field + px2 * 64);
+            de_str(dvp_field + px2 * 64);
             de_str(" = ");
-            de_str(@dvp_pname + px2 * 64);
+            de_str(dvp_pname + px2 * 64);
             if dvp_isarr[px2] == 1 { de_str(".clone()"); }       // the enum owns its own copy of an array
             de_put(';');
             pk += 1;
@@ -1717,7 +1780,7 @@ i64 gen_data_enum(char^ b, i64 s, i64 n, i64 line) {
                     de_str("        if self.__tag == ");
                     append_int_to_de(v);
                     de_str(" { self.");
-                    de_str(@dvp_field + px3 * 64);
+                    de_str(dvp_field + px3 * 64);
                     de_str(".free(); }\n");
                 }
                 pk3 += 1;
@@ -1733,7 +1796,7 @@ i64 gen_data_enum(char^ b, i64 s, i64 n, i64 line) {
     de_len -= 1;
     i64 dd = lx_depth;
     gen_save(dd);
-    push_text(@de_buf, de_len, @err_file, line);
+    push_text(de_buf, de_len, err_file, line);
     next();
     while tok_kind != T_EOF { parse_one_item(); }
     pop_file();
@@ -1760,7 +1823,7 @@ bool gen_bare_variant(char^ enum_name, char^ sc_full) {
         char full[160];
         str_copy(@full, enum_name, 64);
         append_text(@full, "__");
-        append_text(@full, @dvv_name + (dv_first[d] + v) * 64);
+        append_text(@full, dvv_name + (dv_first[d] + v) * 64);
         if str_eq(@full, sc_full) { hit = dv_first[d] + v; }
         v += 1;
     }
@@ -1771,15 +1834,15 @@ bool gen_bare_variant(char^ enum_name, char^ sc_full) {
 // accessors for jc_stmt (it is read before this file, so it cannot name these tables)
 i64 dv_count_of() { return dv_count; }
 i64 dv_nvar_of(i64 d) { return dv_nvar[d]; }
-char^ dv_name_of(i64 d) { return @dv_name + d * 64; }
+char^ dv_name_of(i64 d) { return dv_name + d * 64; }
 i64 dv_first_of(i64 d) { return dv_first[d]; }
-char^ dv_vname(i64 g) { return @dvv_name + g * 64; }
+char^ dv_vname(i64 g) { return dvv_name + g * 64; }
 i64 dv_nparam_of(i64 g) { return dvv_nparam[g]; }
-char^ dv_pfield(i64 g, i64 k) { return @dvp_field + (dvv_pfirst[g] + k) * 64; }
+char^ dv_pfield(i64 g, i64 k) { return dvp_field + (dvv_pfirst[g] + k) * 64; }
 
 // a case label of a switch on data enum d is written with the name of the enum, or (a generic enum) the name without its types
 bool dv_label_ok(i64 d, char^ text) {
-    char^ nm = @dv_name + d * 64;
+    char^ nm = dv_name + d * 64;
     if str_eq(nm, text) { return true; }
     i64 i = 0;
     while text[i] != 0 && nm[i] == text[i] { i += 1; }
@@ -1828,21 +1891,21 @@ bool de_has_free(char^ b, i64 s, i64 e) {
 void gen_try_op() {
     if ex_ty < 100 { die_help("? needs a Result or an Option in front of it", "J2K has no  a ? b : c  : write an if statement (or min / max / abs for a number); ? after a call passes on an error of a Result or an Option"); }
     i64 ssrc = ex_ty - 100;
-    i64 dsrc = dv_find(@sname + ssrc * 64);
+    i64 dsrc = dv_find(sname + ssrc * 64);
     i64 family = 0;
     if dsrc >= 0 {
-        if str_eq_n(@dv_name + dsrc * 64, "Result__", 8) { family = 1; }
-        if str_eq_n(@dv_name + dsrc * 64, "Option__", 8) { family = 2; }
+        if str_eq_n(dv_name + dsrc * 64, "Result__", 8) { family = 1; }
+        if str_eq_n(dv_name + dsrc * 64, "Option__", 8) { family = 2; }
     }
     if family == 0 { die_help("? needs a Result or an Option in front of it", "J2K has no  a ? b : c  : write an if statement; ? after a call passes on an error of a Result or an Option"); }
     if last_call_struct == 0 { die("? is used on the result of a call (a variable that holds a Result is looked at with switch)"); }
     if cur_ret_tid < 100 { die("? can only be used in a function that returns a Result or an Option"); }
     i64 sdst = cur_ret_tid - 100;
-    i64 ddst = dv_find(@sname + sdst * 64);
+    i64 ddst = dv_find(sname + sdst * 64);
     bool same = false;
     if ddst >= 0 {
-        if family == 1 && str_eq_n(@dv_name + ddst * 64, "Result__", 8) { same = true; }
-        if family == 2 && str_eq_n(@dv_name + ddst * 64, "Option__", 8) { same = true; }
+        if family == 1 && str_eq_n(dv_name + ddst * 64, "Result__", 8) { same = true; }
+        if family == 2 && str_eq_n(dv_name + ddst * 64, "Option__", 8) { same = true; }
     }
     if !same { die("? can only be used in a function that returns the same kind (a Result with ?, an Option with ?)"); }
     fn_returns = 1;
@@ -1957,18 +2020,18 @@ void gen_try_op() {
 i64 dv_find_field(i64 s, char^ name) {
     i64 fk = sfirst[s];
     while fk < sfirst[s] + snf[s] {
-        if str_eq(@fldname + fk * 64, name) { return fk; }
+        if str_eq(fldname + fk * 64, name) { return fk; }
         fk += 1;
     }
     return 0 - 1;
 }
 
-char dv_un[2048];            // 32 names of 64 written in  using enum Name;
-i64 dv_unl[32];              // 1: written inside a function
+char^ dv_un;            // 32 names of 64 written in  using enum Name;
+i64^ dv_unl;              // 1: written inside a function
 i64 dv_un_count;
 void dv_set_using(i64 d, i64 local) {
     if dv_un_count >= 32 { die("too many using enum lines for data enums"); }
-    str_copy(@dv_un + dv_un_count * 64, @dv_name + d * 64, 64);
+    str_copy(dv_un + dv_un_count * 64, dv_name + d * 64, 64);
     // a generic enum is named without its types
     i64 k = 0;
     while dv_un[dv_un_count * 64 + k] != 0 {
@@ -1984,7 +2047,7 @@ void dv_set_using(i64 d, i64 local) {
 bool dv_using(i64 d) {
     i64 i = 0;
     while i < dv_un_count {
-        if dv_label_ok(d, @dv_un + i * 64) { return true; }
+        if dv_label_ok(d, dv_un + i * 64) { return true; }
         i += 1;
     }
     return false;
@@ -1994,7 +2057,7 @@ void dv_clear_local() {
     i64 i = 0;
     while i < dv_un_count {
         if dv_unl[i] == 0 {
-            str_copy(@dv_un + w * 64, @dv_un + i * 64, 64);
+            str_copy(dv_un + w * 64, dv_un + i * 64, 64);
             dv_unl[w] = 0;
             w += 1;
         }
@@ -2013,4 +2076,66 @@ i64 dv_find_enum(char^ name) {
         i += 1;
     }
     return 0 - 1;
+}
+
+// the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
+void tables_init_jc_gen() {
+    tpl_bound = (char^)tbl_get((64 * 8 * 64) * 1);
+    lam_buf = (char^)tbl_get((262144) * 1);
+    lam_off = (i64^)tbl_get((512) * 8);
+    lam_len = (i64^)tbl_get((512) * 8);
+    lam_line = (i64^)tbl_get((512) * 8);
+    lam_file = (char^)tbl_get((65536) * 1);
+    dv_name = (char^)tbl_get((4096) * 1);
+    dv_first = (i64^)tbl_get((64) * 8);
+    dv_nvar = (i64^)tbl_get((64) * 8);
+    dvv_name = (char^)tbl_get((65536) * 1);
+    dvv_nparam = (i64^)tbl_get((1024) * 8);
+    dvv_pfirst = (i64^)tbl_get((1024) * 8);
+    dvp_field = (char^)tbl_get((262144) * 1);
+    dvp_pname = (char^)tbl_get((262144) * 1);
+    dvp_isarr = (i64^)tbl_get((4096) * 8);
+    dvp_owns = (i64^)tbl_get((4096) * 8);
+    de_buf = (char^)tbl_get((262144) * 1);
+    tpl_text = (char^)tbl_get((1048576) * 1);
+    tpl_name = (char^)tbl_get((4096) * 1);
+    tpl_par = (char^)tbl_get((32768) * 1);
+    tpl_np = (i64^)tbl_get((64) * 8);
+    tpl_off = (i64^)tbl_get((64) * 8);
+    tpl_len = (i64^)tbl_get((64) * 8);
+    tpl_line = (i64^)tbl_get((64) * 8);
+    tpl_file = (char^)tbl_get((8192) * 1);
+    ins_key = (char^)tbl_get((65536) * 1);
+    ins_name = (char^)tbl_get((16384) * 1);
+    ins_state = (i64^)tbl_get((256) * 8);
+    ins_ti = (i64^)tbl_get((256) * 8);
+    ins_args = (char^)tbl_get((65536) * 1);
+    gen_buf = (char^)tbl_get((524288) * 1);
+    gs_kind = (i64^)tbl_get((16) * 8);
+    gs_num = (i64^)tbl_get((16) * 8);
+    gs_float = (i64^)tbl_get((16) * 8);
+    gs_mant = (i64^)tbl_get((16) * 8);
+    gs_exp = (i64^)tbl_get((16) * 8);
+    gs_char = (i64^)tbl_get((16) * 8);
+    gs_strlen = (i64^)tbl_get((16) * 8);
+    gs_line = (i64^)tbl_get((16) * 8);
+    gs_col = (i64^)tbl_get((16) * 8);
+    gs_base = (i64^)tbl_get((16) * 8);
+    gs_ls = (i64^)tbl_get((16) * 8);
+    gs_mt = (i64^)tbl_get((16) * 8);
+    gs_text = (char^)tbl_get((4096) * 1);
+    gs_str = (char^)tbl_get((16384) * 1);
+    lam_ptmp = (i64^)tbl_get((16) * 8);
+    ia_s = (i64^)tbl_get((16) * 8);
+    ia_e = (i64^)tbl_get((16) * 8);
+    ia_class = (i64^)tbl_get((16) * 8);
+    ia_text = (char^)tbl_get((2048) * 1);
+    tp_mode = (i64^)tbl_get((16) * 8);
+    tp_q = (i64^)tbl_get((16) * 8);
+    bd_text = (char^)tbl_get((1024) * 1);
+    bd_n = (i64^)tbl_get((8) * 8);
+    bd_w = (i64^)tbl_get((8) * 8);
+    bd_d = (i64^)tbl_get((8) * 8);
+    dv_un = (char^)tbl_get((2048) * 1);
+    dv_unl = (i64^)tbl_get((32) * 8);
 }

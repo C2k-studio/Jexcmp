@@ -12,8 +12,8 @@
 
 i64 lg_w;
 i64 lg_h;
-char lg_ch[LN];              // characters of the picture
-i64 lg_col[LN];              // the colour of each character (0xRRGGBB, grey), used if the terminal has 24-bit colour
+char^ lg_ch;              // characters of the picture
+i64^ lg_col;              // the colour of each character (0xRRGGBB, grey), used if the terminal has 24-bit colour
 double lg_dep[LN];           // how far from the eye what is drawn in each cell is
 i64 lg_color_on;             // 1: use the colours
 double lg_fx;                // the view: forward, right and up
@@ -31,10 +31,10 @@ double lg_az;
 double lg_vx;                // the result of lg_rot
 double lg_vy;
 double lg_vz;
-char lg_buf[131072];          // the text of one frame
+char^ lg_buf;          // the text of one frame
 i64 lg_len;
-char lg_cap[600];            // five lines of text under the picture, 100 characters each
-i64 lg_cl[5];
+char^ lg_cap;            // five lines of text under the picture, 100 characters each
+i64^ lg_cl;
 i64 lg_cn;
 double lg_crx[14];           // craters of the Moon: place on the surface and size
 double lg_cry[14];
@@ -44,13 +44,13 @@ double lg_sx[60];            // the stars: place, speed and phase of the twinkli
 double lg_sy[60];
 double lg_sf[60];
 double lg_sp[60];
-char lg_ramp2[96];
-char lg_ramp_m[16];          // the Moon is made of digits: 1 7 3 5 2 9 6 0 8 @           // a long ramp of characters from empty to dense: many steps of shade
+char^ lg_ramp2;
+char^ lg_ramp_m;          // the Moon is made of digits: 1 7 3 5 2 9 6 0 8 @           // a long ramp of characters from empty to dense: many steps of shade
 i64 lg_n2;
 i64 lg_nm;
 i64 lg_px;                   // 0: characters, 1: pixels in colour, 2: pixels in white, grey and black
-i64 lg_pt[LN];               // pixel mode: the colour of the top dot of each cell and of the bottom dot (0xRRGGBB)
-i64 lg_pbm[LN];
+i64^ lg_pt;               // pixel mode: the colour of the top dot of each cell and of the bottom dot (0xRRGGBB)
+i64^ lg_pbm;
 double lg_ar[2];             // the colour (red, green, blue, 0..1 each) added up from the rays of the top and of the bottom dot of one cell
 double lg_ag[2];
 double lg_ab[2];
@@ -457,7 +457,7 @@ void lg_show() {
         }
         n += 1;
     }
-    cos_write(1, @lg_buf, lg_len);
+    cos_write(1, lg_buf, lg_len);
 }
 
 // true if a line was typed (nothing is waited for; the terminal is not changed)
@@ -1065,4 +1065,17 @@ void lg_run(i64 frames, i64 speed) {
         i64 now = lg_now();
         if due > now { lg_sleep_ns(due - now); }
     }
+}
+
+// the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
+void tables_init_jc_logo() {
+    lg_ch = (char^)tbl_get((LN) * 1);
+    lg_col = (i64^)tbl_get((LN) * 8);
+    lg_buf = (char^)tbl_get((131072) * 1);
+    lg_cap = (char^)tbl_get((600) * 1);
+    lg_cl = (i64^)tbl_get((5) * 8);
+    lg_ramp2 = (char^)tbl_get((96) * 1);
+    lg_ramp_m = (char^)tbl_get((16) * 1);
+    lg_pt = (i64^)tbl_get((LN) * 8);
+    lg_pbm = (i64^)tbl_get((LN) * 8);
 }

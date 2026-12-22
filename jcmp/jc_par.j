@@ -6,7 +6,7 @@
 
 // ---- the progress of a compile (jcmp -progress FILE): the file holds one line  PERCENT STAGE CORES  (CORES: the percent of each process, or -), made again at
 // every stage and, in the long passes, every few functions; makej shows it as  [||||||||    ] 62%
-char prog_path[512];
+char^ prog_path;
 i64 prog_on;
 i64 prog_total;              // the functions of the pass that runs
 i64 prog_base;
@@ -17,7 +17,7 @@ i64 prog_last_ms;
 
 void prog_write(i64 pct, char^ stage, char^ cores) {
     if prog_on == 0 { return; }
-    i64 fd = cos_open(@prog_path, 577, 420);
+    i64 fd = cos_open(prog_path, 577, 420);
     if fd < 0 { return; }
     char b[300];
     i64 n = 0;
@@ -293,13 +293,13 @@ void par_pass(i64 which) {
         char^ m0 = shm;
         i64 gap_to = par_get(m0, 0);
         if f < nf { gap_to = par_get(m0, 32 + 16 * f); }
-        w = par_copy(@regs_buf, w, m0 + text_at, pos0, gap_to, base_label, @shift);
+        w = par_copy(regs_buf, w, m0 + text_at, pos0, gap_to, base_label, @shift);
         if f == nf { break; }
         i64 owner = f % n;
         char^ mo = shm + slot * owner;
         i64 fs = par_get(mo, 32 + 16 * f);
         i64 fe = par_get(mo, 32 + 16 * f + 8);
-        w = par_copy(@regs_buf, w, mo + text_at, fs, fe, base_label, @shift);
+        w = par_copy(regs_buf, w, mo + text_at, fs, fe, base_label, @shift);
         pos0 = par_get(m0, 32 + 16 * f + 8);
         f += 1;
     }
@@ -342,4 +342,9 @@ i64 par_copy(char^ dst, i64 w, char^ src, i64 from, i64 to, i64 base_label, i64^
         i += 1;
     }
     return w;
+}
+
+// the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
+void tables_init_jc_par() {
+    prog_path = (char^)tbl_get((512) * 1);
 }

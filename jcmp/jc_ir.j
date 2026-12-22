@@ -103,46 +103,46 @@
 #define IR_UGE 9
 
 // the instructions
-i64 ir_op[IR_MAXI];
-i64 ir_d[IR_MAXI];           // the vreg that gets the result (0 = none)
-i64 ir_a[IR_MAXI];           // the first operand (a vreg, 0 = none)
-i64 ir_b[IR_MAXI];           // the second operand (a vreg, or a number when ir_bi is 1)
-i64 ir_bi[IR_MAXI];          // 1: ir_b is a number
-i64 ir_k[IR_MAXI];           // a number: the constant, the offset, the condition, the bits of an extension, the index of a name
-i64 ir_w[IR_MAXI];           // the width of a load / store, the sign of an extension
-i64 ir_t1[IR_MAXI];          // the blocks that a jump goes to
-i64 ir_t2[IR_MAXI];
-i64 ir_line[IR_MAXI];          // -xlines: ln_mark of the statement that made the instruction (0: none)
+i64^ ir_op;
+i64^ ir_d;           // the vreg that gets the result (0 = none)
+i64^ ir_a;           // the first operand (a vreg, 0 = none)
+i64^ ir_b;           // the second operand (a vreg, or a number when ir_bi is 1)
+i64^ ir_bi;          // 1: ir_b is a number
+i64^ ir_k;           // a number: the constant, the offset, the condition, the bits of an extension, the index of a name
+i64^ ir_w;           // the width of a load / store, the sign of an extension
+i64^ ir_t1;          // the blocks that a jump goes to
+i64^ ir_t2;
+i64^ ir_line;          // -xlines: ln_mark of the statement that made the instruction (0: none)
 i64 gl_mark;                    // the mark that the next ir_add gives
-i64 ir_as[IR_MAXI];          // the arguments of a call: ir_args[ir_as .. ir_as + ir_ac)
-i64 ir_ac[IR_MAXI];
-i64 ir_args[IR_MAXA];
+i64^ ir_as;          // the arguments of a call: ir_args[ir_as .. ir_as + ir_ac)
+i64^ ir_ac;
+i64^ ir_args;
 i64 ir_nargs;
 i64 ir_n;                    // how many instructions
 
 // the blocks
-i64 ir_bs[IR_MAXB];          // the first instruction of the block
-i64 ir_be[IR_MAXB];          // one after the last one
-i64 ir_blab[IR_MAXB];        // the number of the label of the block in the assembler text (for the printer; -1 = none)
+i64^ ir_bs;          // the first instruction of the block
+i64^ ir_be;          // one after the last one
+i64^ ir_blab;        // the number of the label of the block in the assembler text (for the printer; -1 = none)
 i64 ir_nb;
 i64 ir_cur;                  // the block that gets the next instruction
 i64 ir_lastb;                // the block that is written last by the lowering (the one that falls into the epilogue / makes the exit call)
 
 // the vregs: the class (0 whole number / pointer, 1 double)
-i64 ir_vcls[IR_MAXV];
+i64^ ir_vcls;
 i64 ir_nv;
 
 // the slots of the frame: the size in bytes and the place from the frame pointer
-i64 ir_slot_off[1024];
-i64 ir_slot_size[1024];
+i64^ ir_slot_off;
+i64^ ir_slot_size;
 i64 ir_nslots;
 
 // the names of the functions that the code calls (ir_name[i], 64 characters each)
-char ir_name[262144];
+char^ ir_name;
 i64 ir_nnames;
-char ir_fname[128];          // the name of the function
+char^ ir_fname;          // the name of the function
 i64 ir_nofma_fn;             // the function has a vector loop: no fused multiply-add in its text
-char nofma_names[16384];     // the names of the functions that have one (64 characters each), for the register pass
+char^ nofma_names;     // the names of the functions that have one (64 characters each), for the register pass
 i64 nofma_n;
 
 void nofma_add(char^ name) {
@@ -175,10 +175,10 @@ i64 inl_off;                // -noinl: no inlining
 i64 ir_mode = 2;            // 0 off (-noir), 1 -irstat, 2 lift and write back, 3 -irdump
 i64 lf_frame;                // the size of the frame that the prologue made
 i64 lf_hint_n;               // the hint line ";H ..." of the function (kept for the register pass)
-char lf_hint_text[16384];
+char^ lf_hint_text;
 
 void ir_reset(char^ name) {
-    str_copy(@ir_fname, name, 128);
+    str_copy(ir_fname, name, 128);
     ir_n = 0;
     gl_mark = 0;
     ir_nargs = 0;
@@ -217,11 +217,11 @@ void ir_set_block(i64 b) {
 i64 ir_name_index(char^ name) {
     i64 i = 0;
     while i < ir_nnames {
-        if ir_name[i * 64] == name[0] && str_eq(@ir_name + i * 64, name) { return i; }
+        if ir_name[i * 64] == name[0] && str_eq(ir_name + i * 64, name) { return i; }
         i += 1;
     }
     if ir_nnames >= 4096 { die("the IR has too many names in one function"); }
-    str_copy(@ir_name + ir_nnames * 64, name, 64);
+    str_copy(ir_name + ir_nnames * 64, name, 64);
     ir_nnames += 1;
     return ir_nnames - 1;
 }
@@ -361,7 +361,7 @@ char^ ir_ccname(i64 cc) {
 }
 
 // the text of the IR goes to the output buffer of the printer
-char ir_pbuf[1048576];
+char^ ir_pbuf;
 i64 ir_plen;
 
 void ir_pc(i64 c) {
@@ -500,11 +500,11 @@ void ir_print_instr(i64 i) {
         ir_pn(ir_k[i]);
     } else if op == IR_ADDR_FUNC {
         ir_pc(' ');
-        ir_ps(@ir_name + ir_k[i] * 64);
+        ir_ps(ir_name + ir_k[i] * 64);
     } else if op == IR_CALL || op == IR_CALLIND || op == IR_SYSCALL {
         ir_pc(' ');
         if op == IR_CALL {
-            ir_ps(@ir_name + ir_k[i] * 64);
+            ir_ps(ir_name + ir_k[i] * 64);
         } else {
             ir_pv(ir_a[i]);
         }
@@ -553,7 +553,7 @@ void ir_print_instr(i64 i) {
 void ir_print() {
     ir_plen = 0;
     ir_ps("function ");
-    ir_ps(@ir_fname);
+    ir_ps(ir_fname);
     ir_ps("  (");
     ir_pn(ir_nb);
     ir_ps(" blocks, ");
@@ -584,7 +584,7 @@ void ir_print() {
 
 // ---------------------------------------------------------------------------------------------- the checker
 
-char ir_err[200];
+char^ ir_err;
 
 // does the instruction use the vreg v as an operand? (for the checker)
 bool ir_uses_b(i64 op) {
@@ -595,13 +595,13 @@ bool ir_uses_b(i64 op) {
 i64 ir_check() {
     ir_err[0] = 0;
     if ir_nb == 0 {
-        str_copy(@ir_err, "no blocks", 200);
+        str_copy(ir_err, "no blocks", 200);
         return 0;
     }
     i64 b = 0;
     while b < ir_nb {
         if ir_be[b] <= ir_bs[b] {
-            str_copy(@ir_err, "a block has no instructions", 200);
+            str_copy(ir_err, "a block has no instructions", 200);
             return 0;
         }
         i64 i = ir_bs[b];
@@ -609,34 +609,34 @@ i64 ir_check() {
             i64 op = ir_op[i];
             bool last = i == ir_be[b] - 1;
             if ir_is_term(op) && !last {
-                str_copy(@ir_err, "a jump or return in the middle of a block", 200);
+                str_copy(ir_err, "a jump or return in the middle of a block", 200);
                 return 0;
             }
             if !ir_is_term(op) && last {
-                str_copy(@ir_err, "a block does not end with a jump or a return", 200);
+                str_copy(ir_err, "a block does not end with a jump or a return", 200);
                 return 0;
             }
             if ir_d[i] < 0 || ir_d[i] >= ir_nv || ir_a[i] < 0 || ir_a[i] >= ir_nv {
-                str_copy(@ir_err, "a vreg that does not exist", 200);
+                str_copy(ir_err, "a vreg that does not exist", 200);
                 return 0;
             }
             if ir_uses_b(op) && ir_bi[i] == 0 && (ir_b[i] < 0 || ir_b[i] >= ir_nv) {
-                str_copy(@ir_err, "a vreg that does not exist (second operand)", 200);
+                str_copy(ir_err, "a vreg that does not exist (second operand)", 200);
                 return 0;
             }
             if op == IR_LCALL || op == IR_ADDR_BLOCK {
                 if ir_t1[i] < 0 || ir_t1[i] >= ir_nb {
-                    str_copy(@ir_err, "a local call of a block that does not exist", 200);
+                    str_copy(ir_err, "a local call of a block that does not exist", 200);
                     return 0;
                 }
             }
             if op == IR_JMP || op == IR_BR || op == IR_FBR {
                 if ir_t1[i] < 0 || ir_t1[i] >= ir_nb {
-                    str_copy(@ir_err, "a jump to a block that does not exist", 200);
+                    str_copy(ir_err, "a jump to a block that does not exist", 200);
                     return 0;
                 }
                 if op != IR_JMP && (ir_t2[i] < 0 || ir_t2[i] >= ir_nb) {
-                    str_copy(@ir_err, "a jump to a block that does not exist", 200);
+                    str_copy(ir_err, "a jump to a block that does not exist", 200);
                     return 0;
                 }
             }
@@ -644,7 +644,7 @@ i64 ir_check() {
             i64 ca = ir_vcls[ir_a[i]];
             if ir_a[i] != 0 {
                 if ((op >= IR_FADD && op <= IR_FFLOOR || op == IR_FTRUNC || op == IR_FCEIL) && ca != 1) || (op >= IR_ADD && op <= IR_MULHS && ca != 0) {
-                    str_copy(@ir_err, "an operand of the wrong class", 200);
+                    str_copy(ir_err, "an operand of the wrong class", 200);
                     return 0;
                 }
             }
@@ -686,12 +686,12 @@ void ir_selftest() {
     ir_t1[j2] = b1;
     if ir_check() == 0 {
         write_err("irtest: ");
-        write_err(@ir_err);
+        write_err(ir_err);
         write_err("\n");
         cos_exit(1);
     }
     ir_print();
-    cos_write(1, @ir_pbuf, ir_plen);
+    cos_write(1, ir_pbuf, ir_plen);
     // double area(ptr p) { return p[0] * p[1]; }   with a call
     ir_reset("area");
     i64 c0 = ir_new_block(0 - 1);
@@ -717,10 +717,39 @@ void ir_selftest() {
     ir_add(IR_RET, 0, r, 0, 0, 0);
     if ir_check() == 0 {
         write_err("irtest: ");
-        write_err(@ir_err);
+        write_err(ir_err);
         write_err("\n");
         cos_exit(1);
     }
     ir_print();
-    cos_write(1, @ir_pbuf, ir_plen);
+    cos_write(1, ir_pbuf, ir_plen);
+}
+
+// the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
+void tables_init_jc_ir() {
+    ir_op = (i64^)tbl_get((IR_MAXI) * 8);
+    ir_d = (i64^)tbl_get((IR_MAXI) * 8);
+    ir_a = (i64^)tbl_get((IR_MAXI) * 8);
+    ir_b = (i64^)tbl_get((IR_MAXI) * 8);
+    ir_bi = (i64^)tbl_get((IR_MAXI) * 8);
+    ir_k = (i64^)tbl_get((IR_MAXI) * 8);
+    ir_w = (i64^)tbl_get((IR_MAXI) * 8);
+    ir_t1 = (i64^)tbl_get((IR_MAXI) * 8);
+    ir_t2 = (i64^)tbl_get((IR_MAXI) * 8);
+    ir_line = (i64^)tbl_get((IR_MAXI) * 8);
+    ir_as = (i64^)tbl_get((IR_MAXI) * 8);
+    ir_ac = (i64^)tbl_get((IR_MAXI) * 8);
+    ir_args = (i64^)tbl_get((IR_MAXA) * 8);
+    ir_bs = (i64^)tbl_get((IR_MAXB) * 8);
+    ir_be = (i64^)tbl_get((IR_MAXB) * 8);
+    ir_blab = (i64^)tbl_get((IR_MAXB) * 8);
+    ir_vcls = (i64^)tbl_get((IR_MAXV) * 8);
+    ir_slot_off = (i64^)tbl_get((1024) * 8);
+    ir_slot_size = (i64^)tbl_get((1024) * 8);
+    ir_name = (char^)tbl_get((262144) * 1);
+    ir_fname = (char^)tbl_get((128) * 1);
+    nofma_names = (char^)tbl_get((16384) * 1);
+    lf_hint_text = (char^)tbl_get((16384) * 1);
+    ir_pbuf = (char^)tbl_get((1048576) * 1);
+    ir_err = (char^)tbl_get((200) * 1);
 }

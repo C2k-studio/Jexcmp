@@ -10,40 +10,40 @@
 // behave as before: this is how the lifter is tested. The next steps (docs/design/03-ir.md) rename the machine registers to real virtual
 // registers, run passes on the IR and allocate registers.
 
-char lf_why[100];                 // why the last function could not be lifted
+char^ lf_why;                 // why the last function could not be lifted
 i64 lf_lifted;                    // counts, for -irstat
 i64 lf_failed;
-i64 lf_blab[8192];                // the labels of the function: their numbers and the block that each one starts
-i64 lf_blk[8192];
+i64^ lf_blab;                // the labels of the function: their numbers and the block that each one starts
+i64^ lf_blk;
 i64 lf_nlab;
-i64 lf_leader[65536];             // 1: the line starts a block (and the number of the block, from 1)
-i64 lf_depth_at[IR_MAXB];         // the depth of the stack at the start of each block (-1: not known yet)
-i64 lf_args[16];                  // the arguments of the call that is being made
+i64^ lf_leader;             // 1: the line starts a block (and the number of the block, from 1)
+i64^ lf_depth_at;         // the depth of the stack at the start of each block (-1: not known yet)
+i64^ lf_args;                  // the arguments of the call that is being made
 i64 lf_depth;                     // the depth of the stack now (bytes below the frame pointer)
 i64 lf_inbody;                    // 1: the lines are the body of a defer
-i64 lf_isent[IR_MAXB];            // 1: the block is called locally (a defer body), ARM32 only
+i64^ lf_isent;            // 1: the block is called locally (a defer body), ARM32 only
 i64 lf_cmp_kind;                  // the comparison that is waiting for its jump: 1 whole numbers, 2 doubles, 0 none
 i64 lf_cmp_a;
 i64 lf_cmp_b;
 i64 lf_cmp_bi;
 i64 lf_epi_line;                  // the line where the epilogue starts (-1: none, a program that ends with a system call)
 i64 lf_epi_len;                   // how many lines the epilogue has
-char lf_epi_text[1024];           // the epilogue as it was written, to be used again by the lowering
+char^ lf_epi_text;           // the epilogue as it was written, to be used again by the lowering
 i64 lf_epi_n;
 i64 lf_body_start;                // the first line after the prologue
 i64 lf_fp;                        // the vreg of the frame pointer (x29)
 i64 lf_head_n;                    // the lines before the body (the prologue), as text
-char lf_head_text[512];
+char^ lf_head_text;
 
 i64 lf_fail(char^ why) {
-    str_copy(@lf_why, why, 100);
+    str_copy(lf_why, why, 100);
     return 0;
 }
 
 // the same, with the text of the line that was not understood
 i64 lf_fail_line(char^ why, i64 idx) {
-    str_copy(@lf_why, why, 100);
-    i64 n = str_len(@lf_why);
+    str_copy(lf_why, why, 100);
+    i64 n = str_len(lf_why);
     if n < 60 {
         lf_why[n] = ':';
         lf_why[n + 1] = ' ';
@@ -280,7 +280,7 @@ bool lf_cmp_clobbered(i64 idx, i64 ra, i64 rb) {
 // ---------------------------------------------------------------------------------------------- 128-bit vectors (NEON, class 2)
 // A vector register qN / vN of the text is a temporary vreg (class 2) that lives inside one block: lf_qv[N] is the vreg that holds it
 // now (0: not written in this block, so a read of it is not understood).
-i64 lf_qv[32];
+i64^ lf_qv;
 i64 lf_varr;                     // after lf_vnum: 1 = .2d, 2 = .4s
 
 void lf_qreset() {
@@ -670,7 +670,7 @@ i64 lf_line(i64 idx) {
         i64 cev = ir_add(IR_ATOMIC, lf_x(cr0), 0, 0, 0, cc);
         lf_args[0] = lf_x(cr1);
         lf_args[1] = lf_x(cr2);
-        ir_set_args(cev, 2, @lf_args);
+        ir_set_args(cev, 2, lf_args);
         return 1;
     }
     // x86-64: an atomic operation (see lf_atomics): the old value of the word is in x3, x4 (the status of the store) is 0
@@ -682,7 +682,7 @@ i64 lf_line(i64 idx) {
         lf_args[0] = lf_x(0);
         lf_args[1] = lf_x(1);
         lf_args[2] = lf_x(2);
-        ir_set_args(aev, an, @lf_args);
+        ir_set_args(aev, an, lf_args);
         ir_add(IR_CONST, lf_x(4), 0, 0, 1, 0);
         return 1;
     }
@@ -725,7 +725,7 @@ i64 lf_line(i64 idx) {
         if lf_mbase == 29 && lf_moff >= lf_frame {
             // an argument 9 or later: the caller pushed every argument in a slot of 16 bytes (the last one is the lowest), the frame of this function is below them
             i64 sn = lf_stack_arg(lf_moff - lf_frame);
-            if x_target != 64 || !is_load || width != 8 || !pt_isreg(0, 0) || sn < 8 { return lf_fail("reads an argument that was passed on the stack (more than 8 arguments)"); }
+            if (x_target != 64 && x_target != 32) || !is_load || width != 8 || !pt_isreg(0, 0) || sn < 8 { return lf_fail("reads an argument that was passed on the stack (more than 8 arguments)"); }
             ir_add(IR_PARAM, vr, 0, 0, 0, sn);
             return 1;
         }
@@ -944,13 +944,13 @@ i64 lf_line(i64 idx) {
 }
 
 // the arguments of every call: x0..x7 (what the callee reads is not known here)
-i64 lf_xargs[16];
+i64^ lf_xargs;
 i64 lf_fi;                              // the index of the function that is lifted (find_func of its name), -1 when it is not known
 // the number of the argument that is in the slot at `rel` bytes above the frame of the function that is lifted; -1 when it is not known
 i64 lf_stack_arg(i64 rel) {
     if lf_fi < 0 || rel < 0 || rel % 16 != 0 { return 0 - 1; }
     i64 n = fnpar[lf_fi];                   // fnpar counts self already
-    if n <= 8 || n > 16 { return 0 - 1; }
+    if n <= 8 || n > 128 { return 0 - 1; }
     i64 k = n - 1 - rel / 16;
     if k < 8 || k >= n { return 0 - 1; }
     return k;
@@ -962,7 +962,7 @@ void lf_set_call_args(i64 e) {
         lf_args[k] = lf_x(k);
         k += 1;
     }
-    ir_set_args(e, 8, @lf_args);
+    ir_set_args(e, 8, lf_args);
 }
 
 // lift the function that is in pt_txt[0 .. pt_n): 1 if it worked, else 0 and the reason in lf_why
@@ -1024,7 +1024,7 @@ i64 lf_find_blocks() {
             bool ends = false;
             if pt_m[0] == 'b' && pt_m[1] == '.' { ends = true; }
             if pt_mn(0, "b") || pt_mn(0, "ret") { ends = true; }
-            if pt_mn(0, "bl") && pt_no[0] == 1 && lf_noreturn(@pt_o) { ends = true; }
+            if pt_mn(0, "bl") && pt_no[0] == 1 && lf_noreturn(pt_o) { ends = true; }
             if pt_mn(0, "svc") { ends = true; }
             if ends {
                 need_new = true;
@@ -1324,13 +1324,13 @@ i64 lf_function(char^ name) {
                 bool regs_only = fn[0] == 'j' && fn[1] == '2' && fn[2] == 'k' && fn[3] == '_';
                 i64 ff = find_func(@fn);
                 if ff >= 0 && fnpar[ff] + fself[ff] <= 5 && farr[ff] == 0 { regs_only = true; }
-                if !regs_only && x_target == 64 && ff >= 0 && farr[ff] == 0 && fnpar[ff] > 8 && fnpar[ff] <= 16 { regs_only = true; }          // x86-64: the extra arguments are made call arguments below
+                if !regs_only && (x_target == 64 || x_target == 32) && ff >= 0 && farr[ff] == 0 && fnpar[ff] > 8 && fnpar[ff] <= 128 { regs_only = true; }          // x86-64: the extra arguments are made call arguments below
                 if !regs_only { return lf_fail("a call with arguments on the stack (more than 8)"); }
             }
             i64 nstack = 0;
-            if x_target == 64 {
+            if x_target == 64 || x_target == 32 {
                 i64 fsa = find_func(@fn);
-                if fsa >= 0 && farr[fsa] == 0 && fnpar[fsa] > 8 && fnpar[fsa] <= 16 && i + 1 < lf_total && lf_starts(i + 1, "add sp, sp, #") {
+                if fsa >= 0 && farr[fsa] == 0 && fnpar[fsa] > 8 && fnpar[fsa] <= 128 && i + 1 < lf_total && lf_starts(i + 1, "add sp, sp, #") {
                     // the arguments 9 and later are in the slots that were pushed (slot 16 * (n - 1 - k) above sp): they are read before the call and become call arguments
                     i64 na = fnpar[fsa];
                     i64 ka = 8;
@@ -1349,7 +1349,7 @@ i64 lf_function(char^ name) {
             if nstack > 0 {
                 i64 ka2 = 8;
                 while ka2 < nstack { lf_args[ka2] = lf_xargs[ka2]; ka2 += 1; }
-                ir_set_args(ce, nstack, @lf_args);
+                ir_set_args(ce, nstack, lf_args);
             }
             // the registers that the callee does not read are no arguments (so a dead set-up of x2 .. x7 before the call is dead code):
             // __flush reads none, a function reads its parameters, self and the hidden address of a struct result (-irdbg 4611686018427387904: all eight)
@@ -1411,7 +1411,7 @@ i64 lf_function(char^ name) {
     } else {
         if fell { return lf_fail("the function does not end"); }
     }
-    if ir_check() == 0 { return lf_fail(@ir_err); }
+    if ir_check() == 0 { return lf_fail(ir_err); }
     ir_lastb = ir_nb - 1;
     return 1;
 }
@@ -1419,12 +1419,12 @@ i64 lf_function(char^ name) {
 
 // ---------------------------------------------------------------------------------------------- the lowering (IR -> text)
 
-i64 lw_lab[IR_MAXB];              // the label number of each block in the new text
+i64^ lw_lab;              // the label number of each block in the new text
 i64 lw_tmp_i;                     // the temporaries (vregs from 64 on) get the scratch registers x15, x16 / d30, d31 in turn
-i64 lw_tmp_reg[IR_MAXV];
-i64 lw_need[IR_MAXB];             // 1: some jump goes to the block, so it needs a label
+i64^ lw_tmp_reg;
+i64^ lw_need;             // 1: some jump goes to the block, so it needs a label
 i64 lw_maxq;                      // the deepest stack cell that the function used (bytes below the frame pointer)
-i64 lw_cells[512];                // the frame offsets that the stack cells got (for the hint line)
+i64^ lw_cells;                // the frame offsets that the stack cells got (for the hint line)
 i64 lw_ncells;
 
 // the name of the register of a vreg: x5 / d3; a temporary gets a scratch register when it is written
@@ -1462,8 +1462,8 @@ void lw_wreg(i64 v) {
 // a temporary that is written now gets the next scratch register
 // (the one of the two that does not hold a temporary that is still to be read; none free: lw_ovf, the function stays as it was)
 i64 lw_cur;                       // the instruction being lowered
-i64 lw_last[IR_MAXV];             // the last instruction of its block that reads a temporary
-i64 lw_occ[64];                   // the temporary that sits in the scratch register r (0: none), valid inside one block
+i64^ lw_last;             // the last instruction of its block that reads a temporary
+i64^ lw_occ;                   // the temporary that sits in the scratch register r (0: none), valid inside one block
 i64 lw_ovf;
 
 void lw_def(i64 v) {
@@ -1666,8 +1666,8 @@ bool lw_fuse_fma(i64 k, i64 b) {
 }
 
 // the block that is written after the block b (the last block of the function is written at the end)
-i64 lw_ord[IR_MAXB];              // the order in which the blocks are written
-i64 lw_pos[IR_MAXB];
+i64^ lw_ord;              // the order in which the blocks are written
+i64^ lw_pos;
 i64 lw_nord;
 
 i64 lw_next(i64 b) {
@@ -1680,9 +1680,9 @@ i64 lw_next(i64 b) {
 // first), the last block of the function (the exit) is written at the end
 // can the flow get from the block s back to the block target without passing the exit block (a few blocks are looked at)? Used to
 // find the side of a branch that is the body of a loop: it is written next to the test, not the exit
-i64 lw_seen[IR_MAXB];
+i64^ lw_seen;
 i64 lw_seen_stamp;
-i64 lw_stack[256];
+i64^ lw_stack;
 
 bool lw_reaches(i64 s, i64 target) {
     lw_seen_stamp += 1;
@@ -1785,7 +1785,7 @@ bool lw_fcmp_pair(i64 k, i64 b) {
 i64 lw_fsingle;                  // 1: the compare that is written now is on floats (fcmp sA, sB)
 i64 lw_fsa;                      // the registers that hold the floats of that compare
 i64 lw_fsb;
-char lw_skipf[IR_MAXI];          // 1: this F32IN was written already, by the load before it (ldr sF, [..])
+char^ lw_skipf;          // 1: this F32IN was written already, by the load before it (ldr sF, [..])
 
 // a float that is read from memory:  ldrsw xT, [..]  ...  fmov sF, wT   becomes   ldr sF, [..]  (ARM64 only; the F32IN is not written).
 // What stands between the two does not touch sF, and nobody reads xT afterwards.
@@ -2188,14 +2188,14 @@ bool lw_instr(i64 i, i64 b) {
         rg_text("adr ");
         lw_reg(d);
         rg_text(", ");
-        rg_text(@ir_name + ir_k[i] * 64);
+        rg_text(ir_name + ir_k[i] * 64);
         rg_put(10);
         return true;
     }
     if op == IR_CALL || op == IR_CALLIND {
         if op == IR_CALL {
             rg_text("bl ");
-            rg_text(@ir_name + ir_k[i] * 64);
+            rg_text(ir_name + ir_k[i] * 64);
         } else {
             rg_text("blr ");
             lw_reg(ir_a[i]);
@@ -2295,9 +2295,9 @@ void lw_hint() {
 // Loop rotation at the end: a jump back to a small test block (a few instructions that end in a conditional branch) is written as a copy of that
 // test: the loop then costs one branch a turn (the test at the bottom jumps to the body) instead of a jump and a branch. The copy does exactly
 // what jumping to the test and running it does, so nothing else has to change; -norotate switches it off.
-i64 lw_rotdec[IR_MAXB];
+i64^ lw_rotdec;
 i64 lw_rotn;
-i64 lw_back[IR_MAXB];             // 1: a block that a jump from a block written after it (or from itself) goes to: the head of a loop
+i64^ lw_back;             // 1: a block that a jump from a block written after it (or from itself) goes to: the head of a loop
 
 bool lw_rot_ok(i64 b, i64 h) {
     if opt_rotate != 1 || ir_opt == 0 || h == b || h < 0 || h >= ir_nb { return false; }
@@ -2512,7 +2512,7 @@ void lw_note_cell(i64 off) {
 
 i64 ir_max = 1000000;             // -irmax N: only the first N functions that can be lifted are lowered again (to find a fault)
 i64 ir_min;                       // -irmin N: not the first N
-char ir_stat_fn[128];
+char^ ir_stat_fn;
 
 void ir_say(char^ a, char^ b, char^ c) {
     write_err(a);
@@ -2631,9 +2631,9 @@ void ir_collect() {
                 }
                 ir_stat_fn[nl] = 0;
                 if lf_load(i, p) {
-                    if lf_function(@ir_stat_fn) == 1 {
+                    if lf_function(ir_stat_fn) == 1 {
                         ir_passes_basic();
-                        is_save(@ir_stat_fn);
+                        is_save(ir_stat_fn);
                     }
                 }
             }
@@ -2650,7 +2650,7 @@ void ir_collect() {
         i64 f = 0;
         while f < is_count {
             write_err("    ");
-            write_err(@is_fname + f * 64);
+            write_err(is_fname + f * 64);
             write_err("  ");
             write_err_int(is_size[f]);
             write_err("\n");
@@ -2660,8 +2660,8 @@ void ir_collect() {
 }
 
 // the passes on the IR of one function (the lifted code is in the ir_ arrays); op_changed says whether the text has to be made again
-i64 rp_h[16];
-i64 rp_a[16];
+i64^ rp_h;
+i64^ rp_a;
 i64 rp_pass;
 
 void rp_stage(i64 k) {
@@ -2697,7 +2697,7 @@ void ir_pipeline(char^ name_) {
             i64 vz0 = vz_count;
             i64 ss0 = ss_total;
             if (ir_opt & 8388608) == 0 && (ir_opt & 268435456) != 0 && !lf_has_heap() { op_licm_exprs(); }      // the invariant parts of the addresses go into cells before the vectoriser looks (a[(y + 1) * w + x])
-            if (ir_opt & 549755813888) != 0 { ir_print(); cos_write(2, @ir_pbuf, ir_plen); }      // -irdbg 549755813888: the IR that the vectoriser sees (and again after the cells were promoted)
+            if (ir_opt & 549755813888) != 0 { ir_print(); cos_write(2, ir_pbuf, ir_plen); }      // -irdbg 549755813888: the IR that the vectoriser sees (and again after the cells were promoted)
             if (ir_opt & 268435456) != 0 {
                 op_vectorize();
                 rp_stage(4);
@@ -2730,7 +2730,7 @@ void ir_pipeline(char^ name_) {
                     if (ir_opt & 4) != 0 { op_clean_run(); }
                 }
             }
-            if (ir_opt & 549755813888) != 0 { ir_print(); cos_write(2, @ir_pbuf, ir_plen); }      // -irdbg 549755813888: the IR after the cells were promoted
+            if (ir_opt & 549755813888) != 0 { ir_print(); cos_write(2, ir_pbuf, ir_plen); }      // -irdbg 549755813888: the IR after the cells were promoted
             if (ir_opt & 8) != 0 && (ir_opt & 281474976710656) == 0 {
                 // floats that went through a whole number register for no reason (jc_opt.j op_f32fwd): after the copies and the nops were cleaned
                 i64 ff0 = ff_changes;
@@ -2761,12 +2761,12 @@ void ir_repeat_check(i64 i, i64 p) {
     i64 sk = 0;
     while sk < 16 { rp_a[sk] = rp_h[sk]; sk += 1; }
     if lf_load(i, p) {
-        if lf_function(@ir_stat_fn) == 1 {
-            ir_pipeline(@ir_stat_fn);
+        if lf_function(ir_stat_fn) == 1 {
+            ir_pipeline(ir_stat_fn);
             i64 h2 = ir_text_hash();
             if h1 != h2 {
                 write_err("repeat: the passes give another result the second time: ");
-                write_err(@ir_stat_fn);
+                write_err(ir_stat_fn);
                 write_err("  first different stage: ");
                 i64 st = 1;
                 while st < 8 && rp_a[st] == rp_h[st] { st += 1; }
@@ -2805,10 +2805,10 @@ void ir_run_loop() {
                 nn2 += 1;
             }
             ir_stat_fn[nn2] = 0;
-            if lf_load(i, pn) && lf_function(@ir_stat_fn) == 1 {
+            if lf_load(i, pn) && lf_function(ir_stat_fn) == 1 {
                 if x_target == 32 { a32_function(); } else { x64_function(); }
             } else {
-                if x_target == 32 { a32_unlifted(@ir_stat_fn, @lf_why); } else { x64g_unlifted(@ir_stat_fn, @lf_why); }
+                if x_target == 32 { a32_unlifted(ir_stat_fn, lf_why); } else { x64g_unlifted(ir_stat_fn, lf_why); }
             }
             i = pn;
             continue;
@@ -2842,15 +2842,15 @@ void ir_run_loop() {
             bool ok = false;
             if done && cnt < 60000 && !par_skip {
                 if lf_load(i, p) {
-                    if lf_function(@ir_stat_fn) == 1 {
+                    if lf_function(ir_stat_fn) == 1 {
                         ok = true;
                     } else {
                         lf_failed += 1;
-                        if ir_mode == 1 { ir_say("not lifted: ", @ir_stat_fn, ""); ir_say("    ", @lf_why, ""); }
+                        if ir_mode == 1 { ir_say("not lifted: ", ir_stat_fn, ""); ir_say("    ", lf_why, ""); }
                     }
                 } else {
                     lf_failed += 1;
-                    if ir_mode == 1 { ir_say("not lifted: ", @ir_stat_fn, ""); ir_say("    ", "a line is too long", ""); }
+                    if ir_mode == 1 { ir_say("not lifted: ", ir_stat_fn, ""); ir_say("    ", "a line is too long", ""); }
                 }
             }
             if ok && (x_target == 32 || x_target == 64) {
@@ -2861,16 +2861,16 @@ void ir_run_loop() {
                 while a32i < ir_n {
                     i64 a32o = ir_op[a32i];
                     if a32o == IR_RAW || a32o == IR_ATOMIC || a32o == IR_LCALL || a32o == IR_LRET || a32o == IR_LENTRY || a32o == IR_ADDR_BLOCK { a32_plain = false; }
-                    if a32o == IR_CALL && str_eq(@ir_name + ir_k[a32i] * 64, "__Mt__run") { a32_plain = false; }          // the frame is shared with the threads of the loop
+                    if a32o == IR_CALL && str_eq(ir_name + ir_k[a32i] * 64, "__Mt__run") { a32_plain = false; }          // the frame is shared with the threads of the loop
                     a32i += 1;
                 }
                 if ir_opt > 0 && a32_plain && lf_lifted > ir_min && lf_lifted <= ir_max {
-                    ir_pipeline(@ir_stat_fn);
-                    if ir_max < 1000000 && ir_max == lf_lifted { ir_say("passes on ", @ir_stat_fn, ""); }
+                    ir_pipeline(ir_stat_fn);
+                    if ir_max < 1000000 && ir_max == lf_lifted { ir_say("passes on ", ir_stat_fn, ""); }
                 }
                 if (ir_opt & 2097152) != 0 {
                     ir_print();
-                    cos_write(2, @ir_pbuf, ir_plen);
+                    cos_write(2, ir_pbuf, ir_plen);
                 }
                 if x_target == 32 { a32_function(); } else { x64_function(); }
                 i = p;
@@ -2878,25 +2878,25 @@ void ir_run_loop() {
             }
             if x_target == 32 {
                 // the function cannot be lifted to the IR: it is known, not made (said when something that is made calls it)
-                if done { a32_unlifted(@ir_stat_fn, @lf_why); } else { a32_unlifted(@ir_stat_fn, "its end was not found"); }
+                if done { a32_unlifted(ir_stat_fn, lf_why); } else { a32_unlifted(ir_stat_fn, "its end was not found"); }
             }
             if x_target == 64 {
-                if done { x64g_unlifted(@ir_stat_fn, @lf_why); } else { x64g_unlifted(@ir_stat_fn, "its end was not found"); }
+                if done { x64g_unlifted(ir_stat_fn, lf_why); } else { x64g_unlifted(ir_stat_fn, "its end was not found"); }
             }
             if ok {
                 lf_lifted += 1;
                 op_changed = 1;
                 if ir_mode == 1 { op_webs(); }
                 if ir_opt > 0 {
-                    ir_pipeline(@ir_stat_fn);
+                    ir_pipeline(ir_stat_fn);
                     if x_repeat == 1 { ir_repeat_check(i, p); }
                 }
                 if ir_mode == 3 || (ir_opt & 2097152) != 0 {
                     ir_print();
-                    cos_write(2, @ir_pbuf, ir_plen);
+                    cos_write(2, ir_pbuf, ir_plen);
                 }
                 if ir_mode == 2 && op_changed == 1 && lf_lifted > ir_min && lf_lifted <= ir_max {
-                    if ir_max < 1000000 { ir_say("lowering ", @ir_stat_fn, ""); }
+                    if ir_max < 1000000 { ir_say("lowering ", ir_stat_fn, ""); }
                     i64 mark = regs_len;
                     if lw_function() {
                         i = p;
@@ -2943,4 +2943,35 @@ void ir_run_loop() {
         }
         out_len = regs_len;
     }
+}
+
+// the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
+void tables_init_jc_lift() {
+    lf_why = (char^)tbl_get((100) * 1);
+    lf_blab = (i64^)tbl_get((8192) * 8);
+    lf_blk = (i64^)tbl_get((8192) * 8);
+    lf_leader = (i64^)tbl_get((65536) * 8);
+    lf_depth_at = (i64^)tbl_get((IR_MAXB) * 8);
+    lf_args = (i64^)tbl_get((128) * 8);
+    lf_isent = (i64^)tbl_get((IR_MAXB) * 8);
+    lf_epi_text = (char^)tbl_get((1024) * 1);
+    lf_head_text = (char^)tbl_get((512) * 1);
+    lf_qv = (i64^)tbl_get((32) * 8);
+    lf_xargs = (i64^)tbl_get((128) * 8);
+    lw_lab = (i64^)tbl_get((IR_MAXB) * 8);
+    lw_tmp_reg = (i64^)tbl_get((IR_MAXV) * 8);
+    lw_need = (i64^)tbl_get((IR_MAXB) * 8);
+    lw_cells = (i64^)tbl_get((512) * 8);
+    lw_last = (i64^)tbl_get((IR_MAXV) * 8);
+    lw_occ = (i64^)tbl_get((64) * 8);
+    lw_ord = (i64^)tbl_get((IR_MAXB) * 8);
+    lw_pos = (i64^)tbl_get((IR_MAXB) * 8);
+    lw_seen = (i64^)tbl_get((IR_MAXB) * 8);
+    lw_stack = (i64^)tbl_get((256) * 8);
+    lw_skipf = (char^)tbl_get((IR_MAXI) * 1);
+    lw_rotdec = (i64^)tbl_get((IR_MAXB) * 8);
+    lw_back = (i64^)tbl_get((IR_MAXB) * 8);
+    ir_stat_fn = (char^)tbl_get((128) * 1);
+    rp_h = (i64^)tbl_get((16) * 8);
+    rp_a = (i64^)tbl_get((16) * 8);
 }

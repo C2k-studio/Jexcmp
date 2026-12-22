@@ -9,25 +9,25 @@
 
 #define AT_MAX 1048576
 #define AT_FUNCS 16384
-i64 at_line[AT_MAX];              // -xlines: ln_mark of a statement
-i64 at_kind[AT_MAX];
-i64 at_a[AT_MAX];
-i64 at_b[AT_MAX];
-i64 at_c[AT_MAX];
-i64 at_val[AT_MAX];
-i64 at_nx[AT_MAX];
-i64 at_ty[AT_MAX];
+i64^ at_line;              // -xlines: ln_mark of a statement
+i64^ at_kind;
+i64^ at_a;
+i64^ at_b;
+i64^ at_c;
+i64^ at_val;
+i64^ at_nx;
+i64^ at_ty;
 i64 at_n;
-char at_name[262144];            // AT_FUNCS x 64
-i64 at_root[AT_FUNCS];
-i64 at_fidx[AT_FUNCS];           // the function number of the parser (fname, fnpar ...)
+char^ at_name;            // AT_FUNCS x 64
+i64^ at_root;
+i64^ at_fidx;           // the function number of the parser (fname, fnpar ...)
 i64 at_nfn;
 // the locals that the parser had when the body began (the hidden `..ret`, the parameters, `..src` of a struct by value): where they are
-i64 at_nl[AT_FUNCS];
-i64 at_fb[AT_FUNCS];             // the frame size then
-char at_hint[1048576];          // the hint line then (AT_FUNCS x 256)
-i64 at_loff[131072];             // AT_FUNCS x 32: the frame offset of each
-i64 at_lk[131072];               // 0 a parameter register is stored there, else the size of a struct by value (copied from the slot before)
+i64^ at_nl;
+i64^ at_fb;             // the frame size then
+char^ at_hint;          // the hint line then (AT_FUNCS x 256)
+i64^ at_loff;             // AT_FUNCS x 32: the frame offset of each
+i64^ at_lk;               // 0 a parameter register is stored there, else the size of a struct by value (copied from the slot before)
 i64 ast_lower_used;              // the functions that were built from the tree
 i64 ast_lower_tried;
 
@@ -78,7 +78,7 @@ bool as1_splain(i64 s) {
     if s < 0 || s >= scount { return false; }
     if struct_needs_zero(s) { return false; }
     char hn[64];
-    str_copy(@hn, @sname + s * 64, 64);
+    str_copy(@hn, sname + s * 64, 64);
     str_copy(@hn + str_len(@hn), "__init", 8);
     return find_func(@hn) < 0;
 }
@@ -106,7 +106,7 @@ bool as1_sdecl(i64 s) {
 bool as1_hasinit(i64 s) {
     if s < 0 || s >= scount { return false; }
     char hn[64];
-    str_copy(@hn, @sname + s * 64, 64);
+    str_copy(@hn, sname + s * 64, 64);
     str_copy(@hn + str_len(@hn), "__init", 8);
     return find_func(@hn) >= 0;
 }
@@ -373,7 +373,7 @@ bool as1_args(i64 fi, i64 a2, i64 pk) {
             if !as1_expr(a2) || !as1_tid(pt) { return false; }
             // a double goes to a double parameter, a whole number (or a pointer) to a whole number one
             if pk < 8 && (pt == 91) != as1_dbl(ast_ty[a2]) { return false; }
-            if pk >= 8 && as1_dbl(ast_ty[a2]) != ((fpd8[fi] >> (pk - 8)) % 2 == 1) { return false; }
+            if pk >= 8 && as1_dbl(ast_ty[a2]) != (fpd2[fi * 120 + pk - 8] == 1) { return false; }
         }
         pk += 1;
         a2 = ast_nx[a2];
@@ -452,8 +452,8 @@ bool as1_call(i64 n) {
     if fretdyn[fi] != 0 && fretstr[fi] != 1 && !as1_dyn(ast_fn_ty(fi)) { return false; }
     if as1_nregs(fi) + as1_hidden(fi) > as1_maxregs() { return false; }
     if fvoid[fi] == 0 && !as1_rtid(fret[fi]) && fretstr[fi] != 1 && fretdyn[fi] == 0 { return false; }
-    if as1_special(@fname + fi * 64) { return false; }
-    i64 ik = as1_intrin(@fname + fi * 64);
+    if as1_special(fname + fi * 64) { return false; }
+    i64 ik = as1_intrin(fname + fi * 64);
     if ik != 0 {
         // whole numbers in and out (the text path takes any number of arguments from the call: only the right count is lowered)
         i64 want = 1;
@@ -478,7 +478,7 @@ i64 as1_mfn(i64 n) {
     i64 rt = ast_ty[r];
     if !as1_sty(rt) { return 0 - 1; }
     char full[128];
-    char^ mn = @ast_pool + ast_val[n];
+    char^ mn = ast_pool + ast_val[n];
     return find_method_in(rt % 65536 - 16, mn, @full);              // also a method of a base struct
 }
 
@@ -561,7 +561,7 @@ bool as1_sval(i64 n) {
     if k == AK_METHOD {
         i64 r = ast_a[n];
         if !as1_srecv(r) { return false; }
-        char^ nm = @ast_pool + ast_val[n];
+        char^ nm = ast_pool + ast_val[n];
         i64 a2 = ast_b[n];
         i64 na = 0;
         i64 e = a2;
@@ -592,7 +592,7 @@ bool as1_scmp(i64 n) {
 i64 as1_samethod(i64 n) {
     i64 r = ast_a[n];
     if opt_debug == 1 || !as1_sdyn(ast_ty[r]) || !as1_dplace(r) { return 0; }
-    char^ nm = @ast_pool + ast_val[n];
+    char^ nm = ast_pool + ast_val[n];
     i64 a = ast_b[n];
     i64 na = 0;
     i64 e = a;
@@ -628,7 +628,7 @@ bool as1_srecv(i64 r) {
 i64 as1_strmethod(i64 n) {
     i64 r = ast_a[n];
     if opt_debug == 1 || !as1_srecv(r) { return 0; }
-    char^ nm = @ast_pool + ast_val[n];
+    char^ nm = ast_pool + ast_val[n];
     i64 a = ast_b[n];
     i64 na = 0;
     i64 e = a;
@@ -663,7 +663,7 @@ i64 as1_strmethod(i64 n) {
 i64 as1_dynmethod(i64 n) {
     i64 r = ast_a[n];
     if opt_debug == 1 || !(as1_dyn(ast_ty[r]) || as1_dstruct(ast_ty[r])) || as1_sdyn(ast_ty[r]) || !as1_dplace(r) { return 0; }
-    char^ nm = @ast_pool + ast_val[n];
+    char^ nm = ast_pool + ast_val[n];
     i64 a = ast_b[n];
     i64 na = 0;
     i64 e = a;
@@ -739,7 +739,7 @@ bool as1_method(i64 n) {
     if fretdyn[fi] != 0 && fretstr[fi] != 1 && !as1_dyn(ast_fn_ty(fi)) { return false; }
     if fnpar[fi] + as1_hidden(fi) > as1_maxregs() { return false; }
     if fvoid[fi] == 0 && !as1_rtid(fret[fi]) && fretstr[fi] != 1 && fretdyn[fi] == 0 { return false; }
-    if farr[fi] != 0 || as1_special(@fname + fi * 64) { return false; }
+    if farr[fi] != 0 || as1_special(fname + fi * 64) { return false; }
     if fptid[fi * 8] != 0 || !as1_sx(ast_a[n]) { return false; }      // the object: a variable, or a struct that a call made
     return as1_args(fi, ast_b[n], 1);
 }
@@ -750,7 +750,7 @@ bool as1_enumv(i64 n) {
     if ast_a[n] != 0 || ast_cls[n] == 0 { return false; }
     if ast_cls[n] == 4 {
         // a function used as a value: its address
-        i64 ffi = ast_resolve_func(@ast_pool + ast_val[n]);
+        i64 ffi = ast_resolve_func(ast_pool + ast_val[n]);
         if ffi < 0 || ffi >= fcount || fself[ffi] == 1 || farr[ffi] != 0 || fnpar[ffi] > 8 || opt_debug == 1 { return false; }
         as1_ev = ffi;
         return true;
@@ -761,9 +761,9 @@ bool as1_enumv(i64 n) {
     i64 t = ast_ty[n];
     if ast_c[n] != 0 { t = ast_c[n]; }          // a pattern of a switch: the type of the value
     if ast_cls[n] == 1 && t / 65536 == 6 {
-        if find_member(t % 65536 - 3, @ast_pool + ast_val[n]) { r = true; as1_ev = found_val; }
+        if find_member(t % 65536 - 3, ast_pool + ast_val[n]) { r = true; as1_ev = found_val; }
     } else if ast_cls[n] == 3 {
-        if find_using_member(@ast_pool + ast_val[n]) { r = true; as1_ev = found_val; }
+        if find_using_member(ast_pool + ast_val[n]) { r = true; as1_ev = found_val; }
     }
     ex_ty = keep_ty;
     found_val = keep_val;
@@ -774,7 +774,7 @@ bool as1_enumv(i64 n) {
 bool as1_fixed_len(i64 n) {
     i64 dr = ast_a[n];
     if opt_debug == 1 || !(as1_arr(ast_ty[dr]) || as1_sarr(ast_ty[dr])) { return false; }
-    if !str_eq(@ast_pool + ast_b[n] - 1, "len") { return false; }
+    if !str_eq(ast_pool + ast_b[n] - 1, "len") { return false; }
     i64 k = ast_kind[dr];
     if k == AK_VAR || k == AK_GVAR { return as1_var_ok(dr); }
     if k == AK_FIELD {
@@ -880,7 +880,7 @@ bool as1_expr(i64 n) {
         if opt_debug == 1 || !as1_scalar(ty) { return false; }
         // a variable of a dynamic array or a String, or a String that is made (a call, a join ...)
         if !(as1_dynlike(ast_ty[dr]) && as1_dplace(dr)) && !(ast_ty[dr] / 65536 == 4 && ast_kind[dr] != AK_STR && as1_sval(dr)) && !((as1_dyn(ast_ty[dr]) && as1_dcode(ast_ty[dr]) == ast_ty[dr] % 65536 || as1_sdyn(ast_ty[dr])) && ast_kind[dr] == AK_CALL && as1_dynval(dr)) { return false; }
-        char^ dm = @ast_pool + ast_b[n] - 1;
+        char^ dm = ast_pool + ast_b[n] - 1;
         return str_eq(dm, "len") || str_eq(dm, "cap");
     }
     if k == AK_FIELD {
@@ -1021,7 +1021,7 @@ i64 as1_fret;                    // the struct that the function being looked at
 // 1 Result, 2 Option, 0 neither: of the data enum that the struct s is
 i64 as1_family(i64 s) {
     if s < 0 || s >= scount { return 0; }
-    i64 d = dv_find(@sname + s * 64);
+    i64 d = dv_find(sname + s * 64);
     if d < 0 { return 0; }
     char^ dn = dv_name_of(d);
     if dn[0] == 'R' && dn[1] == 'e' && dn[2] == 's' && dn[3] == 'u' && dn[4] == 'l' && dn[5] == 't' && dn[6] == '_' && dn[7] == '_' { return 1; }
@@ -1031,14 +1031,14 @@ i64 as1_family(i64 s) {
 
 // the field of the content of the first variant (Ok / Some) of the struct s, -1 if there is none
 i64 as1_okfield(i64 s) {
-    i64 d = dv_find(@sname + s * 64);
+    i64 d = dv_find(sname + s * 64);
     if d < 0 { return 0 - 1; }
     return dv_find_field(s, dv_pfield(dv_first_of(d), 0));
 }
 
 // the field of the content of the second variant (Err), -1 if there is none
 i64 as1_errfield(i64 s) {
-    i64 d = dv_find(@sname + s * 64);
+    i64 d = dv_find(sname + s * 64);
     if d < 0 { return 0 - 1; }
     return dv_find_field(s, dv_pfield(dv_first_of(d) + 1, 0));
 }
@@ -1074,7 +1074,7 @@ bool as1_callptr(i64 n) {
 // a dynamic array value: a place, arr(n), or a call that returns one
 // a.clone() of a dynamic array of numbers or of a String array: a new array that the receiver of the value owns
 bool as1_isclone(i64 n) {
-    if ast_kind[n] != AK_METHOD || ast_b[n] != 0 || opt_debug == 1 || !str_eq(@ast_pool + ast_val[n], "clone") { return false; }
+    if ast_kind[n] != AK_METHOD || ast_b[n] != 0 || opt_debug == 1 || !str_eq(ast_pool + ast_val[n], "clone") { return false; }
     i64 r = ast_a[n];
     i64 rt = ast_ty[r];
     if as1_sdyn(rt) || (as1_dyn(rt) && !as1_ndyn(rt)) { return as1_dplace(r) && ast_ty[n] == rt; }
@@ -1501,7 +1501,7 @@ void at_say_culprit(i64 n) {
         write_err("  culprit: ");
         ast_olen = 0;
         ast_pexpr(cn);
-        cos_write(2, @ast_obuf, ast_olen);
+        cos_write(2, ast_obuf, ast_olen);
         write_err(" [kind ");
         write_err_int(ast_kind[cn]);
         write_err(", type ");
@@ -1529,7 +1529,7 @@ bool at_bad(i64 n) {
             write_err("  cond: ");
             ast_olen = 0;
             ast_pexpr(ast_a[n]);
-            cos_write(2, @ast_obuf, ast_olen);
+            cos_write(2, ast_obuf, ast_olen);
             write_err("\n");
             return true;
         }
@@ -1557,7 +1557,7 @@ bool at_bad(i64 n) {
         write_err("  stmt: ");
         ast_olen = 0;
         ast_pstmt(n, 0);
-        cos_write(2, @ast_obuf, ast_olen);
+        cos_write(2, ast_obuf, ast_olen);
         at_say_culprit(n);
         return true;
     }
@@ -1568,7 +1568,7 @@ bool at_bad(i64 n) {
 void at_reject(i64 f_idx, char^ why) {
     if ast_lower_report != 1 { return; }
     write_err("astlow: ");
-    write_err(@fname + f_idx * 64);
+    write_err(fname + f_idx * 64);
     write_err(" rejected: ");
     write_err(why);
     if why[0] == 'p' || why[0] == 'r' || why[0] == 's' {
@@ -1583,7 +1583,7 @@ void at_reject(i64 f_idx, char^ why) {
             if !as1_kind_ok(ast_kind[i]) {
                 write_err(" kind ");
                 write_err_int(ast_kind[i]);
-                if ast_kind[i] == AK_BUILTIN { write_err(" "); write_err(@ast_pool + ast_val[i]); }
+                if ast_kind[i] == AK_BUILTIN { write_err(" "); write_err(ast_pool + ast_val[i]); }
                 said = true;
             } else {
                 i64 ty2 = ast_ty[i];
@@ -1620,7 +1620,7 @@ bool as1_dynparams() {
 void at_store(i64 f_idx) {
     if ast_lower_on == 0 || at_nfn >= AT_FUNCS || at_n + ast_n + 2 >= AT_MAX { return; }
     // x86-64: with Mem::free built from the tree, a program that inlines it frees blocks that are still in use
-    if (x_target == 64 || x_target == 32) && str_eq(@fname + f_idx * 64, "Mem__free") { return; }
+    if (x_target == 64 || x_target == 32) && str_eq(fname + f_idx * 64, "Mem__free") { return; }
     // the function: parameters of whole numbers, bool or double, a result of those or nothing
     if as1_nregs(f_idx) + as1_hidden(f_idx) > as1_maxregs() || (fretdyn[f_idx] != 0 && fretstr[f_idx] != 1 && !as1_dyn(ast_fn_ty(f_idx))) {
         at_rej_n = fnpar[f_idx] * 1000 + fretdyn[f_idx] * 100 + fcharret[f_idx] * 10 + farr[f_idx];
@@ -1669,7 +1669,7 @@ void at_store(i64 f_idx) {
             // 2000 + 1..4 the statements and pop, 2005 slice, 2006 trim, 2007 upper, 2008 lower, 2009 repeat
             i64 sm = as1_strmethod(i);
             if sm == 0 && as1_sval(i) {
-                char^ smn = @ast_pool + ast_val[i];
+                char^ smn = ast_pool + ast_val[i];
                 if str_eq(smn, "slice") { sm = 5; }
                 if str_eq(smn, "trim") { sm = 6; }
                 if str_eq(smn, "upper") { sm = 7; }
@@ -1687,7 +1687,7 @@ void at_store(i64 f_idx) {
             else { at_val[base + i] = 0 - 5; }
         } else if k == AK_FIELD && ast_val[i] < 0 && as1_dynlike(ast_ty[ast_a[i]]) {
             at_val[base + i] = 0 - 2;                                 // .len
-            if str_eq(@ast_pool + ast_b[i] - 1, "cap") { at_val[base + i] = 0 - 3; }
+            if str_eq(ast_pool + ast_b[i] - 1, "cap") { at_val[base + i] = 0 - 3; }
         }
         if k == AK_BUILTIN { at_val[base + i] = ast_fop_of(ast_val[i]); }
         if k == AK_DECL && ast_b[i] < 0 && ast_a[i] != 0 && ast_kind[ast_a[i]] == AK_LIST { at_b[base + i] = as1_count(ast_a[i]); }
@@ -1695,7 +1695,7 @@ void at_store(i64 f_idx) {
         if k == AK_STR {
             i64 sl = ast_b[i];
             if at_spn + sl + 1 > 262144 { at_n = base; at_reject(f_idx, "literals"); return; }
-            str_copy(@at_spool + at_spn, @ast_pool + ast_val[i], sl + 1);
+            str_copy(at_spool + at_spn, ast_pool + ast_val[i], sl + 1);
             at_val[base + i] = at_spn;
             at_spn += sl;
         }
@@ -1711,12 +1711,12 @@ void at_store(i64 f_idx) {
         i += 1;
     }
     at_n = base + ast_n + 1;
-    str_copy(@at_name + at_nfn * 64, @fname + f_idx * 64, 64);
+    str_copy(at_name + at_nfn * 64, fname + f_idx * 64, 64);
     at_root[at_nfn] = ast_root + base;
     at_fidx[at_nfn] = f_idx;
     at_nl[at_nfn] = lcount;
     at_fb[at_nfn] = frame_bytes;
-    str_copy(@at_hint + at_nfn * 256, @hint_buf, 256);
+    str_copy(at_hint + at_nfn * 256, hint_buf, 256);
     i64 li = 0;
     while li < lcount {
         at_loff[at_nfn * 32 + li] = loff[li];
@@ -1730,39 +1730,39 @@ void at_store(i64 f_idx) {
 
 // ---------------------------------------------------------------- the lowering
 #define GL_MAXP 4096
-i64 gl_pinstr[GL_MAXP];          // the jumps whose targets are label numbers until the end
+i64^ gl_pinstr;          // the jumps whose targets are label numbers until the end
 i64 gl_np;
-i64 gl_lblock[GL_MAXP];          // label -> block
+i64^ gl_lblock;          // label -> block
 i64 gl_nlab;
 i64 gl_term;                     // 1: the current block has its last instruction
 i64 gl_trydepth;                 // try blocks that are open at this point
-i64 gl_looptry[32];              // gl_trydepth when each open loop began
+i64^ gl_looptry;              // gl_trydepth when each open loop began
 i64 gl_ismain;                   // 1 while main is made: it ends with the exit call, a `return` gives its status
 i64 gl_retoff;                   // the slot that holds the address of the result of a function that gives a struct, else -1
 i64 gl_ab;                       // the base register and the offset that gl_addr / gl_lv give
 i64 gl_ao;
-i64 gl_ast1[1024];               // a local table: the elements that a step of the first index skips, and of the second
-i64 gl_ast2[1024];
-i64 gl_acnt[1024];               // the number of elements of the array variable (a local), for the arguments of T name[]
-i64 gl_mvslot[AT_MAX];           // an argument that is a value that frees itself: the slot of its copy
+i64^ gl_ast1;               // a local table: the elements that a step of the first index skips, and of the second
+i64^ gl_ast2;
+i64^ gl_acnt;               // the number of elements of the array variable (a local), for the arguments of T name[]
+i64^ gl_mvslot;           // an argument that is a value that frees itself: the slot of its copy
 i64 gl_nstemps;                  // the new Strings made so far (the slots)
-i64 gl_hastmp[AT_MAX];           // for an if / while: its condition makes new Strings (they are freed before the jump)
+i64^ gl_hastmp;           // for an if / while: its condition makes new Strings (they are freed before the jump)
 i64 gl_depth;                    // the cells in use below the frame pointer
-i64 gl_off[1024];                // the unique number of a local -> its offset in the frame
+i64^ gl_off;                // the unique number of a local -> its offset in the frame
 i64 gl_nslot;                    // the next offset to give
-i64 gl_unr[AT_MAX];              // for loops over constants (for i in 0..3): the number of turns when the loop is unrolled completely, 0: not (-irdbg 1099511627776)
+i64^ gl_unr;              // for loops over constants (for i in 0..3): the number of turns when the loop is unrolled completely, 0: not (-irdbg 1099511627776)
 i64 wr_cnt;                      // the size of a loop body (nodes), counted by wr_scan
-i64 gl_wrc[AT_MAX];              // for loops: the constant c of a wrapping counter (i % c kept as r += 1; if r >= c { r = 0 }), 0: none
-i64 gl_wrs[AT_MAX];              // ... and the offset of its slot
-i64 gl_wr_vi[16];                // the loops being lowered that have one: the local of the counter, c, the slot
-i64 gl_wr_c[16];
-i64 gl_wr_sl[16];
+i64^ gl_wrc;              // for loops: the constant c of a wrapping counter (i % c kept as r += 1; if r >= c { r = 0 }), 0: none
+i64^ gl_wrs;              // ... and the offset of its slot
+i64^ gl_wr_vi;                // the loops being lowered that have one: the local of the counter, c, the slot
+i64^ gl_wr_c;
+i64^ gl_wr_sl;
 i64 gl_wr_n;
 i64 wr_c;                        // the scan of a loop body (wr_scan): the first i % c found, whether the body leaves i alone
 i64 wr_vi;
 bool wr_ok;
-i64 gl_bsl[AT_MAX];              // for loops: the offset of the hidden bound, by the node
-i64 gl_nz[8];                    // the local variables known to be not 0 here (after `while b != 0 {`); cleared at every join
+i64^ gl_bsl;              // for loops: the offset of the hidden bound, by the node
+i64^ gl_nz;                    // the local variables known to be not 0 here (after `while b != 0 {`); cleared at every join
 i64 gl_nzn;
 i64 gl_fail;
 i64 gl_fcode;                    // which place of the lowering gave up first (the number of the call of gl_failx)
@@ -1774,10 +1774,10 @@ i64 gl_why;                      // 1: the frame of the tree is not the frame of
 i64 gl_ret;                      // the label of the return
 i64 gl_retd;                     // 1: the function gives a double
 i64 gl_retf;                     // 1: the function gives a float
-i64 gl_brk[32];
-i64 gl_cnt[32];
+i64^ gl_brk;
+i64^ gl_cnt;
 i64 gl_loops;
-i64 gl_args[32];
+i64^ gl_args;
 
 i64 gl_label() {
     if gl_nlab >= GL_MAXP { gl_failx(1); return 0; }
@@ -2438,7 +2438,7 @@ void gl_call_ind(i64 n) {
         gl_args[r] = r + 1;
         r += 1;
     }
-    ir_set_args(e, argn, @gl_args);
+    ir_set_args(e, argn, gl_args);
 }
 
 void gl_call(i64 n) {
@@ -2533,7 +2533,7 @@ void gl_call(i64 n) {
         k += 1;
     }
     gl_ensure();
-    i64 ik = as1_intrin(@fname + fi * 64);
+    i64 ik = as1_intrin(fname + fi * 64);
     if ik != 0 {
         if ik == 1 { ir_add(IR_CLZ, 1, 1, 0, 0, 0); }
         else if ik == 2 { ir_add(IR_RBIT, 1, 1, 0, 0, 0); ir_add(IR_CLZ, 1, 1, 0, 0, 0); }
@@ -2550,7 +2550,7 @@ void gl_call(i64 n) {
     if at_kind[n] == AK_METHOD {
         vt = at_ty[at_a[n]] % 65536 - 16;
         if vt >= 0 && vt < scount && svcnt[vt] > 0 {
-            char^ fnn = @fname + fi * 64;                              // Owner__method: the name after the last two underscores
+            char^ fnn = fname + fi * 64;                              // Owner__method: the name after the last two underscores
             i64 ld = 0 - 1;
             i64 ci = 0;
             while fnn[ci] != 0 { if fnn[ci] == '_' && fnn[ci + 1] == '_' { ld = ci; } ci += 1; }
@@ -2564,14 +2564,14 @@ void gl_call(i64 n) {
         gl_load(9, 9, vslot * 8);
         e = ir_add(IR_CALLIND, 1, 9, 0, 0, 0);
     } else {
-        e = ir_add(IR_CALL, 1, 0, 0, 0, ir_name_index(@fname + fi * 64));
+        e = ir_add(IR_CALL, 1, 0, 0, 0, ir_name_index(fname + fi * 64));
     }
     i64 r = 0;
     while r < argn {
         gl_args[r] = r + 1;
         r += 1;
     }
-    ir_set_args(e, argn, @gl_args);
+    ir_set_args(e, argn, gl_args);
     if hid {
         ir_add(IR_ADD, 1, 30, at_c[n], 1, 0);
         if struct_has_free(fret[fi] - 100) { go_decl(at_c[n]); }          // the result is an owner of the kind 6 (own_add after the call)
@@ -2595,7 +2595,7 @@ void gl_saddr(i64 n) {
 // run S__init on the struct at the frame offset off
 void gl_init_call(i64 sidx, i64 off) {
     char inm[64];
-    str_copy(@inm, @sname + sidx * 64, 64);
+    str_copy(@inm, sname + sidx * 64, 64);
     str_copy(@inm + str_len(@inm), "__init", 8);
     gl_ensure();
     ir_add(IR_ADD, 1, 30, off, 1, 0);
@@ -2619,7 +2619,7 @@ void gl_assign_struct(i64 target, i64 value) {
         gl_depth += 1;
         gl_load(1, 30, c1);
         char sfn[128];
-        str_copy(@sfn, @sname + fsi * 64, 64);
+        str_copy(@sfn, sname + fsi * 64, 64);
         str_copy(@sfn + str_len(@sfn), "__free", 8);
         gl_rt1(@sfn, 1);
         gl_load(3, 30, c1);
@@ -2715,7 +2715,7 @@ void gl_divide(i64 ao, bool known_nz) {
         gl_br(IR_NE, 2, 0, 1, lok, lz);
         gl_place(lz);
         i64 ce = ir_add(IR_CALL, 1, 0, 0, 0, ir_name_index("j2k_divzero"));
-        ir_set_args(ce, 0, @gl_args);
+        ir_set_args(ce, 0, gl_args);
         ir_add(IR_TRAP, 0, 0, 0, 0, 0);
         gl_term = 1;
         gl_place(lok);
@@ -2849,7 +2849,7 @@ void gl_nullchk() {
     gl_br(IR_NE, 1, 0, 1, lok, lnull);
     gl_place(lnull);
     i64 ce = ir_add(IR_CALL, 1, 0, 0, 0, ir_name_index("__Arr__nullerr"));
-    ir_set_args(ce, 0, @gl_args);
+    ir_set_args(ce, 0, gl_args);
     gl_place(lok);
 }
 
@@ -2862,7 +2862,7 @@ void gl_rt2(char^ name, i64 n) {
     gl_args[2] = 3;
     gl_args[3] = 4;
     gl_args[4] = 5;
-    ir_set_args(e, n, @gl_args);
+    ir_set_args(e, n, gl_args);
 }
 
 // the element of the code at v1 (an address): v1 = its value, f32 for a double
@@ -3227,8 +3227,8 @@ i64 gl_rowelems(i64 n) {
 // so `tiles[(y + dy - 1) * w + (x + dx - 1)]` is `tiles[R + x + K]` with K known: the part K goes to the displacement of the load and the shared part
 // `R + x` is worked out once for the three loads of a row (instead of an add and a subtract for each one)
 i64 gl_kn;
-i64 gl_kvar[16];
-i64 gl_kval[16];
+i64^ gl_kvar;
+i64^ gl_kval;
 i64 gl_kres;
 i64 gl_ksum;
 i64 gl_kfail;
@@ -3599,7 +3599,7 @@ void gl_expr(i64 n) {
     }
     if k == AK_ENUMV {
         // a function used as a value
-        ir_add(IR_ADDR_FUNC, 1, 0, 0, 0, ir_name_index(@fname + at_val[n] * 64));
+        ir_add(IR_ADDR_FUNC, 1, 0, 0, 0, ir_name_index(fname + at_val[n] * 64));
         return;
     }
     if k == AK_LAMBDA {
@@ -3783,7 +3783,7 @@ void gl_expr(i64 n) {
             gl_args[sr2] = sr2 + 1;
             sr2 += 1;
         }
-        ir_set_args(sev2, 6, @gl_args);
+        ir_set_args(sev2, 6, gl_args);
         return;
     }
     if k == AK_BUILTIN && at_val[n] == 29 {
@@ -3811,7 +3811,7 @@ void gl_expr(i64 n) {
             gl_args[tr] = tr + 1;
             tr += 1;
         }
-        ir_set_args(tev, tn, @gl_args);
+        ir_set_args(tev, tn, gl_args);
         return;
     }
     if k == AK_BUILTIN && ((at_val[n] >= 20 && at_val[n] <= 28) || (at_val[n] >= 31 && at_val[n] <= 47)) {
@@ -3838,7 +3838,7 @@ void gl_expr(i64 n) {
             gl_args[ar] = ar + 1;
             ar += 1;
         }
-        ir_set_args(aev, an, @gl_args);
+        ir_set_args(aev, an, gl_args);
         return;
     }
     if k == AK_BUILTIN && at_val[n] == 9 {
@@ -3856,7 +3856,7 @@ void gl_expr(i64 n) {
         if at_a[n] != 0 && at_kind[at_a[n]] == AK_NUM && (at_val[at_a[n]] == 93 || at_val[at_a[n]] == 94) && x_nostd == 0 {
             gl_ensure();
             i64 sfc = ir_add(IR_CALL, 1, 0, 0, 0, ir_name_index("__flush"));      // exit / exit_group by number: the output goes out first
-            ir_set_args(sfc, 0, @gl_args);
+            ir_set_args(sfc, 0, gl_args);
         }
         i64 sbase = gl_depth;
         i64 sn = 0;
@@ -3888,7 +3888,7 @@ void gl_expr(i64 n) {
             gl_args[r] = r + 1;
             r += 1;
         }
-        ir_set_args(se, sn - 1, @gl_args);
+        ir_set_args(se, sn - 1, gl_args);
         return;
     }
     if k == AK_BUILTIN {
@@ -4194,7 +4194,7 @@ void gl_rt1(char^ name, i64 reg) {
     gl_ensure();
     i64 e = ir_add(IR_CALL, 1, 0, 0, 0, ir_name_index(name));
     gl_args[0] = reg;
-    ir_set_args(e, 1, @gl_args);
+    ir_set_args(e, 1, gl_args);
 }
 
 // one item of a cout: the kind of what was printed goes to gl_lastw (9 a text, 2 a char, 8 else)
@@ -4586,33 +4586,33 @@ i64 go_peek() {
 }
 
 // the routine that frees an owner of the kind, in gl_ofn (1 when the mode is the address of the slot); false when the tree does not know it
-char gl_ofn[128];
+char^ gl_ofn;
 i64 gl_omode;
 bool go_fn(i64 kind, i64 aux) {
     gl_omode = 0;
     if kind == 0 {
-        str_copy(@gl_ofn, "Mem__free", 128);
+        str_copy(gl_ofn, "Mem__free", 128);
         return true;
     }
     if kind == 1 || kind == 2 || kind == 7 {
-        str_copy(@gl_ofn, "__Arr__free", 128);
+        str_copy(gl_ofn, "__Arr__free", 128);
         return true;
     }
     if kind == 3 || kind == 9 {
-        str_copy(@gl_ofn, "__Str__free_all", 128);
+        str_copy(gl_ofn, "__Str__free_all", 128);
         return true;
     }
     if kind == 11 {
-        str_copy(@gl_ofn, "__Arr__free_rows", 128);
+        str_copy(gl_ofn, "__Arr__free_rows", 128);
         return true;
     }
     if kind == 12 {
-        str_copy(@gl_ofn, "__Str__free_rows", 128);
+        str_copy(gl_ofn, "__Str__free_rows", 128);
         return true;
     }
     if kind == 4 || kind == 6 {
-        str_copy(@gl_ofn, @sname + aux * 64, 64);
-        append_text(@gl_ofn, "__free");
+        str_copy(gl_ofn, sname + aux * 64, 64);
+        append_text(gl_ofn, "__free");
         gl_omode = 1;
         return true;
     }
@@ -4634,7 +4634,7 @@ void go_decl(i64 off) {
     gl_store(2, 0, 3);
     ir_add(IR_ADD, 3, 30, off, 1, 0);
     gl_store(2, 8, 3);
-    ir_add(IR_ADDR_FUNC, 3, 0, 0, 0, ir_name_index(@gl_ofn));
+    ir_add(IR_ADDR_FUNC, 3, 0, 0, 0, ir_name_index(gl_ofn));
     gl_store(2, 16, 3);
     ir_add(IR_CONST, 3, 0, 0, 0, gl_omode);
     gl_store(2, 24, 3);
@@ -4680,17 +4680,17 @@ bool go_null(i64 off, i64 why) {
 // (and how many frees it has), or what the next event is when it was not (kind 2 = a place: a = its site, b = its id; 3 = one free; 4 = a variable
 // that became null). A place with nothing to free is "not found" too: look at the place where the free is missing.
 i64 own_trace;                    // 0: not read yet, 1: off, 2: on
-char own_trace_fn[64];
+char^ own_trace_fn;
 void own_trace_say(i64 site, i64 id) {
     if own_trace == 0 {
         own_trace = 1;
         char^ e = env_get("J2K_OWN_TRACE");
-        if e != null && e[0] != 0 { own_trace = 2; str_copy(@own_trace_fn, e, 64); }
+        if e != null && e[0] != 0 { own_trace = 2; str_copy(own_trace_fn, e, 64); }
     }
     if own_trace != 2 || go_pos >= go_end { return; }                  // a function with no owners has no events: nothing to say
-    if !str_eq(@own_trace_fn, "all") && !str_eq(@own_trace_fn, @fname + gl_fidx * 64) { return; }
+    if !str_eq(own_trace_fn, "all") && !str_eq(own_trace_fn, fname + gl_fidx * 64) { return; }
     write_err("own: ");
-    write_err(@fname + gl_fidx * 64);
+    write_err(fname + gl_fidx * 64);
     write_err(" site ");
     write_err_int(site);
     write_err(" id ");
@@ -4727,9 +4727,9 @@ bool go_site(i64 site, i64 id) {
         if !go_fn(kind, aux) { gl_failx(11); return true; }
         gl_ensure();
         if gl_omode == 1 { ir_add(IR_ADD, 1, 30, off, 1, 0); } else { gl_load(1, 30, off); }
-        i64 e = ir_add(IR_CALL, 1, 0, 0, 0, ir_name_index(@gl_ofn));
+        i64 e = ir_add(IR_CALL, 1, 0, 0, 0, ir_name_index(gl_ofn));
         gl_args[0] = 1;
-        ir_set_args(e, 1, @gl_args);
+        ir_set_args(e, 1, gl_args);
         k += 1;
     }
     gl_ensure();
@@ -4762,9 +4762,9 @@ void go_flush(bool live) {
         if !go_fn(kind, aux) { gl_failx(13); return; }
         gl_ensure();
         if gl_omode == 1 { ir_add(IR_ADD, 1, 30, off, 1, 0); } else { gl_load(1, 30, off); }
-        i64 e = ir_add(IR_CALL, 1, 0, 0, 0, ir_name_index(@gl_ofn));
+        i64 e = ir_add(IR_CALL, 1, 0, 0, 0, ir_name_index(gl_ofn));
         gl_args[0] = 1;
-        ir_set_args(e, 1, @gl_args);
+        ir_set_args(e, 1, gl_args);
         k += 1;
     }
     gl_ensure();
@@ -4915,7 +4915,7 @@ void gl_sval(i64 n) {
         gl_args[1] = 2;
         gl_args[2] = 3;
         gl_args[3] = 4;
-        ir_set_args(e, 4, @gl_args);
+        ir_set_args(e, 4, gl_args);
         gl_skeep(n);
         return;
     }
@@ -4949,7 +4949,7 @@ void gl_sval(i64 n) {
         gl_args[2] = 3;
         gl_args[3] = 4;
         gl_args[4] = 5;
-        ir_set_args(re, 5, @gl_args);
+        ir_set_args(re, 5, gl_args);
         gl_skeep(n);
         return;
     }
@@ -4973,7 +4973,7 @@ void gl_sval(i64 n) {
         gl_args[0] = 1;
         gl_args[1] = 2;
         gl_args[2] = 3;
-        ir_set_args(e, 3, @gl_args);
+        ir_set_args(e, 3, gl_args);
     } else if mo == 9 {
         gl_ensure();
         i64 c3 = gl_cell(gl_depth);
@@ -5019,7 +5019,7 @@ void gl_scmp(i64 n) {
     gl_args[1] = 2;
     gl_args[2] = 3;
     gl_args[3] = 4;
-    ir_set_args(e, 4, @gl_args);
+    ir_set_args(e, 4, gl_args);
     if ao == AO_NE {
         ir_add(IR_CONST, 2, 0, 0, 0, 1);
         ir_add(IR_XOR, 1, 1, 2, 0, 0);
@@ -5078,7 +5078,7 @@ void gl_samethod(i64 n) {
         gl_args[0] = 1;
         gl_args[1] = 2;
         gl_args[2] = 3;
-        ir_set_args(e3, 3, @gl_args);
+        ir_set_args(e3, 3, gl_args);
         return;
     }
     if mo == 4 || mo == 11 {
@@ -5103,7 +5103,7 @@ void gl_samethod(i64 n) {
     gl_args[0] = 1;
     gl_args[1] = 2;
     gl_args[2] = 3;
-    ir_set_args(e4, 3, @gl_args);
+    ir_set_args(e4, 3, gl_args);
     if mo == 7 {
         ir_add(IR_CONST, 2, 0, 0, 0, 0);
         ir_add(IR_SETCC, 1, 1, 2, 0, IR_GE);
@@ -5184,7 +5184,7 @@ void gl_strmethod(i64 n) {
     gl_args[0] = 1;
     gl_args[1] = 2;
     gl_args[2] = 3;
-    ir_set_args(e, 3, @gl_args);
+    ir_set_args(e, 3, gl_args);
     if mo == 11 {
         // contains: the place is 0 or more
         ir_add(IR_CONST, 2, 0, 0, 0, 0);
@@ -5236,7 +5236,7 @@ void gl_try(i64 n) {
         k += 1;
     }
     i64 ce = ir_add(IR_CALL, 1, 0, 0, 0, ir_name_index("j2k_try_enter"));
-    ir_set_args(ce, 0, @gl_args);
+    ir_set_args(ce, 0, gl_args);
     i64 lcatch = gl_label();
     i64 lbody = gl_label();
     i64 lend = gl_label();
@@ -5247,7 +5247,7 @@ void gl_try(i64 n) {
     gl_trydepth -= 1;
     gl_ensure();
     i64 le = ir_add(IR_CALL, 1, 0, 0, 0, ir_name_index("j2k_try_leave"));
-    ir_set_args(le, 0, @gl_args);
+    ir_set_args(le, 0, gl_args);
     gl_jmp(lend);
     gl_place(lcatch);
     k = 0;
@@ -5800,7 +5800,7 @@ void gl_stmt(i64 n) {
             gl_args[0] = 1;
             gl_args[1] = 2;
             gl_args[2] = 3;
-            ir_set_args(ea, 3, @gl_args);
+            ir_set_args(ea, 3, gl_args);
         }
         return;
     }
@@ -6028,7 +6028,7 @@ void gl_stmt(i64 n) {
 }
 
 // the offsets of the locals in the order of the declarations; the text of the hint line that this makes goes to the buffer
-char gl_hint[8192];
+char^ gl_hint;
 i64 gl_hint_n;
 
 void gl_hint_add(i64 off) {
@@ -6043,16 +6043,16 @@ void gl_hint_struct(i64 off, i64 size) {
 void gl_hint_add2(i64 off, i64 size, i64 flag) {
     if gl_hint_n > 8000 { gl_failx(24); return; }
     gl_hint[gl_hint_n] = 0;
-    append_int(@gl_hint, off);
-    gl_hint_n = str_len(@gl_hint);
+    append_int(gl_hint, off);
+    gl_hint_n = str_len(gl_hint);
     gl_hint[gl_hint_n] = ':';
     gl_hint[gl_hint_n + 1] = 0;
-    append_int(@gl_hint, size);
-    gl_hint_n = str_len(@gl_hint);
+    append_int(gl_hint, size);
+    gl_hint_n = str_len(gl_hint);
     gl_hint[gl_hint_n] = ':';
     gl_hint[gl_hint_n + 1] = 0;
-    append_int(@gl_hint, flag);
-    gl_hint_n = str_len(@gl_hint);
+    append_int(gl_hint, flag);
+    gl_hint_n = str_len(gl_hint);
     gl_hint[gl_hint_n] = ' ';
     gl_hint[gl_hint_n + 1] = 0;
     gl_hint_n += 1;
@@ -6376,7 +6376,7 @@ void gl_slots(i64 n) {
 i64 at_find(char^ name) {
     i64 i = 0;
     while i < at_nfn {
-        if at_name[i * 64] == name[0] && str_eq(@at_name + i * 64, name) { return i; }
+        if at_name[i * 64] == name[0] && str_eq(at_name + i * 64, name) { return i; }
         i += 1;
     }
     return 0 - 1;
@@ -6391,8 +6391,8 @@ i64 ast_lower_body(i64 ti, char^ name) {
     if gl_ismain == 1 && opt_debug == 1 { return 0; }        // the -d report at the end of main: the text path
     // the frame: what the parser had when the body began (the hidden slots and the parameters), then the locals as it declares them
     gl_nslot = at_fb[ti];
-    str_copy(@gl_hint, @at_hint + ti * 256, 8000);
-    gl_hint_n = str_len(@gl_hint);
+    str_copy(gl_hint, at_hint + ti * 256, 8000);
+    gl_hint_n = str_len(gl_hint);
     gl_fail = 0;
     gl_fcode = 0;
     i64 nl = at_nl[ti];
@@ -6479,7 +6479,7 @@ i64 ast_lower_body(i64 ti, char^ name) {
         // ARM32 / x86-64: the entry stub is not text, so main makes the size classes of the heap first (the text path does the same in its prologue)
         gl_ensure();
         i64 ht_c = ir_add(IR_CALL, 1, 0, 0, 0, ir_name_index("__heap_tables"));
-        ir_set_args(ht_c, 0, @gl_args);
+        ir_set_args(ht_c, 0, gl_args);
     }
     go_pos = ow_lo;
     while go_peek() == 1 && ow_a[go_pos] < at_fb[ti] { go_decl(ow_a[go_pos]); }
@@ -6528,7 +6528,7 @@ i64 ast_lower_body(i64 ti, char^ name) {
         if !(tg_on == 1 && used_print == 0) && x_nostd == 0 {
             gl_store(30, gl_cell(gl_depth), 1);
             i64 fl_c = ir_add(IR_CALL, 1, 0, 0, 0, ir_name_index("__flush"));
-            ir_set_args(fl_c, 0, @gl_args);
+            ir_set_args(fl_c, 0, gl_args);
             gl_load(1, 30, gl_cell(gl_depth));
         }
         ir_add(IR_CONST, 9, 0, 0, 0, 94);
@@ -6538,7 +6538,7 @@ i64 ast_lower_body(i64 ti, char^ name) {
             gl_args[xk] = xk + 1;
             xk += 1;
         }
-        ir_set_args(xe, 8, @gl_args);
+        ir_set_args(xe, 8, gl_args);
         ir_ac[xe] = 1;
         ir_add(IR_TRAP, 0, 0, 0, 0, 0);
         gl_term = 1;
@@ -6547,7 +6547,7 @@ i64 ast_lower_body(i64 ti, char^ name) {
         if gl_term == 0 && fvoid[fi] == 0 && bare_mode == 0 {
             gl_ensure();
             i64 ce = ir_add(IR_CALL, 1, 0, 0, 0, ir_name_index("j2k_noret"));
-            ir_set_args(ce, 0, @gl_args);
+            ir_set_args(ce, 0, gl_args);
             ir_add(IR_TRAP, 0, 0, 0, 0, 0);
             gl_term = 1;
         }
@@ -6590,7 +6590,7 @@ i64 ast_lower(char^ name) {
         if ok == 1 { write_err(" from the tree\n"); }
         else if gl_why == 1 {
             write_err(" the frame of the tree is not the frame of the parser\n  tree:   ");
-            write_err(@gl_hint);
+            write_err(gl_hint);
             write_err("\n  parser: ");
             i64 hq = 0;
             while hq < lf_hint_n { char hc[2]; hc[0] = lf_hint_text[hq]; hc[1] = 0; write_err(@hc); hq += 1; }
@@ -6637,4 +6637,49 @@ i64 ast_lower(char^ name) {
         }
     }
     return ok;
+}
+
+// the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
+void tables_init_jc_astlow() {
+    at_line = (i64^)tbl_get((AT_MAX) * 8);
+    at_kind = (i64^)tbl_get((AT_MAX) * 8);
+    at_a = (i64^)tbl_get((AT_MAX) * 8);
+    at_b = (i64^)tbl_get((AT_MAX) * 8);
+    at_c = (i64^)tbl_get((AT_MAX) * 8);
+    at_val = (i64^)tbl_get((AT_MAX) * 8);
+    at_nx = (i64^)tbl_get((AT_MAX) * 8);
+    at_ty = (i64^)tbl_get((AT_MAX) * 8);
+    at_name = (char^)tbl_get((262144) * 1);
+    at_root = (i64^)tbl_get((AT_FUNCS) * 8);
+    at_fidx = (i64^)tbl_get((AT_FUNCS) * 8);
+    at_nl = (i64^)tbl_get((AT_FUNCS) * 8);
+    at_fb = (i64^)tbl_get((AT_FUNCS) * 8);
+    at_hint = (char^)tbl_get((1048576) * 1);
+    at_loff = (i64^)tbl_get((131072) * 8);
+    at_lk = (i64^)tbl_get((131072) * 8);
+    gl_pinstr = (i64^)tbl_get((GL_MAXP) * 8);
+    gl_lblock = (i64^)tbl_get((GL_MAXP) * 8);
+    gl_looptry = (i64^)tbl_get((32) * 8);
+    gl_ast1 = (i64^)tbl_get((1024) * 8);
+    gl_ast2 = (i64^)tbl_get((1024) * 8);
+    gl_acnt = (i64^)tbl_get((1024) * 8);
+    gl_mvslot = (i64^)tbl_get((AT_MAX) * 8);
+    gl_hastmp = (i64^)tbl_get((AT_MAX) * 8);
+    gl_off = (i64^)tbl_get((1024) * 8);
+    gl_unr = (i64^)tbl_get((AT_MAX) * 8);
+    gl_wrc = (i64^)tbl_get((AT_MAX) * 8);
+    gl_wrs = (i64^)tbl_get((AT_MAX) * 8);
+    gl_wr_vi = (i64^)tbl_get((16) * 8);
+    gl_wr_c = (i64^)tbl_get((16) * 8);
+    gl_wr_sl = (i64^)tbl_get((16) * 8);
+    gl_bsl = (i64^)tbl_get((AT_MAX) * 8);
+    gl_nz = (i64^)tbl_get((8) * 8);
+    gl_brk = (i64^)tbl_get((32) * 8);
+    gl_cnt = (i64^)tbl_get((32) * 8);
+    gl_args = (i64^)tbl_get((32) * 8);
+    gl_kvar = (i64^)tbl_get((16) * 8);
+    gl_kval = (i64^)tbl_get((16) * 8);
+    gl_ofn = (char^)tbl_get((128) * 1);
+    own_trace_fn = (char^)tbl_get((64) * 1);
+    gl_hint = (char^)tbl_get((8192) * 1);
 }

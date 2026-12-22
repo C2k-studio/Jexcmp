@@ -18,7 +18,9 @@
 
 // --------------------------------------------------------------- the output
 
-char out_buf[16777216];       // the .jasm text being produced
+i64 gen_pending_busy;           // 1 while gen_pending runs (jc_gen.j: it is not called inside itself)
+i64 tbl_mult = 1;              // how many times the old size each table of the compiler got (16; 1 on a 32-bit host): the limits that count rows are written N * tbl_mult (see jc_tables.j)
+char^ out_buf;       // the .jasm text being produced
 i64 out_len;
 
 void emit_ch(i64 c) {
@@ -128,7 +130,7 @@ i64 hex_value(i64 c) {
 // ------------------------------------------------------------------- errors
 
 // where the lexer is (set by jc_lex.j); used in messages
-char err_file[128];
+char^ err_file;
 i64 err_line;
 i64 err_col;
 
@@ -202,10 +204,10 @@ i64 opt_icopy = 1;           // 1: a copy `mov xT, xV` is looked through several
 i64 opt_pushfast = 1;         // 1: x.push(v) puts the common case in line (room in the array); -nopushfast: always the call
 i64 opt_nullchk = 1;          // 1: a check of an array variable for null is dropped when every way in has passed the same check (-nonullchk switches it off)
 i64 x_time;                  // hidden flag -xtime: the time of each stage of the compiler is written to the error output
-i64 tm_ts[2];
+i64^ tm_ts;
 i64 tm_last;
 i64 tm_now() {
-    cos_clock(1, @tm_ts);
+    cos_clock(1, tm_ts);
     return tm_ts[0] * 1000000 + tm_ts[1] / 1000;
 }
 i64 x_badasm;                // hidden flag -xbadasm: puts a line into the text that the assembler cannot read
@@ -214,18 +216,18 @@ i64 par_n;                   // in a child process: how many children there are 
 i64 par_k;                   // ... and which one this is
 i64 par_fidx;                // the number of the function the pass is at
 i64 par_open;                // the function whose end in the output is not recorded yet (-1: none)
-i64 par_fs[65536];           // where the output of each function starts / ends in the new text
-i64 par_fe[65536];
+i64^ par_fs;           // where the output of each function starts / ends in the new text
+i64^ par_fe;
 i64 opt_rot = 1;             // 1: loops get their test at the bottom (-norot switches it off)
 i64 opt_peep = 1;            // 1: the peephole pass makes the code shorter (-nopeep switches it off, to look for a fault)
-char inc_dir[256];           // -I dir : where `import "name"` looks if the file is not next to the importer
+char^ inc_dir;           // -I dir : where `import "name"` looks if the file is not next to the importer
 i64 warn_count;
 i64 used_print = 0;             // 1 once jout / jerr / cout is read (it is not reset between the passes): a #target program that never prints has no printing routines in it
 i64 used_fprint;             // 1 if coutf was used: the float printing routine is emitted
 i64 used_uprint;             // 1 if an unsigned 64-bit number is printed: the routine is emitted
 i64 used_fntab;               // 1 if __fntab() is used: the table of function names is emitted
 i64 ft_count;                // functions in the table (pass 3)
-char ft_names[262144];       // their names, 64 bytes each
+char^ ft_names;       // their names, 64 bytes each
 i64 used_thread;             // 1 if a thread is started: the start routine is emitted
 i64 used_noret;              // 1 if a function can end without a return: the 'missing return' routine is added
 i64 used_divz;               // 1 if a division was emitted: the 'division by zero' routine is added
@@ -269,10 +271,10 @@ i64 x_lex;                      // -xlex
 i64 req_cpu;                     // #require cpu "name": bit 0 = crc32 (the functions of that extension need it)
 i64 expect_pending;              // #expect instructions <= N: the limit for the next function (0: none)
 i64 expect_line;                 // the line of that directive
-char expect_file[128];           // and its file
-i64 fexp_n[16384];               // the limit of each function (0: none)
-i64 fexp_line[16384];
-char fexp_file[2097152];         // 128 characters each
+char^ expect_file;           // and its file
+i64^ fexp_n;               // the limit of each function (0: none)
+i64^ fexp_line;
+char^ fexp_file;         // 128 characters each
 i64 allow_syscall;               // #allow syscall: no warning about syscall(number, ...)
 i64 x_allreach;                  // -xall
 
@@ -283,7 +285,23 @@ i64 x_dyn;                       // 1: -dyn, a program that is a dynamic executa
 i64 x_lib;                       // 1: -l, the program is a shared library (.so) with the functions marked `export`
 char^ x_mc;                      // -mc NAME: the machine code of the function NAME: address, the words in hex, the assembler line
 char^ x_show;                    // -show NAME: the assembler text of the function NAME, as it is in the program, and the number of its instructions
-char ln_names[64 * 128];           // -xlines: the files that have lines (an id is the index)
+char^ ln_names;           // -xlines: the files that have lines (an id is the index)
 i64 ln_nfiles;
 char^ x_layout;                 // -layout FILE: the addresses of the sections (docs/syntax-design.md 134.2)
 char^ x_map;                     // -xmap FILE: the addresses of the functions (and the labels) of the program
+
+// the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
+void tables_init_jc_base() {
+    out_buf = (char^)tbl_get((16777216) * 1);
+    err_file = (char^)tbl_get((128) * 1);
+    tm_ts = (i64^)tbl_get((2) * 8);
+    par_fs = (i64^)tbl_get((65536) * 8);
+    par_fe = (i64^)tbl_get((65536) * 8);
+    inc_dir = (char^)tbl_get((256) * 1);
+    ft_names = (char^)tbl_get((262144) * 1);
+    expect_file = (char^)tbl_get((128) * 1);
+    fexp_n = (i64^)tbl_get((16384) * 8);
+    fexp_line = (i64^)tbl_get((16384) * 8);
+    fexp_file = (char^)tbl_get((2097152) * 1);
+    ln_names = (char^)tbl_get((64 * 128) * 1);
+}

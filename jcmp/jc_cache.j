@@ -5,32 +5,32 @@
 // -cache DIR uses the cache: a function whose key has a file DIR/<key>.fn takes its final text from there and the back end skips it;
 // the other functions run the back end as usual and are stored. The text of a function is cut out with the marker lines ;F n and ;E n.
 
-i64 cc_h[8192];               // hash of the text of the function
-i64 cc_nh[8192];              // hash of its name
-i64 cc_key[8192];             // the key (text + everything it calls + the options)
-i64 cc_from[8192];            // first line of the function in out_buf
-i64 cc_to[8192];              // end (after the last line)
-i64 cc_e0[8192];              // its calls: index of the first one in cc_edge
-i64 cc_e1[8192];
-i64 cc_edge[262144];          // index of a function whose name appears in the text
-i64 cc_okf[8192];             // 1: the function can be cached (its labels are all its own)
-i64 cc_hit[8192];             // 1: its final text is in the cache
-i64 cc_emark[8192];
-i64 cc_tab[32768];            // hash of a function name -> index + 1
+i64^ cc_h;               // hash of the text of the function
+i64^ cc_nh;              // hash of its name
+i64^ cc_key;             // the key (text + everything it calls + the options)
+i64^ cc_from;            // first line of the function in out_buf
+i64^ cc_to;              // end (after the last line)
+i64^ cc_e0;              // its calls: index of the first one in cc_edge
+i64^ cc_e1;
+i64^ cc_edge;          // index of a function whose name appears in the text
+i64^ cc_okf;             // 1: the function can be cached (its labels are all its own)
+i64^ cc_hit;             // 1: its final text is in the cache
+i64^ cc_emark;
+i64^ cc_tab;            // hash of a function name -> index + 1
 i64 cc_n;
 i64 cc_ne;
-i64 cc_seen[8192];
+i64^ cc_seen;
 i64 cc_stamp;
-i64 cc_stack[8192];
-i64 cc_lnum[8192];
-i64 cc_ldef[8192];
+i64^ cc_stack;
+i64^ cc_lnum;
+i64^ cc_ldef;
 i64 cc_ln;
 i64 cc_flags;
 i64 cc_fresh;
 i64 cc_wlen;
 i64 cc_hits;
 i64 cc_stored;
-char cc_fbuf[4194304];
+char^ cc_fbuf;
 
 i64 cc_mix(i64 h, i64 v) {
     i64 x = (h xor v) * 1099511628211;
@@ -84,7 +84,7 @@ void cc_hash_function(i64 f) {
         i64 c = out_buf[i];
         bool start = cc_alnum(c) && (i == a || !cc_alnum(out_buf[i - 1]));
         if start {
-            i64 le = cc_label_end(@out_buf, i, b);
+            i64 le = cc_label_end(out_buf, i, b);
             if le > 0 {
                 i64 num = 0;
                 i64 j = i + 1;
@@ -231,9 +231,9 @@ i64 cc_self_hash() {
     i64 h = 1469598103934665603;
     i64 fd = cos_open("/proc/self/exe", 0, 0);
     if fd < 0 { return h; }
-    i64^ w = (i64^)@cc_fbuf;
+    i64^ w = (i64^)cc_fbuf;
     while true {
-        i64 n = cos_read(fd, @cc_fbuf, 4194304);
+        i64 n = cos_read(fd, cc_fbuf, 4194304);
         if n <= 0 { break; }
         i64 words = n / 8;
         i64 i = 0;
@@ -357,7 +357,7 @@ bool cc_put_normalised(i64 a, i64 e) {
         i64 c = out_buf[i];
         bool start = cc_alnum(c) && (i == a || !cc_alnum(out_buf[i - 1]));
         i64 le = -1;
-        if start { le = cc_label_end(@out_buf, i, e); }
+        if start { le = cc_label_end(out_buf, i, e); }
         if le > 0 {
             i64 num = 0;
             i64 j = i + 1;
@@ -389,7 +389,7 @@ void cc_put_fresh(i64 n) {
         i64 c = cc_fbuf[i];
         bool start = cc_alnum(c) && (i == 0 || !cc_alnum(cc_fbuf[i - 1]));
         i64 le = -1;
-        if start { le = cc_label_end(@cc_fbuf, i, n); }
+        if start { le = cc_label_end(cc_fbuf, i, n); }
         if le > 0 {
             i64 num = 0;
             i64 j = i + 1;
@@ -419,21 +419,21 @@ void cc_prepare() {
         cc_hit[f] = 0;
         if cc_okf[f] == 1 {
             cc_path(f, @path, ".fn");
-            i64 len = read_file(@path, @cc_fbuf, 4194000);
+            i64 len = read_file(@path, cc_fbuf, 4194000);
             if len > 0 && cc_fbuf[len - 1] == 10 {
                 cc_hit[f] = 1;
                 cc_hits += 1;
                 cos_touch(@path);               // used now: the file is young
             }
         }
-        cc_put_range(@out_buf, prev, cc_from[f]);
+        cc_put_range(out_buf, prev, cc_from[f]);
         if cc_okf[f] == 1 { cc_marker(";F ", f); }
-        cc_put_range(@out_buf, cc_from[f], cc_to[f]);
+        cc_put_range(out_buf, cc_from[f], cc_to[f]);
         if cc_okf[f] == 1 { cc_marker(";E ", f); }
         prev = cc_to[f];
         f += 1;
     }
-    cc_put_range(@out_buf, prev, out_len);
+    cc_put_range(out_buf, prev, out_len);
     if x_time == 1 {
         write_err("    cache: ");
         write_err_int(cc_n);
@@ -471,7 +471,7 @@ void cc_cut() {
             cc_marker(";E ", n);
             i = rg_end(j) + 1;
         } else {
-            cc_put_range(@out_buf, i, en + 1);
+            cc_put_range(out_buf, i, en + 1);
             i = en + 1;
         }
     }
@@ -496,7 +496,7 @@ void cc_finish() {
             cc_path(n, @path, ".fn");
             bool done = false;
             if cc_hit[n] == 1 {
-                i64 len = read_file(@path, @cc_fbuf, 4194000);
+                i64 len = read_file(@path, cc_fbuf, 4194000);
                 if len <= 0 { cc_die("a file of the cache disappeared while the program was made"); }
                 cc_put_fresh(len);
                 done = true;
@@ -511,18 +511,18 @@ void cc_finish() {
                     bool ok = cc_put_normalised(seg0, seg1);
                     if ok {
                         cc_str_tmp(@tmp, n);
-                        if write_file(@tmp, @as_src + st, cc_wlen - st) == 0 {
+                        if write_file(@tmp, as_src + st, cc_wlen - st) == 0 {
                             cos_rename(@tmp, @path);
                             cc_stored += 1;
                         }
                     }
                     cc_wlen = st;
                 }
-                cc_put_range(@out_buf, seg0, seg1);
+                cc_put_range(out_buf, seg0, seg1);
             }
             i = after;
         } else {
-            cc_put_range(@out_buf, i, en + 1);
+            cc_put_range(out_buf, i, en + 1);
             i = en + 1;
         }
     }
@@ -534,16 +534,16 @@ void cc_str_tmp(char^ tmp, i64 f) {
 }
 
 // -xcachestat DIR: how many of the functions of this program are already known in DIR/keys.txt; the new keys are added
-char cc_stat_dir[300];                   // the folder is COPIED: `dir` is only lent to cc_stat (the ownership check of 2026-12-21 found the pointer kept in a global)
+char^ cc_stat_dir;                   // the folder is COPIED: `dir` is only lent to cc_stat (the ownership check of 2026-12-21 found the pointer kept in a global)
 void cc_stat(char^ dir) {
-    str_copy(@cc_stat_dir, dir, 299);
-    cc_dir = @cc_stat_dir;
+    str_copy(cc_stat_dir, dir, 299);
+    cc_dir = cc_stat_dir;
     cc_scan();
     cc_keys();
     char path[300];
     str_copy(@path, dir, 250);
     append_text(@path, "/keys.txt");
-    i64 n = read_file(@path, @cc_fbuf, 1900000);
+    i64 n = read_file(@path, cc_fbuf, 1900000);
     if n < 0 { n = 0; }
     i64 hits = 0;
     i64 f = 0;
@@ -570,7 +570,7 @@ void cc_stat(char^ dir) {
         f += 1;
     }
     cos_mkdir(dir, 493);
-    if write_file(@path, @cc_fbuf, n) != 0 { write_err("jexcmp: cannot write the cache list\n"); }
+    if write_file(@path, cc_fbuf, n) != 0 { write_err("jexcmp: cannot write the cache list\n"); }
     write_err("cache: ");
     write_err_int(cc_n);
     write_err(" functions, ");
@@ -633,8 +633,8 @@ void cc_trim() {
     cap = cap * 1048576;
     i64 fd = cos_open(cc_dir, 16384, 0);
     if fd < 0 { return; }
-    i64^ sz = (i64^)@cc_edge;               // the arrays of the scan are free now: sizes and ages of the files
-    i64^ tm = (i64^)@cc_edge + 131072 * 8;
+    i64^ sz = (i64^)cc_edge;               // the arrays of the scan are free now: sizes and ages of the files
+    i64^ tm = (i64^)cc_edge + 131072 * 8;
     i64 cnt = 0;
     i64 total = 0;
     char buf[4096];
@@ -711,4 +711,26 @@ i64 cc_delete_older(i64 limit, i64 total, i64 target) {
     }
     cos_close(fd);
     return total;
+}
+
+// the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
+void tables_init_jc_cache() {
+    cc_h = (i64^)tbl_get((8192) * 8);
+    cc_nh = (i64^)tbl_get((8192) * 8);
+    cc_key = (i64^)tbl_get((8192) * 8);
+    cc_from = (i64^)tbl_get((8192) * 8);
+    cc_to = (i64^)tbl_get((8192) * 8);
+    cc_e0 = (i64^)tbl_get((8192) * 8);
+    cc_e1 = (i64^)tbl_get((8192) * 8);
+    cc_edge = (i64^)tbl_get((262144) * 8);
+    cc_okf = (i64^)tbl_get((8192) * 8);
+    cc_hit = (i64^)tbl_get((8192) * 8);
+    cc_emark = (i64^)tbl_get((8192) * 8);
+    cc_tab = (i64^)tbl_get((32768) * 8);
+    cc_seen = (i64^)tbl_get((8192) * 8);
+    cc_stack = (i64^)tbl_get((8192) * 8);
+    cc_lnum = (i64^)tbl_get((8192) * 8);
+    cc_ldef = (i64^)tbl_get((8192) * 8);
+    cc_fbuf = (char^)tbl_get((4194304) * 1);
+    cc_stat_dir = (char^)tbl_get((300) * 1);
 }

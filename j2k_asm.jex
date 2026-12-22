@@ -8,7 +8,11 @@
 #import "jcmp.jc_os"
 #import "jcmp.jc_asm"
 
+// the tables of jc_asm.j are pointers (tools/tables_to_reserve.py): this program cuts them from the system itself
+char^ tbl_get(i64 n) { return cos_mem(n); }
+
 void main() {
+    tables_init_jc_asm();
     if argc() < 3 {
         char usage[64] = "usage: j2k_asm <input.jasm> <output_elf>\n";
         syscall(64, 2, @usage, 40);
@@ -16,7 +20,7 @@ void main() {
     }
     i64 fd = syscall(56, -100, arg(1), 0, 0);
     if fd < 0 { as_fail(); }
-    i64 len = syscall(63, fd, @as_src, 16777215);
+    i64 len = syscall(63, fd, as_src, 16777215);
     if len < 0 || len >= 16777215 { as_fail(); }
     syscall(57, fd);
     as_assemble(len);

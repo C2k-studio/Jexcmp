@@ -19,60 +19,60 @@ i64 X64G_GLOBAL = 268435456;                 // the address of the global area (
 #define X64G_MAXC 65536
 #define X64G_MAXJ 16384
 
-char x64g_fname[262144];          // 64 bytes for each function
-i64 x64g_foff[X64G_MAXF];         // where its code starts (x64_pos)
-i64 x64g_fok[X64G_MAXF];          // 1: made, 0: not made
-char x64g_fwhy[524288];           // 128 bytes: why not
+char^ x64g_fname;          // 64 bytes for each function
+i64^ x64g_foff;         // where its code starts (x64_pos)
+i64^ x64g_fok;          // 1: made, 0: not made
+char^ x64g_fwhy;           // 128 bytes: why not
 i64 x64g_nf;
-char x64g_thn[4096];                // the routines that run a defer body for the unwinder (names), and the block of each
-i64 x64g_thblk[64];
+char^ x64g_thn;                // the routines that run a defer body for the unwinder (names), and the block of each
+i64^ x64g_thblk;
 i64 x64g_nth;
 i64 x64g_thg;                      // counts all of them (the names)
 i64 x64g_cur;
 
-char x64g_cname[4194304];         // the calls and the addresses of functions that wait for their target: 64 bytes for each
-i64 x64g_cat[X64G_MAXC];          // the place of the 32-bit number in the code
-i64 x64g_cfn[X64G_MAXC];          // the function that holds it
-i64 x64g_ckind[X64G_MAXC];        // 0: call (a number relative to the next instruction), 1: the address of a function (lea rip + n)
+char^ x64g_cname;         // the calls and the addresses of functions that wait for their target: 64 bytes for each
+i64^ x64g_cat;          // the place of the 32-bit number in the code
+i64^ x64g_cfn;          // the function that holds it
+i64^ x64g_ckind;        // 0: call (a number relative to the next instruction), 1: the address of a function (lea rip + n)
 i64 x64g_nc;
 
-i64 x64g_boff[IR_MAXB];           // where each block starts
-i64 x64g_jat[X64G_MAXJ];          // the jumps of this function to patch
-i64 x64g_jblk[X64G_MAXJ];
+i64^ x64g_boff;           // where each block starts
+i64^ x64g_jat;          // the jumps of this function to patch
+i64^ x64g_jblk;
 i64 x64g_nj;
 
-i64 x64g_vmap[IR_MAXV];           // the cell of each virtual register (-1: none yet)
+i64^ x64g_vmap;           // the cell of each virtual register (-1: none yet)
 i64 x64g_nvc;
 i64 x64g_outb;
 i64 x64g_vbase;
 i64 x64g_total;
 i64 x64g_bad;
-char x64g_why[128];
+char^ x64g_why;
 
 void x64g_fail(char^ why) {
-    if x64g_bad == 0 { str_copy(@x64g_why, why, 128); }
+    if x64g_bad == 0 { str_copy(x64g_why, why, 128); }
     x64g_bad = 1;
 }
 
 // a function that the lifter could not read: known by name, not made
 void x64g_unlifted(char^ name, char^ why) {
     if x64g_nf >= X64G_MAXF { die("the x86-64 back end: too many functions"); }
-    str_copy(@x64g_fname + x64g_nf * 64, name, 64);
+    str_copy(x64g_fname + x64g_nf * 64, name, 64);
     x64g_foff[x64g_nf] = x64_pos;
     x64g_fok[x64g_nf] = 0;
-    str_copy(@x64g_fwhy + x64g_nf * 128, why, 128);
+    str_copy(x64g_fwhy + x64g_nf * 128, why, 128);
     x64g_nf += 1;
 }
 
 // the cell of a virtual register (rsp + n)
 // registers for the most used virtual registers: rbx, rbp, r12, r13, r14 (saved by the function that uses them).
 // the counting run counts the uses by x64g_load / x64g_store; a vreg whose cell is used in any other way stays in memory.
-i64 x64g_use[IR_MAXV];
-i64 x64g_mem[IR_MAXV];
+i64^ x64g_use;
+i64^ x64g_mem;
 i64 x64g_rv;                     // the vreg that rax holds right now (it was just stored from rax) and where the code was then: a load of the same vreg into rax at
 i64 x64g_rv_pos;                 // the same place (nothing was emitted since, and no jump comes here) is left out. -1: nothing is known
-i64 x64g_vreg[IR_MAXV];          // the register of the vreg + 1, 0: in its cell
-i64 x64g_xr[IR_MAXV];            // a double vreg that lives in xmm8 .. xmm13: the number of the register + 1, 0: in its cell (the function saves the ones it uses)
+i64^ x64g_vreg;          // the register of the vreg + 1, 0: in its cell
+i64^ x64g_xr;            // a double vreg that lives in xmm8 .. xmm13: the number of the register + 1, 0: in its cell (the function saves the ones it uses)
 i64 opt_xreg = 1;                // 1: doubles in xmm8 .. xmm13 (no switch yet: set to 0 here to turn it off)
 i64 x64g_nxs;                    // how many of the six xmm registers this function saves
 i64 x64g_xsaveat;
@@ -80,8 +80,8 @@ i64 x64g_weight;                 // what a use counts now (more inside a loop)
 i64 x64g_nsave;                  // how many of the five registers this function saves
 i64 pe_crypt;                    // 1: the program calls crypt32 (syscall 65536 + 81 .. 83: the certificate store of Windows)
 i64 pe_gui;                      // 1: the program calls USER32 / GDI32 (syscall 65536 + 59 .. 76): only then are the two DLLs imported
-i64 x64g_ftpos[2 * X64G_MAXF + 8];   // -d: the places in the code of the table of the names (addresses to fix when the base of the code is known)
-i64 x64g_ftval[2 * X64G_MAXF + 8];   // and what they hold: an offset in the code
+i64^ x64g_ftpos;   // -d: the places in the code of the table of the names (addresses to fix when the base of the code is known)
+i64^ x64g_ftval;   // and what they hold: an offset in the code
 i64 x64g_ftn;
 // -d: where the record of the frame of the function is: [fb] = the record of the caller, [fb + 8] = the return address (the same as x29 of ARM64: __fp)
 // the word [r15 + 800] of the block of the thread holds the record of the function that runs (the block has 1024 bytes, the first 792 are in use)
@@ -249,7 +249,7 @@ void x64g_jump(i64 cc, i64 t) {
 // a call (kind 0) or the address of a function (kind 1) of the function that is named: the number is written at the end
 void x64g_ref(char^ name, i64 at, i64 kind) {
     if x64g_nc >= X64G_MAXC { die("the x86-64 back end: too many calls"); }
-    str_copy(@x64g_cname + x64g_nc * 64, name, 64);
+    str_copy(x64g_cname + x64g_nc * 64, name, 64);
     x64g_cat[x64g_nc] = at;
     x64g_cfn[x64g_nc] = x64g_cur;
     x64g_ckind[x64g_nc] = kind;
@@ -289,7 +289,7 @@ void x64g_rdtsc() { x64_b(0x0F); x64_b(0x31); }
 
 // fused multiply-add: fmul t = a * b with t used once, by the fadd / fsub that follows within a few instructions of the block
 // -> one vfmadd231 / vfnmadd231 / vfmsub231 at the place of the add (the same results as the fmadd / fmsub / fnmsub of the ARM64 back end)
-i64 x64g_fm[IR_MAXI];                // at the add: the multiply + 1 that goes into it; at the multiply: -1 (it is not made)
+i64^ x64g_fm;                // at the add: the multiply + 1 that goes into it; at the multiply: -1 (it is not made)
 
 // is the vreg t dead after the instruction j of the block b (written before it is read, or never read again)
 bool x64g_fma_dead(i64 b, i64 j, i64 t) {
@@ -794,8 +794,8 @@ bool x64g_instr(i64 i, i64 b) {
     if ir_vcls[d] == 1 && (op == IR_LOAD || op == IR_COPY || op == IR_PARAM || op == IR_CONST) { }
     else if ir_vcls[d] != 0 && d > 0 && op != IR_CALL && op != IR_CALLIND {
         x64g_fail("a double or a vector (not made yet)");
-        str_copy(@x64g_why, "a double or a vector (not made yet): the instruction ", 128);
-        str_copy(@x64g_why + str_len(@x64g_why), ir_opname(op), 40);
+        str_copy(x64g_why, "a double or a vector (not made yet): the instruction ", 128);
+        str_copy(x64g_why + str_len(x64g_why), ir_opname(op), 40);
         return false;
     }
     if op == IR_CONST {
@@ -940,7 +940,7 @@ bool x64g_instr(i64 i, i64 b) {
     if op == IR_ADDR_FUNC {
         x64_mem(X64_RIP, 0 - 1, 1, 0);
         x64_lea(8, X64_RAX);
-        x64g_ref(@ir_name + ir_k[i] * 64, x64_pos - 4, 1);
+        x64g_ref(ir_name + ir_k[i] * 64, x64_pos - 4, 1);
         x64g_store(X64_RAX, d);
         return true;
     }
@@ -961,7 +961,7 @@ bool x64g_instr(i64 i, i64 b) {
         }
         if op == IR_CALL {
             i64 at = x64_call32();
-            x64g_ref(@ir_name + ir_k[i] * 64, at, 0);
+            x64g_ref(ir_name + ir_k[i] * 64, at, 0);
         } else {
             x64g_load(X64_RAX, ir_a[i]);
             x64_call_r(X64_RAX);
@@ -1015,7 +1015,7 @@ bool x64g_instr(i64 i, i64 b) {
         }
         if x_os == 1 && cn >= 0 && cn != 93 && cn != 94 && cn < 65536 {
             // Windows: a Linux system call is not translated; the OS layer (Library/runtime_x64.j, Sys::) calls the Windows API with numbers from 65536
-            str_copy(@x64g_why, "a Linux system call: on Windows use the OS layer (Sys::), see docs/SYS.md", 128);
+            str_copy(x64g_why, "a Linux system call: on Windows use the OS layer (Sys::), see docs/SYS.md", 128);
             return false;
         }
         if cn >= 0 {
@@ -1138,7 +1138,7 @@ bool x64g_instr(i64 i, i64 b) {
         char tn[64];
         x64g_thname(@tn, x64g_thg);
         x64g_thg += 1;
-        str_copy(@x64g_thn + x64g_nth * 64, @tn, 64);
+        str_copy(x64g_thn + x64g_nth * 64, @tn, 64);
         x64g_thblk[x64g_nth] = ir_t1[i];
         x64g_nth += 1;
         x64_mem(X64_RIP, 0 - 1, 1, 0);
@@ -1188,8 +1188,8 @@ bool x64g_instr(i64 i, i64 b) {
         return true;
     }
     x64g_fail("an IR instruction that is not made yet");
-    str_copy(@x64g_why, "the IR instruction ", 128);
-    str_copy(@x64g_why + str_len(@x64g_why), ir_opname(op), 40);
+    str_copy(x64g_why, "the IR instruction ", 128);
+    str_copy(x64g_why + str_len(x64g_why), ir_opname(op), 40);
     return false;
 }
 
@@ -1272,7 +1272,7 @@ void x64_function() {
     if x64g_nf >= X64G_MAXF { die("the x86-64 back end: too many functions"); }
     x64g_cur = x64g_nf;
     x64g_nf += 1;
-    str_copy(@x64g_fname + x64g_cur * 64, @ir_fname, 64);
+    str_copy(x64g_fname + x64g_cur * 64, ir_fname, 64);
     x64g_foff[x64g_cur] = x64_pos;
     x64g_fok[x64g_cur] = 0;
     x64g_bad = 0;
@@ -1316,7 +1316,7 @@ void x64_function() {
     bool has_defer = false;
     i64 q2 = 0;
     while q2 < ir_n {
-        if ir_op[q2] == IR_CALL && str_eq(@ir_name + ir_k[q2] * 64, "j2k_try_enter") { has_try = true; }
+        if ir_op[q2] == IR_CALL && str_eq(ir_name + ir_k[q2] * 64, "j2k_try_enter") { has_try = true; }
         if ir_op[q2] == IR_ADDR_BLOCK || ir_op[q2] == IR_LCALL || ir_op[q2] == IR_LENTRY { has_defer = true; }
         q2 += 1;
     }
@@ -1439,7 +1439,7 @@ void x64_function() {
         i64 fcur = x64g_cur;
         i64 tk = 0;
         while tk < x64g_nth {
-            x64g_xfunc(@x64g_thn + tk * 64);
+            x64g_xfunc(x64g_thn + tk * 64);
             x64_mem_b(X64_RSP, 8); x64_mov_rm(8, X64_RAX);
             x64_mem_b(X64_RSP, 0); x64_mov_rm(8, X64_RCX);              // the body runs on the stack of the function, which is above the unwinder: the body can write over the
             x64_mem_b(15, 776); x64_mov_mr(8, X64_RCX);                 // stack of the unwinder, so the return address and the sp are kept in the thread block
@@ -1456,7 +1456,7 @@ void x64_function() {
         x64g_cur = fcur;
         x64g_fok[x64g_cur] = 1;
     } else {
-        str_copy(@x64g_fwhy + x64g_cur * 128, @x64g_why, 128);
+        str_copy(x64g_fwhy + x64g_cur * 128, x64g_why, 128);
         x64_pos = mark;
         x64g_nc = markc;
     }
@@ -1468,7 +1468,7 @@ i64 x64g_find(char^ name) {
     i64 g = 0 - 1;
     i64 f = 0;
     while f < x64g_nf {
-        if str_eq(@x64g_fname + f * 64, name) { g = f; }
+        if str_eq(x64g_fname + f * 64, name) { g = f; }
         f += 1;
     }
     if (g < 0 || x64g_fok[g] == 0) && name[0] == 'j' && name[1] == '2' && name[2] == 'k' && name[3] == '_' {
@@ -1477,7 +1477,7 @@ i64 x64g_find(char^ name) {
         str_copy(@alt + 6, name + 4, 70);
         f = 0;
         while f < x64g_nf {
-            if str_eq(@x64g_fname + f * 64, @alt) && x64g_fok[f] == 1 { g = f; }
+            if str_eq(x64g_fname + f * 64, @alt) && x64g_fok[f] == 1 { g = f; }
             f += 1;
         }
     }
@@ -1496,7 +1496,7 @@ void x64g_xfunc(char^ name) {
     if x64g_nf >= X64G_MAXF { die("the x86-64 back end: too many functions"); }
     x64g_cur = x64g_nf;
     x64g_nf += 1;
-    str_copy(@x64g_fname + x64g_cur * 64, name, 64);
+    str_copy(x64g_fname + x64g_cur * 64, name, 64);
     x64g_foff[x64g_cur] = x64_pos;
     x64g_fok[x64g_cur] = 1;
 }
@@ -2080,7 +2080,7 @@ void x64g_write_pe(char^ path, i64 entry, char^ data, i64 maxoff) {
     while z < 512 { pad[z] = 0; z += 1; }
     x64g_fix_fntab(PE_BASE + PE_TEXT);
     cos_write(fd, @im, 4096);
-    cos_write(fd, @x64_code, x64_pos);
+    cos_write(fd, x64_code, x64_pos);
     cos_write(fd, @pad, tr - x64_pos);
     k = 0;
     while k < nd {
@@ -2219,7 +2219,7 @@ void x64_finish(char^ path) {
     i64 main_fn = x64g_find("main");
     if main_fn >= 0 && x64g_fok[main_fn] == 0 {
         write_err("jexcmp: the x86-64 back end cannot make main: ");
-        write_err(@x64g_fwhy + main_fn * 128);
+        write_err(x64g_fwhy + main_fn * 128);
         write_err("\n");
         cos_exit(1);
     }
@@ -2231,7 +2231,7 @@ void x64_finish(char^ path) {
     i64 gsk = 0;                                             // the init() of the global structs runs before main: the functions are roots
     while gsk < gsi_count {
         char gsn[64];
-        str_copy(@gsn, @sname + gsi_s[gsk] * 64, 64);
+        str_copy(@gsn, sname + gsi_s[gsk] * 64, 64);
         i64 gsl = 0;
         while gsn[gsl] != 0 { gsl += 1; }
         char^ gss = "__init";
@@ -2255,11 +2255,11 @@ void x64_finish(char^ path) {
         i64 c = 0;
         while c < x64g_nc {
             if reach[x64g_cfn[c]] == 1 {
-                i64 g = x64g_find(@x64g_cname + c * 64);
-                if g < 0 && str_eq(@x64g_cname + c * 64, "j2k_fntab") { g = main_fn; }
+                i64 g = x64g_find(x64g_cname + c * 64);
+                if g < 0 && str_eq(x64g_cname + c * 64, "j2k_fntab") { g = main_fn; }
                 if g < 0 {
                     write_err("jexcmp: the x86-64 back end: the function '");
-                    write_err(@x64g_cname + c * 64);
+                    write_err(x64g_cname + c * 64);
                     write_err("' is called but not made (the runtime of the x86-64 target is not written yet)\n");
                     cos_exit(1);
                 }
@@ -2272,9 +2272,9 @@ void x64_finish(char^ path) {
     while f < x64g_nf {
         if reach[f] == 1 && x64g_fok[f] == 0 {
             write_err("jexcmp: the x86-64 back end cannot make the function '");
-            write_err(@x64g_fname + f * 64);
+            write_err(x64g_fname + f * 64);
             write_err("': ");
-            write_err(@x64g_fwhy + f * 128);
+            write_err(x64g_fwhy + f * 128);
             write_err("\n");
             cos_exit(1);
         }
@@ -2284,7 +2284,7 @@ void x64_finish(char^ path) {
     i64 c2 = 0;
     while c2 < x64g_nc {
         if reach[x64g_cfn[c2]] == 1 {
-            i64 g2 = x64g_find(@x64g_cname + c2 * 64);
+            i64 g2 = x64g_find(x64g_cname + c2 * 64);
             if g2 < 0 { x64_set32(x64g_cat[c2], zero_off - (x64g_cat[c2] + 4)); }
             else { x64_set32(x64g_cat[c2], x64g_foff[g2] - (x64g_cat[c2] + 4)); }
         }
@@ -2339,7 +2339,7 @@ void x64_finish(char^ path) {
             x64_mem_b(X64_RSP, 0);
             x64_mov_mr(8, X64_RAX);                                      // the argument: the address of the struct
             char gsn3[64];
-            str_copy(@gsn3, @sname + gsi_s[gsk] * 64, 64);
+            str_copy(@gsn3, sname + gsi_s[gsk] * 64, 64);
             i64 gsl3 = 0;
             while gsn3[gsl3] != 0 { gsl3 += 1; }
             char^ gss3 = "__init";
@@ -2477,7 +2477,7 @@ void x64_finish(char^ path) {
     i64 fd = cos_open(path, 577, 493);
     if fd < 0 { die("the x86-64 back end: the file cannot be written"); }
     cos_write(fd, @h, hdr);
-    cos_write(fd, @x64_code, x64_pos);
+    cos_write(fd, x64_code, x64_pos);
     char pad[4096];
     i64 pz = 0;
     while pz < 4096 { pad[pz] = 0; pz += 1; }
@@ -2489,4 +2489,30 @@ void x64_finish(char^ path) {
     }
     cos_close(fd);
     cos_exit(0);                                          // the file is written: nothing else (the ARM64 text is not assembled)
+}
+
+// the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
+void tables_init_jc_x64g() {
+    x64g_fname = (char^)tbl_get((262144) * 1);
+    x64g_foff = (i64^)tbl_get((X64G_MAXF) * 8);
+    x64g_fok = (i64^)tbl_get((X64G_MAXF) * 8);
+    x64g_fwhy = (char^)tbl_get((524288) * 1);
+    x64g_thn = (char^)tbl_get((4096) * 1);
+    x64g_thblk = (i64^)tbl_get((64) * 8);
+    x64g_cname = (char^)tbl_get((4194304) * 1);
+    x64g_cat = (i64^)tbl_get((X64G_MAXC) * 8);
+    x64g_cfn = (i64^)tbl_get((X64G_MAXC) * 8);
+    x64g_ckind = (i64^)tbl_get((X64G_MAXC) * 8);
+    x64g_boff = (i64^)tbl_get((IR_MAXB) * 8);
+    x64g_jat = (i64^)tbl_get((X64G_MAXJ) * 8);
+    x64g_jblk = (i64^)tbl_get((X64G_MAXJ) * 8);
+    x64g_vmap = (i64^)tbl_get((IR_MAXV) * 8);
+    x64g_why = (char^)tbl_get((128) * 1);
+    x64g_use = (i64^)tbl_get((IR_MAXV) * 8);
+    x64g_mem = (i64^)tbl_get((IR_MAXV) * 8);
+    x64g_vreg = (i64^)tbl_get((IR_MAXV) * 8);
+    x64g_xr = (i64^)tbl_get((IR_MAXV) * 8);
+    x64g_ftpos = (i64^)tbl_get((2 * X64G_MAXF + 8) * 8);
+    x64g_ftval = (i64^)tbl_get((2 * X64G_MAXF + 8) * 8);
+    x64g_fm = (i64^)tbl_get((IR_MAXI) * 8);
 }

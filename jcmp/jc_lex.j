@@ -15,25 +15,25 @@ i64 T_OP = 4;
 
 // ------------------------------------------------------------ source buffers
 // 16 nested files, each in its own 512 KB slice of src_bufs
-char src_bufs[8388608];
+char^ src_bufs;
 i64 cur_base;                // start of the current file's slice
 i64 cur_len;
 i64 cur_pos;
 i64 cur_line;
 i64 cur_line_start;
 i64 lx_depth;                // 0 = the main file
-i64 stk_pos[16];             // saved positions of the files below the current one
-i64 stk_line[16];
-i64 stk_ls[16];
-i64 stk_len[16];            // the length of the file below (so that returning to it does not need a scan of its whole text)
-char lvl_name[2048];         // path of the file at each level (16 x 128)
-char inc_names[65536];        // paths already imported (64 x 128)
+i64^ stk_pos;             // saved positions of the files below the current one
+i64^ stk_line;
+i64^ stk_ls;
+i64^ stk_len;            // the length of the file below (so that returning to it does not need a scan of its whole text)
+char^ lvl_name;         // path of the file at each level (16 x 128)
+char^ inc_names;        // paths already imported (64 x 128)
 i64 inc_count;
-i64 lvl_inst[16];            // 1 = the level is the text of a generic instance: its end is an end of items, not a return to the file below
+i64^ lvl_inst;            // 1 = the level is the text of a generic instance: its end is an end of items, not a return to the file below
 i64 mt_pending;              // 1 after #multitask until the for loop it belongs to is parsed
 i64 cpu_loaded;              // 1 once `import cpu` has been read
 i64 simd_loaded;             // 1 once `import <simd>` has been read
-i64 lvl_lib[16];             // 1 for a level that is a built-in library (its warnings are not shown)
+i64^ lvl_lib;             // 1 for a level that is a built-in library (its warnings are not shown)
 i64 vector_loaded;           // 1 once `import <vector>` has been read
 i64 matrix_loaded;
 i64 quat_loaded;
@@ -47,10 +47,10 @@ i64 std_loaded;              // 1 once `import std` has been read
 i64 std_units;               // the units of the standard library that are read (bit n = unit n, see gen_std.sh): 511 = all
 
 // ---------------------------------------------------------------- #define
-char def_name[131072];         // 256 names x 64
-char def_val[524288];         // 256 values x 256
+char^ def_name;         // 256 names x 64
+char^ def_val;         // 256 values x 256
 i64 def_count;
-char def_fc[256];             // 1: some #define name begins with this character (find_define answers "no" at once for the others)
+char^ def_fc;             // 1: some #define name begins with this character (find_define answers "no" at once for the others)
 i64 reserve_mask;            // #reserve x18, x19 ...: bit n = register xn is never used by the compiler (x18, x19 .. x25)
 
 // a #define whose text is an arithmetic expression of several tokens (`2+3`, `N * 4 - 1`) is kept in parentheses, so that `N * 2` is
@@ -91,7 +91,7 @@ i64 find_define(char^ name) {
     if def_fc[c0 & 255] == 0 { return -1; }
     i64 i = def_count - 1;                       // the newest first: a #define of a program replaces one that the compiler made
     while i >= 0 {
-        if def_name[i * 64] == c0 && str_eq(@def_name + i * 64, name) { return i; }
+        if def_name[i * 64] == c0 && str_eq(def_name + i * 64, name) { return i; }
         i -= 1;
     }
     return -1;
@@ -102,9 +102,9 @@ i64 find_define(char^ name) {
 //   ARCH "arm64" | "arm32"   VERSION "1.2.39.0"   POINTER_BITS 64 | 32   BIG_ENDIAN 0   DEBUG 1 with -d, else 0
 void add_define(char^ name, char^ val) {
     if def_count >= 2040 { return; }
-    str_copy(@def_name + def_count * 64, name, 64);
+    str_copy(def_name + def_count * 64, name, 64);
     def_fc[def_name[def_count * 64] & 255] = 1;
-    str_copy(@def_val + def_count * 256, val, 256);
+    str_copy(def_val + def_count * 256, val, 256);
     def_count += 1;
 }
 
@@ -120,7 +120,7 @@ i64 tg_has_console;
 i64 tg_input;
 i64 tg_has_input;
 i64 tg_has_exit;
-char tg_name[64];
+char^ tg_name;
 char tg_start[64] = "main";            // the function where a #target program or a raw file starts (#start NAME)
 i64 tg_start_set;
 
@@ -196,7 +196,7 @@ void tg_read_block() {
         adv();
     }
     tg_name[k] = 0;
-    if str_eq(@tg_name, "bare") {                      // #target bare: the language only, no runtime (nostd_marker saw it); the rest of the line is ignored
+    if str_eq(tg_name, "bare") {                      // #target bare: the language only, no runtime (nostd_marker saw it); the rest of the line is ignored
         while lc(0) == 32 || lc(0) == 9 { adv(); }
         if lc(0) != '{' { x_nostd = 1; while lc(0) != 10 && lc(0) != 0 { adv(); } return; }
     }
@@ -289,7 +289,7 @@ void tg_read_block() {
 // The block can stand in a function (best a naked one: the compiler has no register in it) or between functions (a table of vectors). Every line, or every part
 // between `;`, goes to the assembler as it is. A `//` ends a line with a comment. Braces inside a line (`{v0.4s}`) are counted: the block ends with the matching }.
 bool asm_block_ahead() {
-    char^ fb = @src_bufs + cur_base;
+    char^ fb = src_bufs + cur_base;
     i64 i = gen_blanks(fb, cur_pos, cur_len);
     return i < cur_len && fb[i] == '{';
 }
@@ -356,11 +356,11 @@ void predefine_constants() {
 }
 
 // the condition of an #if: numbers, "texts", names (a name that is not defined is 0), == != < > <= >= && || ! and ( )
-char ce_line[512];
+char^ ce_line;
 i64 ce_pos;
 i64 ce_kind;                     // the value just read: 0 a number, 1 a text
 i64 ce_num;
-char ce_txt[256];
+char^ ce_txt;
 i64 ce_depth;
 
 void ce_skip() { while ce_line[ce_pos] == ' ' || ce_line[ce_pos] == 9 { ce_pos += 1; } }
@@ -400,14 +400,14 @@ void ce_primary() {
         i64 di = find_define(@nm);
         if di >= 0 && ce_depth < 6 {
             char sv[512];
-            str_copy(@sv, @ce_line, 512);
+            str_copy(@sv, ce_line, 512);
             i64 sp = ce_pos;
-            str_copy(@ce_line, @def_val + di * 256, 512);
+            str_copy(ce_line, def_val + di * 256, 512);
             ce_pos = 0;
             ce_depth += 1;
             ce_or();
             ce_depth -= 1;
-            str_copy(@ce_line, @sv, 512);
+            str_copy(ce_line, @sv, 512);
             ce_pos = sp;
         }
     } else {
@@ -430,13 +430,13 @@ void ce_cmp() {
     i64 lk = ce_kind;
     i64 ln = ce_num;
     char lt[256];
-    str_copy(@lt, @ce_txt, 256);
+    str_copy(@lt, ce_txt, 256);
     ce_primary();
     i64 r = 0;
     if lk != ce_kind { r = 0; if op == 2 { r = 1; } }
     else if lk == 1 {
-        if op == 1 { if str_eq(@lt, @ce_txt) { r = 1; } }
-        else if op == 2 { if !str_eq(@lt, @ce_txt) { r = 1; } }
+        if op == 1 { if str_eq(@lt, ce_txt) { r = 1; } }
+        else if op == 2 { if !str_eq(@lt, ce_txt) { r = 1; } }
         else { die_help("texts can only be compared with == and !=", "compare numbers with < > <= >="); }
     } else {
         if op == 1 && ln == ce_num { r = 1; }
@@ -531,13 +531,13 @@ i64 cond_skip(bool stop_else) {
 
 // ------------------------------------------------------------- the token
 i64 tok_kind;
-char tok_text[256];          // identifier / operator text
+char^ tok_text;          // identifier / operator text
 i64 tok_num;                 // number or character value
 i64 tok_float;               // 1 if the number is a float literal: value = tok_mant * 10^tok_exp
 i64 tok_mant;
 i64 tok_exp;
 i64 tok_char;                // 1 if the number was written as a character literal
-char tok_str[1024];          // string literal, decoded
+char^ tok_str;          // string literal, decoded
 i64 tok_str_len;
 
 // -------------------------------------------------------------- characters
@@ -576,7 +576,7 @@ void begin_msg(char^ kind) {
     if str_eq(kind, "warning") { msg_kind = 2; }
     set_color("[1m");
     if err_file[0] != 0 {
-        write_err(@err_file);
+        write_err(err_file);
         write_err(":");
         write_err_int(err_line);
         write_err(":");
@@ -611,7 +611,7 @@ void end_msg() {
         write_err(@num);
         write_err(" | ");
         color_reset();
-        cos_write(2, @src_bufs + a, e - a);
+        cos_write(2, src_bufs + a, e - a);
         write_err("\n");
         set_color("[36m");
         write_err(" ");
@@ -717,7 +717,7 @@ void write_found() {
         write_err_int(tok_num);
     } else {
         write_err("'");
-        write_err(@tok_text);
+        write_err(tok_text);
         write_err("'");
     }
 }
@@ -736,9 +736,9 @@ void die_found(char^ what, char^ help) {
 }
 
 // the closest known name to `name` (at most 1 edit away, 2 for names of 5+ letters): in sug_buf, 1 if there is one
-char sug_buf[64];
+char^ sug_buf;
 i64 sug_best;                // the distance of the best one so far
-i64 sug_row[130];
+i64^ sug_row;
 i64 edit_distance(char^ a, char^ b) {
     i64 la = str_len(a);
     i64 lb = str_len(b);
@@ -778,7 +778,7 @@ void sug_try(char^ name, char^ cand) {
     if d == 0 || d > lim { return; }
     if d < sug_best {
         sug_best = d;
-        str_copy(@sug_buf, cand, 64);
+        str_copy(sug_buf, cand, 64);
     }
 }
 
@@ -800,7 +800,7 @@ void die_name(char^ msg, char^ name) {
         if sp < cur_len && sp > cur_pos && ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_') { as_type = true; }
     }
     // the parser has read the next word already: `Foo f;` stops at `f`
-    if str_eq(msg, "unknown name") && tok_kind == T_IDENT && !str_eq(@tok_text, name) && name[0] >= 'A' && name[0] <= 'Z' { as_type = true; }
+    if str_eq(msg, "unknown name") && tok_kind == T_IDENT && !str_eq(tok_text, name) && name[0] >= 'A' && name[0] <= 'Z' { as_type = true; }
     if as_type { write_err("unknown type"); } else { write_err(msg); }
     if in_lambda == 1 && str_eq(msg, "unknown name") { write_err(" (a lambda cannot use the variables around it)"); }
     write_err(" '");
@@ -818,7 +818,7 @@ void die_name(char^ msg, char^ name) {
     }
     if sug_buf[0] != 0 {
         write_err("  help: did you mean '");
-        write_err(@sug_buf);
+        write_err(sug_buf);
         write_err("'?\n");
     } else if as_type {
         write_err("  help: declare it with struct or enum class, check the spelling, or add the #import that holds it\n");
@@ -908,7 +908,7 @@ void warn(char^ msg, char^ flag) {
 }
 
 void set_err_file(i64 level) {
-    str_copy(@err_file, @lvl_name + level * 128, 128);
+    str_copy(err_file, lvl_name + level * 128, 128);
 }
 
 // blanks, // comments and /* comments */
@@ -937,7 +937,7 @@ i64 tok_seq;                 // counts the tokens read (a literal followed by ']
 i64 ro_block;                // 1 between #pragma read begin and end
 i64 ro_next;                 // 1: the next global variable is read-only
 i64 ro_file;                 // bit d: the file at depth d has #pragma read as its first line
-i64 lvl_seq0[16];            // tok_seq when the file at this depth was entered
+i64^ lvl_seq0;            // tok_seq when the file at this depth was entered
 
 // the files of the folder of `path` that are named almost like it: the closest in sug_buf (with the folder in front)
 void sug_files(char^ path) {
@@ -992,8 +992,8 @@ void sug_files(char^ path) {
         str_copy(@whole, path, 256);
         whole[slash + 1] = 0;
         i64 wl = str_len(@whole);
-        str_copy(@whole + wl, @sug_buf, 256 - wl);
-        str_copy(@sug_buf, @whole, 64);
+        str_copy(@whole + wl, sug_buf, 256 - wl);
+        str_copy(sug_buf, @whole, 64);
     }
 }
 
@@ -1017,7 +1017,7 @@ void die_file(char^ path) {
     if e == 2 || e == 20 { sug_files(path); }
     if sug_buf[0] != 0 {
         write_err("  help: did you mean '");
-        write_err(@sug_buf);
+        write_err(sug_buf);
         write_err("'?\n");
     } else if e == 2 {
         char cwd[256];
@@ -1081,14 +1081,14 @@ void alias_i64(char^ b, i64 n) {
 // A name that is hidden in its file is that file's own: when a file is read, its `local` functions and global variables are written with a mark
 // that no program can use by chance (name__lclN), in that file only. So another file may use the same word for its own thing, and two files
 // may each have a hidden `count`. A member after `.` or `::` and the fields and methods of a struct keep their names.
-char lcl_names[16384];         // the hidden names of the file that is read now (256 of 64)
+char^ lcl_names;         // the hidden names of the file that is read now (256 of 64)
 i64 lcl_n;
-char lcl_files[32768];         // the files that have hidden names (256 of 128): the number in the mark
+char^ lcl_files;         // the files that have hidden names (256 of 128): the number in the mark
 i64 lcl_nfiles;
-char lcl_all[65536];           // every hidden name of the program (1024 of 64), for the message when another file uses one
-i64 lcl_all_fn[1024];
+char^ lcl_all;           // every hidden name of the program (1024 of 64), for the message when another file uses one
+i64^ lcl_all_fn;
 i64 lcl_nall;
-char lcl_out[524288];
+char^ lcl_out;
 i64 lcl_o;
 
 bool lcl_char(i64 c) { return is_letter(c) || is_digit(c); }
@@ -1139,17 +1139,17 @@ bool lcl_is(i64 p, i64 q, char^ w) {
 
 void lcl_add(i64 p, i64 q, i64 is_fn) {
     if p < 0 || q - p >= 60 || lcl_n >= 256 { return; }
-    char^ d = @lcl_names + lcl_n * 64;
+    char^ d = lcl_names + lcl_n * 64;
     for k in 0..(q - p) { d[k] = src_bufs[cur_base + p + k]; }
     d[q - p] = 0;
     lcl_n += 1;
-    for k in 0..lcl_nall { if str_eq(@lcl_all + k * 64, d) { return; } }
-    if lcl_nall < 1024 { str_copy(@lcl_all + lcl_nall * 64, d, 64); lcl_all_fn[lcl_nall] = is_fn; lcl_nall += 1; }
+    for k in 0..lcl_nall { if str_eq(lcl_all + k * 64, d) { return; } }
+    if lcl_nall < 1024 { str_copy(lcl_all + lcl_nall * 64, d, 64); lcl_all_fn[lcl_nall] = is_fn; lcl_nall += 1; }
 }
 
 // 1: a hidden function of some file has this name, 0: a hidden variable, -1: no
 i64 lcl_hidden(char^ name) {
-    for k in 0..lcl_nall { if str_eq(@lcl_all + k * 64, name) { return lcl_all_fn[k]; } }
+    for k in 0..lcl_nall { if str_eq(lcl_all + k * 64, name) { return lcl_all_fn[k]; } }
     return 0 - 1;
 }
 
@@ -1207,7 +1207,7 @@ void lcl_word(i64 p, i64 q, i64 file, bool keep) {
     for k in p..q { lcl_put(src_bufs[cur_base + k]); }
     if keep { return; }
     for i in 0..lcl_n {
-        if lcl_is(p, q, @lcl_names + i * 64) {
+        if lcl_is(p, q, lcl_names + i * 64) {
             char mark[32];
             mark[0] = 0;
             append_text(@mark, "__lcl");
@@ -1248,8 +1248,8 @@ i64 lcl_rewrite(i64 n) {
     }
     if lcl_n == 0 { return n; }
     i64 file = 0;
-    while file < lcl_nfiles && !str_eq(@lcl_files + file * 128, @lvl_name + lx_depth * 128) { file += 1; }
-    if file == lcl_nfiles && lcl_nfiles < 256 { str_copy(@lcl_files + file * 128, @lvl_name + lx_depth * 128, 128); lcl_nfiles += 1; }
+    while file < lcl_nfiles && !str_eq(lcl_files + file * 128, lvl_name + lx_depth * 128) { file += 1; }
+    if file == lcl_nfiles && lcl_nfiles < 256 { str_copy(lcl_files + file * 128, lvl_name + lx_depth * 128, 128); lcl_nfiles += 1; }
     lcl_o = 0;
     p = 0;
     depth = 0;
@@ -1338,8 +1338,8 @@ i64 lcl_rewrite(i64 n) {
 
 // a text that was rewritten while it was read (a[lo..hi], "{x}", [1, 2]) is longer: how often each level was rewritten and its newest length,
 // for a look ahead that is undone
-i64 grow_count[17];
-i64 grow_len[17];
+i64^ grow_count;
+i64^ grow_len;
 
 // make `path` the current file (a new level); the old one is saved
 void push_file(char^ path) {
@@ -1353,10 +1353,10 @@ void push_file(char^ path) {
     lvl_seq0[lx_depth] = tok_seq;
     ro_file = ro_file & ~(1 << lx_depth);
     cur_base = lx_depth * 524288;
-    str_copy(@lvl_name + lx_depth * 128, path, 128);
-    i64 n = read_file(path, @src_bufs + cur_base, 524288);
+    str_copy(lvl_name + lx_depth * 128, path, 128);
+    i64 n = read_file(path, src_bufs + cur_base, 524288);
     if n < 0 { die_file(path); }
-    alias_i64(@src_bufs + cur_base, n);
+    alias_i64(src_bufs + cur_base, n);
     cur_len = lcl_rewrite(n);
     cur_pos = 0;
     cur_line = 1;
@@ -1371,11 +1371,11 @@ void push_macro(char^ text) {
     stk_line[lx_depth] = cur_line;
     stk_ls[lx_depth] = cur_line_start;
     stk_len[lx_depth] = cur_len;
-    str_copy(@lvl_name + (lx_depth + 1) * 128, @lvl_name + lx_depth * 128, 128);
+    str_copy(lvl_name + (lx_depth + 1) * 128, lvl_name + lx_depth * 128, 128);
     lx_depth += 1;
     lvl_lib[lx_depth] = lvl_lib[lx_depth - 1];
     cur_base = lx_depth * 524288;
-    str_copy(@src_bufs + cur_base, text, 300);
+    str_copy(src_bufs + cur_base, text, 300);
     cur_len = str_len(text);
     cur_pos = 0;
     cur_line = stk_line[lx_depth - 1];
@@ -1393,7 +1393,7 @@ void push_text(char^ text, i64 n, char^ file, i64 line) {
     lx_depth += 1;
     lvl_lib[lx_depth] = 0;
     cur_base = lx_depth * 524288;
-    str_copy(@lvl_name + lx_depth * 128, file, 128);
+    str_copy(lvl_name + lx_depth * 128, file, 128);
     i64 i = 0;
     while i < n {
         src_bufs[cur_base + i] = text[i];
@@ -1446,9 +1446,9 @@ void lex_init(char^ path) {
     ro_next = 0;
     ro_file = 0;
     lvl_seq0[0] = 0;
-    str_copy(@lvl_name, path, 128);
-    i64 n = read_file(path, @src_bufs, 524288);
-    if n > 0 { alias_i64(@src_bufs, n); }
+    str_copy(lvl_name, path, 128);
+    i64 n = read_file(path, src_bufs, 524288);
+    if n > 0 { alias_i64(src_bufs, n); }
     if n < 0 { die_file(path); }
     cur_len = n;
     cur_pos = 0;
@@ -1487,7 +1487,7 @@ void nostd_marker() {
 // and a folder `Library` with the file VERSION is used when it is found (JCMP_LIB, Library next to the compiler, ../Library/jexcmp next to it).
 // The version in lib/VERSION must be the version of the compiler; if not, the compiler stops and says what to do.
 i64 lib_external;                // 1: read the library from files in lib_dir, 0: from the text inside the compiler
-char lib_dir[256];
+char^ lib_dir;
 
 bool lib_has_version(char^ dir) {
     char vp[300];
@@ -1501,7 +1501,7 @@ bool lib_has_version(char^ dir) {
 bool lib_find_dir() {
     char^ envd = env_get("JCMP_LIB");
     if envd != null && envd[0] != 0 {
-        str_copy(@lib_dir, envd, 250);
+        str_copy(lib_dir, envd, 250);
         return true;
     }
     char exe[256];
@@ -1512,18 +1512,18 @@ bool lib_find_dir() {
     while cut > 0 && exe[cut - 1] != '/' { cut -= 1; }
     if cut <= 0 { return false; }
     exe[cut - 1] = 0;
-    str_copy(@lib_dir, @exe, 200);
-    append_text(@lib_dir, "/Library");
-    if lib_has_version(@lib_dir) { return true; }
-    str_copy(@lib_dir, @exe, 200);
-    append_text(@lib_dir, "/../Library/jexcmp");
-    if lib_has_version(@lib_dir) { return true; }
-    str_copy(@lib_dir, @exe, 200);
-    append_text(@lib_dir, "/../Library/jcmp");             // where installs of the old name put it
-    if lib_has_version(@lib_dir) { return true; }
-    str_copy(@lib_dir, @exe, 200);
-    append_text(@lib_dir, "/../Library");
-    if lib_has_version(@lib_dir) { return true; }
+    str_copy(lib_dir, @exe, 200);
+    append_text(lib_dir, "/Library");
+    if lib_has_version(lib_dir) { return true; }
+    str_copy(lib_dir, @exe, 200);
+    append_text(lib_dir, "/../Library/jexcmp");
+    if lib_has_version(lib_dir) { return true; }
+    str_copy(lib_dir, @exe, 200);
+    append_text(lib_dir, "/../Library/jcmp");             // where installs of the old name put it
+    if lib_has_version(lib_dir) { return true; }
+    str_copy(lib_dir, @exe, 200);
+    append_text(lib_dir, "/../Library");
+    if lib_has_version(lib_dir) { return true; }
     lib_dir[0] = 0;
     return false;
 }
@@ -1533,14 +1533,14 @@ void lib_init(char^ ver) {
     lib_external = 0;
     if !lib_find_dir() { return; }       // not found: the first program that needs the library says so (ext_put)
     char vp[300];
-    str_copy(@vp, @lib_dir, 250);
+    str_copy(@vp, lib_dir, 250);
     append_text(@vp, "/VERSION");
     char vb[64];
     i64 vn = read_file(@vp, @vb, 60);
     if vn <= 0 {
         begin_msg("error");
         write_err("the folder of the library has no VERSION file: ");
-        write_err(@lib_dir);
+        write_err(lib_dir);
         end_msg();
         write_err("  help: the folder named in JCMP_LIB (or Library next to the compiler) must be the lib folder of a release of jexcmp\n");
         err_count += 1;
@@ -1552,7 +1552,7 @@ void lib_init(char^ ver) {
     // the number of compatibility (ABI): when the folder has a file ABI, the library is used if its number is the number of this compiler, whatever the
     // version says (a small release does not change what the compiler and the library agree on); a folder with no ABI file must have the same version
     char ap[300];
-    str_copy(@ap, @lib_dir, 250);
+    str_copy(@ap, lib_dir, 250);
     append_text(@ap, "/ABI");
     char ab[16];
     i64 an = read_file(@ap, @ab, 12);
@@ -1565,7 +1565,7 @@ void lib_init(char^ ver) {
         if str_eq(@ab, @mine) { lib_external = 1; return; }
         begin_msg("error");
         write_err("the library in '");
-        write_err(@lib_dir);
+        write_err(lib_dir);
         write_err("' has ABI ");
         write_err(@ab);
         write_err(", but this compiler (jexcmp ");
@@ -1581,7 +1581,7 @@ void lib_init(char^ ver) {
     if !str_eq(@vb, ver) {
         begin_msg("error");
         write_err("the library in '");
-        write_err(@lib_dir);
+        write_err(lib_dir);
         write_err("' is for jexcmp ");
         write_err(@vb);
         write_err(", but this compiler is jexcmp ");
@@ -1619,7 +1619,7 @@ void self_update(char^ version) {
     append_text(@script, "'");
     if lib_find_dir() {
         append_text(@script, " --libdir '");
-        append_text(@script, @lib_dir);
+        append_text(@script, lib_dir);
         append_text(@script, "'");
     } else {
         append_text(@script, " --with-lib");
@@ -1683,12 +1683,12 @@ void lib_missing() {
 void ext_put(char^ name) {
     if lib_external == 0 { lib_missing(); }
     char fp[300];
-    str_copy(@fp, @lib_dir, 250);
+    str_copy(@fp, lib_dir, 250);
     append_text(@fp, "/");
     append_text(@fp, name);
     append_text(@fp, ".j");
     i64 room = 524288 - cur_len - 4;
-    i64 n = read_file(@fp, @src_bufs + cur_base + cur_len, room);
+    i64 n = read_file(@fp, src_bufs + cur_base + cur_len, room);
     if n < 0 {
         begin_msg("error");
         write_err("a file of the library cannot be read: ");
@@ -1699,7 +1699,7 @@ void ext_put(char^ name) {
         err_summary();
         cos_exit(1);
     }
-    alias_i64(@src_bufs + cur_base + cur_len, n);
+    alias_i64(src_bufs + cur_base + cur_len, n);
     cur_len += n;
 }
 
@@ -1707,7 +1707,7 @@ void ext_put(char^ name) {
 // are installed later (-I, J2K_PATH, ~/.j2k/Library: jc puts them there). false when there is none.
 bool lib_resolve(char^ name, char^ out) {
     if lib_external == 1 {
-        str_copy(out, @lib_dir, 250);
+        str_copy(out, lib_dir, 250);
         append_text(out, "/");
         append_text(out, name);
         append_text(out, ".j");
@@ -1733,14 +1733,14 @@ void push_lib(char^ name) {
     stk_line[lx_depth] = cur_line;
     stk_ls[lx_depth] = cur_line_start;
     stk_len[lx_depth] = cur_len;
-    str_copy(@lvl_name + (lx_depth + 1) * 128, @path, 128);
+    str_copy(lvl_name + (lx_depth + 1) * 128, @path, 128);
     lx_depth += 1;
     lvl_lib[lx_depth] = 1;
     cur_base = lx_depth * 524288;
     cur_len = 0;
-    i64 n = read_file(@path, @src_bufs + cur_base, 524000);
+    i64 n = read_file(@path, src_bufs + cur_base, 524000);
     if n < 0 { die_file(@path); }
-    alias_i64(@src_bufs + cur_base, n);
+    alias_i64(src_bufs + cur_base, n);
     cur_len = n;
     src_bufs[cur_base + cur_len] = 0;
     cur_pos = 0;
@@ -1845,7 +1845,7 @@ bool try_lib_dir(char^ dir, char^ rel, char^ out) {
 // import <name> : look for a library, in order: -I dir, the folders of J2K_PATH (separated by :), ~/.j2k/lib,
 // the lib folder next to the compiler. rel is the name with / for the dots.
 bool find_library(char^ rel, char^ out) {
-    if inc_dir[0] != 0 && try_lib_dir(@inc_dir, rel, out) { return true; }
+    if inc_dir[0] != 0 && try_lib_dir(inc_dir, rel, out) { return true; }
     char^ jp = env_get("J2K_PATH");
     if jp != null {
         char one[256];
@@ -1895,14 +1895,14 @@ i64 import_warned;           // 1 after the warning about a library written with
 void import_file(char^ path) {
     i64 j = 0;
     while j < inc_count {
-        if str_eq(@inc_names + j * 128, path) {
+        if str_eq(inc_names + j * 128, path) {
             next();                      // already imported: skip it
             return;
         }
         j += 1;
     }
-    if inc_count >= 512 { die("too many imported files"); }
-    str_copy(@inc_names + inc_count * 128, path, 128);
+    if inc_count >= 512 * tbl_mult { die("too many imported files"); }
+    str_copy(inc_names + inc_count * 128, path, 128);
     inc_count += 1;
     push_file(path);
     next();
@@ -2033,7 +2033,7 @@ bool show_library(char^ name) {
         push_lib(name);
     }
     else { return false; }
-    cos_write(1, @src_bufs + cur_base, cur_len);
+    cos_write(1, src_bufs + cur_base, cur_len);
     return true;
 }
 
@@ -2102,21 +2102,21 @@ void lex_import() {
     }
     if tok_is("<") {
         next();
-        char lname[200];
+        char libnm[200];
         char lrel[200];
         i64 ln = 0;
         while true {
             if tok_kind != T_IDENT { die("a library name was expected after import <"); }
             i64 w = 0;
             while tok_text[w] != 0 && ln < 190 {
-                lname[ln] = tok_text[w];
+                libnm[ln] = tok_text[w];
                 lrel[ln] = tok_text[w];
                 ln += 1;
                 w += 1;
             }
             next();
             if tok_is(".") {
-                lname[ln] = '.';
+                libnm[ln] = '.';
                 lrel[ln] = '/';
                 ln += 1;
                 next();
@@ -2124,18 +2124,18 @@ void lex_import() {
                 break;
             }
         }
-        lname[ln] = 0;
+        libnm[ln] = 0;
         lrel[ln] = 0;
         if !tok_is(">") { die("> expected to end import <name>"); }
         // a program that uses the libraries of the system (<native>, and so <opengl3> and <vulkan>) is made a dynamic executable by itself: no -dyn needed
-        if str_eq(@lname, "native") && x_lib == 0 && x_target != 32 { x_lib = 1; x_dyn = 1; }
+        if str_eq(@libnm, "native") && x_lib == 0 && x_target != 32 { x_lib = 1; x_dyn = 1; }
         // the library is loaded from here on: import_library calls next() for the token after >
-        import_library(@lname, @lrel);
+        import_library(@libnm, @lrel);
         return;
     }
-    if tok_kind == T_IDENT && (str_eq(@tok_text, "cpu") || str_eq(@tok_text, "std") || str_eq(@tok_text, "stdlib")) {
+    if tok_kind == T_IDENT && (str_eq(tok_text, "cpu") || str_eq(tok_text, "std") || str_eq(tok_text, "stdlib")) {
         char bn[64];
-        str_copy(@bn, @tok_text, 64);
+        str_copy(@bn, tok_text, 64);
         import_library(@bn, @bn);
         return;
     }
@@ -2196,12 +2196,12 @@ void lex_import() {
     if !file_exists(@path) {
         char nm[200];
         str_copy(@nm, "cannot find the file to import: '", 200);
-        append_text(@nm, @tok_str);
+        append_text(@nm, tok_str);
         append_text(@nm, "' (looked for ");
         append_text(@nm, @path + name_n);
         append_text(@nm, " and the same with .jex, next to this file and in the -I folder)");
-        i64 sl = str_len(@tok_str);
-        if source_ext_len(@tok_str, sl) > 0 {
+        i64 sl = str_len(tok_str);
+        if source_ext_len(tok_str, sl) > 0 {
             die_help(@nm, "a name in quotes has no extension: write  #import \"name\"  (a dot in it means a folder)");
         }
         die_help(@nm, "for a library of the standard set write  #import <name>;  for your own file  #import \"name\"  with name.j or name.jex next to this file");
@@ -2267,9 +2267,9 @@ i64 prev_end_ls;
 //   int v[3] = [1, 2, 3];        ->   int v[3] = {1, 2, 3};
 //   double m[2][2] = {{1, 2}, {3, 4}};   ->   double m[2][2]; m[0][0] = 1; m[0][1] = 2; ...
 // The new lines of the literal stay, so the line numbers of the messages stay right.
-char arl_out[32768];
+char^ arl_out;
 i64 arl_n;
-i64 arl_comma[1024];                  // the places of the commas of the last list that was looked through
+i64^ arl_comma;                  // the places of the commas of the last list that was looked through
 i64 arl_ncomma;
 i64 arl_start;                        // where the text that was changed begins (read again from here)
 
@@ -2312,7 +2312,7 @@ i64 arl_close(i64 open) {
             if depth == 0 { if c == ')' { return 0 - 1; } return p; }
             depth -= 1;
         } else if c == ';' && depth == 0 { return 0 - 1; }
-        else if c == ',' && depth == 0 { if arl_ncomma >= 1024 { die("a literal has at most 1024 values: fill a longer list with a loop"); } arl_comma[arl_ncomma] = p; arl_ncomma += 1; }
+        else if c == ',' && depth == 0 { if arl_ncomma >= 1024 * tbl_mult { die("a literal has at most 1024 values: fill a longer list with a loop"); } arl_comma[arl_ncomma] = p; arl_ncomma += 1; }
         p += 1;
     }
     return 0 - 1;
@@ -2600,7 +2600,7 @@ bool literal_rewrite(i64 wn) {
 // (a view of a part of an array: Span<T> of the standard library). The name is the one just read (wn characters before cur_pos).
 i64 slice_start;
 bool slice_rewrite(i64 wn) {
-    if str_eq(@tok_text, "alloc") || str_eq(@tok_text, "alloc0") || str_eq(@tok_text, "free") || str_eq(@tok_text, "grow") || str_eq(@tok_text, "arr") { return false; }
+    if str_eq(tok_text, "alloc") || str_eq(tok_text, "alloc0") || str_eq(tok_text, "free") || str_eq(tok_text, "grow") || str_eq(tok_text, "arr") { return false; }
     i64 p = cur_pos + 1;
     i64 depth = 0;
     i64 dots = 0 - 1;
@@ -2668,7 +2668,7 @@ bool slice_rewrite(i64 wn) {
 // the next token
 // "x = {x}, y = {y + 1}": a text with {expression} inside is written as ("x = " + str(x) + ", y = " + str(y + 1)) in the text of the file,
 // and read again (a {{ is a { and a }} is a }). Only a text that has a {name or {( ... } or a {{ / }} is changed. cur_pos is at the opening quote.
-char interp_tmp[4096];
+char^ interp_tmp;
 bool interp_rewrite() {
     i64 base = cur_base;
     i64 p = cur_pos + 1;
@@ -2934,7 +2934,7 @@ void next() {
         if str_eq(@dw, "import") {
             // #import <lib> / #import "file" : the token is the word import, written with its #
             tok_kind = T_IDENT;
-            str_copy(@tok_text, "import", 8);
+            str_copy(tok_text, "import", 8);
             import_hash = 1;
             return;
         }
@@ -3017,7 +3017,7 @@ void next() {
             if ed == 0 || en < 1 { die("write  #expect instructions <= N  (a number of 1 or more after <=)"); }
             expect_pending = en;
             expect_line = err_line;
-            str_copy(@expect_file, @err_file, 128);
+            str_copy(expect_file, err_file, 128);
             while lc(0) != 10 && lc(0) != 0 { adv(); }
             next();
             return;
@@ -3099,7 +3099,7 @@ void next() {
         if !str_eq(@dw, "define") { die("unknown directive after #"); }
         while lc(0) == 32 || lc(0) == 9 { adv(); }
         if !is_letter(lc(0)) { die_help("#define needs a name", "write #define NAME value"); }
-        if def_count >= 2048 { die("too many #define names"); }
+        if def_count >= 2048 * tbl_mult { die("too many #define names"); }
         i64 di = def_count;
         i64 dk = 0;
         while is_alnum(lc(0)) {
@@ -3122,7 +3122,7 @@ void next() {
         }
         while dv > 0 && (def_val[di * 256 + dv - 1] == 32 || def_val[di * 256 + dv - 1] == 9) { dv -= 1; }
         def_val[di * 256 + dv] = 0;
-        if dv < 248 && define_is_expr(@def_val + di * 256, dv) {
+        if dv < 248 && define_is_expr(def_val + di * 256, dv) {
             i64 mv = dv;
             while mv > 0 {
                 def_val[di * 256 + mv] = def_val[di * 256 + mv - 1];
@@ -3144,7 +3144,7 @@ void next() {
         i64 rn = 0;
         while lc(0) != '"' {
             if cur_pos >= cur_len { die_help("unterminated string", "add the closing \" before the end of the line (a text cannot continue on the next line)"); }
-            if rn >= 1000 { die_help("string literal too long", "split the text in two with +, or put it in a file and read it"); }
+            if rn >= 8000 { die_help("string literal too long", "split the text in two with +, or put it in a file and read it"); }
             tok_str[rn] = lc(0);
             rn += 1;
             adv();
@@ -3165,19 +3165,19 @@ void next() {
         tok_text[wn] = 0;
         tok_kind = T_IDENT;
         // jout and jin are the names of cout and cin (the owner's decision 2026-11-03, docs/syntax-design.md 105): the same words to the compiler
-        if wn == 4 && str_eq(@tok_text, "jout") { str_copy(@tok_text, "cout", 8); }
-        else if wn == 3 && str_eq(@tok_text, "jin") { str_copy(@tok_text, "cin", 8); }
+        if wn == 4 && str_eq(tok_text, "jout") { str_copy(tok_text, "cout", 8); }
+        else if wn == 3 && str_eq(tok_text, "jin") { str_copy(tok_text, "cin", 8); }
         // a #target machine has no process to end: `main` is an ordinary function there (named j2k_kernel inside), the start code calls it and writes its result to the exit device
-        else if tg_on == 1 && !str_eq(@tg_start, "main") && str_eq(@tok_text, @tg_start) { str_copy(@tok_text, "j2k_kernel", 16); }
-        else if wn == 4 && str_eq(@tok_text, "jerr") { str_copy(@tok_text, "cerr", 8); }
+        else if tg_on == 1 && !str_eq(@tg_start, "main") && str_eq(tok_text, @tg_start) { str_copy(tok_text, "j2k_kernel", 16); }
+        else if wn == 4 && str_eq(tok_text, "jerr") { str_copy(tok_text, "cerr", 8); }
         // i64 is another name of int while int is 64 bits (owner's decision 2026-11-06, docs/syntax-design.md 110): the same word to the compiler
-        else if wn == 3 && str_eq(@tok_text, "i64") { str_copy(@tok_text, "int", 8); }
+        else if wn == 3 && str_eq(tok_text, "i64") { str_copy(tok_text, "int", 8); }
         // stg(x) makes text from a value (the call; `str` is the name of the type only: the owner removed the call str(x) on 2026-11-27, spec 117)
         // str is the short name of String when it is followed by a name (str s) or by [] (str[] v); str(x) and a variable called str stay as they are
-        if wn == 3 && str_eq(@tok_text, "str") && str_is_type_here() { str_copy(@tok_text, "String", 8); }
-        else if wn == 3 && str_eq(@tok_text, "flt") && flt_is_type_here() { str_copy(@tok_text, "float", 8); }
+        if wn == 3 && str_eq(tok_text, "str") && str_is_type_here() { str_copy(tok_text, "String", 8); }
+        else if wn == 3 && str_eq(tok_text, "flt") && flt_is_type_here() { str_copy(tok_text, "float", 8); }
         // str(x) (the old call) was removed in 1.2.42.0 (the owner cut it on 2026-11-27, spec 117; two releases warned): stg(x) makes the text
-        else if wn == 3 && str_eq(@tok_text, "str") && lc_after_space_lex() == '(' && str_call_context(wn) {
+        else if wn == 3 && str_eq(tok_text, "str") && lc_after_space_lex() == '(' && str_call_context(wn) {
             die_help("str(x) was removed in 1.2.42.0", "write stg(x): it makes text from a value (str is the name of the type String only)");
         }
         if lc(0) == '[' && slice_rewrite(wn) {
@@ -3192,19 +3192,19 @@ void next() {
             next();
             return;
         }
-        if wn == 6 && str_eq(@tok_text, "import") { import_hash = 0; }
-        i64 dfound = find_define(@tok_text);
+        if wn == 6 && str_eq(tok_text, "import") { import_hash = 0; }
+        i64 dfound = find_define(tok_text);
         if dfound >= 0 {
-            push_macro(@def_val + dfound * 256);
+            push_macro(def_val + dfound * 256);
             next();
             return;
         }
         gen_use();
         // own(p) is the call form of move(p) for a parameter that takes ownership (docs/syntax-design.md 135.2): the same token
-        if wn == 3 && str_eq(@tok_text, "own") && lc_after_space_lex() == '(' && find_func("own") < 0 { str_copy(@tok_text, "move", 256); }
+        if wn == 3 && str_eq(tok_text, "own") && lc_after_space_lex() == '(' && find_func("own") < 0 { str_copy(tok_text, "move", 256); }
         // xor= shl= shr= are operators (the words themselves are operators too)
         if lc(0) == '=' && lc(1) != '=' {
-            if str_eq(@tok_text, "xor") || str_eq(@tok_text, "shl") || str_eq(@tok_text, "shr") {
+            if str_eq(tok_text, "xor") || str_eq(tok_text, "shl") || str_eq(tok_text, "shr") {
                 tok_text[wn] = '=';
                 tok_text[wn + 1] = 0;
                 tok_kind = T_OP;
@@ -3308,7 +3308,7 @@ void next() {
             i64 sch = lc(0);
             adv();
             if sch == 92 { sch = read_escape(); }
-            if sn >= 1000 { die_help("string literal too long", "split the text in two with +, or put it in a file and read it"); }
+            if sn >= 8000 { die_help("string literal too long", "split the text in two with +, or put it in a file and read it"); }
             tok_str[sn] = sch;
             sn += 1;
         }
@@ -3372,7 +3372,7 @@ void next() {
 
 // `=> expression` after the head of a function or a lambda is `{ return expression; }` (spec 115, owner 2026-11-27): int sq(int a) => a * a;
 // The expression ends at the first ; at depth 0 (the ; is part of the form), or at a , or an unmatched ) (a lambda inside a call: f(fn(int a) => a + 1, 2)).
-char fa_out[900];
+char^ fa_out;
 bool fat_arrow_is_lambda() {
     // look back from the `=` : `)` then its `(` then the word before it (the name of a function, or fn / fnv / a type word of a lambda), then what is before that word
     i64 p = cur_pos - 1;
@@ -3408,8 +3408,8 @@ bool fat_arrow() {
     if fat_arrow_is_lambda() { die_help("=> is for a function with a name (int f(int a) => a * 2;); a lambda keeps its braces", "write  fn(int a) { return a * 2; }"); }
     i64 n = 0;
     fa_out[0] = 0;
-    append_text(@fa_out, "{ return ");
-    n = str_len(@fa_out);
+    append_text(fa_out, "{ return ");
+    n = str_len(fa_out);
     i64 k = 2;
     i64 depth = 0;
     i64 used = 0;
@@ -3445,13 +3445,13 @@ bool fat_arrow() {
         k += 1;
     }
     fa_out[n] = 0;
-    append_text(@fa_out, "; }");
+    append_text(fa_out, "; }");
     i64 e = 2;
     while e < n && is_space(fa_out[9 + (e - 2)]) { e += 1; }
-    if str_len(@fa_out) <= 12 { die_help("=> needs an expression", "write  int f(int a) => a * 2;"); }
+    if str_len(fa_out) <= 12 { die_help("=> needs an expression", "write  int f(int a) => a * 2;"); }
     i64 u = 0;
     while u < used { adv(); u += 1; }
-    push_macro(@fa_out);
+    push_macro(fa_out);
     next();
     return true;
 }
@@ -3461,7 +3461,7 @@ bool fat_arrow() {
 // is the current token this operator or word?
 bool tok_is(char^ s) {
     if tok_kind != T_OP && tok_kind != T_IDENT { return false; }
-    return str_eq(@tok_text, s);
+    return str_eq(tok_text, s);
 }
 
 bool accept(char^ s) {
@@ -3528,7 +3528,7 @@ void expect(char^ s) {
             write_err("a text");
         } else {
             write_err("'");
-            write_err(@tok_text);
+            write_err(tok_text);
             write_err("'");
         }
         end_msg();
@@ -3540,11 +3540,47 @@ void expect(char^ s) {
 // -xlines: the file number * 1048576 + the line of the token that is read now
 i64 ln_mark() {
     if lvl_lib[lx_depth] == 1 { return 0; }          // a built-in library has no lines of the user
-    char^ fnm = @lvl_name + lx_depth * 128;
+    char^ fnm = lvl_name + lx_depth * 128;
     i64 fid = 0;
-    while fid < ln_nfiles && !str_eq(@ln_names + fid * 128, fnm) { fid += 1; }
+    while fid < ln_nfiles && !str_eq(ln_names + fid * 128, fnm) { fid += 1; }
     if fid == ln_nfiles {
-        if fid >= 64 { fid = 63; } else { str_copy(@ln_names + fid * 128, fnm, 128); ln_nfiles += 1; }
+        if fid >= 64 { fid = 63; } else { str_copy(ln_names + fid * 128, fnm, 128); ln_nfiles += 1; }
     }
     return fid * 1048576 + cur_line;
+}
+
+// the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
+void tables_init_jc_lex() {
+    src_bufs = (char^)tbl_get((8388608) * 1);
+    stk_pos = (i64^)tbl_get((16) * 8);
+    stk_line = (i64^)tbl_get((16) * 8);
+    stk_ls = (i64^)tbl_get((16) * 8);
+    stk_len = (i64^)tbl_get((16) * 8);
+    lvl_name = (char^)tbl_get((2048) * 1);
+    inc_names = (char^)tbl_get((65536) * 1);
+    lvl_inst = (i64^)tbl_get((16) * 8);
+    lvl_lib = (i64^)tbl_get((16) * 8);
+    def_name = (char^)tbl_get((131072) * 1);
+    def_val = (char^)tbl_get((524288) * 1);
+    def_fc = (char^)tbl_get((256) * 1);
+    tg_name = (char^)tbl_get((64) * 1);
+    ce_line = (char^)tbl_get((512) * 1);
+    ce_txt = (char^)tbl_get((256) * 1);
+    tok_text = (char^)tbl_get((256) * 1);
+    tok_str = (char^)tbl_get((8192) * 1);
+    sug_buf = (char^)tbl_get((64) * 1);
+    sug_row = (i64^)tbl_get((130) * 8);
+    lvl_seq0 = (i64^)tbl_get((16) * 8);
+    lcl_names = (char^)tbl_get((16384) * 1);
+    lcl_files = (char^)tbl_get((32768) * 1);
+    lcl_all = (char^)tbl_get((65536) * 1);
+    lcl_all_fn = (i64^)tbl_get((1024) * 8);
+    lcl_out = (char^)tbl_get((524288) * 1);
+    grow_count = (i64^)tbl_get((17) * 8);
+    grow_len = (i64^)tbl_get((17) * 8);
+    lib_dir = (char^)tbl_get((256) * 1);
+    arl_out = (char^)tbl_get((32768) * 1);
+    arl_comma = (i64^)tbl_get((1024) * 8);
+    interp_tmp = (char^)tbl_get((4096) * 1);
+    fa_out = (char^)tbl_get((900) * 1);
 }

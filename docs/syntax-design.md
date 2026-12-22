@@ -2806,3 +2806,11 @@ Traits for plugins are made by **growing the interface `itf`**, with no new word
 * **B. `using Old = New;`**: the same through the word `using` (which already means "bring in names"): one word less, but `using` would then mean two things. B 2, H 2, M 3.
 * **C. No alias:** the library is renamed with the old file as a **full copy** of the old code until 1.2.50. B -, H 1, M 3: the code twice, the bugs fixed twice; **not recommended**.
 **Until the owner chooses:** only the **38 libraries without a state struct** (pure functions) are renamed (a thin file with the same static functions is enough); the 56 with a state wait for the alias.
+
+## 138. The forms of the growth of `itf` (the owner said "ok" to the recommended forms of section 136.1, 2026-12-22; alias waits)
+The owner answered "ok" to the recommendations of the assistant, so these are now **decided** (to build, in the order A1-A5 of 136.1):
+* **A1, a bound on a generic type:** `T largest<T impl Shape>(T a, T b)`: the word `impl`, as in a struct; the error is told at the declaration of the generic function.
+* **A2, a default method:** a **body inside the `itf`**: `itf Shape { double area(self); fnv describe(self) { jout << self.area(); } }`; a method of the `itf` without a body must be written by the struct; a method with a body may be written again by the struct, which replaces it. No new word.
+* **A3, `impl` for a type that already exists:** a separate statement `impl Shape for Circle { double area(self) { ... } }` (also for `int` and for a struct of a library); the old form `struct S impl Shape { ... }` stays.
+* **A4:** a call on a value of a known type is a plain call; a call through `Shape^` uses the table (nothing is written for it). **A5:** the table of an interface is fixed in an ABI document (the first word the size, the second the version, then the method pointers in the order of the `itf`); a plugin exports `plugin_create`. **A6** (associated types) later.
+* **`alias` (section 137): NOT decided.** The owner asked what it is; the assistant explained (a second name for a type that exists, so that a renamed library keeps its old name: `alias Busy = Spinner;`) and waits for his answer.

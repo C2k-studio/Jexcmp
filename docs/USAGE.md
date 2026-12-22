@@ -141,13 +141,14 @@ Markdown files are shown nicely by GitHub, and `README.md` is the front page. A 
 |------|-------|
 | local variables in one function | 8,192 |
 | global variables / functions | 16,384 each |
-| struct types / enum types | 64 / 64 (the type codes share one number space) |
-| struct fields (all structs) / enum members (all enums) | 8,192 each |
+| struct types / enum types | 384 / 64 (the instances of a generic struct count; the type codes share one number space) |
+| struct fields (all structs) / enum members (all enums) | 8,192 each; at most 2,048 members in one enum |
 | `#define` names / imported files | 2,048 / 512 |
-| parameters of a function / arguments of a call | 16 |
+| parameters of a function / arguments of a call | 128 (a function used as a value, a lambda and an `export` function: 8) |
 | array dimensions / pointer levels (`T^^`) | 3 / 2 |
 | source file size | 512 KB per file, imports nested 15 deep |
-| name length | 63 characters |
+| name length / a text literal | 63 characters / 8,000 characters |
+| blocks inside each other | 63 and more (the C99 minimum is 63) |
 | program size | 8 MB of generated assembler text |
 
 A program that reaches a limit gets a clear `error: too many ...` message.

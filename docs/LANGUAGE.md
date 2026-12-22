@@ -278,7 +278,7 @@ fn main() {
 }
 ```
 
-At most 16 parameters (the 9th and later travel through a small area of global memory, so programs that call functions from several threads would need another scheme). A function can be used above its definition. Arrays are passed with
+At most 128 parameters (the 9th and later travel on the stack of the caller; an array parameter `T name[]` counts as two and must be among the first 62). A function can be used above its definition. Arrays are passed with
 their length (see below). Structs are passed by value (copied); use `T^` to share.
 
 ### Default arguments
@@ -433,7 +433,7 @@ Pair<int, double> p = {1, 2.5};          // a struct always has its types writte
   Anything else (`largest(f(1), 2)`) and a `T` that no parameter shows (`T make<T>()`) must be written: `make<int>()`. A **struct** (`Box<int>`) is always written.
   A plain function with the same name wins over the generic.
 * A generic must be written before the first place that uses it. Errors inside an instance point at the line of the generic.
-* Instances are ordinary functions and structs (`largest<int>` is called `largest__int`), so the limit of 80 structs counts them.
+* Instances are ordinary functions and structs (`largest<int>` is called `largest__int`), so the limit of 384 structs counts them.
 
 ## Lists, maps and sets
 
@@ -1017,6 +1017,61 @@ fnv main() {
     jout << twice(@q) << " " << twice(@r) << "\n";
 }
 ```
+
+An interface can also hold **default methods**: a method with a body inside the `itf`. A struct that says `impl Name` may leave it out and gets the default; it may still write its own:
+
+```jex
+itf Shape {
+    double area(self);
+    fnv describe(self) { jout << "area " << self.area() << "\n"; }     // a default
+}
+struct Circle impl Shape {
+    double r;
+    fnv init(self) { self.r = 2.0; }
+    double area(self) { return self.r * 3.0; }
+}
+struct Square impl Shape {
+    double s;
+    fnv init(self) { self.s = 4.0; }
+    double area(self) { return self.s * self.s; }
+    fnv describe(self) { jout << "square " << self.area() << "\n"; }    // its own
+}
+fnv main() {
+    Circle c; c.init();
+    Square q; q.init();
+    Shape^ a = @c;
+    Shape^ b = @q;
+    a^.describe();                      // area 6.000000
+    b^.describe();                      // square 16.000000
+}
+```
+
+A struct that already exists can get an interface later with `impl Name for Type { methods }` (every method of the interface is written in the block), and a generic can ask for it with a **bound**: `T impl Shape`. The compiler refuses a type that does not have the interface:
+
+```jex
+itf Shape { double area(self); }
+struct Circle { double r; }
+struct Sq impl Shape { double s; fnv init(self) { } double area(self) { return self.s * self.s; } }
+impl Shape for Circle {
+    double area(self) { return self.r * self.r * 3.0; }
+}
+T largest<T impl Shape>(T a, T b) {
+    if a.area() >= b.area() { return a; }
+    return b;
+}
+fnv main() {
+    Circle c1; c1.r = 1.0;
+    Circle c2; c2.r = 2.0;
+    Circle big = largest(c1, c2);
+    jout << big.area() << "\n";        // 12.000000
+    Sq q1; q1.init(); q1.s = 3.0;
+    Sq q2; q2.init(); q2.s = 2.0;
+    Sq bq = largest(q1, q2);
+    jout << bq.area() << "\n";         // 9.000000
+}
+```
+
+`largest(a, b)` with a struct that has no `Shape` stops with `error: the type 'Plain' does not implement the interface 'Shape' that 'largest' asks for`. Not yet: a default method through `impl Name for Type` (write every method there), and a `Name^` pointer to a struct that got its interface by `impl ... for` (the table of methods is made with the struct; write `struct X impl Name` for that).
 
 In this version a struct has one base **or** one interface (`struct Dog : Animal impl Speaker` is refused with a message; several interfaces are planned). A virtual
 method may also be written without a body in a plain struct (`virtual int value(self);`): calling it before a derived struct overrides it stops the program with a message.

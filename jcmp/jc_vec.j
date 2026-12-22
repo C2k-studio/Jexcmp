@@ -11,50 +11,50 @@
 #define VR_MAXID 256
 #define VR_W 8                   // 32-bit words in a set of ids
 
-i64 vr_idof[IR_MAXV];            // class 2 vreg -> id (-1: none)
-i64 vr_vreg[VR_MAXID];           // id -> the vreg (0 for an object before it is promoted)
-i64 vr_obj[VR_MAXID];            // id -> the object (the index in ob_off ...), -1 for a vreg
+i64^ vr_idof;            // class 2 vreg -> id (-1: none)
+i64^ vr_vreg;           // id -> the vreg (0 for an object before it is promoted)
+i64^ vr_obj;            // id -> the object (the index in ob_off ...), -1 for a vreg
 i64 vr_nid;
-i64 vr_oid[2048];                // object -> id, or -1
-i64 vr_cand[2048];               // 1: the object is a candidate, 0: not, 2: left alone for the rest of the run
-i64 vr_nacc[2048];
-i64 vr_nld[2048];
-i64 vr_bad[2048];
-i64 vr_ia[IR_MAXI];              // instruction -> the object that a load / store reaches (as a whole or one lane of it), or -1
-i64 vr_ik[IR_MAXI];              // 1: the whole object (16 bytes), 2: a lane of 8 bytes, 3: a lane of 4 bytes
-i64 vr_io[IR_MAXI];              // the byte of the object where the access starts
-i64 vr_fd[IR_MAXI];              // 1: a store of a lane that starts a run of stores that cover the whole object (it needs no old value)
+i64^ vr_oid;                // object -> id, or -1
+i64^ vr_cand;               // 1: the object is a candidate, 0: not, 2: left alone for the rest of the run
+i64^ vr_nacc;
+i64^ vr_nld;
+i64^ vr_bad;
+i64^ vr_ia;              // instruction -> the object that a load / store reaches (as a whole or one lane of it), or -1
+i64^ vr_ik;              // 1: the whole object (16 bytes), 2: a lane of 8 bytes, 3: a lane of 4 bytes
+i64^ vr_io;              // the byte of the object where the access starts
+i64^ vr_fd;              // 1: a store of a lane that starts a run of stores that cover the whole object (it needs no old value)
 
 // the frame address that a vreg holds in the block that is read now (vr_ast[v] == vr_stamp: vr_ao[v] is known)
-i64 vr_ao[IR_MAXV];
-i64 vr_ast[IR_MAXV];
+i64^ vr_ao;
+i64^ vr_ast;
 i64 vr_stamp;
-i64 vr_known[256];               // the vregs that hold a frame address in the block now
+i64^ vr_known;               // the vregs that hold a frame address in the block now
 i64 vr_nknown;
 bool vr_allbad;
-i64 vr_cello[4096];              // a stack cell (the slot (-k) / 8 below the frame pointer) that holds a frame address, in this block
-i64 vr_cellst[4096];
-i64 vr_celll[256];
+i64^ vr_cello;              // a stack cell (the slot (-k) / 8 below the frame pointer) that holds a frame address, in this block
+i64^ vr_cellst;
+i64^ vr_celll;
 i64 vr_ncell;
-i64 vr_dm[64];                   // 1: the double register is named by the function (vreg 32 + n)
+i64^ vr_dm;                   // 1: the double register is named by the function (vreg 32 + n)
 
-i64 vr_lin[65536];
-i64 vr_lout[65536];
-i64 vr_use[65536];
-i64 vr_def[65536];
-i64 vr_adj[2048];
-i64 vr_cross[VR_MAXID];
-i64 vr_col[VR_MAXID];
-i64 vr_part[VR_MAXID];           // the id that a copy joins with this one (-1: none)
-i64 vr_live[VR_W];
-i64 vr_spk[IR_MAXI];             // call -> where its list of spilled objects starts in vr_spl
-i64 vr_spc[IR_MAXI];             // call -> how many objects are stored before it and loaded after it
-i64 vr_spl[8192];
+i64^ vr_lin;
+i64^ vr_lout;
+i64^ vr_use;
+i64^ vr_def;
+i64^ vr_adj;
+i64^ vr_cross;
+i64^ vr_col;
+i64^ vr_part;           // the id that a copy joins with this one (-1: none)
+i64^ vr_live;
+i64^ vr_spk;             // call -> where its list of spilled objects starts in vr_spl
+i64^ vr_spc;             // call -> how many objects are stored before it and loaded after it
+i64^ vr_spl;
 i64 vr_nspl;
 bool vr_spfail;
-i64 vr_defs[4];
+i64^ vr_defs;
 i64 vr_ndefs;
-i64 vr_uses[4];
+i64^ vr_uses;
 i64 vr_nuses;
 
 bool vr_reach(i64 b) {
@@ -124,7 +124,7 @@ void vr_du(i64 i) {
 bool vr_call_reads(i64 i, i64 g) {
     i64 op = ir_op[i];
     if op != IR_CALL { return true; }
-    char^ cn = @ir_name + ir_k[i] * 64;
+    char^ cn = ir_name + ir_k[i] * 64;
     if str_eq(cn, "j2k_copy") || str_eq(cn, "j2k_copy16") { return g == 0 || g == 2 || g == 3; }
     if cn[0] == 'j' && cn[1] == '2' && cn[2] == 'k' && cn[3] == '_' && cn[4] == 'p' && cn[5] == 'r' && cn[6] == 'i' { return g == 0; }
     i64 cf = find_func(cn);
@@ -136,7 +136,7 @@ bool vr_call_reads(i64 i, i64 g) {
     return true;
 }
 
-i64 vr_seen[IR_MAXB];
+i64^ vr_seen;
 i64 vr_seen_stamp;
 i64 vr_seen_n;
 
@@ -379,8 +379,8 @@ void vr_clear(i64^ set, i64 base, i64 id) {
 
 void vr_edge(i64 x, i64 y) {
     if x == y { return; }
-    vr_set(@vr_adj, x * VR_W, y);
-    vr_set(@vr_adj, y * VR_W, x);
+    vr_set(vr_adj, x * VR_W, y);
+    vr_set(vr_adj, y * VR_W, x);
 }
 
 // liveness of the ids over the blocks, then the interference and the ids that are alive over a call
@@ -410,12 +410,12 @@ void vr_analyze() {
                 i64 k = 0;
                 while k < vr_nuses {
                     i64 u = vr_uses[k];
-                    if !vr_test(@vr_def, b * VR_W, u) { vr_set(@vr_use, b * VR_W, u); }
+                    if !vr_test(vr_def, b * VR_W, u) { vr_set(vr_use, b * VR_W, u); }
                     k += 1;
                 }
                 k = 0;
                 while k < vr_ndefs {
-                    vr_set(@vr_def, b * VR_W, vr_defs[k]);
+                    vr_set(vr_def, b * VR_W, vr_defs[k]);
                     k += 1;
                 }
                 i += 1;
@@ -465,7 +465,7 @@ void vr_analyze() {
                     // a vector that is a temporary cannot be alive over a call; an object is stored before it and loaded after it
                     i64 id = 0;
                     while id < vr_nid {
-                        if vr_test(@vr_live, 0, id) {
+                        if vr_test(vr_live, 0, id) {
                             if vr_obj[id] < 0 {
                                 vr_cross[id] = 1;
                             } else {
@@ -486,7 +486,7 @@ void vr_analyze() {
                         i64 so = vr_spl[vr_spk[i2] + sk];
                         i64 l2 = 0;
                         while l2 < vr_nid {
-                            if l2 != so && vr_test(@vr_live, 0, l2) { vr_edge(so, l2); }
+                            if l2 != so && vr_test(vr_live, 0, l2) { vr_edge(so, l2); }
                             l2 += 1;
                         }
                         sk += 1;
@@ -507,19 +507,19 @@ void vr_analyze() {
                     i64 dd = vr_defs[dk];
                     i64 id2 = 0;
                     while id2 < vr_nid {
-                        if id2 != dd && id2 != src && vr_test(@vr_live, 0, id2) { vr_edge(dd, id2); }
+                        if id2 != dd && id2 != src && vr_test(vr_live, 0, id2) { vr_edge(dd, id2); }
                         id2 += 1;
                     }
                     dk += 1;
                 }
                 dk = 0;
                 while dk < vr_ndefs {
-                    vr_clear(@vr_live, 0, vr_defs[dk]);
+                    vr_clear(vr_live, 0, vr_defs[dk]);
                     dk += 1;
                 }
                 i64 uk = 0;
                 while uk < vr_nuses {
-                    vr_set(@vr_live, 0, vr_uses[uk]);
+                    vr_set(vr_live, 0, vr_uses[uk]);
                     uk += 1;
                 }
                 i2 -= 1;
@@ -544,7 +544,7 @@ bool vr_colour() {
         i64 used = 0;
         i64 j = 0;
         while j < vr_nid {
-            if vr_col[j] >= 0 && vr_test(@vr_adj, id * VR_W, j) { used = used | (1 << vr_col[j]); }
+            if vr_col[j] >= 0 && vr_test(vr_adj, id * VR_W, j) { used = used | (1 << vr_col[j]); }
             j += 1;
         }
         i64 avail = free_mask & ~used;
@@ -1036,4 +1036,42 @@ bool vr_run() {
         id3 += 1;
     }
     return true;
+}
+
+// the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
+void tables_init_jc_vec() {
+    vr_idof = (i64^)tbl_get((IR_MAXV) * 8);
+    vr_vreg = (i64^)tbl_get((VR_MAXID) * 8);
+    vr_obj = (i64^)tbl_get((VR_MAXID) * 8);
+    vr_oid = (i64^)tbl_get((2048) * 8);
+    vr_cand = (i64^)tbl_get((2048) * 8);
+    vr_nacc = (i64^)tbl_get((2048) * 8);
+    vr_nld = (i64^)tbl_get((2048) * 8);
+    vr_bad = (i64^)tbl_get((2048) * 8);
+    vr_ia = (i64^)tbl_get((IR_MAXI) * 8);
+    vr_ik = (i64^)tbl_get((IR_MAXI) * 8);
+    vr_io = (i64^)tbl_get((IR_MAXI) * 8);
+    vr_fd = (i64^)tbl_get((IR_MAXI) * 8);
+    vr_ao = (i64^)tbl_get((IR_MAXV) * 8);
+    vr_ast = (i64^)tbl_get((IR_MAXV) * 8);
+    vr_known = (i64^)tbl_get((256) * 8);
+    vr_cello = (i64^)tbl_get((4096) * 8);
+    vr_cellst = (i64^)tbl_get((4096) * 8);
+    vr_celll = (i64^)tbl_get((256) * 8);
+    vr_dm = (i64^)tbl_get((64) * 8);
+    vr_lin = (i64^)tbl_get((65536) * 8);
+    vr_lout = (i64^)tbl_get((65536) * 8);
+    vr_use = (i64^)tbl_get((65536) * 8);
+    vr_def = (i64^)tbl_get((65536) * 8);
+    vr_adj = (i64^)tbl_get((2048) * 8);
+    vr_cross = (i64^)tbl_get((VR_MAXID) * 8);
+    vr_col = (i64^)tbl_get((VR_MAXID) * 8);
+    vr_part = (i64^)tbl_get((VR_MAXID) * 8);
+    vr_live = (i64^)tbl_get((VR_W) * 8);
+    vr_spk = (i64^)tbl_get((IR_MAXI) * 8);
+    vr_spc = (i64^)tbl_get((IR_MAXI) * 8);
+    vr_spl = (i64^)tbl_get((8192) * 8);
+    vr_defs = (i64^)tbl_get((4) * 8);
+    vr_uses = (i64^)tbl_get((4) * 8);
+    vr_seen = (i64^)tbl_get((IR_MAXB) * 8);
 }

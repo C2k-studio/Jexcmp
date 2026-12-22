@@ -29,7 +29,7 @@ What jexcmp does not do, or does less well, today. A limit that has a workaround
 * **A global `String` cannot have an initial value** (`String name = "";` at file level is an error): write `String name;` and give it its value in `main` before you read it.
 * **A function cannot take a `String` by pointer** (`String^` is not a type): return the new String, or keep it in a struct, or use a `String[]`.
 * **`unwrap()` and `take()` of a `Result<String, Error>` or an `Option<String>` lose 48 bytes under `jexcmp -d`** (a bug that is being fixed): read the value through `switch` (`Result::Ok(s): { ... }`) when you want a clean `-d` run.
-* **A text literal is at most 999 characters;** a longer text is built from pieces with `+` or read from a file.
+* **A text literal is at most 8,000 characters;** a longer text is built from pieces with `+` or read from a file. **A function takes at most 128 parameters** (a function used as a value, a lambda and an `export` function: 8). **At most 384 structs in one program** (the instances of generic structs count) and 2,048 members in one enum; the whole list is in USAGE.md, "Limits of the compiler".
 * The operator `?` needs a `Result` or an `Option` in front of it, and the function that uses it must give a `Result` or an `Option` itself.
 * The two forms of the `for` loop (`for i = 0 < n; i++ { }` and `for x in a..b { }`) cannot be mixed in one loop; a loop with two counters is written with a `while` or a nested loop.
 * No `async` / `await` yet; threads are in `<cpu>` (`Thread`, `Mutex`, `Atomic`).

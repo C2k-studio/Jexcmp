@@ -22,13 +22,13 @@
 i64 fn_naked;                    // 1 while the function being parsed is naked
 i64 fn_noreturn;
 i64 fn_interrupt;               // 1 for the function being parsed: an interrupt handler
-char sec_want[32];                  // section("name") before the declaration that is read now ("" = none) (134.2)
+char^ sec_want;                  // section("name") before the declaration that is read now ("" = none) (134.2)
 i64 fn_align;                   // align(N) before the function
-char nk_lname[2048];             // the labels of the function: 32 names of 64 characters
-i64 nk_lnum[32];
-i64 nk_ldef[32];
+char^ nk_lname;             // the labels of the function: 32 names of 64 characters
+i64^ nk_lnum;
+i64^ nk_ldef;
 i64 nk_ln;
-char nk_line[256];
+char^ nk_line;
 i64 nk_sp;                       // 1 if the last register read was sp
 i64 nk_pins_n;
 
@@ -40,7 +40,7 @@ void nk_reset() {
 i64 nk_label(char^ name, bool define) {
     i64 i = 0;
     while i < nk_ln {
-        if str_eq(@nk_lname + i * 64, name) {
+        if str_eq(nk_lname + i * 64, name) {
             if define {
                 if nk_ldef[i] == 1 { die_name("this label is defined twice in the function", name); }
                 nk_ldef[i] = 1;
@@ -50,7 +50,7 @@ i64 nk_label(char^ name, bool define) {
         i += 1;
     }
     if nk_ln >= 32 { die("too many labels in a naked function (32 at most)"); }
-    str_copy(@nk_lname + nk_ln * 64, name, 64);
+    str_copy(nk_lname + nk_ln * 64, name, 64);
     nk_lnum[nk_ln] = new_label();
     nk_ldef[nk_ln] = 0;
     if define { nk_ldef[nk_ln] = 1; }
@@ -62,7 +62,7 @@ i64 nk_label(char^ name, bool define) {
 void nk_check_labels() {
     i64 i = 0;
     while i < nk_ln {
-        if nk_ldef[i] == 0 { die_name("this label is used but never defined", @nk_lname + i * 64); }
+        if nk_ldef[i] == 0 { die_name("this label is used but never defined", nk_lname + i * 64); }
         i += 1;
     }
 }
@@ -111,23 +111,23 @@ i64 nk_regname(char^ t, bool bare) {
 // is the current token the start of a register?  (does not read it)
 bool nk_at_reg() {
     if tok_kind != T_IDENT { return false; }
-    if str_eq(@tok_text, "Reg") { return true; }
-    return nk_regname(@tok_text, true) >= 0;
+    if str_eq(tok_text, "Reg") { return true; }
+    return nk_regname(tok_text, true) >= 0;
 }
 
 // read a register: Reg::name or a bare name; returns 0..30, 31 (sp), 32 (zero)
 i64 nk_reg() {
     if tok_kind != T_IDENT { die("a register was expected (Reg::x0, x0, sp ...)"); }
     i64 r = 0 - 1;
-    if str_eq(@tok_text, "Reg") {
+    if str_eq(tok_text, "Reg") {
         next();
         expect("::");
         if tok_kind != T_IDENT { die("a register name was expected after Reg::"); }
-        r = nk_regname(@tok_text, false);
-        if r < 0 { die_name("this is not a register (x0 .. x30, sp, lr, fp, zero, arg0 .. arg7, ret)", @tok_text); }
+        r = nk_regname(tok_text, false);
+        if r < 0 { die_name("this is not a register (x0 .. x30, sp, lr, fp, zero, arg0 .. arg7, ret)", tok_text); }
     } else {
-        r = nk_regname(@tok_text, true);
-        if r < 0 { die_name("a register was expected, this is not one", @tok_text); }
+        r = nk_regname(tok_text, true);
+        if r < 0 { die_name("a register was expected, this is not one", tok_text); }
     }
     next();
     return r;
@@ -168,44 +168,44 @@ void nk_add_num(char^ dst, i64 v) {
 
 // "mn xA, xB, xC"
 void nk_rrr(char^ mn, i64 a, i64 b, i64 c) {
-    str_copy(@nk_line, mn, 256);
-    append_text(@nk_line, " ");
-    nk_add_reg(@nk_line, a);
-    append_text(@nk_line, ", ");
-    nk_add_reg(@nk_line, b);
-    append_text(@nk_line, ", ");
-    nk_add_reg(@nk_line, c);
-    nk_emit(@nk_line);
+    str_copy(nk_line, mn, 256);
+    append_text(nk_line, " ");
+    nk_add_reg(nk_line, a);
+    append_text(nk_line, ", ");
+    nk_add_reg(nk_line, b);
+    append_text(nk_line, ", ");
+    nk_add_reg(nk_line, c);
+    nk_emit(nk_line);
 }
 
 // "mn xA, xB, #n"  (the number is written without #)
 void nk_rrn(char^ mn, i64 a, i64 b, i64 n) {
-    str_copy(@nk_line, mn, 256);
-    append_text(@nk_line, " ");
-    nk_add_reg(@nk_line, a);
-    append_text(@nk_line, ", ");
-    nk_add_reg(@nk_line, b);
-    append_text(@nk_line, ", #");
-    nk_add_num(@nk_line, n);
-    nk_emit(@nk_line);
+    str_copy(nk_line, mn, 256);
+    append_text(nk_line, " ");
+    nk_add_reg(nk_line, a);
+    append_text(nk_line, ", ");
+    nk_add_reg(nk_line, b);
+    append_text(nk_line, ", #");
+    nk_add_num(nk_line, n);
+    nk_emit(nk_line);
 }
 
 void nk_rn(char^ mn, i64 a, i64 n) {
-    str_copy(@nk_line, mn, 256);
-    append_text(@nk_line, " ");
-    nk_add_reg(@nk_line, a);
-    append_text(@nk_line, ", #");
-    nk_add_num(@nk_line, n);
-    nk_emit(@nk_line);
+    str_copy(nk_line, mn, 256);
+    append_text(nk_line, " ");
+    nk_add_reg(nk_line, a);
+    append_text(nk_line, ", #");
+    nk_add_num(nk_line, n);
+    nk_emit(nk_line);
 }
 
 void nk_rr(char^ mn, i64 a, i64 b) {
-    str_copy(@nk_line, mn, 256);
-    append_text(@nk_line, " ");
-    nk_add_reg(@nk_line, a);
-    append_text(@nk_line, ", ");
-    nk_add_reg(@nk_line, b);
-    nk_emit(@nk_line);
+    str_copy(nk_line, mn, 256);
+    append_text(nk_line, " ");
+    nk_add_reg(nk_line, a);
+    append_text(nk_line, ", ");
+    nk_add_reg(nk_line, b);
+    nk_emit(nk_line);
 }
 
 // x17 = n
@@ -294,17 +294,17 @@ i64 nk_addr(i64 size) {
 }
 
 void nk_mem(char^ mn, i64 rt, i64 base, i64 off) {
-    str_copy(@nk_line, mn, 256);
-    append_text(@nk_line, " ");
-    nk_add_reg(@nk_line, rt);
-    append_text(@nk_line, ", [");
-    nk_add_reg(@nk_line, base);
+    str_copy(nk_line, mn, 256);
+    append_text(nk_line, " ");
+    nk_add_reg(nk_line, rt);
+    append_text(nk_line, ", [");
+    nk_add_reg(nk_line, base);
     if off != 0 {
-        append_text(@nk_line, ", #");
-        nk_add_num(@nk_line, off);
+        append_text(nk_line, ", #");
+        nk_add_num(nk_line, off);
     }
-    append_text(@nk_line, "]");
-    nk_emit(@nk_line);
+    append_text(nk_line, "]");
+    nk_emit(nk_line);
 }
 
 // the access prefix at the current token: u8 u16 u32 i8 i16 i32, or "[" (64 bits). Sets nk_msize and nk_mkind (0 plain 64 bit, 1 u8, 2 u16, 3 u32, 4 i8, 5 i16, 6 i32).
@@ -313,19 +313,19 @@ i64 nk_mkind;
 bool nk_at_mem() {
     if tok_is("[") { return true; }
     if tok_kind != T_IDENT { return false; }
-    return str_eq(@tok_text, "u8") || str_eq(@tok_text, "u16") || str_eq(@tok_text, "u32") || str_eq(@tok_text, "i8") || str_eq(@tok_text, "i16") || str_eq(@tok_text, "i32");
+    return str_eq(tok_text, "u8") || str_eq(tok_text, "u16") || str_eq(tok_text, "u32") || str_eq(tok_text, "i8") || str_eq(tok_text, "i16") || str_eq(tok_text, "i32");
 }
 
 void nk_read_mem_prefix() {
     nk_mkind = 0;
     nk_msize = 8;
     if tok_kind == T_IDENT {
-        if str_eq(@tok_text, "u8") { nk_mkind = 1; nk_msize = 1; }
-        else if str_eq(@tok_text, "u16") { nk_mkind = 2; nk_msize = 2; }
-        else if str_eq(@tok_text, "u32") { nk_mkind = 3; nk_msize = 4; }
-        else if str_eq(@tok_text, "i8") { nk_mkind = 4; nk_msize = 1; }
-        else if str_eq(@tok_text, "i16") { nk_mkind = 5; nk_msize = 2; }
-        else if str_eq(@tok_text, "i32") { nk_mkind = 6; nk_msize = 4; }
+        if str_eq(tok_text, "u8") { nk_mkind = 1; nk_msize = 1; }
+        else if str_eq(tok_text, "u16") { nk_mkind = 2; nk_msize = 2; }
+        else if str_eq(tok_text, "u32") { nk_mkind = 3; nk_msize = 4; }
+        else if str_eq(tok_text, "i8") { nk_mkind = 4; nk_msize = 1; }
+        else if str_eq(tok_text, "i16") { nk_mkind = 5; nk_msize = 2; }
+        else if str_eq(tok_text, "i32") { nk_mkind = 6; nk_msize = 4; }
         next();
     }
     expect("[");
@@ -387,21 +387,21 @@ bool nk_is_fpname(char^ t) {
 void nk_inst() {
     expect("(");
     if tok_kind != T_STR { die("Cpu::inst needs the name of the instruction in quotes"); }
-    str_copy(@nk_line, @tok_str, 256);
+    str_copy(nk_line, tok_str, 256);
     next();
     i64 n = 0;
     while accept(",") {
-        if n == 0 { append_text(@nk_line, " "); } else { append_text(@nk_line, ", "); }
+        if n == 0 { append_text(nk_line, " "); } else { append_text(nk_line, ", "); }
         if nk_at_reg() {
-            nk_add_reg(@nk_line, nk_reg());
+            nk_add_reg(nk_line, nk_reg());
         } else if nk_at_num() {
-            nk_add_num(@nk_line, nk_num());
-        } else if tok_kind == T_IDENT && nk_is_fpname(@tok_text) {
-            append_text(@nk_line, @tok_text);             // s0 d1 w2 v3 q4 b5 h6: the registers of the floating point unit and the 32-bit names
+            nk_add_num(nk_line, nk_num());
+        } else if tok_kind == T_IDENT && nk_is_fpname(tok_text) {
+            append_text(nk_line, tok_text);             // s0 d1 w2 v3 q4 b5 h6: the registers of the floating point unit and the 32-bit names
             next();
         } else if tok_kind == T_IDENT {
-            append_text(@nk_line, "L");
-            append_int(@nk_line, nk_label(@tok_text, false));
+            append_text(nk_line, "L");
+            append_int(nk_line, nk_label(tok_text, false));
             next();
         } else {
             die("a register, a number or a label was expected");
@@ -409,14 +409,14 @@ void nk_inst() {
         n += 1;
     }
     expect(")");
-    nk_emit(@nk_line);
+    nk_emit(nk_line);
 }
 
 // Cpu::name();  the statement after "Cpu" "::" was read: tok is the name
 void nk_cpu() {
     if tok_kind != T_IDENT { die("a name was expected after Cpu::"); }
     char name[64];
-    str_copy(@name, @tok_text, 64);
+    str_copy(@name, tok_text, 64);
     next();
     if str_eq(@name, "inst") {
         nk_inst();
@@ -438,13 +438,13 @@ void nk_cpu() {
     else if str_eq(@name, "dmb") { nk_emit("dmb sy"); }
     else if str_eq(@name, "eret") { nk_emit("eret"); }
     else if str_eq(@name, "brk") {
-        str_copy(@nk_line, "brk ", 256);
-        append_int(@nk_line, arg);
-        nk_emit(@nk_line);
+        str_copy(nk_line, "brk ", 256);
+        append_int(nk_line, arg);
+        nk_emit(nk_line);
     } else if str_eq(@name, "svc") {                    // the real instruction `svc #n`: in a #target program plain svc(n) is a call of the runtime shim
-        str_copy(@nk_line, "svcr ", 256);
-        append_int(@nk_line, arg);
-        nk_emit(@nk_line);
+        str_copy(nk_line, "svcr ", 256);
+        append_int(nk_line, arg);
+        nk_emit(nk_line);
     } else {
         die_name("this is not a Cpu:: function of the low level (wait event send_event yield nop isb dsb dmb eret brk svc inst)", @name);
     }
@@ -491,10 +491,10 @@ void nk_assign(i64 rd, char^ op_eq) {
             if tok_text[0] == 'v' { fbit = 28; }
             if fbit < 0 { die("after Flags:: write one of the flags: n z c v"); }
             next();
-            str_copy(@nk_line, "mrs ", 256);
-            nk_add_reg(@nk_line, rd);
-            append_text(@nk_line, ", nzcv");
-            nk_emit(@nk_line);
+            str_copy(nk_line, "mrs ", 256);
+            nk_add_reg(nk_line, rd);
+            append_text(nk_line, ", nzcv");
+            nk_emit(nk_line);
             nk_rrn("lsr", rd, rd, fbit);
             nk_rrn("and", rd, rd, 1);
             nk_end();
@@ -503,11 +503,11 @@ void nk_assign(i64 rd, char^ op_eq) {
         if tok_is("Sys") {
             char sr[64];
             nk_sys_name(@sr);
-            str_copy(@nk_line, "mrs ", 256);
-            nk_add_reg(@nk_line, rd);
-            append_text(@nk_line, ", ");
-            append_text(@nk_line, @sr);
-            nk_emit(@nk_line);
+            str_copy(nk_line, "mrs ", 256);
+            nk_add_reg(nk_line, rd);
+            append_text(nk_line, ", ");
+            append_text(nk_line, @sr);
+            nk_emit(nk_line);
             nk_end();
             return;
         }
@@ -526,7 +526,7 @@ void nk_assign(i64 rd, char^ op_eq) {
             next();
             expect("::");
             char bn[32];
-            str_copy(@bn, @tok_text, 32);
+            str_copy(@bn, tok_text, 32);
             next();
             expect("(");
             i64 rb = nk_reg();
@@ -549,7 +549,7 @@ void nk_assign(i64 rd, char^ op_eq) {
         }
         if tok_kind != T_OP && !tok_is("xor") { die("an operator or ; was expected"); }
         char o2[8];
-        str_copy(@o2, @tok_text, 8);
+        str_copy(@o2, tok_text, 8);
         next();
         if str_eq(@o2, ">>") && tok_is(">") {
             next();
@@ -568,7 +568,7 @@ void nk_assign(i64 rd, char^ op_eq) {
         return;
     }
     // R op= R2 | number
-    str_copy(@nk_line, @op, 256);
+    str_copy(nk_line, @op, 256);
     if str_eq(@op, ">>") && tok_is(">") {
         next();
         str_copy(@op, ">>>", 8);
@@ -606,23 +606,23 @@ void nk_if() {
         if !tok_is("goto") { die("goto was expected"); }
         next();
         if tok_kind != T_IDENT { die("a label was expected"); }
-        i64 lab = nk_label(@tok_text, false);
+        i64 lab = nk_label(tok_text, false);
         next();
         nk_end();
-        str_copy(@nk_line, "tbnz ", 256);
-        if neg { str_copy(@nk_line, "tbz ", 256); }
-        nk_add_reg(@nk_line, ra);
-        append_text(@nk_line, ", ");
-        append_int(@nk_line, bit);
-        append_text(@nk_line, ", L");
-        append_int(@nk_line, lab);
-        nk_emit(@nk_line);
+        str_copy(nk_line, "tbnz ", 256);
+        if neg { str_copy(nk_line, "tbz ", 256); }
+        nk_add_reg(nk_line, ra);
+        append_text(nk_line, ", ");
+        append_int(nk_line, bit);
+        append_text(nk_line, ", L");
+        append_int(nk_line, lab);
+        nk_emit(nk_line);
         return;
     }
     if neg { die("! is for R.bit(n) only; write the comparison the other way"); }
     if tok_kind != T_OP { die("a comparison (== != < <= > >=) was expected"); }
     char cmpop[8];
-    str_copy(@cmpop, @tok_text, 8);
+    str_copy(@cmpop, tok_text, 8);
     char^ cc = nk_cc(@cmpop);
     next();
     if nk_at_reg() {
@@ -640,14 +640,14 @@ void nk_if() {
     if !tok_is("goto") { die("goto was expected"); }
     next();
     if tok_kind != T_IDENT { die("a label was expected"); }
-    i64 lab2 = nk_label(@tok_text, false);
+    i64 lab2 = nk_label(tok_text, false);
     next();
     nk_end();
-    str_copy(@nk_line, "b.", 256);
-    append_text(@nk_line, cc);
-    append_text(@nk_line, " L");
-    append_int(@nk_line, lab2);
-    nk_emit(@nk_line);
+    str_copy(nk_line, "b.", 256);
+    append_text(nk_line, cc);
+    append_text(nk_line, " L");
+    append_int(nk_line, lab2);
+    nk_emit(nk_line);
 }
 
 // one statement of a naked function
@@ -658,13 +658,13 @@ void parse_block_call() {
     if tok_kind != T_IDENT { die("the name of a block was expected after _."); }
     char bn[256];
     str_copy(@bn, "__blk_", 256);
-    append_text(@bn, @tok_text);
+    append_text(@bn, tok_text);
     next();
     expect(";");
     note_call(@bn);
-    str_copy(@nk_line, "bl ", 256);
-    append_text(@nk_line, @bn);
-    emit_line(@nk_line);
+    str_copy(nk_line, "bl ", 256);
+    append_text(nk_line, @bn);
+    emit_line(nk_line);
 }
 
 // raw<u32>[0xd503201f, ...];   raw bytes, half words, words or double words (little endian), as they are written;
@@ -698,9 +698,9 @@ void parse_raw() {
             w = w | (((v >> (k * 8)) & 255) << (nb * 8));
             nb += 1;
             if nb == 4 {
-                str_copy(@nk_line, ".word ", 256);
-                append_int(@nk_line, w);
-                nk_emit(@nk_line);
+                str_copy(nk_line, ".word ", 256);
+                append_int(nk_line, w);
+                nk_emit(nk_line);
                 w = 0;
                 nb = 0;
             }
@@ -713,9 +713,9 @@ void parse_raw() {
     expect(";");
     if count == 0 { die("raw<type>[ ] needs at least one value"); }
     if nb > 0 {
-        str_copy(@nk_line, ".word ", 256);
-        append_int(@nk_line, w);
-        nk_emit(@nk_line);
+        str_copy(nk_line, ".word ", 256);
+        append_int(nk_line, w);
+        nk_emit(nk_line);
     }
 }
 
@@ -742,12 +742,12 @@ void parse_naked_stmt() {
     if tok_is("goto") {
         next();
         if tok_kind != T_IDENT { die("a label was expected"); }
-        i64 lab = nk_label(@tok_text, false);
+        i64 lab = nk_label(tok_text, false);
         next();
         nk_end();
-        str_copy(@nk_line, "b L", 256);
-        append_int(@nk_line, lab);
-        nk_emit(@nk_line);
+        str_copy(nk_line, "b L", 256);
+        append_int(nk_line, lab);
+        nk_emit(nk_line);
         return;
     }
     if tok_is("if") {
@@ -759,13 +759,13 @@ void parse_naked_stmt() {
         next();
         if tok_kind != T_IDENT { die("the name of a function was expected"); }
         char cname[256];
-        str_copy(@cname, @tok_text, 256);
+        str_copy(@cname, tok_text, 256);
         next();
         nk_end();
         note_call(@cname);
-        if is_call { str_copy(@nk_line, "bl ", 256); } else { str_copy(@nk_line, "b ", 256); }
-        append_text(@nk_line, @cname);
-        nk_emit(@nk_line);
+        if is_call { str_copy(nk_line, "bl ", 256); } else { str_copy(nk_line, "b ", 256); }
+        append_text(nk_line, @cname);
+        nk_emit(nk_line);
         return;
     }
     if tok_is("svc") {
@@ -774,9 +774,9 @@ void parse_naked_stmt() {
         i64 n = nk_num();
         expect(")");
         nk_end();
-        str_copy(@nk_line, "svc ", 256);
-        append_int(@nk_line, n);
-        nk_emit(@nk_line);
+        str_copy(nk_line, "svc ", 256);
+        append_int(nk_line, n);
+        nk_emit(nk_line);
         return;
     }
     if tok_is("Cpu") {
@@ -786,7 +786,7 @@ void parse_naked_stmt() {
         nk_end();
         return;
     }
-    if tok_kind == T_IDENT && find_frame(@tok_text) >= 0 {
+    if tok_kind == T_IDENT && find_frame(tok_text) >= 0 {
         nk_frame_stmt();
         return;
     }
@@ -798,20 +798,20 @@ void parse_naked_stmt() {
             // Sys::daifset = 3;  (the fields of PSTATE take a number)
             i64 v = nk_num();
             nk_end();
-            str_copy(@nk_line, "msr ", 256);
-            append_text(@nk_line, @sr);
-            append_text(@nk_line, ", ");
-            append_int(@nk_line, v);
-            nk_emit(@nk_line);
+            str_copy(nk_line, "msr ", 256);
+            append_text(nk_line, @sr);
+            append_text(nk_line, ", ");
+            append_int(nk_line, v);
+            nk_emit(nk_line);
             return;
         }
         i64 rs = nk_reg();
         nk_end();
-        str_copy(@nk_line, "msr ", 256);
-        append_text(@nk_line, @sr);
-        append_text(@nk_line, ", ");
-        nk_add_reg(@nk_line, rs);
-        nk_emit(@nk_line);
+        str_copy(nk_line, "msr ", 256);
+        append_text(nk_line, @sr);
+        append_text(nk_line, ", ");
+        nk_add_reg(nk_line, rs);
+        nk_emit(nk_line);
         return;
     }
     if nk_at_mem() {
@@ -843,12 +843,12 @@ void parse_naked_stmt() {
         return;
     }
     // a label  name:   or a register statement
-    if tok_kind == T_IDENT && tok_text[0] == 'x' && tok_text[1] >= '0' && tok_text[1] <= '9' && nk_xnum(@tok_text) < 0 {
-        die_name("this is not a register (the registers are x0 .. x30)", @tok_text);
+    if tok_kind == T_IDENT && tok_text[0] == 'x' && tok_text[1] >= '0' && tok_text[1] <= '9' && nk_xnum(tok_text) < 0 {
+        die_name("this is not a register (the registers are x0 .. x30)", tok_text);
     }
     if tok_kind == T_IDENT && !nk_at_reg() {
         char lbl_text[256];
-        str_copy(@lbl_text, @tok_text, 256);
+        str_copy(@lbl_text, tok_text, 256);
         next();
         if tok_is(":") {
             next();
@@ -861,7 +861,7 @@ void parse_naked_stmt() {
     i64 rd = nk_reg();
     if tok_kind != T_OP { die("= or an operator with = was expected after the register"); }
     char aop[8];
-    str_copy(@aop, @tok_text, 8);
+    str_copy(@aop, tok_text, 8);
     i64 al = str_len(@aop);
     if !(aop[al - 1] == '=' && !str_eq(@aop, "==") && !str_eq(@aop, "!=") && !str_eq(@aop, "<=") && !str_eq(@aop, ">=")) {
         die("= or an operator with = (+= -= *= &= |= <<= >>=) was expected after the register");
@@ -911,18 +911,18 @@ void parse_naked_function(i64 f_idx) {
 // The values are computed like the arguments of any call; then they are moved into place (a cycle is broken with x17), the instruction `via` follows,
 // and the result register is x0 afterwards.
 
-char abi_name[1024];             // 16 names of 64 characters
-i64 abi_num[16];                 // the register of the number, or -1
-i64 abi_args[128];               // 8 argument registers for each
-i64 abi_nargs[16];
-i64 abi_res[16];
-char abi_via[1024];              // the text of the instruction
+char^ abi_name;             // 16 names of 64 characters
+i64^ abi_num;                 // the register of the number, or -1
+i64^ abi_args;               // 8 argument registers for each
+i64^ abi_nargs;
+i64^ abi_res;
+char^ abi_via;              // the text of the instruction
 i64 abi_count;
 
 i64 find_abi(char^ name) {
     i64 i = 0;
     while i < abi_count {
-        if str_eq(@abi_name + i * 64, name) { return i; }
+        if str_eq(abi_name + i * 64, name) { return i; }
         i += 1;
     }
     return 0 - 1;
@@ -930,8 +930,8 @@ i64 find_abi(char^ name) {
 
 i64 abi_reg() {
     if tok_kind != T_IDENT { die("a register (x0 .. x30) was expected"); }
-    i64 r = nk_xnum(@tok_text);
-    if r < 0 { die_name("this is not a register (x0 .. x30)", @tok_text); }
+    i64 r = nk_xnum(tok_text);
+    if r < 0 { die_name("this is not a register (x0 .. x30)", tok_text); }
     next();
     return r;
 }
@@ -939,18 +939,18 @@ i64 abi_reg() {
 void parse_abi() {
     next();                                  // abi
     if tok_kind != T_IDENT { die("a name for the abi was expected"); }
-    i64 ab = find_abi(@tok_text);
+    i64 ab = find_abi(tok_text);
     bool fresh = false;
     if pass_no == 1 {
-        if ab >= 0 { die_name("this abi exists already", @tok_text); }
+        if ab >= 0 { die_name("this abi exists already", tok_text); }
         if abi_count >= 16 { die("too many abi declarations (16 at most)"); }
         ab = abi_count;
         abi_count += 1;
-        str_copy(@abi_name + ab * 64, @tok_text, 64);
+        str_copy(abi_name + ab * 64, tok_text, 64);
         abi_num[ab] = 0 - 1;
         abi_nargs[ab] = 0;
         abi_res[ab] = 0;
-        str_copy(@abi_via + ab * 64, "svc 0", 64);
+        str_copy(abi_via + ab * 64, "svc 0", 64);
         fresh = true;
     }
     next();
@@ -958,7 +958,7 @@ void parse_abi() {
     while !tok_is("}") {
         if tok_kind != T_IDENT { die("number: args: result: or via: was expected"); }
         char field[32];
-        str_copy(@field, @tok_text, 32);
+        str_copy(@field, tok_text, 32);
         next();
         expect(":");
         if str_eq(@field, "number") {
@@ -994,19 +994,19 @@ void parse_abi() {
             // svc N, hvc N, smc N, or a call:  bl name
             if tok_kind != T_IDENT { die("svc, hvc, smc or bl was expected"); }
             char vtext[64];
-            str_copy(@vtext, @tok_text, 64);
+            str_copy(@vtext, tok_text, 64);
             bool isbl = str_eq(@vtext, "bl");
             if !isbl && !str_eq(@vtext, "svc") && !str_eq(@vtext, "hvc") && !str_eq(@vtext, "smc") { die_name("via: takes svc, hvc, smc (with a number) or bl (with a function)", @vtext); }
             next();
             append_text(@vtext, " ");
             if isbl {
                 if tok_kind != T_IDENT { die("the name of a function was expected after bl"); }
-                append_text(@vtext, @tok_text);
+                append_text(@vtext, tok_text);
                 next();
             } else {
                 append_int(@vtext, nk_num());
             }
-            if fresh { str_copy(@abi_via + ab * 64, @vtext, 64); }
+            if fresh { str_copy(abi_via + ab * 64, @vtext, 64); }
         } else {
             die_name("this is not a field of an abi (number args result via)", @field);
         }
@@ -1062,11 +1062,11 @@ void emit_abi_call(i64 ab, i64 n) {
                     j += 1;
                 }
                 if free {
-                    str_copy(@nk_line, "mov x", 256);
-                    append_int(@nk_line, dst[i]);
-                    append_text(@nk_line, ", x");
-                    append_int(@nk_line, src[i]);
-                    emit_line(@nk_line);
+                    str_copy(nk_line, "mov x", 256);
+                    append_int(nk_line, dst[i]);
+                    append_text(nk_line, ", x");
+                    append_int(nk_line, src[i]);
+                    emit_line(nk_line);
                     done[i] = true;
                     left -= 1;
                     moved = true;
@@ -1078,9 +1078,9 @@ void emit_abi_call(i64 ab, i64 n) {
             // only cycles are left: park one source in x17
             i = 0;
             while i < n && done[i] { i += 1; }
-            str_copy(@nk_line, "mov x17, x", 256);
-            append_int(@nk_line, src[i]);
-            emit_line(@nk_line);
+            str_copy(nk_line, "mov x17, x", 256);
+            append_int(nk_line, src[i]);
+            emit_line(nk_line);
             i64 s0 = src[i];
             i64 j2 = 0;
             while j2 < n {
@@ -1089,12 +1089,17 @@ void emit_abi_call(i64 ab, i64 n) {
             }
         }
     }
-    if abi_via[ab * 64] == 'b' && abi_via[ab * 64 + 1] == 'l' { note_call(@abi_via + ab * 64 + 3); }
-    emit_line(@abi_via + ab * 64);
+    // x86-64 and ARM32: a called function gives its result in x0 only (the call of the intermediate form has one result); a result in another register was lost
+    // without a word (found by the native run of 2026-12-22: t290_abi gave 6 for 456): it is an error now
+    if abi_res[ab] != 0 && x_target != 0 && abi_via[ab * 64] == 'b' && abi_via[ab * 64 + 1] == 'l' {
+        die_help("this abi gives its result in a register that is not x0: that works for ARM64 only (on x86-64 and ARM32 a function gives its result in x0)", "let the function give its result in x0 and write  result: x0");
+    }
+    if abi_via[ab * 64] == 'b' && abi_via[ab * 64 + 1] == 'l' { note_call(abi_via + ab * 64 + 3); }
+    emit_line(abi_via + ab * 64);
     if abi_res[ab] != 0 {
-        str_copy(@nk_line, "mov x0, x", 256);
-        append_int(@nk_line, abi_res[ab]);
-        emit_line(@nk_line);
+        str_copy(nk_line, "mov x0, x", 256);
+        append_int(nk_line, abi_res[ab]);
+        emit_line(nk_line);
     }
 }
 
@@ -1124,9 +1129,9 @@ void gen_sys_read() {
     char sn[64];
     sys_name(@sn);
     if as_sysreg_code(@sn) < 0 { die_name("this is not a system register that jexcmp knows (see docs/LANGUAGE.md; the general form is s3_0_c12_c0_0)", @sn); }
-    str_copy(@nk_line, "mrs x0, ", 256);
-    append_text(@nk_line, @sn);
-    emit_line(@nk_line);
+    str_copy(nk_line, "mrs x0, ", 256);
+    append_text(nk_line, @sn);
+    emit_line(nk_line);
     ex_w = 8;
     ex_ty = 0;
     rv_valid = 0;
@@ -1141,20 +1146,20 @@ void parse_sys_assign() {
     expect("=");
     if pstate {
         if tok_kind != T_NUM { die("daifset and daifclr take a number 0 .. 15"); }
-        str_copy(@nk_line, "msr ", 256);
-        append_text(@nk_line, @sn);
-        append_text(@nk_line, ", ");
-        append_int(@nk_line, tok_num & 15);
-        emit_line(@nk_line);
+        str_copy(nk_line, "msr ", 256);
+        append_text(nk_line, @sn);
+        append_text(nk_line, ", ");
+        append_int(nk_line, tok_num & 15);
+        emit_line(nk_line);
         next();
         expect(";");
         return;
     }
     parse_expr();
-    str_copy(@nk_line, "msr ", 256);
-    append_text(@nk_line, @sn);
-    append_text(@nk_line, ", x0");
-    emit_line(@nk_line);
+    str_copy(nk_line, "msr ", 256);
+    append_text(nk_line, @sn);
+    append_text(nk_line, ", x0");
+    emit_line(nk_line);
     expect(";");
 }
 
@@ -1171,26 +1176,26 @@ void parse_sys_assign() {
 // Every access is made where it is written, as often as it is written (the optimiser does not merge or remove accesses to a device).
 // u8 u16 u32 u64: the size of the register; the value read is not signed.
 
-char dev_name[1024];              // 16 devices
-i64 dev_base[16];
-i64 dev_nf[16];                   // how many fields
-i64 dev_f0[16];                   // the first field
+char^ dev_name;              // 16 devices
+i64^ dev_base;
+i64^ dev_nf;                   // how many fields
+i64^ dev_f0;                   // the first field
 i64 dev_count;
-char devf_name[8192];             // 128 fields of 64 characters
-i64 devf_off[128];
-i64 devf_size[128];
-i64 devf_nb[128];                 // how many named bit fields
-i64 devf_b0[128];                 // the first of them
+char^ devf_name;             // 128 fields of 64 characters
+i64^ devf_off;
+i64^ devf_size;
+i64^ devf_nb;                 // how many named bit fields
+i64^ devf_b0;                 // the first of them
 i64 devf_count;
-char devb_name[8192];             // 128 bit fields
-i64 devb_hi[128];
-i64 devb_lo[128];
+char^ devb_name;             // 128 bit fields
+i64^ devb_hi;
+i64^ devb_lo;
 i64 devb_count;
 
 i64 find_device(char^ name) {
     i64 i = 0;
     while i < dev_count {
-        if str_eq(@dev_name + i * 64, name) { return i; }
+        if str_eq(dev_name + i * 64, name) { return i; }
         i += 1;
     }
     return 0 - 1;
@@ -1199,14 +1204,14 @@ i64 find_device(char^ name) {
 void parse_device() {
     next();                                  // device
     if tok_kind != T_IDENT { die("a name for the device was expected"); }
-    i64 d = find_device(@tok_text);
+    i64 d = find_device(tok_text);
     bool fresh = false;
     if pass_no == 1 {
-        if d >= 0 { die_name("this device exists already", @tok_text); }
+        if d >= 0 { die_name("this device exists already", tok_text); }
         if dev_count >= 16 { die("too many devices (16 at most)"); }
         d = dev_count;
         dev_count += 1;
-        str_copy(@dev_name + d * 64, @tok_text, 64);
+        str_copy(dev_name + d * 64, tok_text, 64);
         dev_nf[d] = 0;
         dev_f0[d] = devf_count;
         fresh = true;
@@ -1220,16 +1225,16 @@ void parse_device() {
     while !tok_is("}") {
         if tok_kind != T_IDENT { die("the name of a register was expected"); }
         char fname_[64];
-        str_copy(@fname_, @tok_text, 64);
+        str_copy(@fname_, tok_text, 64);
         next();
         expect(":");
         if tok_kind != T_IDENT { die("u8, u16, u32 or u64 was expected"); }
         i64 size = 0;
-        if str_eq(@tok_text, "u8") { size = 1; }
-        else if str_eq(@tok_text, "u16") { size = 2; }
-        else if str_eq(@tok_text, "u32") { size = 4; }
-        else if str_eq(@tok_text, "u64") { size = 8; }
-        else { die_name("the size of a register is u8, u16, u32 or u64", @tok_text); }
+        if str_eq(tok_text, "u8") { size = 1; }
+        else if str_eq(tok_text, "u16") { size = 2; }
+        else if str_eq(tok_text, "u32") { size = 4; }
+        else if str_eq(tok_text, "u64") { size = 8; }
+        else { die_name("the size of a register is u8, u16, u32 or u64", tok_text); }
         next();
         expect("@");
         if tok_kind != T_NUM { die("the offset of the register (a number) was expected after @"); }
@@ -1241,7 +1246,7 @@ void parse_device() {
             fidx = devf_count;
             devf_count += 1;
             dev_nf[d] += 1;
-            str_copy(@devf_name + fidx * 64, @fname_, 64);
+            str_copy(devf_name + fidx * 64, @fname_, 64);
             devf_off[fidx] = off;
             devf_size[fidx] = size;
             devf_nb[fidx] = 0;
@@ -1252,7 +1257,7 @@ void parse_device() {
             while !tok_is("}") {
                 if tok_kind != T_IDENT { die("the name of a bit field was expected"); }
                 char bname[64];
-                str_copy(@bname, @tok_text, 64);
+                str_copy(@bname, tok_text, 64);
                 next();
                 expect(":");
                 if tok_kind != T_NUM { die("a bit number was expected"); }
@@ -1270,8 +1275,8 @@ void parse_device() {
                 if hi >= size * 8 { die("this bit is outside the register"); }
                 expect(";");
                 if fresh {
-                    if devb_count >= 128 { die("too many bit fields (128 at most)"); }
-                    str_copy(@devb_name + devb_count * 64, @bname, 64);
+                    if devb_count >= 128 * tbl_mult { die("too many bit fields (128 at most)"); }
+                    str_copy(devb_name + devb_count * 64, @bname, 64);
                     devb_hi[devb_count] = hi;
                     devb_lo[devb_count] = lo;
                     devb_count += 1;
@@ -1292,7 +1297,7 @@ void parse_device() {
 i64 dev_field(i64 d, char^ name) {
     i64 i = 0;
     while i < dev_nf[d] {
-        if str_eq(@devf_name + (dev_f0[d] + i) * 64, name) { return dev_f0[d] + i; }
+        if str_eq(devf_name + (dev_f0[d] + i) * 64, name) { return dev_f0[d] + i; }
         i += 1;
     }
     return 0 - 1;
@@ -1301,7 +1306,7 @@ i64 dev_field(i64 d, char^ name) {
 i64 dev_bitfield(i64 f, char^ name) {
     i64 i = 0;
     while i < devf_nb[f] {
-        if str_eq(@devb_name + (devf_b0[f] + i) * 64, name) { return devf_b0[f] + i; }
+        if str_eq(devb_name + (devf_b0[f] + i) * 64, name) { return devf_b0[f] + i; }
         i += 1;
     }
     return 0 - 1;
@@ -1309,9 +1314,9 @@ i64 dev_bitfield(i64 f, char^ name) {
 
 // the address of the register into x9
 void dev_addr(i64 d, i64 f) {
-    str_copy(@nk_line, "mov x9, ", 256);
-    append_int(@nk_line, dev_base[d] + devf_off[f]);
-    emit_line(@nk_line);
+    str_copy(nk_line, "mov x9, ", 256);
+    append_int(nk_line, dev_base[d] + devf_off[f]);
+    emit_line(nk_line);
 }
 
 // the load of the register at x9 into dst
@@ -1321,11 +1326,11 @@ void dev_load(i64 f, char^ dst) {
     if sz == 1 { mn = "ldrb"; }
     else if sz == 2 { mn = "ldrh"; }
     else if sz == 4 { mn = "ldrw"; }
-    str_copy(@nk_line, mn, 256);
-    append_text(@nk_line, " ");
-    append_text(@nk_line, dst);
-    append_text(@nk_line, ", [x9]");
-    emit_line(@nk_line);
+    str_copy(nk_line, mn, 256);
+    append_text(nk_line, " ");
+    append_text(nk_line, dst);
+    append_text(nk_line, ", [x9]");
+    emit_line(nk_line);
 }
 
 void dev_store(i64 f, char^ src) {
@@ -1334,24 +1339,24 @@ void dev_store(i64 f, char^ src) {
     if sz == 1 { mn = "strb"; }
     else if sz == 2 { mn = "strh"; }
     else if sz == 4 { mn = "strw"; }
-    str_copy(@nk_line, mn, 256);
-    append_text(@nk_line, " ");
-    append_text(@nk_line, src);
-    append_text(@nk_line, ", [x9]");
-    emit_line(@nk_line);
+    str_copy(nk_line, mn, 256);
+    append_text(nk_line, " ");
+    append_text(nk_line, src);
+    append_text(nk_line, ", [x9]");
+    emit_line(nk_line);
 }
 
 void dev_mov(char^ reg, i64 v) {
-    str_copy(@nk_line, "mov ", 256);
-    append_text(@nk_line, reg);
-    append_text(@nk_line, ", ");
+    str_copy(nk_line, "mov ", 256);
+    append_text(nk_line, reg);
+    append_text(nk_line, ", ");
     if v < 0 {
-        append_text(@nk_line, "-");
-        append_int(@nk_line, 0 - v);
+        append_text(nk_line, "-");
+        append_int(nk_line, 0 - v);
     } else {
-        append_int(@nk_line, v);
+        append_int(nk_line, v);
     }
-    emit_line(@nk_line);
+    emit_line(nk_line);
 }
 
 i64 dev_mask(i64 hi, i64 lo) {
@@ -1362,11 +1367,11 @@ i64 dev_mask(i64 hi, i64 lo) {
 
 // Device.reg  /  Device.reg.bit(n)  /  Device.reg.field   in an expression (the token is "." after the device name, which is in id_name)
 void gen_device_read() {
-    i64 d = find_device(@id_name);
+    i64 d = find_device(id_name);
     next();                                  // .
     if tok_kind != T_IDENT { die("the name of a register was expected after the device name"); }
-    i64 f = dev_field(d, @tok_text);
-    if f < 0 { die_name("this device has no such register", @tok_text); }
+    i64 f = dev_field(d, tok_text);
+    if f < 0 { die_name("this device has no such register", tok_text); }
     next();
     dev_addr(d, f);
     dev_load(f, "x0");
@@ -1376,7 +1381,7 @@ void gen_device_read() {
     if tok_is(".") {
         next();
         if tok_kind != T_IDENT { die("bit(n) or the name of a bit field was expected"); }
-        if str_eq(@tok_text, "bit") {
+        if str_eq(tok_text, "bit") {
             next();
             expect("(");
             if tok_kind != T_NUM { die("bit(n) takes a number"); }
@@ -1385,22 +1390,22 @@ void gen_device_read() {
             expect(")");
             if bn < 0 || bn >= devf_size[f] * 8 { die("this bit is outside the register"); }
             if bn > 0 {
-                str_copy(@nk_line, "lsr x0, x0, #", 256);
-                append_int(@nk_line, bn);
-                emit_line(@nk_line);
+                str_copy(nk_line, "lsr x0, x0, #", 256);
+                append_int(nk_line, bn);
+                emit_line(nk_line);
             }
             emit_line("mov x1, 1");
             emit_line("and x0, x0, x1");
             ex_ty = 1;                       // a bool
             return;
         }
-        i64 b = dev_bitfield(f, @tok_text);
-        if b < 0 { die_name("this register has no such bit field", @tok_text); }
+        i64 b = dev_bitfield(f, tok_text);
+        if b < 0 { die_name("this register has no such bit field", tok_text); }
         next();
         if devb_lo[b] > 0 {
-            str_copy(@nk_line, "lsr x0, x0, #", 256);
-            append_int(@nk_line, devb_lo[b]);
-            emit_line(@nk_line);
+            str_copy(nk_line, "lsr x0, x0, #", 256);
+            append_int(nk_line, devb_lo[b]);
+            emit_line(nk_line);
         }
         i64 mask = dev_mask(devb_hi[b], devb_lo[b]);
         if devb_hi[b] - devb_lo[b] + 1 < 64 {
@@ -1416,21 +1421,21 @@ void parse_device_assign(char^ dname) {
     i64 d = find_device(dname);
     next();                                  // .
     if tok_kind != T_IDENT { die("the name of a register was expected after the device name"); }
-    i64 f = dev_field(d, @tok_text);
-    if f < 0 { die_name("this device has no such register", @tok_text); }
+    i64 f = dev_field(d, tok_text);
+    if f < 0 { die_name("this device has no such register", tok_text); }
     next();
     i64 b = 0 - 1;
     if tok_is(".") {
         next();
         if tok_kind != T_IDENT { die("the name of a bit field was expected"); }
-        if str_eq(@tok_text, "bit") { die("a single bit is written with its name: declare it in the braces of the register, then Device.reg.name = 1;"); }
-        b = dev_bitfield(f, @tok_text);
-        if b < 0 { die_name("this register has no such bit field", @tok_text); }
+        if str_eq(tok_text, "bit") { die("a single bit is written with its name: declare it in the braces of the register, then Device.reg.name = 1;"); }
+        b = dev_bitfield(f, tok_text);
+        if b < 0 { die_name("this register has no such bit field", tok_text); }
         next();
     }
     if tok_kind != T_OP { die("= or an operator with = (|= &= += -=) was expected"); }
     char op[8];
-    str_copy(@op, @tok_text, 8);
+    str_copy(@op, tok_text, 8);
     next();
     parse_expr();                            // the value is in x0
     expect(";");
@@ -1444,12 +1449,12 @@ void parse_device_assign(char^ dname) {
         dev_mov("x2", mask);
         emit_line("and x0, x0, x2");
         if lo > 0 {
-            str_copy(@nk_line, "lsl x0, x0, #", 256);
-            append_int(@nk_line, lo);
-            emit_line(@nk_line);
-            str_copy(@nk_line, "lsl x2, x2, #", 256);
-            append_int(@nk_line, lo);
-            emit_line(@nk_line);
+            str_copy(nk_line, "lsl x0, x0, #", 256);
+            append_int(nk_line, lo);
+            emit_line(nk_line);
+            str_copy(nk_line, "lsl x2, x2, #", 256);
+            append_int(nk_line, lo);
+            emit_line(nk_line);
         }
         emit_line("mvn x2, x2");
         emit_line("and x1, x1, x2");
@@ -1526,8 +1531,8 @@ void parse_register_block() {
             if code_seen { die("in xN = value; must come before the instructions of the block"); }
             if in_n >= 8 { die("a register block has at most 8 'in' values"); }
             next();
-            i64 ir = nk_xnum(@tok_text);
-            if ir < 0 { die_name("in needs a register name (x0 .. x30)", @tok_text); }
+            i64 ir = nk_xnum(tok_text);
+            if ir < 0 { die_name("in needs a register name (x0 .. x30)", tok_text); }
             next();
             expect("=");
             parse_expr();
@@ -1541,12 +1546,12 @@ void parse_register_block() {
         if tok_is("out") && nk_xnum_next() {
             if out_n >= 8 { die("a register block has at most 8 'out' values"); }
             next();
-            i64 orr = nk_xnum(@tok_text);
-            if orr < 0 { die_name("out needs a register name (x0 .. x30)", @tok_text); }
+            i64 orr = nk_xnum(tok_text);
+            if orr < 0 { die_name("out needs a register name (x0 .. x30)", tok_text); }
             next();
             expect("=");
             if tok_kind != T_IDENT { die("out xN = name;  needs the name of a variable"); }
-            str_copy(@out_names + out_n * 64, @tok_text, 64);
+            str_copy(@out_names + out_n * 64, tok_text, 64);
             next();
             expect(";");
             out_regs[out_n] = orr;
@@ -1557,8 +1562,8 @@ void parse_register_block() {
         if tok_is("clobber") && nk_xnum_next() {
             next();
             while true {
-                i64 cr = nk_xnum(@tok_text);
-                if cr < 0 { die_name("clobber needs register names (x0 .. x30)", @tok_text); }
+                i64 cr = nk_xnum(tok_text);
+                if cr < 0 { die_name("clobber needs register names (x0 .. x30)", tok_text); }
                 listed = listed | (1 << cr);
                 next();
                 if tok_is(",") { next(); } else { break; }
@@ -1572,10 +1577,10 @@ void parse_register_block() {
             // the 'in' values: popped into their registers (the last one first)
             i64 q = in_n - 1;
             while q >= 0 {
-                str_copy(@nk_line, "ldr x", 256);
-                append_int(@nk_line, in_regs[q]);
-                append_text(@nk_line, ", [sp, #0]");
-                emit_line(@nk_line);
+                str_copy(nk_line, "ldr x", 256);
+                append_int(nk_line, in_regs[q]);
+                append_text(nk_line, ", [sp, #0]");
+                emit_line(nk_line);
                 emit_line("add sp, sp, #16");
                 q -= 1;
             }
@@ -1585,10 +1590,10 @@ void parse_register_block() {
     if !code_seen && in_n > 0 {
         i64 q2 = in_n - 1;
         while q2 >= 0 {
-            str_copy(@nk_line, "ldr x", 256);
-            append_int(@nk_line, in_regs[q2]);
-            append_text(@nk_line, ", [sp, #0]");
-            emit_line(@nk_line);
+            str_copy(nk_line, "ldr x", 256);
+            append_int(nk_line, in_regs[q2]);
+            append_text(nk_line, ", [sp, #0]");
+            emit_line(nk_line);
             emit_line("add sp, sp, #16");
             q2 -= 1;
         }
@@ -1600,9 +1605,9 @@ void parse_register_block() {
     while o < out_n {
         if !lookup_var(@out_names + o * 64) { die_name("unknown name in out", @out_names + o * 64); }
         if v_kind != 0 || v_elem >= 16 || size_of(v_elem) != 8 { die_name("out needs a variable of type int (or a pointer): not this", @out_names + o * 64); }
-        str_copy(@nk_line, "x", 256);
-        append_int(@nk_line, out_regs[o]);
-        ins_mem("str", @nk_line, base_of(v_local), v_off);
+        str_copy(nk_line, "x", 256);
+        append_int(nk_line, out_regs[o]);
+        ins_mem("str", nk_line, base_of(v_local), v_off);
         o += 1;
     }
     if clobber_given && pass_no >= 2 {
@@ -1638,10 +1643,10 @@ void parse_register_block() {
 // a register of normal code: only x18 and the reserved ones
 i64 nk_normal_reg() {
     if tok_kind != T_IDENT { die("a register name was expected after Reg::"); }
-    i64 r = nk_xnum(@tok_text);
-    if r < 0 { die_name("this is not a register (x18 or a reserved one)", @tok_text); }
+    i64 r = nk_xnum(tok_text);
+    if r < 0 { die_name("this is not a register (x18 or a reserved one)", tok_text); }
     if r != 18 && (reserve_mask & (1 << r)) == 0 {
-        die_name("normal code can read and write x18 and the registers named in #reserve only; use a register { } block for the others", @tok_text);
+        die_name("normal code can read and write x18 and the registers named in #reserve only; use a register { } block for the others", tok_text);
     }
     next();
     return r;
@@ -1651,9 +1656,9 @@ i64 nk_normal_reg() {
 void gen_reg_read() {
     next();                                  // ::
     i64 r = nk_normal_reg();
-    str_copy(@nk_line, "mov x0, x", 256);
-    append_int(@nk_line, r);
-    emit_line(@nk_line);
+    str_copy(nk_line, "mov x0, x", 256);
+    append_int(nk_line, r);
+    emit_line(nk_line);
     ex_w = 8;
     ex_ty = 0;
     rv_valid = 0;
@@ -1666,10 +1671,10 @@ void parse_reg_assign() {
     expect("=");
     parse_expr();
     expect(";");
-    str_copy(@nk_line, "mov x", 256);
-    append_int(@nk_line, r);
-    append_text(@nk_line, ", x0");
-    emit_line(@nk_line);
+    str_copy(nk_line, "mov x", 256);
+    append_int(nk_line, r);
+    append_text(nk_line, ", x0");
+    emit_line(nk_line);
 }
 
 // ---------------------------------------------------------------------------------------------- frame: a record of registers (context switch)
@@ -1678,15 +1683,15 @@ void parse_reg_assign() {
 //   Context::size           // the size in bytes, a number
 // save writes the registers of the list to the record; restore reads them back (sp is written with `mov sp, x17`: x17 is the scratch register).
 
-char frm_name[1024];             // 16 frames of 64 characters
-i64 frm_n[16];
-i64 frm_regs[640];               // 40 registers for each: 0 .. 30 = xN, 31 = sp, 100 + N = dN
+char^ frm_name;             // 16 frames of 64 characters
+i64^ frm_n;
+i64^ frm_regs;               // 40 registers for each: 0 .. 30 = xN, 31 = sp, 100 + N = dN
 i64 frm_count;
 
 i64 find_frame(char^ name) {
     i64 i = 0;
     while i < frm_count {
-        if str_eq(@frm_name + i * 64, name) { return i; }
+        if str_eq(frm_name + i * 64, name) { return i; }
         i += 1;
     }
     return 0 - 1;
@@ -1695,14 +1700,14 @@ i64 find_frame(char^ name) {
 void parse_frame() {
     next();                                  // frame
     if tok_kind != T_IDENT { die("a name for the frame was expected"); }
-    i64 f = find_frame(@tok_text);
+    i64 f = find_frame(tok_text);
     bool fresh = false;
     if pass_no == 1 {
-        if f >= 0 { die_name("this frame exists already", @tok_text); }
+        if f >= 0 { die_name("this frame exists already", tok_text); }
         if frm_count >= 16 { die("too many frames (16 at most)"); }
         f = frm_count;
         frm_count += 1;
-        str_copy(@frm_name + f * 64, @tok_text, 64);
+        str_copy(frm_name + f * 64, tok_text, 64);
         frm_n[f] = 0;
         fresh = true;
     }
@@ -1713,7 +1718,7 @@ void parse_frame() {
         i64 first = 0 - 1;
         i64 last = 0 - 1;
         i64 base = 0;
-        if str_eq(@tok_text, "sp") {
+        if str_eq(tok_text, "sp") {
             first = 31;
             last = 31;
             next();
@@ -1721,7 +1726,7 @@ void parse_frame() {
             i64 dn = 0;
             i64 di = 1;
             while tok_text[di] >= '0' && tok_text[di] <= '9' { dn = dn * 10 + (tok_text[di] - '0'); di += 1; }
-            if tok_text[di] != 0 || dn > 31 { die_name("this is not a register (d0 .. d31)", @tok_text); }
+            if tok_text[di] != 0 || dn > 31 { die_name("this is not a register (d0 .. d31)", tok_text); }
             first = 100 + dn;
             last = first;
             next();
@@ -1732,13 +1737,13 @@ void parse_frame() {
                 i64 dm = 0;
                 i64 dj = 1;
                 while tok_text[dj] >= '0' && tok_text[dj] <= '9' { dm = dm * 10 + (tok_text[dj] - '0'); dj += 1; }
-                if tok_text[dj] != 0 || dm > 31 || dm < dn { die_name("this is not a register after the first one (d0 .. d31)", @tok_text); }
+                if tok_text[dj] != 0 || dm > 31 || dm < dn { die_name("this is not a register after the first one (d0 .. d31)", tok_text); }
                 last = 100 + dm;
                 next();
             }
         } else {
-            first = nk_xnum(@tok_text);
-            if first < 0 { die_name("this is not a register (x0 .. x30, sp, d0 .. d31)", @tok_text); }
+            first = nk_xnum(tok_text);
+            if first < 0 { die_name("this is not a register (x0 .. x30, sp, d0 .. d31)", tok_text); }
             last = first;
             next();
             if tok_is(".") {
@@ -1766,12 +1771,12 @@ void parse_frame() {
 
 // Context::save(R) / Context::restore(R) : the token is the name of the frame
 void nk_frame_stmt() {
-    i64 f = find_frame(@tok_text);
+    i64 f = find_frame(tok_text);
     next();
     expect("::");
     if tok_kind != T_IDENT { die("save or restore was expected"); }
-    bool save = str_eq(@tok_text, "save");
-    if !save && !str_eq(@tok_text, "restore") { die_name("a frame has save(R) and restore(R)", @tok_text); }
+    bool save = str_eq(tok_text, "save");
+    if !save && !str_eq(tok_text, "restore") { die_name("a frame has save(R) and restore(R)", tok_text); }
     next();
     expect("(");
     i64 rb = nk_reg();
@@ -1792,16 +1797,16 @@ void nk_frame_stmt() {
         i64 off = i * 8;
         if r1 <= 30 && i + 1 < n && frm_regs[f * 40 + i + 1] <= 30 && off <= 496 {
             i64 r2 = frm_regs[f * 40 + i + 1];
-            if save { str_copy(@nk_line, "stp x", 256); } else { str_copy(@nk_line, "ldp x", 256); }
-            append_int(@nk_line, r1);
-            append_text(@nk_line, ", x");
-            append_int(@nk_line, r2);
-            append_text(@nk_line, ", [");
-            nk_add_reg(@nk_line, rb);
-            append_text(@nk_line, ", #");
-            append_int(@nk_line, off);
-            append_text(@nk_line, "]");
-            nk_emit(@nk_line);
+            if save { str_copy(nk_line, "stp x", 256); } else { str_copy(nk_line, "ldp x", 256); }
+            append_int(nk_line, r1);
+            append_text(nk_line, ", x");
+            append_int(nk_line, r2);
+            append_text(nk_line, ", [");
+            nk_add_reg(nk_line, rb);
+            append_text(nk_line, ", #");
+            append_int(nk_line, off);
+            append_text(nk_line, "]");
+            nk_emit(nk_line);
             i += 2;
         } else if r1 == 31 {
             if save {
@@ -1813,14 +1818,14 @@ void nk_frame_stmt() {
             }
             i += 1;
         } else if r1 >= 100 {
-            if save { str_copy(@nk_line, "str d", 256); } else { str_copy(@nk_line, "ldr d", 256); }
-            append_int(@nk_line, r1 - 100);
-            append_text(@nk_line, ", [");
-            nk_add_reg(@nk_line, rb);
-            append_text(@nk_line, ", #");
-            append_int(@nk_line, off);
-            append_text(@nk_line, "]");
-            nk_emit(@nk_line);
+            if save { str_copy(nk_line, "str d", 256); } else { str_copy(nk_line, "ldr d", 256); }
+            append_int(nk_line, r1 - 100);
+            append_text(nk_line, ", [");
+            nk_add_reg(nk_line, rb);
+            append_text(nk_line, ", #");
+            append_int(nk_line, off);
+            append_text(nk_line, "]");
+            nk_emit(nk_line);
             i += 1;
         } else {
             if save { nk_mem("str", r1, rb, off); } else { nk_mem("ldr", r1, rb, off); }
@@ -1831,10 +1836,10 @@ void nk_frame_stmt() {
 
 // Context::size in an expression
 bool gen_frame_size() {
-    i64 f = find_frame(@id_name);
+    i64 f = find_frame(id_name);
     if f < 0 { return false; }
     next();                                  // ::
-    if tok_kind != T_IDENT || !str_eq(@tok_text, "size") { die("a frame has save(R), restore(R) (in naked functions) and size"); }
+    if tok_kind != T_IDENT || !str_eq(tok_text, "size") { die("a frame has save(R), restore(R) (in naked functions) and size"); }
     next();
     if tok_is("(") {
         next();
@@ -1855,7 +1860,7 @@ bool gen_frame_size() {
 
 void parse_no_reorder() {
     next();                                  // @
-    if tok_kind != T_IDENT || !str_eq(@tok_text, "no_reorder") { die("@no_reorder { ... } was expected"); }
+    if tok_kind != T_IDENT || !str_eq(tok_text, "no_reorder") { die("@no_reorder { ... } was expected"); }
     next();
     if !tok_is("{") { die("@no_reorder needs a block { ... }"); }
     emit_line(";NB");
@@ -1863,3 +1868,33 @@ void parse_no_reorder() {
     emit_line(";NE");
 }
 
+
+// the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
+void tables_init_jc_low() {
+    sec_want = (char^)tbl_get((32) * 1);
+    nk_lname = (char^)tbl_get((2048) * 1);
+    nk_lnum = (i64^)tbl_get((32) * 8);
+    nk_ldef = (i64^)tbl_get((32) * 8);
+    nk_line = (char^)tbl_get((256) * 1);
+    abi_name = (char^)tbl_get((1024) * 1);
+    abi_num = (i64^)tbl_get((16) * 8);
+    abi_args = (i64^)tbl_get((128) * 8);
+    abi_nargs = (i64^)tbl_get((16) * 8);
+    abi_res = (i64^)tbl_get((16) * 8);
+    abi_via = (char^)tbl_get((1024) * 1);
+    dev_name = (char^)tbl_get((1024) * 1);
+    dev_base = (i64^)tbl_get((16) * 8);
+    dev_nf = (i64^)tbl_get((16) * 8);
+    dev_f0 = (i64^)tbl_get((16) * 8);
+    devf_name = (char^)tbl_get((8192) * 1);
+    devf_off = (i64^)tbl_get((128) * 8);
+    devf_size = (i64^)tbl_get((128) * 8);
+    devf_nb = (i64^)tbl_get((128) * 8);
+    devf_b0 = (i64^)tbl_get((128) * 8);
+    devb_name = (char^)tbl_get((8192) * 1);
+    devb_hi = (i64^)tbl_get((128) * 8);
+    devb_lo = (i64^)tbl_get((128) * 8);
+    frm_name = (char^)tbl_get((1024) * 1);
+    frm_n = (i64^)tbl_get((16) * 8);
+    frm_regs = (i64^)tbl_get((640) * 8);
+}

@@ -1,15 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Jex and Jexcmp">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="Jex and Jexcmp: a small systems language with a self-hosted compiler">
   <defs>
-    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1" y="2" fill="#000" opacity="0.35"/></pattern>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f172a"/>
+      <stop offset="0.55" stop-color="#1e1b4b"/>
+      <stop offset="1" stop-color="#0c4a6e"/>
+    </linearGradient>
+    <linearGradient id="word" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#67e8f9"/>
+      <stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.85" cy="0.1" r="0.7">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
   </defs>
-  <rect width="1200" height="320" fill="#050805"/>
-  <rect x="16" y="16" width="1168" height="288" fill="none" stroke="#1f7a30" stroke-width="3"/>
-  <g font-family="monospace" fill="#3cff5a">
-    <text x="56" y="66" font-size="22" fill="#2fbf47">JEXCMP 1.2   (C) C2K-STUDIO</text>
-    <text x="56" y="160" font-size="92" font-weight="bold">JEX &amp; JEXCMP</text>
-    <text x="56" y="214" font-size="28">A SMALL SYSTEMS LANGUAGE AND ITS SELF-HOSTED COMPILER</text>
-    <text x="56" y="252" font-size="22" fill="#2fbf47">BUILT ON A PHONE.  NO LLVM.  NO GCC.  NO LD.</text>
-    <text x="56" y="286" font-size="22">READY.<tspan>&#9608;</tspan></text>
+  <rect width="1200" height="360" rx="24" fill="url(#bg)"/>
+  <rect width="1200" height="360" rx="24" fill="url(#glow)"/>
+  <g font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif">
+    <text x="64" y="150" font-size="104" font-weight="800" fill="url(#word)">Jex</text>
+    <text x="64" y="206" font-size="32" font-weight="600" fill="#f1f5f9">A small systems language that talks straight to the CPU.</text>
+    <text x="64" y="246" font-size="22" fill="#cbd5e1">Its compiler, Jexcmp, is written in Jex and rebuilds itself, byte for byte.</text>
+    <g font-size="18" font-weight="600" fill="#e2e8f0">
+      <rect x="64" y="274" width="132" height="38" rx="19" fill="#ffffff" fill-opacity="0.10" stroke="#67e8f9" stroke-opacity="0.6"/>
+      <text x="130" y="299" text-anchor="middle">self-hosted</text>
+      <rect x="208" y="274" width="132" height="38" rx="19" fill="#ffffff" fill-opacity="0.10" stroke="#67e8f9" stroke-opacity="0.6"/>
+      <text x="274" y="299" text-anchor="middle">no LLVM</text>
+      <rect x="352" y="274" width="268" height="38" rx="19" fill="#ffffff" fill-opacity="0.10" stroke="#a78bfa" stroke-opacity="0.7"/>
+      <text x="486" y="299" text-anchor="middle">ARM64 · ARM32 · x86-64 · Windows</text>
+      <rect x="632" y="274" width="150" height="38" rx="19" fill="#ffffff" fill-opacity="0.10" stroke="#a78bfa" stroke-opacity="0.7"/>
+      <text x="707" y="299" text-anchor="middle">safe or raw</text>
+    </g>
   </g>
-  <rect width="1200" height="320" fill="url(#scan)"/>
+  <g transform="translate(820 70)">
+    <rect width="320" height="220" rx="14" fill="#020617" fill-opacity="0.78" stroke="#475569"/>
+    <circle cx="22" cy="22" r="6" fill="#f87171"/><circle cx="42" cy="22" r="6" fill="#fbbf24"/><circle cx="62" cy="22" r="6" fill="#4ade80"/>
+    <g font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="19">
+      <text x="24" y="70" fill="#94a3b8">// hello.jex</text>
+      <text x="24" y="104"><tspan fill="#c4b5fd">fnv</tspan><tspan fill="#f1f5f9"> main() {</tspan></text>
+      <text x="44" y="136"><tspan fill="#67e8f9">jout</tspan><tspan fill="#f1f5f9"> &lt;&lt; </tspan><tspan fill="#86efac">"hello"</tspan><tspan fill="#f1f5f9">;</tspan></text>
+      <text x="24" y="168" fill="#f1f5f9">}</text>
+      <text x="24" y="202" font-size="15" fill="#64748b">$ jexcmp hello.jex -o hello &amp;&amp; ./hello</text>
+    </g>
+  </g>
 </svg>

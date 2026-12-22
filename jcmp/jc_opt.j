@@ -8,31 +8,31 @@
 #define OP_MAXL 1024
 #define OP_MAXH 512
 
-i64 op_s1[IR_MAXB];              // the successors of a block (-1 = none)
-i64 op_s2[IR_MAXB];
-i64 op_phead[IR_MAXB];           // the predecessors: a list of edges, an edge e = 2 * (the block it comes from) + 0 or 1
-i64 op_enext[16384];
-i64 op_po[IR_MAXB];              // the number of a block in the post order (-1: the flow never gets there)
-i64 op_rpo[IR_MAXB];             // the blocks in reverse post order
+i64^ op_s1;              // the successors of a block (-1 = none)
+i64^ op_s2;
+i64^ op_phead;           // the predecessors: a list of edges, an edge e = 2 * (the block it comes from) + 0 or 1
+i64^ op_enext;
+i64^ op_po;              // the number of a block in the post order (-1: the flow never gets there)
+i64^ op_rpo;             // the blocks in reverse post order
 i64 op_nrpo;
-i64 op_idom[IR_MAXB];
-i64 op_mark[IR_MAXB];            // the loop that a block belongs to is marked with the stamp of the loop being looked at
+i64^ op_idom;
+i64^ op_mark;            // the loop that a block belongs to is marked with the stamp of the loop being looked at
 i64 op_stamp;
-i64 op_stack[IR_MAXB];
-i64 op_dfs_b[IR_MAXB];           // the stack of the depth first search: the block and which successor is next
-i64 op_dfs_k[IR_MAXB];
-i64 op_outer[IR_MAXB];           // the outermost loop (an index into op_lh) that a block is in, or -1
+i64^ op_stack;
+i64^ op_dfs_b;           // the stack of the depth first search: the block and which successor is next
+i64^ op_dfs_k;
+i64^ op_outer;           // the outermost loop (an index into op_lh) that a block is in, or -1
 
-i64 op_bsrc[4096];        // the back edges: from, to
-i64 op_bdst[4096];
+i64^ op_bsrc;        // the back edges: from, to
+i64^ op_bdst;
 i64 op_nback;
-i64 op_lh[OP_MAXL];              // the loops: the header, the size
-i64 op_lsize[OP_MAXL];
+i64^ op_lh;              // the loops: the header, the size
+i64^ op_lsize;
 i64 op_nloops;
 
-i64 op_hl[OP_MAXH];              // the hoisted constants: the loop, the value, the cell (k of the load)
-i64 op_hv[OP_MAXH];
-i64 op_hq[OP_MAXH];
+i64^ op_hl;              // the hoisted constants: the loop, the value, the cell (k of the load)
+i64^ op_hv;
+i64^ op_hq;
 i64 op_nh;
 
 i64 op_hoisted;                  // how many constants were moved out of loops (all functions; for -irstat)
@@ -379,16 +379,16 @@ void op_run() {
 // A "web" is the set of definitions of one machine register that are connected through their uses (what a renaming to virtual registers
 // needs). Only the registers x0..x30 / d0..d31 (vregs 1..63) are looked at; the temporaries (vregs from 64) live inside a block.
 
-i64 op_li[IR_MAXB];              // live-in registers of a block: bit v is the vreg v
-i64 op_lo[IR_MAXB];
-i64 op_exit[524288];             // the definition (an instruction number + 1, or 65536 + block * 64 + register + 1) that a register has at the end of a block, or 0
-i64 op_uf[589824];               // union-find over: the instructions (their results) and the live-in nodes
-i64 op_cur[64];
-i64 opn_a[IR_MAXI];             // the node (see op_exit) of the definition that reaches each operand: -1 not a machine register, -2 none reaches
-i64 opn_b[IR_MAXI];
-i64 opn_g[IR_MAXA];
-i64 ldef[IR_MAXB];
-i64 op_seen[589824];
+i64^ op_li;              // live-in registers of a block: bit v is the vreg v
+i64^ op_lo;
+i64^ op_exit;             // the definition (an instruction number + 1, or 65536 + block * 64 + register + 1) that a register has at the end of a block, or 0
+i64^ op_uf;               // union-find over: the instructions (their results) and the live-in nodes
+i64^ op_cur;
+i64^ opn_a;             // the node (see op_exit) of the definition that reaches each operand: -1 not a machine register, -2 none reaches
+i64^ opn_b;
+i64^ opn_g;
+i64^ ldef;
+i64^ op_seen;
 i64 op_fn_stamp;
 i64 op_tot_defs;
 i64 op_tot_webs;
@@ -473,7 +473,7 @@ void op_record(i64 i) {
 
 // liveness of the machine registers over the blocks, then the webs; returns the number of webs of the function
 // the live-in and live-out registers of the blocks only (op_li, op_lo), without the webs
-i64 lv_use[IR_MAXB];
+i64^ lv_use;
 void op_liveness() {
     op_graph();
     i64 b = 0;
@@ -660,27 +660,27 @@ i64 op_webs() {
 
 #define OP_MAXW 131072
 
-i64 w_reg[OP_MAXW];              // the register the web has now
-i64 w_start[OP_MAXW];
-i64 w_end[OP_MAXW];
-i64 w_fixed[OP_MAXW];
-i64 w_new[OP_MAXW];              // the register it gets (0 = not yet)
-i64 w_defi[OP_MAXW];             // the instruction of its first definition (the copy that may be removed), or -1
-i64 w_ndef[OP_MAXW];
-i64 w_bnext[OP_MAXW];
-i64 w_nextf[OP_MAXW];
+i64^ w_reg;              // the register the web has now
+i64^ w_start;
+i64^ w_end;
+i64^ w_fixed;
+i64^ w_new;              // the register it gets (0 = not yet)
+i64^ w_defi;             // the instruction of its first definition (the copy that may be removed), or -1
+i64^ w_ndef;
+i64^ w_bnext;
+i64^ w_nextf;
 i64 op_nw;
-i64 op_wmap[589824];
-i64 op_pos[IR_MAXI];
-i64 op_bpos0[IR_MAXB];           // the first / last position of a block
-i64 op_bpos1[IR_MAXB];
-i64 op_bhead[65540];
-i64 op_cumcall[65540];
-i64 op_reserved[64];
-i64 op_busy[64];
-i64 op_lastw[64];
-i64 op_fbusy[64];
-i64 op_fhead[64];
+i64^ op_wmap;
+i64^ op_pos;
+i64^ op_bpos0;           // the first / last position of a block
+i64^ op_bpos1;
+i64^ op_bhead;
+i64^ op_cumcall;
+i64^ op_reserved;
+i64^ op_busy;
+i64^ op_lastw;
+i64^ op_fbusy;
+i64^ op_fhead;
 i64 op_ra_changes;
 i64 op_ra_removed;
 i64 op_ra_webs;
@@ -954,11 +954,11 @@ bool op_ra_run() {
 // reads it), an operand that is a small constant becomes an immediate. Then, going backward over the liveness: an instruction without side
 // effect whose result nobody reads is removed.
 
-i64 cp_kind[IR_MAXV];            // 0 nothing known, 1 the vreg holds a constant, 2 it is a copy of cp_val
-i64 cp_val[IR_MAXV];
-i64 cp_stamp[IR_MAXV];
+i64^ cp_kind;            // 0 nothing known, 1 the vreg holds a constant, 2 it is a copy of cp_val
+i64^ cp_val;
+i64^ cp_stamp;
 i64 cp_cur;
-i64 cp_act[64];                  // the vregs that have a kind now (to be killed when their source is written)
+i64^ cp_act;                  // the vregs that have a kind now (to be killed when their source is written)
 i64 cp_nact;
 i64 op_clean_changes;
 
@@ -1018,8 +1018,8 @@ i64 cp_fbits(i64 dbits) {
     return fb[0] & 4294967295;
 }
 
-i64 cp_done[IR_MAXB];
-i64 cp_pc[IR_MAXB];
+i64^ cp_done;
+i64^ cp_pc;
 
 void op_prop_block(i64 b, i64 cont) {
     if cont == 0 {
@@ -1177,8 +1177,8 @@ bool op_pure(i64 op) {
         || (op >= IR_FADD && op <= IR_FSETCC) || op == IR_ADDR_GLOBAL || op == IR_ADDR_FUNC || op == IR_FCONST || (op >= IR_CLZ && op <= IR_POPCNT) || op == IR_FTRUNC || op == IR_FCEIL || (op >= IR_F32IN && op <= IR_F32TOI);
 }
 
-i64 op_tl[IR_MAXV];
-i64 op_tl_stamp[IR_MAXV];
+i64^ op_tl;
+i64^ op_tl_stamp;
 i64 op_tl_cur;
 
 // dead code: backward in each block with the live registers at its end (op_lo); the temporaries (vregs from 64) live inside a block
@@ -1299,32 +1299,32 @@ void op_clean_run() {
 // numbered by its version: every store makes a new version, so two loads of the same version are the same value.
 
 #define VN_MAX 60000
-i64 vn_k[VN_MAX];               // the kind (an opcode, or 1000 + something for the others)
-i64 vn_x[VN_MAX];
-i64 vn_y[VN_MAX];
-i64 vn_z[VN_MAX];
-i64 vn_def[VN_MAX];             // the instruction that made it first (in this block), or -1
-i64 vn_heavy[VN_MAX];
-i64 vn_cell[VN_MAX];            // the stack cell (k of the load) it was written to, or 0
-i64 vn_holder[VN_MAX];          // a register that held it last
-i64 vn_inv[VN_MAX];             // the value that F2BITS / BITS2F of this one gives back (0 = none)
-i64 vn_ab[VN_MAX];              // this value is (value vn_ab) + the number vn_ao (an address with an offset), vn_ab = -1: no
-i64 vn_ao[VN_MAX];
-i64 vn_al[VN_MAX];              // the value of a stored cell version is the value that was stored (-1 = none)
+i64^ vn_k;               // the kind (an opcode, or 1000 + something for the others)
+i64^ vn_x;
+i64^ vn_y;
+i64^ vn_z;
+i64^ vn_def;             // the instruction that made it first (in this block), or -1
+i64^ vn_heavy;
+i64^ vn_cell;            // the stack cell (k of the load) it was written to, or 0
+i64^ vn_holder;          // a register that held it last
+i64^ vn_inv;             // the value that F2BITS / BITS2F of this one gives back (0 = none)
+i64^ vn_ab;              // this value is (value vn_ab) + the number vn_ao (an address with an offset), vn_ab = -1: no
+i64^ vn_ao;
+i64^ vn_al;              // the value of a stored cell version is the value that was stored (-1 = none)
 i64 vn_n;
-i64 vn_ht[131072];
-i64 vn_hst[131072];
+i64^ vn_ht;
+i64^ vn_hst;
 i64 vn_hcur;
-i64 vr_vn[IR_MAXV];             // the value number of a register now
-i64 vr_st[IR_MAXV];
+i64^ vr_vn;             // the value number of a register now
+i64^ vr_st;
 i64 vr_cur;
-i64 vn_ins[IR_MAXI];            // after this instruction a store to this cell must be written
+i64^ vn_ins;            // after this instruction a store to this cell must be written
 i64 vn_pending;                 // the stores asked for in this walk: a block with stores is written again at the end of the arrays
-i64 op_plain[8192];             // 1: the frame slot (offset / 8) is a plain 8-byte value (from the hint line)
-i64 vn_ver[16384];              // the version of a frame slot: index (offset / 8) for offsets >= 0, 8192 + (-offset / 8) for stack cells
-i64 vn_ver_st[16384];
+i64^ op_plain;             // 1: the frame slot (offset / 8) is a plain 8-byte value (from the hint line)
+i64^ vn_ver;              // the version of a frame slot: index (offset / 8) for offsets >= 0, 8192 + (-offset / 8) for stack cells
+i64^ vn_ver_st;
 i64 vn_cell_cur;
-i64 vn_cellvn[16384];
+i64^ vn_cellvn;
 i64 vn_q;                       // the deepest stack cell now
 i64 vn_changes;
 i64 vn_mem;                     // the memory epoch: every store and every call makes a new one (a load of a global array is the same value inside one epoch)
@@ -1444,11 +1444,11 @@ i64 vn_reg(i64 r) {
 
 // the log of the registers that a region (one side of an if) writes, so that the facts of the code before the if can come back after it
 #define GV_LOG 4096
-i64 gv_lr[GV_LOG];
-i64 gv_lvn[GV_LOG];
-i64 gv_lst[GV_LOG];
-i64 gv_lv[GV_LOG];
-i64 gv_lh[GV_LOG];
+i64^ gv_lr;
+i64^ gv_lvn;
+i64^ gv_lst;
+i64^ gv_lv;
+i64^ gv_lh;
 i64 gv_ln;
 i64 gv_on;
 i64 gv_over;
@@ -1489,10 +1489,10 @@ bool vn_holds(i64 r, i64 v) {
 }
 
 // what is known about a value on the way into the block (from the branches that led here): value, condition, number, 1 = the condition holds
-i64 vf_vn[16];
-i64 vf_cc[16];
-i64 vf_imm[16];
-i64 vf_t[16];
+i64^ vf_vn;
+i64^ vf_cc;
+i64^ vf_imm;
+i64^ vf_t;
 i64 vf_n;
 i64 vn_folded;                  // branches that were decided
 
@@ -1858,18 +1858,18 @@ bool vn_emit(i64 b) {
     return true;
 }
 
-i64 vn_done[IR_MAXB];
-i64 vn_pc[IR_MAXB];             // the number of predecessors (that the flow can reach)
+i64^ vn_done;
+i64^ vn_pc;             // the number of predecessors (that the flow can reach)
 
 // ---------------------------------------------------------------------------------------------- constants of locals that are written once (-irdbg 70368744177664 = 1<<46 switches it off)
 // "int w = 512;" in the entry block, and no other store to the slot anywhere: every load of the slot is the number (the loop passes then see
 // `y * 512`, a shift, and constant offsets). The slot must be a plain one (nobody takes its address).
-i64 sk_cnt[8192];
-i64 sk_val[8192];
-i64 sk_idx[8192];
-i64 sk_has[8192];
-i64 sk_known[IR_MAXV];
-i64 sk_kv[IR_MAXV];
+i64^ sk_cnt;
+i64^ sk_val;
+i64^ sk_idx;
+i64^ sk_has;
+i64^ sk_known;
+i64^ sk_kv;
 i64 sk_changes;
 
 void op_slotconst() {
@@ -2044,7 +2044,7 @@ void op_walk(i64 kind) {
             ib += 1;
         }
     }
-    if nc_dbg == 1 { write_err("  vn of "); write_err(@ir_fname); write_err(" neg_open "); write_err_int(vn_neg_open); write_err(" plain16 "); write_err_int(op_plain[2]); write_err(" plain24 "); write_err_int(op_plain[3]); write_err(" hint "); write_err(@lf_hint_text); write_err("\n"); }
+    if nc_dbg == 1 { write_err("  vn of "); write_err(ir_fname); write_err(" neg_open "); write_err_int(vn_neg_open); write_err(" plain16 "); write_err_int(op_plain[2]); write_err(" plain24 "); write_err_int(op_plain[3]); write_err(" hint "); write_err(lf_hint_text); write_err("\n"); }
     vn_q = op_maxq();
     i64 b = 0;
     i64 nb0 = ir_nb;
@@ -2140,7 +2140,7 @@ void op_walk(i64 kind) {
     if kind == 0 {
         b = 0;
         while b < nb0 {
-            if op_po[b] >= 0 && !vn_emit(b) { write_err("jexcmp: internal error in the optimiser (no room for the stores of "); write_err(@ir_fname); write_err("); compile with -noir and report it\n"); cos_exit(1); }
+            if op_po[b] >= 0 && !vn_emit(b) { write_err("jexcmp: internal error in the optimiser (no room for the stores of "); write_err(ir_fname); write_err("); compile with -noir and report it\n"); cos_exit(1); }
             b += 1;
         }
     }
@@ -2286,7 +2286,7 @@ void op_bits_run() {
 // A slot is a double slot when every store puts in the result of an f2bits (or a constant, or a load of another double slot) that
 // is read by nothing but such stores and bits2f, and every load is read by nothing but such stores and bits2f. Then the loads
 // and the stores work on double registers: `ldr d, [slot]`, `str d, [slot]`.
-i64 fs_cand[8192];
+i64^ fs_cand;
 i64 fs_changes;
 
 i64 fs_slot_of(i64 i) {
@@ -2676,10 +2676,10 @@ void op_thread() {
 // the front end and the inlining cut the code into such chains (a call, a check, the end of a statement). The passes that work inside a
 // block (the stack cells, the vectors, the constants of cells, later the promotion of cells) then see the whole chain. The instructions of
 // the chain are copied to a new place at the end of the arrays (the blocks are ranges); the blocks that were taken in stay but nobody reaches them.
-i64 mg_pc[IR_MAXB];
-i64 mg_pin[IR_MAXB];
-i64 mg_gone[IR_MAXB];
-i64 mg_chain[IR_MAXB];
+i64^ mg_pc;
+i64^ mg_pin;
+i64^ mg_gone;
+i64^ mg_chain;
 i64 mg_changes;
 
 void op_merge_blocks() {
@@ -2787,16 +2787,16 @@ void op_merge_blocks() {
 // stays a double: the cell is held in a double register, the load gives `f2bits` of it and the `bits2f` after it is a copy again.
 // The knowledge ends at a call (the registers are not kept over it) and at the end of the block. Only cells that the passes treat as plain.
 #define CP_N 12
-i64 cp_off[CP_N];
-i64 cp_reg[CP_N];
-i64 cp_cls[CP_N];
+i64^ cp_off;
+i64^ cp_reg;
+i64^ cp_cls;
 i64 cp_n;
-i64 cp_fv[64];                   // d = f2bits F is known for the whole number register d: F (0: not known)
-i64 cp_ll_off[64];
-i64 cp_ll_pos[64];
+i64^ cp_fv;                   // d = f2bits F is known for the whole number register d: F (0: not known)
+i64^ cp_ll_off;
+i64^ cp_ll_pos;
 i64 cp_nll;
-i64 cp_pool_i[10];
-i64 cp_pool_f[13];
+i64^ cp_pool_i;
+i64^ cp_pool_f;
 i64 cp_changes;
 i64 cp_blocks;
 
@@ -3070,7 +3070,7 @@ void op_cell_promote() {
                 }
                 if cp_changes != before {
                     cp_blocks += 1;
-                    if (ir_opt & 4194304) != 0 { write_err("promoted block "); write_err_int(cp_blocks); write_err(" of "); write_err(@ir_fname); write_err(" B"); write_err_int(b); write_err("\n"); }
+                    if (ir_opt & 4194304) != 0 { write_err("promoted block "); write_err_int(cp_blocks); write_err(" of "); write_err(ir_fname); write_err(" B"); write_err_int(b); write_err("\n"); }
                     ir_bs[b] = start;
                     ir_be[b] = ir_n;
                 } else {
@@ -3085,9 +3085,9 @@ void op_cell_promote() {
 // ---------------------------------------------------------------------------------------------- vectors written and read again
 // A 16-byte store and a 16-byte load of the same place (the same base vreg and number) in one block, with no other store, call or
 // change of the base in between: the load is a copy of the stored vector. (The store stays: another pass may find it dead.)
-i64 vf_a[8];
-i64 vf_k[8];
-i64 vf_v[8];
+i64^ vf_a;
+i64^ vf_k;
+i64^ vf_v;
 i64 vf_n;
 i64 vf_changes;
 
@@ -3235,7 +3235,7 @@ i64 ci_changes;
 // the size in bytes of the copy made by the call i, or -1 if it is not a small copy of known size
 i64 ci_size(i64 b, i64 i) {
     if ir_op[i] != IR_CALL { return 0 - 1; }
-    if !str_eq(@ir_name + ir_k[i] * 64, "j2k_copy") && !str_eq(@ir_name + ir_k[i] * 64, "j2k_copy16") { return 0 - 1; }
+    if !str_eq(ir_name + ir_k[i] * 64, "j2k_copy") && !str_eq(ir_name + ir_k[i] * 64, "j2k_copy16") { return 0 - 1; }
     i64 j = i - 1;
     while j >= ir_bs[b] {
         if ir_d[j] == 3 {
@@ -3269,7 +3269,7 @@ void op_copy_inline() {
                     i64 sz2 = ci_size(b, i);
                     if sz2 > 0 {
                         i64 off = 0;
-                        bool as_vec = sz2 == 16 && str_eq(@ir_name + ir_k[i] * 64, "j2k_copy16");
+                        bool as_vec = sz2 == 16 && str_eq(ir_name + ir_k[i] * 64, "j2k_copy16");
                         if as_vec {
                             // a simd value: one 16-byte load and store
                             i64 tq = ir_vreg(2);
@@ -3323,20 +3323,20 @@ void op_copy_inline() {
 #define IS_MAXV 60000
 #define IS_MAXN 4096
 
-char is_fname[65536];            // 64 characters each
-i64 is_i0[IS_MAXF];              // the first instruction in the store
-i64 is_ni[IS_MAXF];
-i64 is_b0[IS_MAXF];
-i64 is_nb[IS_MAXF];
-i64 is_a0[IS_MAXF];
-i64 is_n0[IS_MAXF];              // its names (64 characters each in is_names)
-i64 is_frame[IS_MAXF];
-i64 is_h0[IS_MAXF];              // its hint line in is_hint
-i64 is_hn[IS_MAXF];
-i64 is_nv[IS_MAXF];              // how many vregs it uses (the classes of those from 64 are in is_vc from is_v0)
-i64 is_v0[IS_MAXF];
-i64 is_recursive[IS_MAXF];
-i64 is_size[IS_MAXF];                 // instructions that do something
+char^ is_fname;            // 64 characters each
+i64^ is_i0;              // the first instruction in the store
+i64^ is_ni;
+i64^ is_b0;
+i64^ is_nb;
+i64^ is_a0;
+i64^ is_n0;              // its names (64 characters each in is_names)
+i64^ is_frame;
+i64^ is_h0;              // its hint line in is_hint
+i64^ is_hn;
+i64^ is_nv;              // how many vregs it uses (the classes of those from 64 are in is_vc from is_v0)
+i64^ is_v0;
+i64^ is_recursive;
+i64^ is_size;                 // instructions that do something
 i64 is_count;
 i64 is_ti;
 i64 is_tb;
@@ -3345,29 +3345,29 @@ i64 is_tn;
 i64 is_th;
 i64 is_tv;
 
-i64 is_op[IS_MAXI];
-i64 is_d[IS_MAXI];
-i64 is_a[IS_MAXI];
-i64 is_b[IS_MAXI];
-i64 is_bi[IS_MAXI];
-i64 is_k[IS_MAXI];
-i64 is_w[IS_MAXI];
-i64 is_t1[IS_MAXI];
-i64 is_t2[IS_MAXI];
-i64 is_as[IS_MAXI];
-i64 is_ac[IS_MAXI];
-i64 is_args[IS_MAXA];
-i64 is_bs[IS_MAXB];
-i64 is_be[IS_MAXB];
-char is_names[262144];
-char is_hint[65536];
-i64 is_vc[IS_MAXV];
+i64^ is_op;
+i64^ is_d;
+i64^ is_a;
+i64^ is_b;
+i64^ is_bi;
+i64^ is_k;
+i64^ is_w;
+i64^ is_t1;
+i64^ is_t2;
+i64^ is_as;
+i64^ is_ac;
+i64^ is_args;
+i64^ is_bs;
+i64^ is_be;
+char^ is_names;
+char^ is_hint;
+i64^ is_vc;
 
 i64 inl_done;                    // how many calls were replaced by their bodies (all functions)
 i64 inl_maxsize = 60;
 i64 inl_tiny = 30;               // a callee this small is inlined everywhere, a bigger one only inside loops            // the biggest callee (instructions that do something)
 
-i64 is_ht[4096];                 // the kept functions by name: the index + 1 (open addressing); is_ht_n says how many are in it
+i64^ is_ht;                 // the kept functions by name: the index + 1 (open addressing); is_ht_n says how many are in it
 i64 is_ht_n;
 
 i64 is_hash(char^ name) {
@@ -3390,7 +3390,7 @@ i64 is_find(char^ name) {
         }
         i64 f0 = 0;
         while f0 < is_count {
-            i64 h0 = is_hash(@is_fname + f0 * 64);
+            i64 h0 = is_hash(is_fname + f0 * 64);
             while is_ht[h0] != 0 { h0 = (h0 + 1) & 4095; }
             is_ht[h0] = f0 + 1;
             f0 += 1;
@@ -3400,7 +3400,7 @@ i64 is_find(char^ name) {
     i64 h = is_hash(name);
     while is_ht[h] != 0 {
         i64 f = is_ht[h] - 1;
-        if str_eq(@is_fname + f * 64, name) { return f; }
+        if str_eq(is_fname + f * 64, name) { return f; }
         h = (h + 1) & 4095;
     }
     return 0 - 1;
@@ -3438,13 +3438,13 @@ void is_save(char^ name) {
             }
             if ir_a[i] == 30 && !((o5 == IR_LOAD || o5 == IR_STORE) || (o5 == IR_ADD && ir_bi[i] == 1)) { return; }
             if ir_uses_b(o5) && ir_bi[i] == 0 && ir_b[i] == 30 { return; }
-            if ir_op[i] == IR_CALL && str_eq(@ir_name + ir_k[i] * 64, name) { rec = 1; }
+            if ir_op[i] == IR_CALL && str_eq(ir_name + ir_k[i] * 64, name) { rec = 1; }
             i += 1;
         }
         b += 1;
     }
     i64 f = is_count;
-    str_copy(@is_fname + f * 64, name, 64);
+    str_copy(is_fname + f * 64, name, 64);
     is_i0[f] = is_ti;
     is_b0[f] = is_tb;
     is_a0[f] = is_ta;
@@ -3486,7 +3486,7 @@ void is_save(char^ name) {
     is_tb += ir_nb;
     i64 n = 0;
     while n < ir_nnames {
-        str_copy(@is_names + (is_tn + n) * 64, @ir_name + n * 64, 64);
+        str_copy(is_names + (is_tn + n) * 64, ir_name + n * 64, 64);
         n += 1;
     }
     is_tn += ir_nnames;
@@ -3514,7 +3514,7 @@ i64 in_put(i64 op, i64 d, i64 a, i64 b, i64 bi, i64 k, i64 w, i64 t1, i64 t2) {
     return j;
 }
 
-i64 in_map[IS_MAXV];
+i64^ in_map;
 
 i64 in_v(i64 v) {
     if v >= 64 { return in_map[v]; }
@@ -3633,7 +3633,7 @@ bool in_inline(i64 b, i64 c, i64 f) {
             if op == IR_JMP || op == IR_BR || op == IR_FBR { t1 = t1 + base; }
             if op == IR_BR || op == IR_FBR { t2 = t2 + base; }
             if op == IR_CALL || op == IR_ADDR_FUNC {
-                k = ir_name_index(@is_names + (is_n0[f] + k) * 64);          // the address of a function names it too (an inlined callee that uses `op = add`)
+                k = ir_name_index(is_names + (is_n0[f] + k) * 64);          // the address of a function names it too (an inlined callee that uses `op = add`)
             }
             i64 j2 = in_put(op, in_v(d), in_v(a), bb, is_bi[ci], k, is_w[ci], t1, t2);
             if is_ac[ci] > 0 {
@@ -3675,7 +3675,7 @@ bool in_inline(i64 b, i64 c, i64 f) {
     return true;
 }
 
-i64 inl_inloop[IR_MAXB];
+i64^ inl_inloop;
 
 // the blocks that are in a loop of the function now
 void inl_find_loops() {
@@ -3733,7 +3733,7 @@ void op_inline(char^ self) {
     while b0 < ir_nb && !any {
         i64 i0 = ir_bs[b0];
         while i0 < ir_be[b0] && !any {
-            if ir_op[i0] == IR_CALL && is_find(@ir_name + ir_k[i0] * 64) >= 0 { any = true; }
+            if ir_op[i0] == IR_CALL && is_find(ir_name + ir_k[i0] * 64) >= 0 { any = true; }
             i0 += 1;
         }
         b0 += 1;
@@ -3749,8 +3749,8 @@ void op_inline(char^ self) {
             i64 i = ir_bs[b];
             while i < ir_be[b] && !again {
                 if ir_op[i] == IR_CALL && ir_n < 2500 {
-                    i64 f = is_find(@ir_name + ir_k[i] * 64);
-                    if f >= 0 && is_recursive[f] == 0 && !str_eq(@is_fname + f * 64, self) && (is_size[f] <= inl_tiny || (inl_inloop[b] == 1 && is_size[f] <= inl_maxsize)) {
+                    i64 f = is_find(ir_name + ir_k[i] * 64);
+                    if f >= 0 && is_recursive[f] == 0 && !str_eq(is_fname + f * 64, self) && (is_size[f] <= inl_tiny || (inl_inloop[b] == 1 && is_size[f] <= inl_maxsize)) {
                         i64 nb_before = ir_nb;
                         bool inloop = inl_inloop[b] == 1;
                         if in_inline(b, i, f) {
@@ -3778,24 +3778,24 @@ void op_inline(char^ self) {
 // comes from instructions that are pure and from registers that the loop does not write is made once, in a block in front of the loop:
 // the address of b[i] in the loop over j is the same in every turn. The chain of scratch registers that leads to it (x0, x1, ...) moves
 // with it and gets registers of its own (temporaries). A chain whose scratch values are read by anything else stays.
-i64 lc_D[64];                   // how many instructions of the loop write the register (a call writes all the registers it clobbers)
-i64 lc_in[IR_MAXB];
-i64 lc_taken[IR_MAXI];
-i64 lc_mem[64];                 // the instructions of the slice being built
+i64^ lc_D;                   // how many instructions of the loop write the register (a call writes all the registers it clobbers)
+i64^ lc_in;
+i64^ lc_taken;
+i64^ lc_mem;                 // the instructions of the slice being built
 i64 lc_nm;
-i64 lc_hl[2048];                // the instructions to move in order, the slices one after the other; -1 ends a slice
+i64^ lc_hl;                // the instructions to move in order, the slices one after the other; -1 ends a slice
 i64 lc_nh;
-i64 lc_from[64];
-i64 lc_to[64];
+i64^ lc_from;
+i64^ lc_to;
 i64 lc_nmap;
 i64 lc_keep;                    // the instruction that makes the value the root store writes and that something else in the loop reads too: it becomes a load of the cell
-i64 lc_kl[256];
-i64 lc_kk[256];
+i64^ lc_kl;
+i64^ lc_kk;
 i64 lc_nkl;
 i64 lc_live;                    // the registers live at the entrance of the loop (the moved code may not write them)
 i64 lc_moved;                   // how many instructions were moved (for the statistics)
-i64 lc_nst[16384];              // the stores to each plain frame slot (index offset / 8) and stack cell (8192 + (-offset) / 8) in the loop
-i64 lc_ldo[16384];              // 1: a load of the slot outside the loop
+i64^ lc_nst;              // the stores to each plain frame slot (index offset / 8) and stack cell (8192 + (-offset) / 8) in the loop
+i64^ lc_ldo;              // 1: a load of the slot outside the loop
 i64 lc_rootb;                   // the block and the index of the store that is the root (for the check of the loads)
 i64 lc_rooti;
 i64 lc_rootslot;
@@ -3936,20 +3936,20 @@ bool lc_slice(i64 b, i64 root) {
 }
 
 // the instructions that were moved out of the loop (written into the new block at the end)
-i64 lc_bop[1024];
-i64 lc_bd[1024];
-i64 lc_ba[1024];
-i64 lc_bb[1024];
-i64 lc_bbi[1024];
-i64 lc_bk[1024];
-i64 lc_bw[1024];
+i64^ lc_bop;
+i64^ lc_bd;
+i64^ lc_ba;
+i64^ lc_bb;
+i64^ lc_bbi;
+i64^ lc_bk;
+i64^ lc_bw;
 i64 lc_nb2;
 i64 lc_q;                       // the deepest stack cell used (a new cell is 8 deeper)
-i64 lc_tl[16384];               // the cells and slots that the function touches (each once)
+i64^ lc_tl;               // the cells and slots that the function touches (each once)
 i64 lc_ntl;
-i64 lc_tmark[16384];
+i64^ lc_tmark;
 i64 lc_tstamp;
-i64 lc_tot[16384];              // the loads of each slot / cell in the whole function that do not follow a store of the cell in their own block (stack cells) or any load (slots)
+i64^ lc_tot;              // the loads of each slot / cell in the whole function that do not follow a store of the cell in their own block (stack cells) or any load (slots)
 
 // the loads of the whole function (once, and again after a loop was changed)
 void lc_prep() {
@@ -4334,7 +4334,7 @@ void op_licm_run() {
 }
 
 // ---------------------------------------------------------------------------------------------- stores to stack cells that nobody reads
-i64 dc_read[16384];
+i64^ dc_read;
 i64 dc_changes;
 
 void op_dead_cells() {
@@ -4401,11 +4401,11 @@ void op_dead_cells() {
 // frame object, the address computation is dead then and the object may become plain words (op_sroa).
 
 #define DT_MAXC 60
-i64 dt_cell[DT_MAXC];
+i64^ dt_cell;
 i64 dt_n;
-i64 dt_use[IR_MAXB];
-i64 dt_def[IR_MAXB];
-i64 dt_in[IR_MAXB];
+i64^ dt_use;
+i64^ dt_def;
+i64^ dt_in;
 i64 dt_changes;
 
 i64 dt_index(i64 k) {
@@ -4533,8 +4533,8 @@ void op_dead_temps() {
 
 i64 cf_changes;
 
-i64 cf_loads[8192];             // the loads of each plain frame slot in the function
-i64 cf_nloads[8192];            // the loads of each cell below the frame base (the temporaries): index (0 - offset) / 8; +2 for another width
+i64^ cf_loads;             // the loads of each plain frame slot in the function
+i64^ cf_nloads;            // the loads of each cell below the frame base (the temporaries): index (0 - offset) / 8; +2 for another width
 i64 cf_vesc;                    // 1: the frame base is used as a value (an address of the frame is taken): no cell can be said to be private
 
 void op_cell_fwd() {
@@ -4680,11 +4680,11 @@ void op_cell_fwd() {
 // the same block, in a block that comes before every load of the slot: each load is the number itself. The loop bounds and the factors
 // of the products then fold (`n * n`, `cmp i, 200`), and the register pass has fewer variables to keep.
 
-i64 cc_cnt[8192];
-i64 cc_blk[8192];
-i64 cc_pos[8192];
-i64 cc_val[8192];
-i64 cc_const[8192];
+i64^ cc_cnt;
+i64^ cc_blk;
+i64^ cc_pos;
+i64^ cc_val;
+i64^ cc_const;
 i64 cc_changes;
 
 // the instruction that defines the register r last before the instruction `from` of block b, looking back through blocks that have one way in
@@ -4789,11 +4789,11 @@ void op_const_cells() {
 // argument, ...) is not touched. Frame objects that are only accessed by whole 8-byte words after that are written to the hint line as plain
 // slots, so the passes that know the plain slots (value numbering, dead stores) and the register pass treat each word as a variable.
 
-i64 fa_reg[IR_MAXV];
-i64 fa_st[IR_MAXV];
+i64^ fa_reg;
+i64^ fa_st;
 i64 fa_cur;
-i64 fa_cell[16384];
-i64 fa_cst[16384];
+i64^ fa_cell;
+i64^ fa_cst;
 i64 fa_changes;
 
 i64 fa_get(i64 r) {
@@ -4861,10 +4861,10 @@ void fa_block(i64 b, i64 cont) {
 }
 
 // the objects of the frame from the hint line
-i64 ob_off[2048];
-i64 ob_size[2048];
-i64 ob_flag[2048];
-i64 ob_esc[2048];
+i64^ ob_off;
+i64^ ob_size;
+i64^ ob_flag;
+i64^ ob_esc;
 i64 ob_n;
 
 void fa_objects() {
@@ -4939,7 +4939,7 @@ void op_sroa_finish() {
         }
         b += 1;
     }
-    if (ir_opt & 262144) != 0 { write_err("function "); write_err(@ir_fname); if all_esc { write_err(" (all objects reached)"); } write_err("\n"); }
+    if (ir_opt & 262144) != 0 { write_err("function "); write_err(ir_fname); if all_esc { write_err(" (all objects reached)"); } write_err("\n"); }
     if all_esc {
         i64 jj = 0;
         while jj < ob_n {
@@ -5008,14 +5008,14 @@ void op_sroa_finish() {
 // cleanup record that frees the array at the end: the record is read by the code that unwinds, nothing else can write through it) can be changed only by
 // a store that names it. So a check is redundant when every way in to it has passed the same check and no store to the slot lies between: the branch
 // becomes a jump and the call of __Arr__nullerr is dead. (A data flow over the blocks: the set of slots known not to be null, joined by AND.)
-i64 nc_off[64];                  // the offsets of the slots that are checked
-i64 nc_addr[64];                 // how many times the address of the slot is used for anything but the cleanup record
+i64^ nc_off;                  // the offsets of the slots that are checked
+i64^ nc_addr;                 // how many times the address of the slot is used for anything but the cleanup record
 i64 nc_n;
-i64 nc_in[IR_MAXB];
-i64 nc_out[IR_MAXB];
-i64 nc_slot[IR_MAXB];            // the number of the slot that the block ends by checking, or -1
-i64 nc_ok[IR_MAXB];              // the block where the check passes to
-i64 nc_panic[IR_MAXB];           // 1: the block calls __Arr__nullerr (it never comes back)
+i64^ nc_in;
+i64^ nc_out;
+i64^ nc_slot;            // the number of the slot that the block ends by checking, or -1
+i64^ nc_ok;              // the block where the check passes to
+i64^ nc_panic;           // 1: the block calls __Arr__nullerr (it never comes back)
 i64 nc_changes;
 
 i64 nc_index(i64 off) {
@@ -5090,7 +5090,7 @@ void nc_make_plain(i64 off) {
 
 void op_nullchk() {
     nc_changes = 0;
-    if nc_dbg == 1 { write_err("== nullchk of "); write_err(@ir_fname); write_err(" blocks "); write_err_int(ir_nb); write_err("\n"); }
+    if nc_dbg == 1 { write_err("== nullchk of "); write_err(ir_fname); write_err(" blocks "); write_err_int(ir_nb); write_err("\n"); }
     op_graph();
     nc_n = 0;
     i64 b = 0;
@@ -5106,7 +5106,7 @@ void op_nullchk() {
         if op_po[b] >= 0 && ir_be[b] > ir_bs[b] {
             i64 i0 = ir_bs[b];
             while i0 < ir_be[b] {
-                if ir_op[i0] == IR_CALL && (str_eq(@ir_name + ir_k[i0] * 64, "__Arr__nullerr") || str_eq(@ir_name + ir_k[i0] * 64, "__panic")) { nc_panic[b] = 1; }
+                if ir_op[i0] == IR_CALL && (str_eq(ir_name + ir_k[i0] * 64, "__Arr__nullerr") || str_eq(ir_name + ir_k[i0] * 64, "__panic")) { nc_panic[b] = 1; }
                 i0 += 1;
             }
         }
@@ -5146,7 +5146,7 @@ void op_nullchk() {
         }
         b += 1;
     }
-    if nc_dbg == 1 { write_err("nullchk: "); write_err(@ir_fname); write_err(" slots "); write_err_int(nc_n); write_err("\n"); }
+    if nc_dbg == 1 { write_err("nullchk: "); write_err(ir_fname); write_err(" slots "); write_err_int(nc_n); write_err("\n"); }
     if nc_n == 0 { return; }
     // 2. the slots whose address is used for something else than the cleanup record may be changed by anyone: not tracked
     b = 0;
@@ -5241,7 +5241,7 @@ void op_nullchk() {
                     if ir_bi[i] == 0 && ir_w[i] == 8 && ir_b[i] >= 1 {
                         i64 jm = i - 1;
                         while jm >= ir_bs[b] && (ir_op[jm] == IR_NOP || ir_d[jm] != ir_b[i]) { jm -= 1; }
-                        if jm >= ir_bs[b] && ir_op[jm] == IR_CALL && str_eq(@ir_name + ir_k[jm] * 64, "__Arr__make") { made = true; }
+                        if jm >= ir_bs[b] && ir_op[jm] == IR_CALL && str_eq(ir_name + ir_k[jm] * 64, "__Arr__make") { made = true; }
                     }
                     i64 q5 = 0;
                     while q5 < nc_n {
@@ -5370,14 +5370,14 @@ void nr_run() {
 #define RN_NS 96                 // the tracked slots (RN_NT) and the registers v1 .. v63
 #define RN_MAXB 2048
 
-i64 rn_out[196608];              // [block * RN_NS + t]: the bounds of the tracked slots and of the registers at the end of the block
-i64 rn_cs[RN_NS];                // the bounds in the block being scanned
-i64 rn_ent[64];                  // the bounds of the registers when the block began
-i64 rn_lr[IR_MAXV];              // the bound of a vreg inside the block (valid when rn_ls is the stamp of the block)
-i64 rn_ls[IR_MAXV];
+i64^ rn_out;              // [block * RN_NS + t]: the bounds of the tracked slots and of the registers at the end of the block
+i64^ rn_cs;                // the bounds in the block being scanned
+i64^ rn_ent;                  // the bounds of the registers when the block began
+i64^ rn_lr;              // the bound of a vreg inside the block (valid when rn_ls is the stamp of the block)
+i64^ rn_ls;
 i64 rn_stamp;
-i64 rn_ir[IR_MAXI];              // the bound of the result of each instruction (set when the block is scanned)
-i64 rn_id[16384];                // slot (vn_slot) -> index t, or -1
+i64^ rn_ir;              // the bound of the result of each instruction (set when the block is scanned)
+i64^ rn_id;                // slot (vn_slot) -> index t, or -1
 i64 rn_nt;
 i64 rn_leak;
 i64 rn_changes;
@@ -5821,20 +5821,20 @@ void op_range_run() {
 // description is kept for the vectoriser (V3); `-irdbg 134217728` prints it.
 
 #define CL_MAX 64
-i64 cl_head[CL_MAX];             // the header block
-i64 cl_slot[CL_MAX];             // the slot index (vn_slot) of the counter
-i64 cl_step[CL_MAX];
-i64 cl_bkind[CL_MAX];            // the bound: 0 a number, 1 a slot that is not written in the loop
-i64 cl_bval[CL_MAX];             // the number, or the slot index
-i64 cl_cc[CL_MAX];               // the condition that keeps the loop going (IR_LT, IR_LE, IR_ULT, IR_ULE)
-i64 cl_body[CL_MAX];             // the first block of the body
-i64 cl_exit[CL_MAX];
-i64 cl_calls[CL_MAX];            // calls inside the loop (a loop with calls is never vectorised)
-i64 cl_nblk[CL_MAX];             // the blocks of the loop
-i64 cl_inner[CL_MAX];            // 1: no other loop inside
-i64 cl_lidx[CL_MAX];             // the loop (op_lh index) of the description
-i64 cl_stb[CL_MAX];              // the block and the instruction of the step of the counter
-i64 cl_sti[CL_MAX];
+i64^ cl_head;             // the header block
+i64^ cl_slot;             // the slot index (vn_slot) of the counter
+i64^ cl_step;
+i64^ cl_bkind;            // the bound: 0 a number, 1 a slot that is not written in the loop
+i64^ cl_bval;             // the number, or the slot index
+i64^ cl_cc;               // the condition that keeps the loop going (IR_LT, IR_LE, IR_ULT, IR_ULE)
+i64^ cl_body;             // the first block of the body
+i64^ cl_exit;
+i64^ cl_calls;            // calls inside the loop (a loop with calls is never vectorised)
+i64^ cl_nblk;             // the blocks of the loop
+i64^ cl_inner;            // 1: no other loop inside
+i64^ cl_lidx;             // the loop (op_lh index) of the description
+i64^ cl_stb;              // the block and the instruction of the step of the counter
+i64^ cl_sti;
 i64 cl_n;
 i64 cl_total;                    // all functions (-irstat)
 
@@ -6002,7 +6002,7 @@ void op_counted_loops() {
         i64 q = 0;
         while q < cl_n {
             ir_ps("counted loop in ");
-            ir_ps(@ir_fname);
+            ir_ps(ir_fname);
             ir_ps(": header B");
             ir_pn(cl_head[q]);
             ir_ps(" slot ");
@@ -6019,7 +6019,7 @@ void op_counted_loops() {
             ir_pc(10);
             q += 1;
         }
-        cos_write(2, @ir_pbuf, ir_plen);
+        cos_write(2, ir_pbuf, ir_plen);
     }
 }
 
@@ -6044,29 +6044,29 @@ void op_counted_loops() {
 #define VZ_DINV 7                // a double that does not change in the loop
 #define VZ_VWORD 8               // the bits of a VZ_VEC
 
-i64 vz_kind[IR_MAXV];
-i64 vz_base[IR_MAXV];            // VZ_INV / VZ_ADDR: 0 a plain number, 29 the global area, 30 the frame
-i64 vz_off[IR_MAXV];             // the number added to the base
-i64 vz_vec[IR_MAXV];             // VZ_WORD / VZ_VEC / VZ_VWORD: the vector vreg in the vector body (class 2)
-i64 vz_def[IR_MAXV];             // the register is written in the body
+i64^ vz_kind;
+i64^ vz_base;            // VZ_INV / VZ_ADDR: 0 a plain number, 29 the global area, 30 the frame
+i64^ vz_off;             // the number added to the base
+i64^ vz_vec;             // VZ_WORD / VZ_VEC / VZ_VWORD: the vector vreg in the vector body (class 2)
+i64^ vz_def;             // the register is written in the body
 #define VZ_I2 11                 // the counter + an invariant register (vz_dyn) + a number of elements (vz_off): the index of a matrix element
-i64 vz_dyn[IR_MAXV];             // VZ_I2 / VZ_IDX8 / VZ_ADDR: the invariant register that is added to the index (0: none)
-i64 vz_dinst[IR_MAXV];           // the instruction that wrote the register last (while scanning)
-i64 vz_ndef[IR_MAXV];            // how many instructions of the body write the register
-i64 vz_dep[64];                  // the instructions that make a dyn register (done again in front of the vector loop)
+i64^ vz_dyn;             // VZ_I2 / VZ_IDX8 / VZ_ADDR: the invariant register that is added to the index (0: none)
+i64^ vz_dinst;           // the instruction that wrote the register last (while scanning)
+i64^ vz_ndef;            // how many instructions of the body write the register
+i64^ vz_dep;                  // the instructions that make a dyn register (done again in front of the vector loop)
 i64 vz_ndep;
-i64 vz_chain[256];
+i64^ vz_chain;
 i64 vz_nchain;
-i64 vz_acc_base[64];             // the accesses: base, offset, store?
-i64 vz_acc_off[64];
-i64 vz_acc_st[64];
+i64^ vz_acc_base;             // the accesses: base, offset, store?
+i64^ vz_acc_off;
+i64^ vz_acc_st;
 i64 vz_nacc;
 i64 vz_count;                    // loops made (all functions)
 i64 vz_tried;
-i64 vz_lslot[IR_MAXV];           // an int value that is a load of a plain slot: the slot index (else -1)
-i64 vz_dslot[IR_MAXV];           // a double that is such a value's bits: the slot
-i64 vz_hs[16];                   // the slots whose double is broadcast once in VP
-i64 vz_hq[16];
+i64^ vz_lslot;           // an int value that is a load of a plain slot: the slot index (else -1)
+i64^ vz_dslot;           // a double that is such a value's bits: the slot
+i64^ vz_hs;                   // the slots whose double is broadcast once in VP
+i64^ vz_hq;
 i64 vz_nhs;
 i64 vz_shift;                    // VB: bytes added to every element offset (the second copy of an unrolled body)
 i64 vz_ti;                       // VB: the counter, loaded once
@@ -6074,40 +6074,40 @@ i64 vz_ab29;                     // VB: v29 + 8 * i (0: not made yet)
 i64 vz_ab30;                     // VB: v30 + 8 * i
 #define VZ_ACCV 9                // the value of an accumulator slot at the start of the turn (a vector in the vector loop)
 #define VZ_ACCN 10               // the new value of an accumulator (acc + element)
-i64 vz_sl_ld[16384];             // loads / stores of each plain frame slot in the body
-i64 vz_sl_st[16384];
-i64 vz_acc_slot[8];              // the accumulators: the slot, and the vector that holds its two partial sums
-i64 vz_acc_q[32];                // the vectors of the partial sums: accumulator * 4 + chunk
+i64^ vz_sl_ld;             // loads / stores of each plain frame slot in the body
+i64^ vz_sl_st;
+i64^ vz_acc_slot;              // the accumulators: the slot, and the vector that holds its two partial sums
+i64^ vz_acc_q;                // the vectors of the partial sums: accumulator * 4 + chunk
 i64 vz_nacc2;
-i64 vz_pk_base[16];              // the pointers that walk along the arrays: base, offset, the stack cell that holds the pointer
-i64 vz_pk_off[16];
-i64 vz_pk_cell[16];
-i64 vz_hpv[16];
-i64 vz_null_off[8];              // the frame offsets of the array pointers that the loop checks for null
+i64^ vz_pk_base;              // the pointers that walk along the arrays: base, offset, the stack cell that holds the pointer
+i64^ vz_pk_off;
+i64^ vz_pk_cell;
+i64^ vz_hpv;
+i64^ vz_null_off;              // the frame offsets of the array pointers that the loop checks for null
 i64 vz_nnull;
 i64 vz_ntmp;                     // address cells of the frame that the body writes and reads again
-i64 vz_tmp_k[16];
-i64 vz_tmp_ls[16];
-i64 vz_tmp_kind[16];
-i64 vz_tmp_vec[16];
-i64 vz_tmp_base[16];
-i64 vz_tmp_off[16];
-i64 vz_tmp_dyn[16];
-i64 vz_tmp_s32[16];              // the value is the sign extension of its low 32 bits (a 32-bit lane holds all of it)
-i64 vz_tmp_reg[16];              // a plain value in a local slot: the register that keeps it in the vector body
-i64 vz_s32[IR_MAXV];             // the lanes of the vector (32 bits) are the whole value: it is a sign extended 32-bit number
-i64 vz_blk[32];                  // slots that the body writes before it reads and that nothing reads after the loop: the offset and the verdict
-i64 vz_blr[32];
+i64^ vz_tmp_k;
+i64^ vz_tmp_ls;
+i64^ vz_tmp_kind;
+i64^ vz_tmp_vec;
+i64^ vz_tmp_base;
+i64^ vz_tmp_off;
+i64^ vz_tmp_dyn;
+i64^ vz_tmp_s32;              // the value is the sign extension of its low 32 bits (a 32-bit lane holds all of it)
+i64^ vz_tmp_reg;              // a plain value in a local slot: the register that keeps it in the vector body
+i64^ vz_s32;             // the lanes of the vector (32 bits) are the whole value: it is a sign extended 32-bit number
+i64^ vz_blk;                  // slots that the body writes before it reads and that nothing reads after the loop: the offset and the verdict
+i64^ vz_blr;
 i64 vz_nbl;
-i64 vz_rch[IR_MAXB];
+i64^ vz_rch;
 i64 vz_rch_ok;                  // the register that holds the data pointer of a heap array (for the pointer cell)
 i64 vz_npk;
 i64 vz_br_end;                   // the branch at the end of the vector body
 i64 vz_has_fp;                   // the body has floating point arithmetic on elements
-i64 vz_bq[64];                  // a double register that the body only reads: its broadcast made in VP (0: none)
+i64^ vz_bq;                  // a double register that the body only reads: its broadcast made in VP (0: none)
 i64 vz_w;                        // the size of the elements the loop reads and writes: 8 (the original), 4 (float, i32) or 1 (char)
 i64 vz_lg;                       // log2 of it
-i64 vz_work[IR_MAXI];            // the body instructions in order
+i64^ vz_work;            // the body instructions in order
 i64 vz_nwork;
 
 // the offset from the frame pointer of the slot index s (vn_slot)
@@ -6306,7 +6306,7 @@ bool vz_fail(i64 line) {
         write_err("vz gave up at jc_opt.j:");
         write_err_int(line + 1);
         write_err(" fn=");
-        write_err(@ir_fname);
+        write_err(ir_fname);
         write_err("\n");
     }
     return false;
@@ -6988,12 +6988,12 @@ void vz_hoist(i64 q) {
 // body is renamed (every register that is written before it is read gets a new name at each write), then the instructions that
 // read only registers the body does not write, or the results of such instructions, are moved into a new block that runs once:
 // the broadcast of `k`, the float `2.0`, the loads of the slots that the body does not write.
-i64 vz_rn_to[IR_MAXV];
-i64 vz_rn_st[IR_MAXV];
+i64^ vz_rn_to;
+i64^ vz_rn_st;
 i64 vz_rn_stamp;
-i64 vz_inv_def[IR_MAXV];        // stamp: written in the body (after renaming), and the instruction is moved
-i64 vz_wr_st[IR_MAXV];          // stamp: written in the body
-i64 vz_rd_first[IR_MAXV];       // stamp: read before it is written
+i64^ vz_inv_def;        // stamp: written in the body (after renaming), and the instruction is moved
+i64^ vz_wr_st;          // stamp: written in the body
+i64^ vz_rd_first;       // stamp: read before it is written
 i64 vz_hoisted_n;
 
 i64 vz_rename_of(i64 v) {
@@ -7235,7 +7235,7 @@ bool vz_is_nulltrap(i64 b) {
         i64 op = ir_op[j];
         if op == IR_CALL {
             // the check inlined (the call of __panic with the text) or not (a call of __Arr__nullerr)
-            if !str_eq(@ir_name + ir_k[j] * 64, "__Arr__nullerr") && !str_eq(@ir_name + ir_k[j] * 64, "__panic") { return false; }
+            if !str_eq(ir_name + ir_k[j] * 64, "__Arr__nullerr") && !str_eq(ir_name + ir_k[j] * 64, "__panic") { return false; }
             ok = true;
         } else if op != IR_NOP && op != IR_JMP && op != IR_TRAP && op != IR_ADD && op != IR_CONST && op != IR_ADDR_SLOT {
             return false;
@@ -7699,7 +7699,7 @@ bool vz_make(i64 q, i64 l) {
         bb += 1;
     }
     ir_nofma_fn = 1;
-    nofma_add(@ir_fname);
+    nofma_add(ir_fname);
     vz_count += 1;
     return true;
 }
@@ -7717,28 +7717,28 @@ bool vz_make(i64 q, i64 l) {
 // must not depend on j, no call, and the stores of POST must go to arrays that nothing in the loop reads (tested at run time: the headers
 // of the arrays are different objects). `-irdbg 4503599627370496` switches it off, `-irdbg 9007199254740992` says why it did not fire.
 #define UJ_MAXB 48
-i64 uj_pre[UJ_MAXB];
+i64^ uj_pre;
 i64 uj_npre;
-i64 uj_inn[UJ_MAXB];
+i64^ uj_inn;
 i64 uj_ninn;
-i64 uj_post[UJ_MAXB];
+i64^ uj_post;
 i64 uj_npost;
-i64 uj_m1[RN_MAXB];
-i64 uj_m2[RN_MAXB];
-i64 uj_wo[64];                   // the frame cells that the loop writes (offsets), and the new cells for the turn j
-i64 uj_wt[64];
-i64 uj_wseen[64];                // 1: stored before it was read in the order of the turn
+i64^ uj_m1;
+i64^ uj_m2;
+i64^ uj_wo;                   // the frame cells that the loop writes (offsets), and the new cells for the turn j
+i64^ uj_wt;
+i64^ uj_wseen;                // 1: stored before it was read in the order of the turn
 i64 uj_nw;
-i64 uj_f[2048];                  // all instructions of the parts in the order of the turn
-i64 uj_fs[2048];                 // the part of each (0 PRE, 1 H3, 2 I, 3 POST)
+i64^ uj_f;                  // all instructions of the parts in the order of the turn
+i64^ uj_fs;                 // the part of each (0 PRE, 1 H3, 2 I, 3 POST)
 i64 uj_nf;
-i64 uj_wkey[16];                 // the arrays that POST writes (keys), and the ones that are read
+i64^ uj_wkey;                 // the arrays that POST writes (keys), and the ones that are read
 i64 uj_nwk;
-i64 uj_rkey[16];
+i64^ uj_rkey;
 i64 uj_nrk;
 i64 uj_jo;
 i64 uj_ko;
-i64 uj_done[32];
+i64^ uj_done;
 i64 uj_ndone;
 i64 uj_count;                    // all functions
 
@@ -7747,7 +7747,7 @@ bool uj_fail(i64 line) {
         write_err("uj gave up at jc_opt.j:");
         write_err_int(line);
         write_err(" fn=");
-        write_err(@ir_fname);
+        write_err(ir_fname);
         write_err("\n");
     }
     return false;
@@ -8090,9 +8090,9 @@ bool uj_make(i64 qo, i64 qi) {
     op_mark_loop(lo);
     i64 stamp = op_stamp;
     if op_mark[hi] != stamp { return uj_fail(31); }
-    uj_npre = uj_walk(cl_body[qo], hi, stamp, @uj_pre);
-    uj_ninn = uj_walk(cl_body[qi], hi, stamp, @uj_inn);
-    uj_npost = uj_walk(cl_exit[qi], ho, stamp, @uj_post);
+    uj_npre = uj_walk(cl_body[qo], hi, stamp, uj_pre);
+    uj_ninn = uj_walk(cl_body[qi], hi, stamp, uj_inn);
+    uj_npost = uj_walk(cl_exit[qi], ho, stamp, uj_post);
     if uj_npre < 1 || uj_ninn < 1 || uj_npost < 1 { return uj_fail(32); }
     // every block of the loop is in a part (or the header, or a block that reports a null)
     i64 b = 0;
@@ -8219,24 +8219,24 @@ bool uj_make(i64 qo, i64 qi) {
     }
     ir_t2[brh2] = ho;
     // PRE (two copies), H3, I (two copies), POST (two copies), the step
-    uj_copy_chain(@uj_pre, uj_npre, @uj_m1, 1, true);
+    uj_copy_chain(uj_pre, uj_npre, uj_m1, 1, true);
     i64 pre1 = uj_m1[uj_pre[0]];
     i64 pre1_last = uj_m1[uj_pre[uj_npre - 1]];
-    uj_copy_chain(@uj_pre, uj_npre, @uj_m2, 2, true);
+    uj_copy_chain(uj_pre, uj_npre, uj_m2, 2, true);
     i64 pre2 = uj_m2[uj_pre[0]];
     i64 pre2_last = uj_m2[uj_pre[uj_npre - 1]];
     // H3: the header of I (the loads and the branch)
     i64 h3 = uj_copy_block(hi, 2, true);
-    uj_copy_chain(@uj_inn, uj_ninn, @uj_m1, 1, false);
+    uj_copy_chain(uj_inn, uj_ninn, uj_m1, 1, false);
     i64 in1 = uj_m1[uj_inn[0]];
     i64 in1_last = uj_m1[uj_inn[uj_ninn - 1]];
-    uj_copy_chain(@uj_inn, uj_ninn, @uj_m2, 2, true);
+    uj_copy_chain(uj_inn, uj_ninn, uj_m2, 2, true);
     i64 in2 = uj_m2[uj_inn[0]];
     i64 in2_last = uj_m2[uj_inn[uj_ninn - 1]];
-    uj_copy_chain(@uj_post, uj_npost, @uj_m1, 1, true);
+    uj_copy_chain(uj_post, uj_npost, uj_m1, 1, true);
     i64 po1 = uj_m1[uj_post[0]];
     i64 po1_last = uj_m1[uj_post[uj_npost - 1]];
-    uj_copy_chain(@uj_post, uj_npost, @uj_m2, 2, true);
+    uj_copy_chain(uj_post, uj_npost, uj_m2, 2, true);
     i64 po2 = uj_m2[uj_post[0]];
     i64 po2_last = uj_m2[uj_post[uj_npost - 1]];
     // the step: j = j + 2
@@ -8279,7 +8279,7 @@ bool uj_make(i64 qo, i64 qi) {
     }
     uj_count += 1;
     if uj_ndone < 30 { uj_done[uj_ndone] = ho; uj_ndone += 1; }
-    if ((ir_opt & 9007199254740992) != 0) { write_err("uj fired in "); write_err(@ir_fname); write_err("\n"); }
+    if ((ir_opt & 9007199254740992) != 0) { write_err("uj fired in "); write_err(ir_fname); write_err("\n"); }
     return true;
 }
 
@@ -8331,7 +8331,7 @@ void op_vectorize() {
     if opt_debug == 1 || opt_novec == 1 { return; }
     op_counted_loops();
     if (ir_opt & 4503599627370496) == 0 && cl_n >= 2 { uj_run(); op_counted_loops(); }
-    if (ir_opt & 4194304) != 0 { write_err("op_vectorize in "); write_err(@ir_fname); write_err(" counted loops "); write_err_int(cl_n); write_err("\n"); }
+    if (ir_opt & 4194304) != 0 { write_err("op_vectorize in "); write_err(ir_fname); write_err(" counted loops "); write_err_int(cl_n); write_err("\n"); }
     if cl_n == 0 { return; }
     i64 nl = cl_n;
     i64 heads[CL_MAX];
@@ -8341,7 +8341,7 @@ void op_vectorize() {
     while q < nl {
         // the loop descriptors can move when blocks are added: look the loop up again by its header
         bool fine = cl_inner[q] == 1 && cl_calls[q] == 0 && cl_step[q] == 1 && (cl_cc[q] == IR_LT || cl_cc[q] == IR_ULT);
-        if (ir_opt & 4194304) != 0 { write_err("loop in "); write_err(@ir_fname); write_err(": inner "); write_err_int(cl_inner[q]); write_err(" calls "); write_err_int(cl_calls[q]); write_err(" step "); write_err_int(cl_step[q]); write_err(" cc "); write_err_int(cl_cc[q]); write_err("\n"); }
+        if (ir_opt & 4194304) != 0 { write_err("loop in "); write_err(ir_fname); write_err(": inner "); write_err_int(cl_inner[q]); write_err(" calls "); write_err_int(cl_calls[q]); write_err(" step "); write_err_int(cl_step[q]); write_err(" cc "); write_err_int(cl_cc[q]); write_err("\n"); }
         if fine {
             i64 l = 0;
             while l < op_nloops && op_lh[l] != heads[q] { l += 1; }
@@ -8364,52 +8364,52 @@ void op_vectorize() {
 
 #define SS_MAXK 24
 #define SS_MAXP 64
-i64 ss_kf[SS_MAXK];              // the scale
-i64 ss_kbase[SS_MAXK];           // 29 the global area, 30 the frame, 1000 + k: the plain slot at the frame offset k (a pointer)
-i64 ss_koff[SS_MAXK];
-i64 ss_kcell[SS_MAXK];
+i64^ ss_kf;              // the scale
+i64^ ss_kbase;           // 29 the global area, 30 the frame, 1000 + k: the plain slot at the frame offset k (a pointer)
+i64^ ss_koff;
+i64^ ss_kcell;
 i64 ss_nk;
 // affine keys (kind 6): the address is  stride * i + sum(coef * [slot]) + off,  the stride a number (ss_kac) or a number times a plain slot
-i64 ss_kk[SS_MAXK];              // 0 the old keys (f, base, off), 6 an affine key
-i64 ss_khas[SS_MAXK];            // 1: the stride is ss_kac * [slot ss_kas]
-i64 ss_kas[SS_MAXK];
-i64 ss_kac[SS_MAXK];
-i64 ss_kn[SS_MAXK];
-i64 ss_kt[72];
-i64 ss_kc[72];
-i64 ss_kcell2[SS_MAXK];          // the step of the pointer when the stride is a slot
+i64^ ss_kk;              // 0 the old keys (f, base, off), 6 an affine key
+i64^ ss_khas;            // 1: the stride is ss_kac * [slot ss_kas]
+i64^ ss_kas;
+i64^ ss_kac;
+i64^ ss_kn;
+i64^ ss_kt;
+i64^ ss_kc;
+i64^ ss_kcell2;          // the step of the pointer when the stride is a slot
 // the affine values of the vregs of the block being scanned: entries 0, 1 and 2 are temporaries
 #define SS_MAXA 512
-i64 ssa_has[SS_MAXA];
-i64 ssa_as[SS_MAXA];
-i64 ssa_ac[SS_MAXA];
-i64 ssa_n[SS_MAXA];
-i64 ssa_t[1536];
-i64 ssa_c[1536];
-i64 ssa_off[SS_MAXA];
+i64^ ssa_has;
+i64^ ssa_as;
+i64^ ssa_ac;
+i64^ ssa_n;
+i64^ ssa_t;
+i64^ ssa_c;
+i64^ ssa_off;
 i64 ssa_np;
-i64 ss_wo[256];                  // the frame cells (below the slots) that the loop writes
+i64^ ss_wo;                  // the frame cells (below the slots) that the loop writes
 i64 ss_nwo;
 i64 ss_inner;                    // the loop is an innermost loop (the affine forms and the cells are only used there)
 i64 ss_noinv;                    // 1: the cells cannot be told to be invariant
-i64 ss_pj[SS_MAXP];              // the instructions to become `load pointer`, and their keys
-i64 ss_pk[SS_MAXP];
+i64^ ss_pj;              // the instructions to become `load pointer`, and their keys
+i64^ ss_pk;
 i64 ss_np;
-i64 ss_kind[IR_MAXV];            // 1 the counter, 2 f * i, 3 a number, 4 an invariant pointer (base + c), 5 base + f * i + c
-i64 ss_f[IR_MAXV];
-i64 ss_base[IR_MAXV];
-i64 ss_off[IR_MAXV];
-i64 ss_stampv[IR_MAXV];
-i64 ss_prodv[IR_MAXV];           // kind 5: the instruction that made it (-1: not a producer that is changed)
+i64^ ss_kind;            // 1 the counter, 2 f * i, 3 a number, 4 an invariant pointer (base + c), 5 base + f * i + c
+i64^ ss_f;
+i64^ ss_base;
+i64^ ss_off;
+i64^ ss_stampv;
+i64^ ss_prodv;           // kind 5: the instruction that made it (-1: not a producer that is changed)
 i64 ss_stamp;
-i64 ss_ce_cell[8];               // cells (frame offsets) that the entry block of the loop fills once with an address `base + f * i + c`
-i64 ss_ce_f[8];
-i64 ss_ce_base[8];
-i64 ss_ce_off[8];
+i64^ ss_ce_cell;               // cells (frame offsets) that the entry block of the loop fills once with an address `base + f * i + c`
+i64^ ss_ce_f;
+i64^ ss_ce_base;
+i64^ ss_ce_off;
 i64 ss_nce;
-i64 ss_chb[16];                  // the blocks that every turn of the loop runs through first, in order (the header jumps into the first; each ends in a
+i64^ ss_chb;                  // the blocks that every turn of the loop runs through first, in order (the header jumps into the first; each ends in a
 i64 ss_chn;                      // test that leaves the loop or a jump): a cell filled in one of them is filled before every later use in the turn
-i64 ss_lst[16384];               // slots written in the loop
+i64^ ss_lst;               // slots written in the loop
 i64 ss_total;                    // all functions
 i64 ss_nb0;                      // the blocks the function had before the loops were changed
 
@@ -8800,7 +8800,7 @@ void ss_block(i64 b, i64 islot) {
 // A load or a store holds a number added to its address, but only up to 4095 (a byte) or 16380 (4 bytes) or 32760 (8 bytes); a larger one
 // costs an instruction at every access (`add x17, x21, #6, lsl #12`). The fields of a global array are that far from the start of the
 // global area. When every use of the addresses of a key is such an access, the smallest number moves into the pointer.
-i64 ss_adj[256];                 // the accesses of these addresses
+i64^ ss_adj;                 // the accesses of these addresses
 i64 ss_nadj;
 i64 ss_lo;
 i64 ss_hi;
@@ -8819,9 +8819,9 @@ bool ss_reads(i64 j, i64 v) {
 }
 
 // is the register v still read after the end of the block b (before it is made again)
-i64 ss_seen[IR_MAXB];
+i64^ ss_seen;
 i64 ss_seen_id;
-i64 ss_work[IR_MAXB];
+i64^ ss_work;
 
 bool ss_live_after(i64 b, i64 v) {
     ss_seen_id += 1;
@@ -9223,19 +9223,19 @@ void op_ssr() {
 // loop that is one straight chain of blocks (the body may have an `if`: a block that runs at every turn decides what is hoisted).
 #define AH_MAXH 12
 #define AH_MAXC 64
-i64 ah_cell[AH_MAXH];            // the frame cell of the handle
-i64 ah_trap[AH_MAXH];            // the trap block of its check
-i64 ah_ncell[AH_MAXH];           // the new cell for the data pointer
+i64^ ah_cell;            // the frame cell of the handle
+i64^ ah_trap;            // the trap block of its check
+i64^ ah_ncell;           // the new cell for the data pointer
 i64 ah_n;
-i64 ah_cv[IR_MAXV];              // vreg -> the handle cell whose value it holds (while scanning)
-i64 ah_cs[IR_MAXV];
+i64^ ah_cv;              // vreg -> the handle cell whose value it holds (while scanning)
+i64^ ah_cs;
 i64 ah_stamp;
-i64 ah_br[AH_MAXC];              // the checks to turn into jumps
+i64^ ah_br;              // the checks to turn into jumps
 i64 ah_nbr;
-i64 ah_ld[AH_MAXC];              // the data loads to turn into loads of the new cell, and the hoist index
-i64 ah_li[AH_MAXC];
+i64^ ah_ld;              // the data loads to turn into loads of the new cell, and the hoist index
+i64^ ah_li;
 i64 ah_nld;
-i64 ah_chain[UJ_MAXB];
+i64^ ah_chain;
 i64 ah_total;
 
 i64 ah_get(i64 v) {
@@ -9249,7 +9249,7 @@ void ah_set(i64 v, i64 c) {
     ah_cv[v] = c;
 }
 
-i64 ah_tmpc[UJ_MAXB];
+i64^ ah_tmpc;
 i64 ah_lastpred;
 i64 ah_nall;                     // the blocks of the loop (without the header), in reverse post order
 i64 ah_prevb;
@@ -9299,7 +9299,7 @@ bool ah_isnulltrap(i64 b) {
     bool trap = false;
     while j < ir_be[b] {
         if ir_op[j] == IR_TRAP { trap = true; }
-        if ir_op[j] == IR_CALL && str_eq(@ir_name + ir_k[j] * 64, "j2k_divzero") { return false; }
+        if ir_op[j] == IR_CALL && str_eq(ir_name + ir_k[j] * 64, "j2k_divzero") { return false; }
         j += 1;
     }
     return trap;
@@ -9316,7 +9316,7 @@ bool ah_istrap(i64 b) {
 
 // is the handle in this frame cell checked for null somewhere in the function (a branch to a trap block)? Then it is an array handle,
 // and its data field at 16 can be read in front of a loop where the check in the loop was dropped; a field of a struct at 16 would not do
-i64 ah_ck[64];
+i64^ ah_ck;
 i64 ah_nck;
 
 bool ah_incheck(i64 cell) {
@@ -9470,7 +9470,7 @@ bool ah_loop(i64 q) {
     if nch <= 0 || nch > 40 { return false; }
     if (ir_opt & 72057594037927936) != 0 {
         // -irdbg 72057594037927936: only a loop whose blocks are one straight chain
-        i64 nwalk = uj_walk(cl_body[q], h, stamp, @ah_tmpc);
+        i64 nwalk = uj_walk(cl_body[q], h, stamp, ah_tmpc);
         if nwalk <= 0 || cl_nblk[q] != nwalk + 1 { return false; }
     }
     i64 stb = cl_stb[q];
@@ -9608,34 +9608,34 @@ void op_arrhoist() {
 // versions of its base and of its value are the same. A store kills the entries of other bases (they may be the same memory) and the entries it overlaps, and
 // leaves its own; a call, a system call or anything that is not plain arithmetic kills all. The table goes on into the block that follows when that block has
 // no other way in (the next lines of a rotated `if`). Floats (4 or 8 bytes) and whole numbers of 8 bytes. -irdbg 18014398509481984 (2^54) switches it off.
-i64 mf_ver[IR_MAXV];
-i64 mf_base[32];
-i64 mf_bver[32];
-i64 mf_k[32];
-i64 mf_w[32];
-i64 mf_val[32];
-i64 mf_vver[32];
+i64^ mf_ver;
+i64^ mf_base;
+i64^ mf_bver;
+i64^ mf_k;
+i64^ mf_w;
+i64^ mf_val;
+i64^ mf_vver;
 i64 mf_n;
-i64 mf_npred[IR_MAXB];
-i64 mf_reach[IR_MAXB];
-i64 mf_pred[IR_MAXB];
-i64 mf_preds[32768];             // up to 4 predecessors of a block
-i64 mf_snn[IR_MAXB];             // the table at the end of a block: how many entries, then the entries (16 at most)
-i64 mf_snb[131072];
-i64 mf_snv[131072];
-i64 mf_snk[131072];
-i64 mf_snw[131072];
-i64 mf_snx[131072];
-i64 mf_snc[131072];
+i64^ mf_npred;
+i64^ mf_reach;
+i64^ mf_pred;
+i64^ mf_preds;             // up to 4 predecessors of a block
+i64^ mf_snn;             // the table at the end of a block: how many entries, then the entries (16 at most)
+i64^ mf_snb;
+i64^ mf_snv;
+i64^ mf_snk;
+i64^ mf_snw;
+i64^ mf_snx;
+i64^ mf_snc;
 i64 mf_changes;
 i64 mf_hmax = -1;                // -mfhit N: only the first N loads that are given a value (in the function chosen with -mfname)
 i64 mf_hit_no;
 i64 mf_cls;
-i64 mf_sn1[IR_MAXV];             // the address that a register held when it was loaded from a cell or copied: an identity (a register and its version, or a cell and its
-i64 mf_sn2[IR_MAXV];             // version), good while that register / cell is not written
-i64 mf_cver[4096];               // the versions of the cells of the frame (by offset; a collision only makes it more careful)
-i64 mf_ci1[4096];                // the identity of the address that a cell holds (stored there), 0: unknown
-i64 mf_ci2[4096];
+i64^ mf_sn1;             // the address that a register held when it was loaded from a cell or copied: an identity (a register and its version, or a cell and its
+i64^ mf_sn2;             // version), good while that register / cell is not written
+i64^ mf_cver;               // the versions of the cells of the frame (by offset; a collision only makes it more careful)
+i64^ mf_ci1;                // the identity of the address that a cell holds (stored there), 0: unknown
+i64^ mf_ci2;
 
 bool mf_valid(i64 i1, i64 i2) {
     if i1 > 0 { return mf_ver[i1] == i2; }
@@ -9832,7 +9832,7 @@ void mf_emit_load(i64 d, i64 k) {
 
 i64 mf_ncell;
 i64 mf_cellbase;                // the lowest cell of the frame that the function uses (the cells made here are below it: the frame does not grow much)
-i64 mf_used[IR_MAXI];             // the instruction (a store or a load) whose value is given to a later load (found by the dry run)
+i64^ mf_used;             // the instruction (a store or a load) whose value is given to a later load (found by the dry run)
 
 // dry: only count the loads that could be given by a value (nothing is changed); otherwise the blocks are made again with a copy of every value that is
 // stored or loaded (a new register: the old one is written again by the next statement) and the loads that are known are copies
@@ -10005,8 +10005,8 @@ void op_memfwd() {
     if ir_nb < 1 || ir_nb >= IR_MAXB { return; }
     mf_fn += 1;
     if mf_fn > mf_max { return; }
-    if mf_only != null && !str_eq(@ir_fname, mf_only) { return; }
-    if mf_trace == 1 { write_err("memfwd: "); write_err(@ir_fname); write_err("\n"); }
+    if mf_only != null && !str_eq(ir_fname, mf_only) { return; }
+    if mf_trace == 1 { write_err("memfwd: "); write_err(ir_fname); write_err("\n"); }
     mf_hits = 0;
     mf_hit_no = 0;
     mf_ncell = 0;
@@ -10023,4 +10023,354 @@ void op_memfwd() {
     if ir_n * 2 + 4096 >= IR_MAXI || ir_nv * 2 + 4096 >= IR_MAXV { return; }
     mf_hit_no = 0;
     mf_pass(false);
+}
+
+// the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
+void tables_init_jc_opt() {
+    op_s1 = (i64^)tbl_get((IR_MAXB) * 8);
+    op_s2 = (i64^)tbl_get((IR_MAXB) * 8);
+    op_phead = (i64^)tbl_get((IR_MAXB) * 8);
+    op_enext = (i64^)tbl_get((16384) * 8);
+    op_po = (i64^)tbl_get((IR_MAXB) * 8);
+    op_rpo = (i64^)tbl_get((IR_MAXB) * 8);
+    op_idom = (i64^)tbl_get((IR_MAXB) * 8);
+    op_mark = (i64^)tbl_get((IR_MAXB) * 8);
+    op_stack = (i64^)tbl_get((IR_MAXB) * 8);
+    op_dfs_b = (i64^)tbl_get((IR_MAXB) * 8);
+    op_dfs_k = (i64^)tbl_get((IR_MAXB) * 8);
+    op_outer = (i64^)tbl_get((IR_MAXB) * 8);
+    op_bsrc = (i64^)tbl_get((4096) * 8);
+    op_bdst = (i64^)tbl_get((4096) * 8);
+    op_lh = (i64^)tbl_get((OP_MAXL) * 8);
+    op_lsize = (i64^)tbl_get((OP_MAXL) * 8);
+    op_hl = (i64^)tbl_get((OP_MAXH) * 8);
+    op_hv = (i64^)tbl_get((OP_MAXH) * 8);
+    op_hq = (i64^)tbl_get((OP_MAXH) * 8);
+    op_li = (i64^)tbl_get((IR_MAXB) * 8);
+    op_lo = (i64^)tbl_get((IR_MAXB) * 8);
+    op_exit = (i64^)tbl_get((524288) * 8);
+    op_uf = (i64^)tbl_get((589824) * 8);
+    op_cur = (i64^)tbl_get((64) * 8);
+    opn_a = (i64^)tbl_get((IR_MAXI) * 8);
+    opn_b = (i64^)tbl_get((IR_MAXI) * 8);
+    opn_g = (i64^)tbl_get((IR_MAXA) * 8);
+    ldef = (i64^)tbl_get((IR_MAXB) * 8);
+    op_seen = (i64^)tbl_get((589824) * 8);
+    lv_use = (i64^)tbl_get((IR_MAXB) * 8);
+    w_reg = (i64^)tbl_get((OP_MAXW) * 8);
+    w_start = (i64^)tbl_get((OP_MAXW) * 8);
+    w_end = (i64^)tbl_get((OP_MAXW) * 8);
+    w_fixed = (i64^)tbl_get((OP_MAXW) * 8);
+    w_new = (i64^)tbl_get((OP_MAXW) * 8);
+    w_defi = (i64^)tbl_get((OP_MAXW) * 8);
+    w_ndef = (i64^)tbl_get((OP_MAXW) * 8);
+    w_bnext = (i64^)tbl_get((OP_MAXW) * 8);
+    w_nextf = (i64^)tbl_get((OP_MAXW) * 8);
+    op_wmap = (i64^)tbl_get((589824) * 8);
+    op_pos = (i64^)tbl_get((IR_MAXI) * 8);
+    op_bpos0 = (i64^)tbl_get((IR_MAXB) * 8);
+    op_bpos1 = (i64^)tbl_get((IR_MAXB) * 8);
+    op_bhead = (i64^)tbl_get((65540) * 8);
+    op_cumcall = (i64^)tbl_get((65540) * 8);
+    op_reserved = (i64^)tbl_get((64) * 8);
+    op_busy = (i64^)tbl_get((64) * 8);
+    op_lastw = (i64^)tbl_get((64) * 8);
+    op_fbusy = (i64^)tbl_get((64) * 8);
+    op_fhead = (i64^)tbl_get((64) * 8);
+    cp_kind = (i64^)tbl_get((IR_MAXV) * 8);
+    cp_val = (i64^)tbl_get((IR_MAXV) * 8);
+    cp_stamp = (i64^)tbl_get((IR_MAXV) * 8);
+    cp_act = (i64^)tbl_get((64) * 8);
+    cp_done = (i64^)tbl_get((IR_MAXB) * 8);
+    cp_pc = (i64^)tbl_get((IR_MAXB) * 8);
+    op_tl = (i64^)tbl_get((IR_MAXV) * 8);
+    op_tl_stamp = (i64^)tbl_get((IR_MAXV) * 8);
+    vn_k = (i64^)tbl_get((VN_MAX) * 8);
+    vn_x = (i64^)tbl_get((VN_MAX) * 8);
+    vn_y = (i64^)tbl_get((VN_MAX) * 8);
+    vn_z = (i64^)tbl_get((VN_MAX) * 8);
+    vn_def = (i64^)tbl_get((VN_MAX) * 8);
+    vn_heavy = (i64^)tbl_get((VN_MAX) * 8);
+    vn_cell = (i64^)tbl_get((VN_MAX) * 8);
+    vn_holder = (i64^)tbl_get((VN_MAX) * 8);
+    vn_inv = (i64^)tbl_get((VN_MAX) * 8);
+    vn_ab = (i64^)tbl_get((VN_MAX) * 8);
+    vn_ao = (i64^)tbl_get((VN_MAX) * 8);
+    vn_al = (i64^)tbl_get((VN_MAX) * 8);
+    vn_ht = (i64^)tbl_get((131072) * 8);
+    vn_hst = (i64^)tbl_get((131072) * 8);
+    vr_vn = (i64^)tbl_get((IR_MAXV) * 8);
+    vr_st = (i64^)tbl_get((IR_MAXV) * 8);
+    vn_ins = (i64^)tbl_get((IR_MAXI) * 8);
+    op_plain = (i64^)tbl_get((8192) * 8);
+    vn_ver = (i64^)tbl_get((16384) * 8);
+    vn_ver_st = (i64^)tbl_get((16384) * 8);
+    vn_cellvn = (i64^)tbl_get((16384) * 8);
+    gv_lr = (i64^)tbl_get((GV_LOG) * 8);
+    gv_lvn = (i64^)tbl_get((GV_LOG) * 8);
+    gv_lst = (i64^)tbl_get((GV_LOG) * 8);
+    gv_lv = (i64^)tbl_get((GV_LOG) * 8);
+    gv_lh = (i64^)tbl_get((GV_LOG) * 8);
+    vf_vn = (i64^)tbl_get((16) * 8);
+    vf_cc = (i64^)tbl_get((16) * 8);
+    vf_imm = (i64^)tbl_get((16) * 8);
+    vf_t = (i64^)tbl_get((16) * 8);
+    vn_done = (i64^)tbl_get((IR_MAXB) * 8);
+    vn_pc = (i64^)tbl_get((IR_MAXB) * 8);
+    sk_cnt = (i64^)tbl_get((8192) * 8);
+    sk_val = (i64^)tbl_get((8192) * 8);
+    sk_idx = (i64^)tbl_get((8192) * 8);
+    sk_has = (i64^)tbl_get((8192) * 8);
+    sk_known = (i64^)tbl_get((IR_MAXV) * 8);
+    sk_kv = (i64^)tbl_get((IR_MAXV) * 8);
+    fs_cand = (i64^)tbl_get((8192) * 8);
+    mg_pc = (i64^)tbl_get((IR_MAXB) * 8);
+    mg_pin = (i64^)tbl_get((IR_MAXB) * 8);
+    mg_gone = (i64^)tbl_get((IR_MAXB) * 8);
+    mg_chain = (i64^)tbl_get((IR_MAXB) * 8);
+    cp_off = (i64^)tbl_get((CP_N) * 8);
+    cp_reg = (i64^)tbl_get((CP_N) * 8);
+    cp_cls = (i64^)tbl_get((CP_N) * 8);
+    cp_fv = (i64^)tbl_get((64) * 8);
+    cp_ll_off = (i64^)tbl_get((64) * 8);
+    cp_ll_pos = (i64^)tbl_get((64) * 8);
+    cp_pool_i = (i64^)tbl_get((10) * 8);
+    cp_pool_f = (i64^)tbl_get((13) * 8);
+    vf_a = (i64^)tbl_get((8) * 8);
+    vf_k = (i64^)tbl_get((8) * 8);
+    vf_v = (i64^)tbl_get((8) * 8);
+    is_fname = (char^)tbl_get((65536) * 1);
+    is_i0 = (i64^)tbl_get((IS_MAXF) * 8);
+    is_ni = (i64^)tbl_get((IS_MAXF) * 8);
+    is_b0 = (i64^)tbl_get((IS_MAXF) * 8);
+    is_nb = (i64^)tbl_get((IS_MAXF) * 8);
+    is_a0 = (i64^)tbl_get((IS_MAXF) * 8);
+    is_n0 = (i64^)tbl_get((IS_MAXF) * 8);
+    is_frame = (i64^)tbl_get((IS_MAXF) * 8);
+    is_h0 = (i64^)tbl_get((IS_MAXF) * 8);
+    is_hn = (i64^)tbl_get((IS_MAXF) * 8);
+    is_nv = (i64^)tbl_get((IS_MAXF) * 8);
+    is_v0 = (i64^)tbl_get((IS_MAXF) * 8);
+    is_recursive = (i64^)tbl_get((IS_MAXF) * 8);
+    is_size = (i64^)tbl_get((IS_MAXF) * 8);
+    is_op = (i64^)tbl_get((IS_MAXI) * 8);
+    is_d = (i64^)tbl_get((IS_MAXI) * 8);
+    is_a = (i64^)tbl_get((IS_MAXI) * 8);
+    is_b = (i64^)tbl_get((IS_MAXI) * 8);
+    is_bi = (i64^)tbl_get((IS_MAXI) * 8);
+    is_k = (i64^)tbl_get((IS_MAXI) * 8);
+    is_w = (i64^)tbl_get((IS_MAXI) * 8);
+    is_t1 = (i64^)tbl_get((IS_MAXI) * 8);
+    is_t2 = (i64^)tbl_get((IS_MAXI) * 8);
+    is_as = (i64^)tbl_get((IS_MAXI) * 8);
+    is_ac = (i64^)tbl_get((IS_MAXI) * 8);
+    is_args = (i64^)tbl_get((IS_MAXA) * 8);
+    is_bs = (i64^)tbl_get((IS_MAXB) * 8);
+    is_be = (i64^)tbl_get((IS_MAXB) * 8);
+    is_names = (char^)tbl_get((262144) * 1);
+    is_hint = (char^)tbl_get((65536) * 1);
+    is_vc = (i64^)tbl_get((IS_MAXV) * 8);
+    is_ht = (i64^)tbl_get((4096) * 8);
+    in_map = (i64^)tbl_get((IS_MAXV) * 8);
+    inl_inloop = (i64^)tbl_get((IR_MAXB) * 8);
+    lc_D = (i64^)tbl_get((64) * 8);
+    lc_in = (i64^)tbl_get((IR_MAXB) * 8);
+    lc_taken = (i64^)tbl_get((IR_MAXI) * 8);
+    lc_mem = (i64^)tbl_get((64) * 8);
+    lc_hl = (i64^)tbl_get((2048) * 8);
+    lc_from = (i64^)tbl_get((64) * 8);
+    lc_to = (i64^)tbl_get((64) * 8);
+    lc_kl = (i64^)tbl_get((256) * 8);
+    lc_kk = (i64^)tbl_get((256) * 8);
+    lc_nst = (i64^)tbl_get((16384) * 8);
+    lc_ldo = (i64^)tbl_get((16384) * 8);
+    lc_bop = (i64^)tbl_get((1024) * 8);
+    lc_bd = (i64^)tbl_get((1024) * 8);
+    lc_ba = (i64^)tbl_get((1024) * 8);
+    lc_bb = (i64^)tbl_get((1024) * 8);
+    lc_bbi = (i64^)tbl_get((1024) * 8);
+    lc_bk = (i64^)tbl_get((1024) * 8);
+    lc_bw = (i64^)tbl_get((1024) * 8);
+    lc_tl = (i64^)tbl_get((16384) * 8);
+    lc_tmark = (i64^)tbl_get((16384) * 8);
+    lc_tot = (i64^)tbl_get((16384) * 8);
+    dc_read = (i64^)tbl_get((16384) * 8);
+    dt_cell = (i64^)tbl_get((DT_MAXC) * 8);
+    dt_use = (i64^)tbl_get((IR_MAXB) * 8);
+    dt_def = (i64^)tbl_get((IR_MAXB) * 8);
+    dt_in = (i64^)tbl_get((IR_MAXB) * 8);
+    cf_loads = (i64^)tbl_get((8192) * 8);
+    cf_nloads = (i64^)tbl_get((8192) * 8);
+    cc_cnt = (i64^)tbl_get((8192) * 8);
+    cc_blk = (i64^)tbl_get((8192) * 8);
+    cc_pos = (i64^)tbl_get((8192) * 8);
+    cc_val = (i64^)tbl_get((8192) * 8);
+    cc_const = (i64^)tbl_get((8192) * 8);
+    fa_reg = (i64^)tbl_get((IR_MAXV) * 8);
+    fa_st = (i64^)tbl_get((IR_MAXV) * 8);
+    fa_cell = (i64^)tbl_get((16384) * 8);
+    fa_cst = (i64^)tbl_get((16384) * 8);
+    ob_off = (i64^)tbl_get((2048) * 8);
+    ob_size = (i64^)tbl_get((2048) * 8);
+    ob_flag = (i64^)tbl_get((2048) * 8);
+    ob_esc = (i64^)tbl_get((2048) * 8);
+    nc_off = (i64^)tbl_get((64) * 8);
+    nc_addr = (i64^)tbl_get((64) * 8);
+    nc_in = (i64^)tbl_get((IR_MAXB) * 8);
+    nc_out = (i64^)tbl_get((IR_MAXB) * 8);
+    nc_slot = (i64^)tbl_get((IR_MAXB) * 8);
+    nc_ok = (i64^)tbl_get((IR_MAXB) * 8);
+    nc_panic = (i64^)tbl_get((IR_MAXB) * 8);
+    rn_out = (i64^)tbl_get((196608) * 8);
+    rn_cs = (i64^)tbl_get((RN_NS) * 8);
+    rn_ent = (i64^)tbl_get((64) * 8);
+    rn_lr = (i64^)tbl_get((IR_MAXV) * 8);
+    rn_ls = (i64^)tbl_get((IR_MAXV) * 8);
+    rn_ir = (i64^)tbl_get((IR_MAXI) * 8);
+    rn_id = (i64^)tbl_get((16384) * 8);
+    cl_head = (i64^)tbl_get((CL_MAX) * 8);
+    cl_slot = (i64^)tbl_get((CL_MAX) * 8);
+    cl_step = (i64^)tbl_get((CL_MAX) * 8);
+    cl_bkind = (i64^)tbl_get((CL_MAX) * 8);
+    cl_bval = (i64^)tbl_get((CL_MAX) * 8);
+    cl_cc = (i64^)tbl_get((CL_MAX) * 8);
+    cl_body = (i64^)tbl_get((CL_MAX) * 8);
+    cl_exit = (i64^)tbl_get((CL_MAX) * 8);
+    cl_calls = (i64^)tbl_get((CL_MAX) * 8);
+    cl_nblk = (i64^)tbl_get((CL_MAX) * 8);
+    cl_inner = (i64^)tbl_get((CL_MAX) * 8);
+    cl_lidx = (i64^)tbl_get((CL_MAX) * 8);
+    cl_stb = (i64^)tbl_get((CL_MAX) * 8);
+    cl_sti = (i64^)tbl_get((CL_MAX) * 8);
+    vz_kind = (i64^)tbl_get((IR_MAXV) * 8);
+    vz_base = (i64^)tbl_get((IR_MAXV) * 8);
+    vz_off = (i64^)tbl_get((IR_MAXV) * 8);
+    vz_vec = (i64^)tbl_get((IR_MAXV) * 8);
+    vz_def = (i64^)tbl_get((IR_MAXV) * 8);
+    vz_dyn = (i64^)tbl_get((IR_MAXV) * 8);
+    vz_dinst = (i64^)tbl_get((IR_MAXV) * 8);
+    vz_ndef = (i64^)tbl_get((IR_MAXV) * 8);
+    vz_dep = (i64^)tbl_get((64) * 8);
+    vz_chain = (i64^)tbl_get((256) * 8);
+    vz_acc_base = (i64^)tbl_get((64) * 8);
+    vz_acc_off = (i64^)tbl_get((64) * 8);
+    vz_acc_st = (i64^)tbl_get((64) * 8);
+    vz_lslot = (i64^)tbl_get((IR_MAXV) * 8);
+    vz_dslot = (i64^)tbl_get((IR_MAXV) * 8);
+    vz_hs = (i64^)tbl_get((16) * 8);
+    vz_hq = (i64^)tbl_get((16) * 8);
+    vz_sl_ld = (i64^)tbl_get((16384) * 8);
+    vz_sl_st = (i64^)tbl_get((16384) * 8);
+    vz_acc_slot = (i64^)tbl_get((8) * 8);
+    vz_acc_q = (i64^)tbl_get((32) * 8);
+    vz_pk_base = (i64^)tbl_get((16) * 8);
+    vz_pk_off = (i64^)tbl_get((16) * 8);
+    vz_pk_cell = (i64^)tbl_get((16) * 8);
+    vz_hpv = (i64^)tbl_get((16) * 8);
+    vz_null_off = (i64^)tbl_get((8) * 8);
+    vz_tmp_k = (i64^)tbl_get((16) * 8);
+    vz_tmp_ls = (i64^)tbl_get((16) * 8);
+    vz_tmp_kind = (i64^)tbl_get((16) * 8);
+    vz_tmp_vec = (i64^)tbl_get((16) * 8);
+    vz_tmp_base = (i64^)tbl_get((16) * 8);
+    vz_tmp_off = (i64^)tbl_get((16) * 8);
+    vz_tmp_dyn = (i64^)tbl_get((16) * 8);
+    vz_tmp_s32 = (i64^)tbl_get((16) * 8);
+    vz_tmp_reg = (i64^)tbl_get((16) * 8);
+    vz_s32 = (i64^)tbl_get((IR_MAXV) * 8);
+    vz_blk = (i64^)tbl_get((32) * 8);
+    vz_blr = (i64^)tbl_get((32) * 8);
+    vz_rch = (i64^)tbl_get((IR_MAXB) * 8);
+    vz_bq = (i64^)tbl_get((64) * 8);
+    vz_work = (i64^)tbl_get((IR_MAXI) * 8);
+    vz_rn_to = (i64^)tbl_get((IR_MAXV) * 8);
+    vz_rn_st = (i64^)tbl_get((IR_MAXV) * 8);
+    vz_inv_def = (i64^)tbl_get((IR_MAXV) * 8);
+    vz_wr_st = (i64^)tbl_get((IR_MAXV) * 8);
+    vz_rd_first = (i64^)tbl_get((IR_MAXV) * 8);
+    uj_pre = (i64^)tbl_get((UJ_MAXB) * 8);
+    uj_inn = (i64^)tbl_get((UJ_MAXB) * 8);
+    uj_post = (i64^)tbl_get((UJ_MAXB) * 8);
+    uj_m1 = (i64^)tbl_get((RN_MAXB) * 8);
+    uj_m2 = (i64^)tbl_get((RN_MAXB) * 8);
+    uj_wo = (i64^)tbl_get((64) * 8);
+    uj_wt = (i64^)tbl_get((64) * 8);
+    uj_wseen = (i64^)tbl_get((64) * 8);
+    uj_f = (i64^)tbl_get((2048) * 8);
+    uj_fs = (i64^)tbl_get((2048) * 8);
+    uj_wkey = (i64^)tbl_get((16) * 8);
+    uj_rkey = (i64^)tbl_get((16) * 8);
+    uj_done = (i64^)tbl_get((32) * 8);
+    ss_kf = (i64^)tbl_get((SS_MAXK) * 8);
+    ss_kbase = (i64^)tbl_get((SS_MAXK) * 8);
+    ss_koff = (i64^)tbl_get((SS_MAXK) * 8);
+    ss_kcell = (i64^)tbl_get((SS_MAXK) * 8);
+    ss_kk = (i64^)tbl_get((SS_MAXK) * 8);
+    ss_khas = (i64^)tbl_get((SS_MAXK) * 8);
+    ss_kas = (i64^)tbl_get((SS_MAXK) * 8);
+    ss_kac = (i64^)tbl_get((SS_MAXK) * 8);
+    ss_kn = (i64^)tbl_get((SS_MAXK) * 8);
+    ss_kt = (i64^)tbl_get((72) * 8);
+    ss_kc = (i64^)tbl_get((72) * 8);
+    ss_kcell2 = (i64^)tbl_get((SS_MAXK) * 8);
+    ssa_has = (i64^)tbl_get((SS_MAXA) * 8);
+    ssa_as = (i64^)tbl_get((SS_MAXA) * 8);
+    ssa_ac = (i64^)tbl_get((SS_MAXA) * 8);
+    ssa_n = (i64^)tbl_get((SS_MAXA) * 8);
+    ssa_t = (i64^)tbl_get((1536) * 8);
+    ssa_c = (i64^)tbl_get((1536) * 8);
+    ssa_off = (i64^)tbl_get((SS_MAXA) * 8);
+    ss_wo = (i64^)tbl_get((256) * 8);
+    ss_pj = (i64^)tbl_get((SS_MAXP) * 8);
+    ss_pk = (i64^)tbl_get((SS_MAXP) * 8);
+    ss_kind = (i64^)tbl_get((IR_MAXV) * 8);
+    ss_f = (i64^)tbl_get((IR_MAXV) * 8);
+    ss_base = (i64^)tbl_get((IR_MAXV) * 8);
+    ss_off = (i64^)tbl_get((IR_MAXV) * 8);
+    ss_stampv = (i64^)tbl_get((IR_MAXV) * 8);
+    ss_prodv = (i64^)tbl_get((IR_MAXV) * 8);
+    ss_ce_cell = (i64^)tbl_get((8) * 8);
+    ss_ce_f = (i64^)tbl_get((8) * 8);
+    ss_ce_base = (i64^)tbl_get((8) * 8);
+    ss_ce_off = (i64^)tbl_get((8) * 8);
+    ss_chb = (i64^)tbl_get((16) * 8);
+    ss_lst = (i64^)tbl_get((16384) * 8);
+    ss_adj = (i64^)tbl_get((256) * 8);
+    ss_seen = (i64^)tbl_get((IR_MAXB) * 8);
+    ss_work = (i64^)tbl_get((IR_MAXB) * 8);
+    ah_cell = (i64^)tbl_get((AH_MAXH) * 8);
+    ah_trap = (i64^)tbl_get((AH_MAXH) * 8);
+    ah_ncell = (i64^)tbl_get((AH_MAXH) * 8);
+    ah_cv = (i64^)tbl_get((IR_MAXV) * 8);
+    ah_cs = (i64^)tbl_get((IR_MAXV) * 8);
+    ah_br = (i64^)tbl_get((AH_MAXC) * 8);
+    ah_ld = (i64^)tbl_get((AH_MAXC) * 8);
+    ah_li = (i64^)tbl_get((AH_MAXC) * 8);
+    ah_chain = (i64^)tbl_get((UJ_MAXB) * 8);
+    ah_tmpc = (i64^)tbl_get((UJ_MAXB) * 8);
+    ah_ck = (i64^)tbl_get((64) * 8);
+    mf_ver = (i64^)tbl_get((IR_MAXV) * 8);
+    mf_base = (i64^)tbl_get((32) * 8);
+    mf_bver = (i64^)tbl_get((32) * 8);
+    mf_k = (i64^)tbl_get((32) * 8);
+    mf_w = (i64^)tbl_get((32) * 8);
+    mf_val = (i64^)tbl_get((32) * 8);
+    mf_vver = (i64^)tbl_get((32) * 8);
+    mf_npred = (i64^)tbl_get((IR_MAXB) * 8);
+    mf_reach = (i64^)tbl_get((IR_MAXB) * 8);
+    mf_pred = (i64^)tbl_get((IR_MAXB) * 8);
+    mf_preds = (i64^)tbl_get((32768) * 8);
+    mf_snn = (i64^)tbl_get((IR_MAXB) * 8);
+    mf_snb = (i64^)tbl_get((131072) * 8);
+    mf_snv = (i64^)tbl_get((131072) * 8);
+    mf_snk = (i64^)tbl_get((131072) * 8);
+    mf_snw = (i64^)tbl_get((131072) * 8);
+    mf_snx = (i64^)tbl_get((131072) * 8);
+    mf_snc = (i64^)tbl_get((131072) * 8);
+    mf_sn1 = (i64^)tbl_get((IR_MAXV) * 8);
+    mf_sn2 = (i64^)tbl_get((IR_MAXV) * 8);
+    mf_cver = (i64^)tbl_get((4096) * 8);
+    mf_ci1 = (i64^)tbl_get((4096) * 8);
+    mf_ci2 = (i64^)tbl_get((4096) * 8);
+    mf_used = (i64^)tbl_get((IR_MAXI) * 8);
 }

@@ -3,7 +3,7 @@
 // Use:    jcmp1 input.jk -o program
 // the version of the compiler (also in the file VERSION; release.sh checks that they agree)
 #allow syscall                         // the compiler is the layer under Sys: it calls the system by number on purpose
-#define JCMP_VERSION "1.2.49.10"
+#define JCMP_VERSION "1.2.49.11"
 #define JCMP_ABI 1                  // the number that the compiler and its Library folder must share (Library/ABI); raise it only when they stop fitting together
 
 #import "jc_os"
@@ -30,6 +30,7 @@
 #import "jc_jh"
 #import "jc_logo"
 #import "jc_fmt"
+#import "jc_tables"
 
 // ------------------------------------------------ the program (main lives here, not in a .j part)
 
@@ -189,7 +190,7 @@ bool is_opt(char^ a, char^ name) {
 char^ x_pre;
 char^ x_cachestat;
 char^ x_cachedir;
-char cache_default[300];
+char^ cache_default;
 i64 cache_auto;
 i64 x_nocache;
 
@@ -198,9 +199,9 @@ i64 x_nocache;
 // (the helpers) begins with  .sec -.  Here the chunks are put in the order of the layout file: the head (before the first .sec) stays first, then
 // each section of the layout in order, a section with at ADDRESS gets  .org ADDRESS  and one with align N gets  .align N  before its chunks.
 // Functions without a section are the section .text (where the layout lists it; else first).
-i64 sc_start[16384];
-i64 sc_end[16384];
-i64 sc_sec[16384];                 // the index of the section in the layout; -1: .text that the layout does not list
+i64^ sc_start;
+i64^ sc_end;
+i64^ sc_sec;                 // the index of the section in the layout; -1: .text that the layout does not list
 
 void sec_reorder() {
     if x_layout == null { return; }
@@ -208,7 +209,7 @@ void sec_reorder() {
     if x_target != 0 { die("section(\"name\") for functions is built for ARM64 only"); }
     i64 text_i = 0 - 1;
     i64 k = 0;
-    while k < lay_n { if str_eq(@lay_name[k * 32], ".text") { text_i = k; } k += 1; }
+    while k < lay_n { if str_eq((lay_name + (k * 32)), ".text") { text_i = k; } k += 1; }
     if out_len + 4096 >= 16777216 { die("the assembler text is too long for the sections"); }
     i64 i = 0;
     while i < out_len { peep_buf[i] = out_buf[i]; i += 1; }
@@ -222,7 +223,7 @@ void sec_reorder() {
         if j - i > 5 && peep_buf[i] == '.' && peep_buf[i + 1] == 's' && peep_buf[i + 2] == 'e' && peep_buf[i + 3] == 'c' && peep_buf[i + 4] == ' ' {
             if cn == 0 { head_end = i; }
             if cn > 0 { sc_end[cn - 1] = i; }
-            if cn >= 16384 { die("too many functions for the sections"); }
+            if cn >= 16384 * tbl_mult { die("too many functions for the sections"); }
             sc_start[cn] = j + 1;
             char nm[32];
             i64 m = 0;
@@ -232,7 +233,7 @@ void sec_reorder() {
             else {
                 i64 f = 0 - 1;
                 i64 z = 0;
-                while z < lay_n { if str_eq(@lay_name[z * 32], @nm) { f = z; } z += 1; }
+                while z < lay_n { if str_eq((lay_name + (z * 32)), @nm) { f = z; } z += 1; }
                 if f < 0 { die_help("a function is in a section that the layout file does not list", "add a line  section NAME at ADDRESS  to the file of -layout"); }
                 sc_sec[cn] = f;
             }
@@ -268,11 +269,11 @@ void sec_reorder() {
 }
 
 // "address name" for every label of the program that was just assembled (the code starts at 0x4000B0)
-char map_buf[4000000];
+char^ map_buf;
 
 // -xlines: "START END LINE" (hex, END exclusive), one for each .line
 void write_line_table(char^ path) {
-    char^ buf = @map_buf;
+    char^ buf = map_buf;
     i64 n = 0;
     i64 i = 0;
     while i < as_ln_n && n < 3999000 {
@@ -310,7 +311,7 @@ void write_line_table(char^ path) {
     }
     i = 0;                               // the names of the files: "# ID NAME"
     while i < ln_nfiles {
-        char^ nm = @ln_names + i * 128;
+        char^ nm = ln_names + i * 128;
         buf[n] = '#'; n += 1;
         buf[n] = ' '; n += 1;
         char tb2[24];
@@ -329,7 +330,7 @@ void write_line_table(char^ path) {
 
 void write_label_map(char^ path) {
     i64 cap = 4000000;
-    char^ buf = @map_buf;
+    char^ buf = map_buf;
     i64 n = 0;
     i64 sl = 0;
     while sl < as_label_count && n < cap - 200 {
@@ -448,7 +449,7 @@ void machine_code_of(char^ name) {
                 i64 c = mc_at[n];
                 i64 q = c;
                 while q < as_src_len && as_src[q] != 10 { q += 1; }
-                cos_write(1, @as_src + c, q - c);
+                cos_write(1, as_src + c, q - c);
             }
             write_out("\n");
             firstw = false;
@@ -497,7 +498,7 @@ void show_function(char^ name) {
             p = e2 + 1;
             continue;
         }
-        cos_write(1, @out_buf + p, e2 - p + 1);
+        cos_write(1, out_buf + p, e2 - p + 1);
         if !label && out_buf[p] != '.' { count += 1; }
         p = e2 + 1;
     }
@@ -568,9 +569,9 @@ void check_expectations() {
     while f < fcount {
         if fexp_n[f] > 0 {
             i64 got = 0 - 1;
-            if x_target == 32 { got = a32_instr_count(@fname + f * 64); } else { got = count_instructions(@fname + f * 64); }
+            if x_target == 32 { got = a32_instr_count(fname + f * 64); } else { got = count_instructions(fname + f * 64); }
             if got > fexp_n[f] {
-                write_err(@fexp_file + f * 128);
+                write_err(fexp_file + f * 128);
                 write_err(":");
                 char nb[24];
                 i64 nn = 0;
@@ -583,7 +584,7 @@ void check_expectations() {
                 nb[nn] = 0;
                 write_err(@nb);
                 write_err(":1: error: the function '");
-                write_err(@fname + f * 64);
+                write_err(fname + f * 64);
                 write_err("' is made of ");
                 char gb[24];
                 i64 gn = 0;
@@ -622,7 +623,26 @@ void set_target_x64() {
         x_nocache = 1;
 }
 
+void tables_init_main() {
+    cache_default = (char^)tbl_get((300) * 1);
+    sc_start = (i64^)tbl_get((16384) * 8);
+    sc_end = (i64^)tbl_get((16384) * 8);
+    sc_sec = (i64^)tbl_get((16384) * 8);
+    map_buf = (char^)tbl_get((4000000) * 1);
+}
+
+void tables_boot() {
+    tbl_pass = 0;
+    tables_init();
+    tables_init_main();
+    tbl_reserve();
+    tbl_pass = 1;
+    tables_init();
+    tables_init_main();
+}
+
 void main() {
+    tables_boot();
     char^ in_path = null;
     char^ out_elf = null;
     char^ out_asm = null;
@@ -1009,7 +1029,7 @@ void main() {
         } else if str_eq(a, "-I") {
             ai += 1;
             if ai >= argc() { usage(); }
-            str_copy(@inc_dir, arg(ai), 256);
+            str_copy(inc_dir, arg(ai), 256);
         } else if str_eq(a, "-show") || str_eq(a, "-asm") {
             ai += 1;
             if ai >= argc() { usage(); }
@@ -1056,9 +1076,9 @@ void main() {
         } else {
             char^ hm = env_get("HOME");
             if hm != null && hm[0] != 0 && str_len(hm) < 200 {
-                str_copy(@cache_default, hm, 200);
-                append_text(@cache_default, "/.j2k/cache");
-                x_cachedir = @cache_default;
+                str_copy(cache_default, hm, 200);
+                append_text(cache_default, "/.j2k/cache");
+                x_cachedir = cache_default;
                 cache_auto = 1;
             }
         }
@@ -1181,7 +1201,7 @@ void main() {
         if tg_on == 1 { emit_target_stub(); } else if x_lib == 1 && x_dyn == 0 { emit_lib_stub(); } else { emit_start_stub(); }
     }
     tm_stage("parse pass 3 (the code)");
-    if x_pre != null { write_file(x_pre, @out_buf, out_len); }
+    if x_pre != null { write_file(x_pre, out_buf, out_len); }
     if x_cachestat != null { cc_stat(x_cachestat); }
     if x_cachedir != null {
         // chosen by default: only for a program big enough to gain (a small one is faster without the files)
@@ -1211,7 +1231,7 @@ void main() {
     sec_reorder();                                          // the chunks of the sections in the order of the layout file (134.2); nothing without -layout
     if x_target != 32 { check_expectations(); }          // ARM32 has no register allocation yet: its counts are not comparable, so the limits are not checked there
     if x_show != null {
-        if str_eq(x_show, "all") { cos_write(1, @out_buf, out_len); } else { show_function(x_show); }
+        if str_eq(x_show, "all") { cos_write(1, out_buf, out_len); } else { show_function(x_show); }
         cos_exit(0);
     }
     if x_mc != null {
@@ -1219,7 +1239,7 @@ void main() {
         cos_exit(0);
     }
     if out_asm != null {
-        if write_file(out_asm, @out_buf, out_len) != 0 {
+        if write_file(out_asm, out_buf, out_len) != 0 {
             write_err("jexcmp: cannot write the output file\n");
             cos_exit(1);
         }

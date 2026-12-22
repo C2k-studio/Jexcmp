@@ -1,5 +1,5 @@
 #import <stdlib>
-#import <neuron>
+#import <xtorch>
 // train_gpt: trains a GPT on a text file, byte by byte (no tokenizer), on the phone.
 //   train_gpt FILE [steps=2000] [ctx=64] [d=64] [heads=4] [layers=2] [batch=8] [lr=0.003] [out=model.gpt] [resume=1] [every=100] [prompt=text]
 // It prints the loss every `every` steps (train, and on the last tenth of the file that is kept for checking), the time per step, and a sample of what the

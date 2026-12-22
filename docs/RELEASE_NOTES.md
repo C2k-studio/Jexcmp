@@ -1,6 +1,8 @@
-# Jexcmp 1.2.49.10
+# Jexcmp 1.2.49.11
 
 Jexcmp is a self-hosting compiler for the Jex language that writes Linux ARM64 executables directly.
+
+**1.2.49.11: wrong code from the optimizer is fixed, the tables of the compiler grow with the program, the C99 minimum limits are met.** After `i += 1`, a condition `if i < n && p[i] == c` could index with a stale register (the peephole rule dropped a write that the line after the jump still read): fixed, with the test `t860`. The 989 fixed tables of the compiler are now reserved tables that the system fills page by page (a program that needs more rows just uses more pages). A function takes 128 parameters (was 16) on ARM64, ARM32, x86-64 and Windows; a text literal 8000 characters (was 1000); an enum 2048 members (was 64); 63 nested blocks (the compiler died silently at 23); 384 structs (was 256). The compiler is now checked on real x86-64 machines (Linux and Windows) by `xr/`.
 
 **1.2.49.10: more ownership checks, a time out on network sockets, one type for an HTTP answer.** The compiler warns (`-Wown`) when a function returns the address of its own local (`return @x;`), when a pointer that was only lent is stored in a field or a global, and when a pointer into an array is used after the array grew (`push`). A program that waits for a server that never answers no longer waits for ever: a network client socket gives up after 30 seconds, and the error says `timed out`. The answer of an HTTP request is one type, `HttpResponse` (status, headers, body), with `Net::request`; the library `web` uses it (`web` 0.1.4 needs this version).
 

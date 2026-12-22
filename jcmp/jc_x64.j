@@ -6,7 +6,7 @@
 // Everything goes to x64_code at x64_pos. The same functions are checked in the suite: a table of instructions in text (the test file
 // test/x64enc.txt) is read by `jexcmp -x64enc FILE` (jc_x64t.j), and its bytes are compared with the bytes that llvm-mc writes.
 
-char x64_code[33554432];
+char^ x64_code;
 i64 x64_pos;                      // bytes of code so far
 
 #define X64_RAX 0
@@ -552,3 +552,8 @@ void x64_movups_mr(i64 src) { x64_sse_rm(0, 0x11, 0, src); }
 void x64_roundsd(i64 dst, i64 src, i64 mode) { x64_sse3_rr(0x66, 0x3A, 0x0B, dst, src); x64_b(mode); }
 // not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_pxor(i64 dst, i64 src) { x64_sse_rr(0x66, 0xEF, 0, dst, src); }
+
+// the tables of this file (made by tools/tables_to_reserve.py; a program that imports only this file calls it itself)
+void tables_init_jc_x64() {
+    x64_code = (char^)tbl_get((33554432) * 1);
+}
