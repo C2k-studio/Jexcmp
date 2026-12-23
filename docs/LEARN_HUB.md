@@ -17,7 +17,7 @@ One page that points to every tutorial of the project, in the order a person wou
 | [COOKBOOK](COOKBOOK.md) | recipes: files, text, JSON, the network |
 | [LANGUAGE](LANGUAGE.md) | the reference of the language |
 | [Standard library](LIBRARIES.md) | what `#import <stdlib>` and the other libraries give |
-| [Libraries and their lessons](https://github.com/C2k-studio/Jcmp-libs/tree/main/lessons) | one lesson per library: xtorch (tensors, training, GPT, layers), stats, png, qr, simd, web ... |
+| [Libraries and their lessons](https://github.com/C2k-studio/Jexcmp-libs/tree/main/lessons) | one lesson per library: xtorch (tensors, training, GPT, layers), stats, png, qr, simd, web ... |
 
 ## 3. The machine, from the bit to the kernel
 | lesson | what it gives |

@@ -1,13 +1,13 @@
 # Jex documentation
 
 Four ways in. Pick the one that fits you: the same pages are reached from each.
-Short start: [README](../README.md) (what Jex is) · [INSTALL](INSTALL-x86_64.md) · [TUTORIAL](TUTORIAL.md) · [FAQ](FAQ.md).
+Short start: [README](../README.md) · **for an AI: [AGENTS](../AGENTS.md)** (what Jex is) · [INSTALL](INSTALL-x86_64.md) · [TUTORIAL](TUTORIAL.md) · [FAQ](FAQ.md).
 
 ## 1. By who you are
 
 | You are | Read in this order |
 |---|---|
-| **New to programming** | [LEARN_EN](LEARN_EN.md) (one path, no jumping) · [TUTORIAL](TUTORIAL.md) · [BASICS](BASICS.md) · [CHEATSHEET](CHEATSHEET.md) · [COOKBOOK](COOKBOOK.md) · [the lessons](learn/README.md) · [the books](book/README.md) |
+| **New to programming** | [LEARN_EN](LEARN_EN.md) (one path, no jumping) · [TUTORIAL](TUTORIAL.md) · [BASICS](BASICS.md) · [SYNTAX](SYNTAX.md) (every form in one table) · [CHEATSHEET](CHEATSHEET.md) · [COOKBOOK](COOKBOOK.md) · [the lessons](learn/README.md) · [the books](book/README.md) |
 | **A programmer from C, Python, Rust ...** | [LANGUAGE](LANGUAGE.md) (a tour) · [CHEATSHEET](CHEATSHEET.md) · [STYLE](STYLE.md) · [PERFORMANCE](PERFORMANCE.md) · [SYSTEMS](SYSTEMS.md) · [INTEROP](INTEROP.md) · [LIMITS](LIMITS.md) |
 | **Writing an OS, a driver, a bare program** | [BARE](BARE.md) · [TARGET](TARGET.md) · [MEMORY](MEMORY.md) · [SYS](SYS.md) · [GLOSSARY](GLOSSARY.md) · [learn 10 boot and kernel](learn/10-boot-and-kernel.md) · [learn 21 fnos](learn/21-fnos.md) · [OS path](learn/OS-PATH.md) |
 | **Learning computer science** | [CS_PATH](CS_PATH.md) (depth 0 to 100) · [the lessons](learn/MAP.md) · [outside reading](outside/README.md) |

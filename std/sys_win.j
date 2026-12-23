@@ -467,6 +467,8 @@ struct SysOs {
     static i64 open(char^ path, i64 flags, i64 mode) {
         return rt_open(path, flags);
     }
+    // shortcut: FlushFileBuffers is not imported yet, so a Windows fsync reports success without forcing the data to the disk (add the import when a Windows program needs the guarantee)
+    static i64 fsync(i64 fd) { return 0; }
     static i64 close(i64 fd) {
         // a socket is closed by closesocket; for any other handle it says "not a socket"
         if fd > 2 { if (syscall(W_CLOSESOCKET, fd) & 4294967295) == 0 { return 0; } }

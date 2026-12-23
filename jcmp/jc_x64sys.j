@@ -28,6 +28,7 @@ i64 x64g_sysno(i64 n) {
     if n == 78 { return 267; }
     if n == 79 { return 262; }
     if n == 80 { return 5; }
+    if n == 82 { return 74; }
     if n == 93 { return 60; }
     if n == 94 { return 231; }
     if n == 98 { return 202; }
@@ -96,42 +97,43 @@ i64 x64g_known(i64 k) {
     if k == 23 { return 78; }
     if k == 24 { return 79; }
     if k == 25 { return 80; }
-    if k == 26 { return 93; }
-    if k == 27 { return 94; }
-    if k == 28 { return 98; }
-    if k == 29 { return 101; }
-    if k == 30 { return 113; }
-    if k == 31 { return 123; }
-    if k == 32 { return 124; }
-    if k == 33 { return 129; }
-    if k == 34 { return 132; }
-    if k == 35 { return 134; }
-    if k == 36 { return 157; }
-    if k == 37 { return 172; }
-    if k == 38 { return 173; }
-    if k == 39 { return 174; }
-    if k == 40 { return 176; }
-    if k == 41 { return 178; }
-    if k == 42 { return 198; }
-    if k == 43 { return 199; }
-    if k == 44 { return 200; }
-    if k == 45 { return 201; }
-    if k == 46 { return 203; }
-    if k == 47 { return 204; }
-    if k == 48 { return 206; }
-    if k == 49 { return 207; }
-    if k == 50 { return 208; }
-    if k == 51 { return 209; }
-    if k == 52 { return 210; }
-    if k == 53 { return 215; }
-    if k == 54 { return 220; }
-    if k == 55 { return 221; }
-    if k == 56 { return 222; }
-    if k == 57 { return 226; }
-    if k == 58 { return 242; }
-    if k == 59 { return 260; }
-    if k == 60 { return 278; }
-    if k == 61 { return 400; }
-    if k == 62 { return 401; }
+    if k == 26 { return 82; }
+    if k == 27 { return 93; }
+    if k == 28 { return 94; }
+    if k == 29 { return 98; }
+    if k == 30 { return 101; }
+    if k == 31 { return 113; }
+    if k == 32 { return 123; }
+    if k == 33 { return 124; }
+    if k == 34 { return 129; }
+    if k == 35 { return 132; }
+    if k == 36 { return 134; }
+    if k == 37 { return 157; }
+    if k == 38 { return 172; }
+    if k == 39 { return 173; }
+    if k == 40 { return 174; }
+    if k == 41 { return 176; }
+    if k == 42 { return 178; }
+    if k == 43 { return 198; }
+    if k == 44 { return 199; }
+    if k == 45 { return 200; }
+    if k == 46 { return 201; }
+    if k == 47 { return 203; }
+    if k == 48 { return 204; }
+    if k == 49 { return 206; }
+    if k == 50 { return 207; }
+    if k == 51 { return 208; }
+    if k == 52 { return 209; }
+    if k == 53 { return 210; }
+    if k == 54 { return 215; }
+    if k == 55 { return 220; }
+    if k == 56 { return 221; }
+    if k == 57 { return 222; }
+    if k == 58 { return 226; }
+    if k == 59 { return 242; }
+    if k == 60 { return 260; }
+    if k == 61 { return 278; }
+    if k == 62 { return 400; }
+    if k == 63 { return 401; }
     return 0;
 }

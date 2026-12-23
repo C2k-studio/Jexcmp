@@ -2680,6 +2680,7 @@ bool lf_has_heap() {
 }
 
 void ir_pipeline(char^ name_) {
+    if ir_off != 0 { ir_opt = ir_opt xor (ir_opt & ir_off); ir_off = 0; }          // -iroff N
             i64 h0 = op_hoisted;
             i64 c0 = op_ra_changes;
             i64 vh0 = vn_cellhits;
@@ -2865,6 +2866,7 @@ void ir_run_loop() {
                     a32i += 1;
                 }
                 if ir_opt > 0 && a32_plain && lf_lifted > ir_min && lf_lifted <= ir_max {
+                    if x_target == 64 { pm_why = 0; op_promote(); if pm_fn_n == pm_fn_max && pm_nprom > 0 { write_err("promote debug: function "); write_err(ir_stat_fn); write_err("\n"); } }
                     ir_pipeline(ir_stat_fn);
                     if ir_max < 1000000 && ir_max == lf_lifted { ir_say("passes on ", ir_stat_fn, ""); }
                 }

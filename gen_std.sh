@@ -75,7 +75,7 @@ def gen_units(name, units, doc):
     return out
 text += gen_units("push_std_units", units, "push_std_units(mask): the units of the standard library in the mask become a new \"file\" that is read next (core, number, text, files, system, time, data, crypto).")
 # the libraries that come with the compiler (folder Library): cpu, vector and matrix; the others live in Jcmp-libs/libs only
-for lib in ("cpu", "vector", "matrix"):
+for lib in ("cpu", "vector", "matrix", "tasks"):
     writelib(lib, [lib])
 # the downloadable libraries are NOT made here any more: they live in ~/Jcmp-libs/libs only (owner, 2026-12-20: one home for each library)
 text += gen("push_prelude", ["sys_linux_arm64", "rt_heap", "rt_hw", "rt_mem", "rt_arr", "rt_str", "rt_in", "rt_fp", "rt_mt", "rt_a32"], "push_prelude(): the runtime, read in front of every program: heap + panic, hardware (Cpu Atomic Cache Bit), Mem, dynamic arrays, String, keyboard input, threads.", "runtime")
@@ -83,7 +83,7 @@ text += gen("push_prelude_core", ["rt_hw", "rt_core_mem"], "push_prelude_core():
 text += gen("push_prelude_x64", ["sys_linux_x64_u", "rt_heap", "rt_hw", "rt_mem", "rt_arr", "rt_str", "rt_in", "rt_fp", "rt_mt", "rt_a32"], "push_prelude(): the runtime, read in front of every program: heap + panic, hardware (Cpu Atomic Cache Bit), Mem, dynamic arrays, String, keyboard input, threads.", "runtime_x64")
 open("jcmp/jc_std.j", "w").write("\n".join(text))
 # a file of Library that is not written now is a library that went away (it is downloaded now): delete it
-keep = set(["VERSION"] + [n + ".j" for n in unit_names + ["runtime", "runtime_core", "runtime_x64", "cpu", "vector", "matrix"]])
+keep = set(["VERSION"] + [n + ".j" for n in unit_names + ["runtime", "runtime_core", "runtime_x64", "cpu", "vector", "matrix", "tasks"]])
 for f in os.listdir("Library"):
     if f not in keep:
         os.remove(os.path.join("Library", f))

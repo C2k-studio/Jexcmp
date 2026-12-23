@@ -1,6 +1,8 @@
-# Jexcmp 1.2.49.12
+# Jexcmp 1.2.49.14
 
-**1.2.49.12:** x86-64 code is 1.3 to 3.6 times faster (registers by live intervals, six more registers in call-free code); `spawn`, `await`, `async`; a new index of the documents.
+**1.2.49.14: `spawn` / `await` / `chan` need no library, `alias`, exact float literals, x86-64 loops are a third shorter.** `spawn`, `await`, `async` and `chan<T>` work without `#import <tasks>` (the library comes with the compiler); `alias Name = Type;`; `spawn` takes `double` arguments and no arguments; `Sys::fsync(fd)`; decimal float literals are the nearest double (`1.0e300` was one bit off, `1.7976931348623157e308` became infinity; the exponent limit is -360..330, a literal too big is an error); on x86-64 the plain local variables of a function live in registers (a test loop: 68.1 million instructions -> 46.1 million, counted by the simulator) and a wrong live interval of the allocator after block merging is fixed. Documents: a 60-line `README.md`, `docs/SYNTAX.md` (every form in one table, checked by a test), `AGENTS.md` (for an AI that works with Jex), `docs/learn/using-the-compiler.md`, the reserved words with what the compiler really does. Not fixed yet: an optimizer bug found by the library tests (`jexcli_test`: the text of an error is lost in a loop whose bound calls a function with a temporary String).
+
+**1.2.49.12:** x86-64 code keeps more values in registers (live intervals, six more registers in call-free code; the speed gain is measured once at up to 3.6x but a repeat gave none: see CHANGELOG); `spawn`, `await`, `async`; a new index of the documents.
 
 Jexcmp is a self-hosting compiler for the Jex language that writes Linux ARM64 executables directly.
 

@@ -170,6 +170,7 @@ bool nofma_has(char^ label) {
 }
 i64 op_changed;              // 1: the function is written again from the IR
 i64 ir_pre = 1;              // the peephole pass runs before the lifting too
+i64 ir_off;                       // -iroff N: bits of ir_opt that are switched off after the command line is read
 i64 ir_opt = 1409331437;           // the passes: 1 constants out of loops, 2 allocator, 4 cleaning, 8 value numbering, 32 double round trips, 64 always write back
 i64 inl_off;                // -noinl: no inlining
 i64 ir_mode = 2;            // 0 off (-noir), 1 -irstat, 2 lift and write back, 3 -irdump

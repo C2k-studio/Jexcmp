@@ -1076,13 +1076,30 @@ fnv main() {
 In this version a struct has one base **or** one interface (`struct Dog : Animal impl Speaker` is refused with a message; several interfaces are planned). A virtual
 method may also be written without a body in a plain struct (`virtual int value(self);`): calling it before a derived struct overrides it stops the program with a message.
 
-## Tasks: `spawn` and `await`
+## Aliases
 
-With `#import <tasks>` (library `tasks` 0.2.0) a function can run on its own thread. `spawn f(args)` starts it at once and gives a `Task<R>`, where `R` is what `f` returns; `await t` waits for it and gives the result. `async` before a function says that it is meant to be spawned (today it only marks the intention).
+`alias Busy = Spinner;` gives a second name to a type that exists already: a struct, a number type (`alias Count = int;`), a pointer (`alias Name = char^;`), an array (`alias Bytes = u8[];`) or an instance of a generic (`alias IntTask = Task<int>;`). It is not a new type: `Busy` and `Spinner` are the same type everywhere, so a function that takes a `Spinner` takes a `Busy`.
 
 ```jex
 #import <stdlib>
-#import <tasks>
+struct Spinner { int turns; int spin(self) { return self.turns * 2; } }
+alias Busy = Spinner;
+alias Count = int;
+Count twice(Count x) { return x * 2; }
+fnv main() {
+    Busy b; b.turns = 21;
+    jout << twice(b.spin()) << "\n";        // 84
+}
+```
+
+An alias stands at the top of a file, before the first use of its name (it is read like a `#define` of the type). A struct or a function with the same name is an error.
+
+## Tasks: `spawn` and `await`
+
+A function can run on its own thread (no import is needed: the library `tasks` is part of the compiler; `#import <tasks>` still works). `spawn f(args)` starts it at once and gives a `Task<R>`, where `R` is what `f` returns; `await t` waits for it and gives the result. `async` before a function says that it is meant to be spawned (today it only marks the intention).
+
+```jex
+#import <stdlib>
 async int fetch(int x) { return x + 100; }
 fnv main() {
     Task<int> a = spawn fetch(1);
@@ -1093,7 +1110,26 @@ fnv main() {
 }
 ```
 
-`t.ready()` tells without waiting. A function without a result is spawned as `Task<int>` (the value is not meaningful). Limits of this first version, each one an error that says so: up to 6 parameters; parameters of whole-number, `bool`, `char` or pointer types (no decimal number, `String`, array or struct); the result may not be a `String`, an array or a struct; the text of the arguments of one `spawn` is at most about 250 characters. The tasks are threads, not a scheduler with small stacks (spec 130.3): the names stay when that comes. A task must not throw out of its function.
+A channel passes values between tasks: `chan<int> jobs(16);` makes one that holds 16 values; `await jobs.send(x)` waits while it is full and gives `true` (`false` when the channel is closed); `await jobs.recv()` waits for a value and gives an `Option<int>` (`None` when the channel is closed and empty); `jobs.close()` closes it. The waiting is a sleep of 1 ms between looks (a scheduler will make it cheaper), the capacity 0 is taken as 1, and the queue of a channel keeps the room of the values that were read (it is not given back until the channel is freed).
+
+```jex
+#import <stdlib>
+fnv main() {
+    chan<int> jobs(2);
+    jobs.send(7).wait();
+    jobs.send(8).wait();
+    jobs.close();
+    int sum = 0;
+    while true {
+        Option<int> v = await jobs.recv();
+        if v.is_none() { break; }
+        sum += v.unwrap();
+    }
+    jout << sum << "\n";                                  // 15
+}
+```
+
+`t.ready()` tells without waiting. A function without a result is spawned as `Task<int>` (the value is not meaningful). Limits of this first version, each one an error that says so: up to 6 parameters; parameters of whole-number, `bool`, `char` or pointer types (`double` too: it goes by its bits; no `float`, `String`, array or struct yet); the result may not be a `String`, an array or a struct; the text of the arguments of one `spawn` is at most about 250 characters. The tasks are threads, not a scheduler with small stacks (spec 130.3): the names stay when that comes. A task must not throw out of its function.
 
 ## Floats
 

@@ -2317,6 +2317,8 @@ i64^ nofree_warned;                // 1 when the struct was already named in the
 void warn_owns_memory(i64 s) {
     if pass_no != 3 || s < 0 || s >= 2048 || nofree_warned[s] == 1 || snf[s] == 0 { return; }
     if struct_has_free(s) || !struct_needs_zero(s) { return; }
+    char^ hn = sname + s * 64;                 // Channel<T> and Chan<T> (tasks library) are handles: a copy shares the queue, release() frees it by hand
+    if hn[0] == 'C' && hn[1] == 'h' && hn[2] == 'a' && hn[3] == 'n' && (hn[4] == '_' || (hn[4] == 'n' && hn[5] == 'e' && hn[6] == 'l' && hn[7] == '_')) { return; }
     nofree_warned[s] = 1;
     char nmsg[300];
     str_copy(@nmsg, "'", 300);
@@ -2738,6 +2740,11 @@ void parse_defer() {
 
 void parse_statement_inner() {
     sg_statement();                      // alloc[..] free[..] grow[..] become their usual form
+    if tok_is("chan") && lc_after_space_lex() == '<' && find_func("chan") < 0 && find_struct("chan") < 0 {
+        gen_chan_decl();
+        parse_statement_inner();
+        return;
+    }
     if tok_is("await") && is_letter(lc_after_space_lex()) && find_func("await") < 0 {
         // await t;  : wait for the task and drop the result
         parse_expr();
@@ -4314,6 +4321,35 @@ bool top_statement_follows() {
     return false;
 }
 
+// alias Busy = Spinner;  (spec 139): a second name for a type that exists already; the name is the same type everywhere. Made as a #define of the
+// compiler: the text of the type replaces the name where it is read. A struct or a function with the name of the alias is an error.
+void parse_alias() {
+    next();
+    if tok_kind != T_IDENT { die_help("alias: the new name was expected", "write  alias Busy = Spinner;"); }
+    char al_name[64];
+    str_copy(@al_name, tok_text, 64);
+    if find_struct(@al_name) >= 0 || find_func(@al_name) >= 0 { die_name("alias: a struct or a function has this name already", @al_name); }
+    next();
+    if !tok_is("=") { die_help("alias: = was expected after the new name", "write  alias Busy = Spinner;"); }
+    char^ b = src_bufs + cur_base;
+    i64 q = cur_pos;
+    while q < cur_len && b[q] != ';' && b[q] != 10 { q += 1; }
+    if q >= cur_len || b[q] != ';' { die_help("alias: ; was expected at the end of the line", "write  alias Busy = Spinner;"); }
+    i64 st = cur_pos;
+    while st < q && is_space(b[st]) { st += 1; }
+    i64 en = q;
+    while en > st && is_space(b[en - 1]) { en -= 1; }
+    if en <= st { die_help("alias: the type was expected after =", "write  alias Busy = Spinner;"); }
+    char al_val[256];
+    if en - st >= 250 { die("alias: the type is too long"); }
+    i64 z = 0;
+    while st + z < en { al_val[z] = b[st + z]; z += 1; }
+    al_val[z] = 0;
+    add_define(@al_name, @al_val);
+    cur_pos = q + 1;
+    next();
+}
+
 void parse_one_item() {
     gen_item();
     if tok_kind == T_EOF { return; }
@@ -4331,6 +4367,8 @@ void parse_one_item() {
         // an ordinary function today: spawn runs it on a thread of the library tasks, so the word only marks the intention.
         next();
         return;
+    } else if tok_is("alias") && is_letter(lc_after_space_lex()) && find_func("alias") < 0 && find_struct("alias") < 0 {
+        parse_alias();
     } else if tok_is("impl") && is_letter(lc_after_space_lex()) {
         parse_impl_for();
     } else if tok_is("struct") || tok_is("itf") {

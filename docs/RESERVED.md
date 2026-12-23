@@ -142,3 +142,12 @@ Made by `tools/make_reserved.py` from the list that the compiler itself prints (
 ## New words (so that an old name does not clash)
 
 `fnos` (1.2.49.2, the block of an operating system) and `packed` (1.2.49.4, `packed struct`) were added lately; a variable called `packed` or `fnos` in an older program must be renamed. `class` and `module` are reserved and not used yet. See `docs/syntax-design.md` for the decisions behind each word.
+
+
+## What the compiler does today (checked with jexcmp 1.2.49.12, 2026-12-23)
+
+* **A reserved word is not yet refused as a name.** `int if = 1;` and `int struct = 2;` compile and run (106 of the 107 words; only `sizeof` is refused). The list means "do not use these as names: the language may use them"; whether the compiler must refuse them is a decision of the language owner (open question).
+* **Words that are reserved but do nothing yet as a statement:** `case`, `default`, `goto`, `new`, `delete`, `view`, `test`, `class`, `module` (the compiler answers `unknown name`, `a constant was expected` or `a type was expected`). They are kept for the future; use `switch` with `Name:` arms, `Mem::alloc` / `Mem::free`, and `fn` / `struct`.
+* **Built-in names that need an import:** `Dir` and `alloc` need `#import <stdlib>` (and `using stdlib;` for `alloc`).
+* `local int x = 5;` at the top of a file is not seen by `main` of the same file (`local fn` works): use a function or a global without `local`.
+* `#end` closes `#if` (there is no `#endif`).

@@ -726,6 +726,32 @@ void gen_item() {
             return;
         }
     }
+    // the words of the library tasks (spawn await async chan Task Chan): it comes with the compiler (the folder Library) and is read before the item
+    if tasks_loaded == 0 && x_nostd == 0 {
+        i64 ep = gen_item_end(b, s, n);
+        i64 ip = s;
+        bool hit = false;
+        char tw[64];
+        while ip < ep && !hit {
+            i64 jp = gen_skip_lit(b, ip, n);
+            if jp != ip { ip = jp; }
+            else if is_letter(b[ip]) {
+                i64 kp = gen_word(b, ip, n, @tw);
+                if str_eq(@tw, "spawn") || str_eq(@tw, "await") || str_eq(@tw, "async") || str_eq(@tw, "chan") || str_eq(@tw, "Task") || str_eq(@tw, "Chan") { hit = true; }
+                ip = kp;
+            } else if is_digit(b[ip]) { while ip < ep && is_alnum(b[ip]) { ip += 1; } }
+            else { ip += 1; }
+        }
+        if hit {
+            tasks_loaded = 1;
+            cur_pos = s;
+            cur_line = line;
+            cur_line_start = ls;
+            push_lib("tasks");
+            next();
+            return;
+        }
+    }
     if tpl_count == 0 { return; }
     // look for uses of a generic in the text of this item
     i64 e = gen_item_end(b, s, n);
@@ -743,6 +769,17 @@ void gen_item() {
         } else if is_letter(b[i]) {
             i64 k = gen_word(b, i, n, @word);
             i64 ti = gen_find_tpl(@word);
+            if ti < 0 && str_eq(@word, "chan") {
+                // the word chan of the language (chan<T> name(n);): a use of Chan<T>, when a name follows the >
+                i64 cq = gen_blanks(b, k, n);
+                if cq < n && b[cq] == '<' {
+                    i64 cqe = gen_args(b, cq, n, @args);
+                    if cqe > 0 {
+                        i64 cqn = gen_blanks(b, cqe, n);
+                        if cqn < n && is_letter(b[cqn]) { ti = gen_find_tpl("Chan"); }
+                    }
+                }
+            }
             if ti < 0 && str_eq(@word, "pool") {
                 // the word pool of the language (pool<T> name ...): a use of Pool<T>, when a name follows the >
                 i64 q = gen_blanks(b, k, n);
@@ -1410,17 +1447,17 @@ void gen_spawn() {
     str_copy(@sp_name, tok_text, 64);
     i64 fi = find_func(@sp_name);
     if fi < 0 { die_help("spawn: this is not a function that is known here", "write  spawn name(arguments)  with a function that is declared before"); }
-    if find_struct("TaskCell") < 0 { die_help("spawn needs the library tasks", "write  #import <tasks>  at the top of the file"); }
+    if find_struct("TaskCell") < 0 { die("spawn: the library tasks (Library/tasks.j) is not here: the folder Library must be next to the compiler"); }
     i64 np = fnpar[fi];
     if np > 6 { die("spawn: a function with more than 6 parameters cannot be spawned yet (6 at most)"); }
     i64 k = 0;
     while k < np {
         i64 pt = fptid[fi * 8 + k];
-        if is_float(pt) || pt == 99 || pt == 80 || pt >= 100 { die("spawn: a parameter of this function is a decimal number, a String, an array or a struct: only whole numbers, bool, char and pointers can be passed to a task for now"); }
+        if pt == 90 || pt == 99 || pt == 80 || pt >= 100 { die("spawn: a parameter of this function is a float, a String, an array or a struct: only whole numbers, bool, char, pointers and double can be passed to a task for now (a double is passed by its bits)"); }
         k += 1;
     }
     if fretstr[fi] != 0 || fretdyn[fi] != 0 || fret[fi] >= 100 && fvoid[fi] == 0 { die("spawn: a function that returns a String, an array or a struct cannot be spawned yet"); }
-    char m[300];
+    char m[1000];
     char rt[128];
     if fvoid[fi] == 1 { str_copy(@rt, "i32", 128); }
     else if frettxt[fi * 64] != 0 { str_copy(@rt, frettxt + fi * 64, 128); }
@@ -1433,10 +1470,10 @@ void gen_spawn() {
     dg[1] = 0;
     append_text(@gn, @dg);
     i64 sti = gen_find_tpl(@gn);
-    if sti < 0 { die_help("spawn needs a newer library tasks (0.2.0)", "update it:  cnf install tasks   or   jex install tasks"); }
+    if sti < 0 { die_help("spawn: this Library/tasks.j is too old", "the folder Library must be the one of this compiler"); }
     gen_full_names(@rt);                              // the same spelling of the type as in a declaration (i64 and int are one type here)
     i64 sins = gen_register(sti, @rt);               // the instance spawnN<R>, compiled after this item like a call without <...>
-    str_copy(@m, ins_name + sins * 64, 300);
+    str_copy(@m, ins_name + sins * 64, 1000);
     append_text(@m, "((void^)");
     append_text(@m, @sp_name);
     if np > 0 { append_text(@m, ","); }
@@ -1461,21 +1498,111 @@ void gen_spawn() {
         }
     }
     if q >= cur_len { die("spawn: ) expected at the end of the arguments"); }
+    // the arguments one by one (cut at the commas of the top level); the argument of a double parameter is passed by its bits: Math::to_bits(arg)
     i64 an = str_len(@m);
-    if an + (q - cur_pos) + 4 >= 290 { die("spawn: the arguments are too long (about 250 characters at most): put them in variables first"); }
-    i64 z = 0;
-    while cur_pos + z < q {
-        char cc = sb[cur_pos + z];
-        if cc == 10 { cc = 32; }
-        m[an + z] = cc;
-        z += 1;
+    i64 argno = 0;
+    i64 as0 = cur_pos;
+    i64 dp2 = 0;
+    i64 w = cur_pos;
+    i64 be = cur_pos;
+    while be < q && (sb[be] == ' ' || sb[be] == 9 || sb[be] == 10 || sb[be] == 13) { be += 1; }
+    if be == q { w = q + 1; }                  // spawn f(): no arguments, not one empty argument
+    while w <= q {
+        bool cut = false;
+        if w == q { cut = true; }
+        else {
+            i64 jw = gen_skip_lit(sb, w, q);
+            if jw != w { w = jw; continue; }
+            i64 c2 = sb[w];
+            if c2 == '(' || c2 == '[' || c2 == '{' { dp2 += 1; }
+            if c2 == ')' || c2 == ']' || c2 == '}' { dp2 -= 1; }
+            if c2 == ',' && dp2 == 0 { cut = true; }
+        }
+        if cut {
+            bool dbl = argno < np && fptid[fi * 8 + argno] == 91;
+            if an + (w - as0) + 40 >= 990 { die("spawn: the arguments are too long (about 900 characters at most): put them in variables first"); }
+            if argno > 0 { m[an] = ','; an += 1; }
+            if dbl { m[an] = 'M'; m[an + 1] = 'a'; m[an + 2] = 't'; m[an + 3] = 'h'; m[an + 4] = ':'; m[an + 5] = ':'; m[an + 6] = 't'; m[an + 7] = 'o'; m[an + 8] = '_'; m[an + 9] = 'b'; m[an + 10] = 'i'; m[an + 11] = 't'; m[an + 12] = 's'; m[an + 13] = '('; an += 14; }
+            i64 z = as0;
+            while z < w {
+                char cc = sb[z];
+                if cc == 10 { cc = 32; }
+                m[an] = cc;
+                an += 1;
+                z += 1;
+            }
+            if dbl { m[an] = ')'; an += 1; }
+            argno += 1;
+            as0 = w + 1;
+        }
+        w += 1;
     }
-    m[an + z] = ')';
-    m[an + z + 1] = 0;
+    if argno != np { die("spawn: the number of arguments is not the number of parameters of the function"); }
+    m[an] = ')';
+    m[an + 1] = 0;
     cur_pos = q + 1;
     push_macro(@m);
     next();
     parse_unary_core();
+}
+
+// chan<T> name(n);  ->  Chan<T> name = Chan<T>::make(n);  (spec 130.4; the library tasks has Chan<T>). Written as text in front of the rest of the source.
+void gen_chan_decl() {
+    char^ b = src_bufs + cur_base;
+    i64 n = cur_len;
+    i64 q = gen_blanks(b, cur_pos, n);
+    char args[256];
+    i64 ae = gen_args(b, q, n, @args);
+    if ae < 0 { die_help("chan: the type of the values was expected", "write  chan<int> name(capacity);"); }
+    i64 tti = gen_find_tpl("Chan");
+    if tti < 0 { die("chan: the library tasks (Library/tasks.j) is not here: the folder Library must be next to the compiler"); }
+    i64 a = gen_blanks(b, ae, n);
+    char name[64];
+    i64 ne = gen_word(b, a, n, @name);
+    if ne == a { die_help("chan: the name of the channel was expected", "write  chan<int> name(capacity);"); }
+    i64 p = gen_blanks(b, ne, n);
+    if p >= n || b[p] != '(' { die_help("chan: ( and the capacity were expected after the name", "write  chan<int> name(capacity);"); }
+    i64 st = p + 1;
+    i64 dp = 0;
+    p += 1;
+    while p < n {
+        i64 jq = gen_skip_lit(b, p, n);
+        if jq != p { p = jq; }
+        else {
+            i64 ch = b[p];
+            if ch == '(' || ch == '[' || ch == '{' { dp += 1; }
+            if ch == ')' || ch == ']' || ch == '}' { if dp == 0 { break; } dp -= 1; }
+            p += 1;
+        }
+    }
+    if p >= n { die("chan: ) expected after the capacity"); }
+    i64 en = p;
+    i64 sc = gen_blanks(b, p + 1, n);
+    if sc >= n || b[sc] != ';' { die("chan: ; expected after the declaration"); }
+    gen_full_names(@args);
+    i64 ins = gen_register(tti, @args);               // made before the item by gen_item (it knows the word chan); here only its name
+    char m[300];
+    str_copy(@m, ins_name + ins * 64, 300);
+    append_text(@m, " ");
+    append_text(@m, @name);
+    append_text(@m, " = ");
+    append_text(@m, ins_name + ins * 64);
+    append_text(@m, "::make(");
+    i64 ml = str_len(@m);
+    if ml + (en - st) + 4 >= 290 { die("chan: the capacity is too long (about 200 characters at most)"); }
+    i64 z = 0;
+    while st + z < en {
+        char cc = b[st + z];
+        if cc == 10 { cc = 32; }
+        m[ml + z] = cc;
+        z += 1;
+    }
+    m[ml + z] = ')';
+    m[ml + z + 1] = ';';
+    m[ml + z + 2] = 0;
+    cur_pos = sc + 1;
+    push_macro(@m);
+    next();
 }
 
 void gen_infer_call() {

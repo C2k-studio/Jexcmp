@@ -42,6 +42,7 @@ i64 stats_loaded;
 i64 gfx_loaded;              // 1 once `#import <gfx>` has been read
 i64 canvas_loaded;
 i64 screen_loaded;
+i64 tasks_loaded;             // 1 once the library tasks (spawn, await, chan, Task, Chan) was read: by `#import <tasks>` or by one of its words (gen_item)
 i64 math_loaded;             // 1 once `#import <math>` has been read (using math::vector loads the parts)           // 1 once `import <matrix>` has been read
 i64 std_loaded;              // 1 once `import std` has been read
 i64 std_units;               // the units of the standard library that are read (bit n = unit n, see gen_std.sh): 511 = all
@@ -1375,7 +1376,7 @@ void push_macro(char^ text) {
     lx_depth += 1;
     lvl_lib[lx_depth] = lvl_lib[lx_depth - 1];
     cur_base = lx_depth * 524288;
-    str_copy(src_bufs + cur_base, text, 300);
+    str_copy(src_bufs + cur_base, text, 1000);
     cur_len = str_len(text);
     cur_pos = 0;
     cur_line = stk_line[lx_depth - 1];
@@ -1439,6 +1440,7 @@ void lex_init(char^ path) {
     screen_loaded = 0;
     mt_pending = 0;
     cpu_loaded = 0;
+    tasks_loaded = 0;
     simd_loaded = 0;
     lx_depth = 0;
     cur_base = 0;
@@ -2076,6 +2078,14 @@ void import_library(char^ name, char^ rel) {
         if simd_loaded == 0 {
             simd_loaded = 1;
             push_lib("simd");
+        }
+        next();
+        return;
+    }
+    if str_eq(name, "tasks") {
+        if tasks_loaded == 0 {
+            tasks_loaded = 1;
+            push_lib("tasks");
         }
         next();
         return;
@@ -3293,7 +3303,7 @@ void next() {
                     }
                     tok_exp += exp_sign * exp_val;
                 }
-                if tok_exp > 308 || tok_exp < 0 - 308 { die("float literal exponent out of range (-308..308)"); }
+                if tok_exp > 330 || tok_exp < 0 - 360 { die("float literal exponent out of range (-360..330 after the digits are counted)"); }
             }
         }
         return;

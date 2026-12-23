@@ -110,7 +110,7 @@ installed together with the compiler. The compiler looks for it in the folder na
 
 ### Libraries that come with jexcmp, and libraries you download
 `Library/` has what comes with the compiler: the standard library (`stdlib`), `math` (`vector`, `matrix`), `cpu`. `simd`, `quat`, `complex`, `stats`, `canvas` and `screen` (so `gfx`) are separate libraries in
-[Jcmp-libs](https://github.com/C2k-studio/Jcmp-libs): `jex install simd` puts one in `~/.j2k/Library`; the compiler says so when a program imports one that is missing.
+[Jcmp-libs](https://github.com/C2k-studio/Jexcmp-libs): `jex install simd` puts one in `~/.j2k/Library`; the compiler says so when a program imports one that is missing.
 
 ### `jex` and `cgate`: separate tools
 `jex` is the command of the language: `jex install NAME` fetches a library, `jex update` updates the libraries that are here (the compiler: `cnf update jexcmp`), `jex doctor` looks for problems. `cgate LINK` downloads a file (with a progress bar; options written for `curl` work). Both are tools of [cnf-pkg](https://github.com/C2k-studio/cnf-pkg) (a repository of its own, because the tools are useful without the compiler too); install them with

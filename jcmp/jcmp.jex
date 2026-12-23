@@ -3,7 +3,7 @@
 // Use:    jcmp1 input.jk -o program
 // the version of the compiler (also in the file VERSION; release.sh checks that they agree)
 #allow syscall                         // the compiler is the layer under Sys: it calls the system by number on purpose
-#define JCMP_VERSION "1.2.49.12"
+#define JCMP_VERSION "1.2.49.14"
 #define JCMP_ABI 1                  // the number that the compiler and its Library folder must share (Library/ABI); raise it only when they stop fitting together
 
 #import "jc_os"
@@ -792,6 +792,16 @@ void main() {
             gl_ifconv_on = 1;
         } else if str_eq(a, "-stp2") {
             fr_on = 2;
+        } else if str_eq(a, "-iroff") {                                  // -iroff N: switch off the passes of the bits N (a number) of the IR passes (to find which pass breaks a program)
+            ai += 1;
+            char^ ov = arg(ai);
+            i64 ok = 0;
+            i64 on = 0;
+            while ov[ok] >= '0' && ov[ok] <= '9' {
+                on = on * 10 + (ov[ok] - '0');
+                ok += 1;
+            }
+            ir_off = ir_off | on;
         } else if str_eq(a, "-iropt") {
             ir_mode = 2;
             ir_opt = ir_opt | 44;
@@ -895,6 +905,26 @@ void main() {
             opt_rotate = 0;
         } else if str_eq(a, "-hoistdbg") {
             opt_hoist = 2;
+        } else if str_eq(a, "-pmmax" ) || str_eq(a, "-pmmin") || str_eq(a, "-pmfn") {
+            bool is_max = str_eq(a, "-pmmax");
+            bool is_min = str_eq(a, "-pmmin");
+            ai += 1;
+            char^ pv = arg(ai);
+            i64 pk = 0;
+            i64 pn = 0;
+            while pv[pk] >= '0' && pv[pk] <= '9' { pn = pn * 10 + (pv[pk] - '0'); pk += 1; }
+            if is_max { pm_max = pn; } else if is_min { pm_min = pn; } else { pm_fn_max = pn; }
+        } else if str_eq(a, "-x64map") {
+            x64g_dbg_map = 1;
+        } else if str_eq(a, "-x64max") {
+            ai += 1;
+            char^ xv = arg(ai);
+            i64 xk = 0;
+            i64 xn = 0;
+            while xv[xk] >= '0' && xv[xk] <= '9' { xn = xn * 10 + (xv[xk] - '0'); xk += 1; }
+            x64g_dbg_max = xn;
+        } else if str_eq(a, "-nopromote") {                              // no promotion of the frame slots to vregs (x86-64)
+            opt_promote = 0;
         } else if str_eq(a, "-nohoist") {
             opt_hoist = 0;
         } else if str_eq(a, "-noicopy") {

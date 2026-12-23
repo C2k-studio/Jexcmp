@@ -911,7 +911,7 @@ Call a part with its name (`Console::line("x")`) or write `using Console;` once 
 <a id="utility"></a>
 ## More libraries: games and tools
 
-These are not part of the compiler. Each is one file from the library repository: install it with `jex install NAME`, then `#import <NAME>`. How to use each, with examples: [utility-libs.md](https://github.com/C2k-studio/Jcmp-libs/blob/main/docs/utility-libs.md).
+These are not part of the compiler. Each is one file from the library repository: install it with `jex install NAME`, then `#import <NAME>`. How to use each, with examples: [utility-libs.md](https://github.com/C2k-studio/Jexcmp-libs/blob/main/docs/utility-libs.md).
 
 | Library | What it is for |
 |---|---|

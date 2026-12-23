@@ -24,6 +24,7 @@
 #define SYS_CHMOD 268
 #define SYS_OPEN 257
 #define SYS_CLOSE 3
+#define SYS_FSYNC 74
 #define SYS_PIPE 293
 #define SYS_GETDENTS 217
 #define SYS_LSEEK 8

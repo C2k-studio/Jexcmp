@@ -10374,3 +10374,164 @@ void tables_init_jc_opt() {
     mf_ci2 = (i64^)tbl_get((4096) * 8);
     mf_used = (i64^)tbl_get((IR_MAXI) * 8);
 }
+
+// ---- promotion of the plain slots of the frame to virtual registers (x86-64 only, owner's order 2026-12-23: speed). The text path keeps every local variable
+// in a cell of the frame (x29 + k): a loop counter is loaded and stored in every turn. A slot is a plain 8-byte scalar when the hint line of the text path says
+// so (op_plain == 1); when nothing but a load or a store of 8 bytes at exactly x29 + k touches it, and its address is never taken, no other code (a callee,
+// a pointer, a thread) can reach it: the loads become copies from a new vreg and the stores copies into it. The new vregs are above 63: the allocator of
+// x86-64 gives them registers by their own live intervals (the vregs 1..31 are the registers of the text path and are reused for many values).
+// Not done when the function uses x29 in any other way (copy, argument, value of a store, address of a cell that is not in the hint line).
+i64 opt_promote = 1;
+i64 pm_max = 1000;                         // -pmmax N: at most N slots in a function (to find the slot that goes wrong)
+i64 pm_min = 0;                            // -pmmin N: the first N promotable slots of a function are left alone
+i64 pm_fn_max = 1000000;                   // -pmfn N: only in the first N functions
+i64 pm_fn_n;                       // -nopromote: off
+i64 pm_slotv[8192];                        // the new vreg of the slot (index offset / 8), 0 = not promoted
+i64 pm_bad[8192];
+i64 pm_cnt[8192];                          // 1: something forbids the slot
+i64 pm_nprom;                              // how many slots were promoted in the last function (for -irstat)
+i64 pm_total;
+
+i64 pm_why;
+void op_promote() {
+    pm_nprom = 0;
+    if opt_promote == 0 || lf_hint_n <= 2 { pm_why = 1; return; }
+    vn_hints();
+    i64 z = 0;
+    while z < 8192 { pm_slotv[z] = 0; pm_bad[z] = 0; z += 1; }
+    bool any = false;
+    i64 j = 0;
+    while j < ir_n {
+        i64 op = ir_op[j];
+        if op == IR_NOP { j += 1; continue; }
+        if op == IR_ADDR_SLOT && ir_d[j] == 30 && ir_k[j] == 0 { j += 1; continue; }          // the definition of x29 itself
+        if op == IR_LOAD && ir_a[j] == 30 {
+            i64 k = ir_k[j];
+            if k >= 0 {
+                if k % 8 != 0 || ir_w[j] != 8 || k / 8 >= 8192 {
+                    // another width: it touches the slot k / 8 (and the next one when it is not aligned)
+                    i64 s0 = k / 8;
+                    i64 s1 = (k + 7) / 8;
+                    if ir_w[j] > 0 { s1 = (k + ir_w[j] - 1) / 8; }
+                    if ir_w[j] < 0 { s1 = (k - ir_w[j] - 1) / 8; }
+                    while s0 <= s1 && s0 < 8192 { pm_bad[s0] = 1; s0 += 1; }
+                } else if ir_vcls[ir_d[j]] != 0 { pm_bad[k / 8] = 1; }
+                else {
+                    i64 nx = j + 1;
+                    while nx < ir_n && ir_op[nx] == IR_NOP { nx += 1; }
+                    if nx < ir_n && ir_op[nx] == IR_BITS2F && ir_a[nx] == ir_d[j] { pm_bad[k / 8] = 1; }          // a double kept as bits: the float passes know it
+                    any = true;
+                }
+            }
+            j += 1;
+            continue;
+        }
+        if op == IR_STORE && ir_a[j] == 30 {
+            i64 k = ir_k[j];
+            if ir_bi[j] != 0 || ir_b[j] == 30 { pm_why = 2; return; }
+            if k >= 0 {
+                if k % 8 != 0 || ir_w[j] != 8 || k / 8 >= 8192 {
+                    i64 s0 = k / 8;
+                    i64 s1 = (k + ir_w[j] + 6) / 8;
+                    while s0 <= s1 && s0 < 8192 { pm_bad[s0] = 1; s0 += 1; }
+                } else if ir_vcls[ir_b[j]] != 0 { pm_bad[k / 8] = 1; }
+                else {
+                    i64 pv = j - 1;
+                    while pv >= 0 && ir_op[pv] == IR_NOP { pv -= 1; }
+                    if pv >= 0 && ir_op[pv] == IR_F2BITS && ir_d[pv] == ir_b[j] { pm_bad[k / 8] = 1; }
+                    any = true;
+                }
+            }
+            j += 1;
+            continue;
+        }
+        // every other use of x29: an address
+        if (op_uses(j) & op_bit(30)) != 0 {
+            i64 addr = 0 - 1;
+            if op == IR_ADD && ir_a[j] == 30 && ir_bi[j] == 1 { addr = ir_b[j]; }
+            if addr < 0 && !(op == IR_ADD && ir_a[j] == 30 && ir_bi[j] == 1) { pm_why = 3; return; }      // copy, argument, comparison ...: not understood
+            if addr >= 0 {
+                if addr / 8 >= 8192 { pm_why = 4; return; }
+                if op_plain[addr / 8] == 0 { pm_why = 5; return; }                      // an address inside something that the hint line does not describe
+                pm_bad[addr / 8] = 1;
+                if addr % 8 != 0 { pm_bad[addr / 8 + 1] = 1; }
+            }
+        }
+        if op == IR_ADDR_SLOT && ir_a[j] == 0 {
+            i64 sk = ir_k[j];
+            if sk >= 0 { if sk / 8 >= 8192 || op_plain[sk / 8] == 0 { pm_why = 6; return; } pm_bad[sk / 8] = 1; }
+        }
+        // x29 as the result of an instruction (a copy of the frame pointer) is not understood either
+        if ir_d[j] == 30 { pm_why = 7; return; }
+        j += 1;
+    }
+    if !any { pm_why = 8; return; }
+    // the registers x19 .. x28 that the function does not mention at all: they live over calls like a variable does, and every pass of the IR knows them
+    // (the vregs above 63 are invisible to the passes: copies would stay)
+    i64 mentioned = 0;
+    j = 0;
+    while j < ir_n {
+        if ir_op[j] != IR_NOP { mentioned = mentioned | op_uses(j) | op_defs(j); }
+        j += 1;
+    }
+    // the uses of every slot
+    z = 0;
+    while z < 8192 { pm_cnt[z] = 0; z += 1; }
+    j = 0;
+    while j < ir_n {
+        i64 op = ir_op[j];
+        if (op == IR_LOAD || op == IR_STORE) && ir_a[j] == 30 && ir_k[j] >= 0 && ir_k[j] % 8 == 0 && ir_w[j] == 8 && ir_k[j] / 8 < 8192 {
+            i64 sl = ir_k[j] / 8;
+            if pm_bad[sl] == 0 && op_plain[sl] == 1 { pm_cnt[sl] += 1; }
+        }
+        j += 1;
+    }
+    // the busiest slot first
+    i64 rg = 19;
+    pm_fn_n += 1;
+    if pm_fn_n > pm_fn_max { pm_why = 10; return; }
+    i64 skipped = 0;
+    while rg <= 25 && pm_nprom < pm_max {
+        if (mentioned & op_bit(rg)) == 0 && (reserve_mask & (1 << rg)) == 0 {
+            i64 best = 0 - 1;
+            i64 bc = 1;
+            i64 sl2 = 0;
+            while sl2 < 8192 {
+                if pm_cnt[sl2] > bc && pm_slotv[sl2] == 0 { bc = pm_cnt[sl2]; best = sl2; }
+                sl2 += 1;
+            }
+            if best < 0 { break; }
+            if skipped < pm_min { skipped += 1; pm_cnt[best] = 0; continue; }
+            pm_slotv[best] = rg;
+            pm_nprom += 1;
+            if pm_fn_n == pm_fn_max && pm_nprom == pm_max { write_err("promote debug: slot offset "); write_err_int(best * 8); write_err(" in x"); write_err_int(rg); write_err("\n"); }
+        }
+        rg += 1;
+    }
+    if pm_nprom == 0 { pm_why = 9; return; }
+    j = 0;
+    while j < ir_n {
+        i64 op = ir_op[j];
+        if (op == IR_LOAD || op == IR_STORE) && ir_a[j] == 30 && ir_k[j] >= 0 && ir_k[j] % 8 == 0 && ir_w[j] == 8 && ir_k[j] / 8 < 8192 {
+            i64 sl = ir_k[j] / 8;
+            i64 nv = pm_slotv[sl];
+            if nv != 0 {
+                if op == IR_LOAD {
+                    ir_op[j] = IR_COPY;
+                    ir_a[j] = nv;
+                    ir_k[j] = 0;
+                    ir_w[j] = 0;
+                } else {
+                    ir_op[j] = IR_COPY;
+                    ir_d[j] = nv;
+                    ir_a[j] = ir_b[j];
+                    ir_b[j] = 0;
+                    ir_k[j] = 0;
+                    ir_w[j] = 0;
+                }
+            }
+        }
+        j += 1;
+    }
+    pm_total += pm_nprom;
+}

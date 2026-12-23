@@ -34,3 +34,8 @@ This is a path for a person who writes code and wants to understand what happens
 The tutorial `docs/TUTORIAL.md` (lessons 76 to 82) goes further into numbers, floating point, gates, a tiny CPU and ARM64 encoding. Read the chapters in order the first time; later, use them as a reference.
 
 How to read: run every program, change one thing, predict the output before you run it. If your prediction was wrong, that is where you learn.
+
+
+## More chapters on the language side
+* [Using the compiler](using-the-compiler.md) (Teach / Read / Show: compile, read an error, `-d`, another machine, look inside, count instructions).
+* The syntax table: [SYNTAX](../SYNTAX.md); the reserved words: [RESERVED](../RESERVED.md); the whole language course (Parts 1-9, with a table of contents) is being built in the libraries repository (`docs/learn/README.md` there) and by the simulator window.

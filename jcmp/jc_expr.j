@@ -516,56 +516,129 @@ i64 pow10_bits(i64 k) {
     return 4936209963552724370;
 }
 
-// the bits of the double that a literal mant * 10^exp is: worked out with the same operations that the program would do (an exact
-// integer, one division or product)
-i64 float_literal_bits(i64 mant, i64 exp10) {
-    double fl[1];
-    fl[0] = (double)mant;
-    if exp10 != 0 {
-        double pw = 1.0;
-        i64 ae = exp10;
-        if ae < 0 { ae = 0 - ae; }
-        if ae <= 18 {
-            i64 p10 = 1;
-            i64 pk = 0;
-            while pk < ae {
-                p10 = p10 * 10;
-                pk += 1;
-            }
-            pw = (double)p10;
-        } else {
-            // 10^19 .. 10^22 are exact in a double; beyond that the power is built from 10^22 (the last bits of the result may differ)
-            double pb[1];
-            i64^ pbi = (i64^)@pb[0];
-            i64 rest = ae;
-            pw = 1.0;
-            pbi[0] = pow10_bits(22);
-            double big22 = pb[0];
-            while rest > 22 {
-                pw = pw * big22;
-                rest -= 22;
-            }
-            if rest > 18 {
-                pbi[0] = pow10_bits(rest);
-                pw = pw * pb[0];
-            } else {
-                i64 p10b = 1;
-                i64 pkb = 0;
-                while pkb < rest {
-                    p10b = p10b * 10;
-                    pkb += 1;
-                }
-                pw = pw * (double)p10b;
-            }
-        }
-        if exp10 < 0 {
-            fl[0] = fl[0] / pw;
-        } else {
-            fl[0] = fl[0] * pw;
-        }
+// ---- the decimal literal mant * 10^exp10 -> the bits of the nearest double (round to nearest, ties to even), worked out exactly with whole numbers of
+// 16-bit limbs (80 of them: 1280 bits): the old way (one product or division with a power of ten built by multiplications) was one or two last bits wrong
+// above 10^22 (1.0e300, 1.7976931348623157e308 became infinity). C10, 2026-12-23.
+i64 bn_bits(i64^ a) {
+    i64 n = 80;
+    while n > 0 && a[n - 1] == 0 { n -= 1; }
+    if n == 0 { return 0; }
+    i64 t = a[n - 1];
+    i64 b = 0;
+    while t > 0 { b += 1; t = t >> 1; }
+    return (n - 1) * 16 + b;
+}
+void bn_set(i64^ a, i64 v) {
+    i64 i = 0;
+    while i < 80 { a[i] = 0; i += 1; }
+    i = 0;
+    while v > 0 && i < 80 { a[i] = v & 65535; v = v >> 16; i += 1; }
+}
+void bn_mul_small(i64^ a, i64 m) {
+    i64 c = 0;
+    i64 i = 0;
+    while i < 80 { i64 t = a[i] * m + c; a[i] = t & 65535; c = t >> 16; i += 1; }
+}
+i64 bn_cmp(i64^ a, i64^ b) {
+    i64 i = 79;
+    while i >= 0 {
+        if a[i] != b[i] { if a[i] > b[i] { return 1; } return 0 - 1; }
+        i -= 1;
     }
-    i64^ fbits = (i64^)@fl[0];
-    return fbits[0];
+    return 0;
+}
+void bn_sub(i64^ a, i64^ b) {
+    i64 br = 0;
+    i64 i = 0;
+    while i < 80 {
+        i64 t = a[i] - b[i] - br;
+        if t < 0 { t += 65536; br = 1; } else { br = 0; }
+        a[i] = t;
+        i += 1;
+    }
+}
+void bn_shl1_add(i64^ a, i64 bit) {
+    i64 c = bit;
+    i64 i = 0;
+    while i < 80 { i64 t = a[i] * 2 + c; a[i] = t & 65535; c = t >> 16; i += 1; }
+}
+i64 bn_bit(i64^ a, i64 k) { return (a[k >> 4] >> (k & 15)) & 1; }
+i64 bits_of(i64 v) {
+    i64 b = 0;
+    while v > 0 { b += 1; v = v >> 1; }
+    return b;
+}
+
+i64 float_literal_bits(i64 mant, i64 exp10) {
+    if mant == 0 { return 0; }
+    i64 a[80];
+    i64 d[80];
+    i64 r[80];
+    i64^ pa = @a[0];
+    i64^ pd = @d[0];
+    i64^ pr = @r[0];
+    i64 q = 0;                  // the value is (q + a little: sticky) * 2^e2
+    i64 sticky = 0;
+    i64 e2 = 0;
+    if exp10 >= 0 {
+        bn_set(pa, mant);
+        i64 k = 0;
+        while k < exp10 { bn_mul_small(pa, 10); k += 1; }
+        i64 big = bn_bits(pa);
+        if big <= 62 {
+            q = mant;
+            k = 0;
+            while k < exp10 { q = q * 10; k += 1; }
+        } else {
+            i64 sh = big - 62;
+            i64 j = 0;
+            while j < 62 { q = q * 2 + bn_bit(pa, big - 1 - j); j += 1; }
+            j = 0;
+            while j < sh { if bn_bit(pa, j) != 0 { sticky = 1; } j += 1; }
+            e2 = sh;
+        }
+    } else {
+        i64 k = 0 - exp10;
+        bn_set(pd, 1);
+        i64 j = 0;
+        while j < k { bn_mul_small(pd, 10); j += 1; }
+        i64 bm = bits_of(mant);
+        i64 bd = bn_bits(pd);
+        i64 s = 62 + bd - bm;                       // the quotient mant * 2^s / 10^k has 62 or 63 bits
+        if s < 0 { s = 0; }
+        bn_set(pr, 0);
+        i64 total = bm + s;
+        j = 0;
+        while j < total {
+            i64 bit = 0;
+            if j < bm { bit = (mant >> (bm - 1 - j)) & 1; }
+            bn_shl1_add(pr, bit);
+            q = q * 2;
+            if bn_cmp(pr, pd) >= 0 { bn_sub(pr, pd); q += 1; }
+            j += 1;
+        }
+        if bn_bits(pr) > 0 { sticky = 1; }
+        e2 = 0 - s;
+    }
+    i64 bq = bits_of(q);
+    if bq == 0 { return 0; }
+    i64 shift = bq - 53;
+    if e2 + shift < 0 - 1074 { shift = 0 - 1074 - e2; }            // a number below 2^-1022: fewer bits (subnormal)
+    i64 m = 0;
+    if shift > 62 { m = 0; }
+    else if shift > 0 {
+        i64 rem = q & ((1 << shift) - 1);
+        i64 half = 1 << (shift - 1);
+        m = q >> shift;
+        if rem > half || (rem == half && (sticky != 0 || (m & 1) == 1)) { m += 1; }
+    } else { m = q << (0 - shift); }
+    i64 e = e2 + shift;
+    if m >= 9007199254740992 { m = m >> 1; e += 1; }                  // 2^53: the rounding carried over
+    if m == 0 { return 0; }
+    if m < 4503599627370496 { return m; }                              // below 2^52: a subnormal number (the exponent field is 0)
+    i64 biased = e + 52 + 1023;
+    if biased >= 2047 { die_help("float literal too big for a double", "the largest double is about 1.7976931348623157e308"); }
+    return (biased << 52) | (m & 4503599627370495);
 }
 
 // the literal being read (tok_mant * 10^tok_exp) -> x0 as f64 bits

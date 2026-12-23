@@ -43,6 +43,11 @@ struct Sys {
         if fd < 0 { return ERR_BADF; }
         return SysOs::close(fd);
     }
+    // the data of the file is on the disk when it returns 0 (a negative number: the error); Windows: see sys_win.j
+    static i64 fsync(i64 fd) {
+        if fd < 0 { return ERR_BADF; }
+        return SysOs::fsync(fd);
+    }
     static i64 read(i64 fd, void^ buf, i64 n) {
         if n < 0 { return ERR_INVAL; }
         if n > 0 && buf == null { return ERR_FAULT; }

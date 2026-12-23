@@ -125,6 +125,9 @@ struct SysOs {
     static i64 close(i64 fd) {
         return syscall(SYS_CLOSE, fd);
     }
+    static i64 fsync(i64 fd) {
+        return syscall(SYS_FSYNC, fd);
+    }
     static i64 read(i64 fd, void^ buf, i64 n) {
         return syscall(SYS_READ, fd, buf, n);
     }

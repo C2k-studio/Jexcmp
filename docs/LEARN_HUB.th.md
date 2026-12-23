@@ -17,7 +17,7 @@
 | [COOKBOOK](COOKBOOK.md) | สูตร: ไฟล์ ข้อความ JSON เครือข่าย |
 | [LANGUAGE](LANGUAGE.md) | เอกสารอ้างอิงของภาษา |
 | [ไลบรารีมาตรฐาน](LIBRARIES.md) | `#import <stdlib>` และไลบรารีอื่นให้อะไร |
-| [บทเรียนของไลบรารี](https://github.com/C2k-studio/Jcmp-libs/tree/main/lessons) | หนึ่งบทต่อไลบรารี: xtorch (tensor, ฝึก, GPT, layer), stats, png, qr, simd, web ... |
+| [บทเรียนของไลบรารี](https://github.com/C2k-studio/Jexcmp-libs/tree/main/lessons) | หนึ่งบทต่อไลบรารี: xtorch (tensor, ฝึก, GPT, layer), stats, png, qr, simd, web ... |
 
 ## 3. เครื่องคอมพิวเตอร์ จากบิตถึง kernel
 | บท | ได้อะไร |
