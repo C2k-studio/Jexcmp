@@ -6,7 +6,7 @@ struct Env {
         char found[4096];
         if SysOs::getenv(name.c(), (char^)@found, 4096) < 0 {
             if name != "HOME" || SysOs::getenv("USERPROFILE", (char^)@found, 4096) < 0 { return Option<String>::None; }
-            for i in 0..4096 { if found[i] == 0 { break; } if found[i] == '\\' { found[i] = '/'; } }
+            for i = 0 < 4096; i++ { if found[i] == 0 { break; } if found[i] == '\\' { found[i] = '/'; } }
         }
         String value = "";
         value.append((char^)@found);
@@ -36,7 +36,7 @@ struct Env {
         i64^ gg0 = (i64^)__gl();
         if gg0[0] == 0 { String[] none = arr(1); return none; }        // a shared library (-l) has no start of a program: no arguments, no environment
         String[] r = arr(argc() + 1);
-        for i in 0..argc() {
+        for i = 0 < argc(); i++ {
             String a = "";
             a.append((char^)arg(i));
             r.push(a);
@@ -54,26 +54,26 @@ struct Proc {
 #if OS == "win"
         String line = "";
         rt_quote(line, cmd.c());
-        for i in 0..args.len { line.push(' '); rt_quote(line, args[i].c()); }
+        for i = 0 < args.len; i++ { line.push(' '); rt_quote(line, args[i].c()); }
         __flush();                                       // what this program wrote comes before what the child writes
         return rt_win_spawn(line.c(), wfd);
 #else
         i64 na = args.len;
         i64^ argv = (i64^)Mem::alloc(8 * (na + 2));
         argv[0] = (i64)cmd.c();
-        for i in 0..na { argv[i + 1] = (i64)args[i].c(); }
+        for i = 0 < na; i++ { argv[i + 1] = (i64)args[i].c(); }
         argv[na + 1] = 0;
         i64 ne = 0;
         i64^ gg1 = (i64^)__gl();
         while gg1[0] != 0 && arg(argc() + 1 + ne) != null { ne += 1; }
         i64^ envp = (i64^)Mem::alloc(8 * (ne + 1));
-        for i in 0..ne { envp[i] = (i64)arg(argc() + 1 + i); }
+        for i = 0 < ne; i++ { envp[i] = (i64)arg(argc() + 1 + i); }
         envp[ne] = 0;
         i64 pid = Sys::fork();
         if pid == 0 {
             if wfd >= 0 { Sys::dup2(wfd, 1); }
             bool slash = false;
-            for i in 0..cmd.len { if cmd[i] == '/' { slash = true; } }
+            for i = 0 < cmd.len; i++ { if cmd[i] == '/' { slash = true; } }
             if slash {
                 Sys::execve(cmd.c(), argv, envp);
             } else {
@@ -83,7 +83,7 @@ struct Proc {
                     Option::None: path.append("/usr/bin:/bin");
                 }
                 i64 start = 0;
-                for i in 0..path.len + 1 {
+                for i = 0 < path.len + 1; i++ {
                     if i == path.len || path[i] == ':' {
                         String full = path.slice(start, i) + "/" + cmd;
                         Sys::execve(full.c(), argv, envp);
@@ -198,7 +198,7 @@ struct Term {
             term_raw_set = true;
         }
         char r[64];
-        for i in 0..64 { r[i] = term_saved[i]; }
+        for i = 0 < 64; i++ { r[i] = term_saved[i]; }
         i64 mask = 244;                                     // the local flags (byte 12): ISIG 1, ICANON 2, ECHO 8 off
         if signals { mask = 245; }                          // ICANON and ECHO off, ISIG stays
         r[12] = r[12] & mask;
@@ -208,7 +208,7 @@ struct Term {
     static i64 key(i64 ms) {
         char pfd[8];
         char ts[16];
-        for i in 0..8 { pfd[i] = 0; }
+        for i = 0 < 8; i++ { pfd[i] = 0; }
         pfd[4] = 1;                                         // POLLIN on file 0
         i64^ t = (i64^)@ts;
         t[0] = ms / 1000;
@@ -225,8 +225,8 @@ struct Term {
     static bool key_pressed() {
         char pfd[8];
         char ts[16];
-        for i in 0..8 { pfd[i] = 0; }
-        for i in 0..16 { ts[i] = 0; }
+        for i = 0 < 8; i++ { pfd[i] = 0; }
+        for i = 0 < 16; i++ { ts[i] = 0; }
         pfd[4] = 1;                                   // POLLIN on file 0
         i64 rc = Sys::ppoll(@pfd, 1, @ts);
         if rc <= 0 { return false; }
@@ -307,7 +307,7 @@ struct Input {
         if tty {
             SysOs::ioctl(0, 21505, @t);                  // TCGETS
             char raw[64];
-            for i in 0..64 { raw[i] = t[i]; }
+            for i = 0 < 64; i++ { raw[i] = t[i]; }
             raw[12] = raw[12] & 245;                    // lflag low byte: no ICANON (2), no ECHO (8)
             raw[23] = 1;                                // VMIN: wait for 1 byte
             raw[22] = 0;                                // VTIME: no time limit
@@ -358,7 +358,7 @@ struct Input {
         if tty {
             SysOs::ioctl(0, 21505, @t);
             char raw[64];
-            for i in 0..64 { raw[i] = t[i]; }
+            for i = 0 < 64; i++ { raw[i] = t[i]; }
             raw[12] = raw[12] & 247;                    // no ECHO (8)
             SysOs::ioctl(0, 21506, @raw);
         }

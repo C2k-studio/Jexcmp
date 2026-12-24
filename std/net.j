@@ -17,10 +17,10 @@ struct HttpResponse {
     // the value of a header of the answer (the name in any case); "" when it is not there
     String header(self, String name) {
         String want = "";
-        for i in 0..name.len { char c = name[i]; if c >= 'A' && c <= 'Z' { c = c + 32; } want.push(c); }
+        for i = 0 < name.len; i++ { char c = name[i]; if c >= 'A' && c <= 'Z' { c = c + 32; } want.push(c); }
         String all = "\r\n" + self.head;
         String low = "";
-        for i in 0..all.len { char c = all[i]; if c >= 'A' && c <= 'Z' { c = c + 32; } low.push(c); }
+        for i = 0 < all.len; i++ { char c = all[i]; if c >= 'A' && c <= 'Z' { c = c + 32; } low.push(c); }
         String key = "\r\n" + want + ":";
         i64 at = low.find(key);
         if at < 0 { return ""; }
@@ -41,7 +41,7 @@ struct Net {
         i64 part = 0;
         i64 digits = 0;
         i64 n = 0;
-        for i in 0..s.len + 1 {
+        for i = 0 < s.len + 1; i++ {
             char c = 0;
             if i < s.len { c = s[i]; }
             if c >= '0' && c <= '9' {
@@ -62,7 +62,7 @@ struct Net {
     }
     // sockaddr_in in 16 bytes: family 2, the port and the address in network order
     static void make_addr(char^ sa, i64 a0, i64 a1, i64 a2, i64 a3, i64 port) {
-        for i in 0..16 { sa[i] = 0; }
+        for i = 0 < 16; i++ { sa[i] = 0; }
         sa[0] = 2;
         sa[2] = (char)((port >> 8) & 255);
         sa[3] = (char)(port & 255);
@@ -155,7 +155,7 @@ struct Net {
             return Result<String, Error>::Err(Net::fail("receive failed", n));
         }
         String r = "";
-        for i in 0..n { r.push(b[i]); }
+        for i = 0 < n; i++ { r.push(b[i]); }
         Mem::free((void^)b);
         return Result<String, Error>::Ok(r);
     }
@@ -172,7 +172,7 @@ struct Net {
     // the first address after the word `nameserver` in a resolv.conf text
     static String dns_nameserver_in(String text) {
         String[] lines = text.split("\n");
-        for i in 0..lines.len {
+        for i = 0 < lines.len; i++ {
             String l = lines[i].trim();
             if l.starts_with("nameserver") {
                 String ip = l.slice(10, l.len).trim();
@@ -212,7 +212,7 @@ struct Net {
         while true {
             i64 n = Sys::read(fd, @buf, 4096);
             if n <= 0 { break; }
-            for i in 0..n { r.push(buf[i]); }
+            for i = 0 < n; i++ { r.push(buf[i]); }
         }
         Sys::close(fd);
         return r;
@@ -233,12 +233,12 @@ struct Net {
     // the address that a hosts file (a text with lines "address name name ...") gives to the name, or ""
     static String dns_hosts_in(String text, String name) {
         String[] lines = text.split("\n");
-        for i in 0..lines.len {
+        for i = 0 < lines.len; i++ {
             String l = lines[i].trim();
             if l.len == 0 || l.starts_with("#") { continue; }
             String[] w = l.split(" ");
             if w.len < 2 || !Net::dns_is_ip(w[0]) { continue; }
-            for k in 1..w.len {
+            for k = 1 < w.len; k++ {
                 if w[k].trim() == name { return w[0]; }
             }
         }
@@ -253,9 +253,9 @@ struct Net {
         q.push((char)0);
         q.push((char)0);
         q.push((char)1);          // one question
-        for i in 0..6 { q.push((char)0); }
+        for i = 0 < 6; i++ { q.push((char)0); }
         String[] parts = name.split(".");
-        for i in 0..parts.len {
+        for i = 0 < parts.len; i++ {
             q.push((char)parts[i].len);
             q.append(parts[i]);
         }
@@ -283,10 +283,10 @@ struct Net {
         i64 qd = ((r[4] & 255) << 8) | (r[5] & 255);
         i64 an = ((r[6] & 255) << 8) | (r[7] & 255);
         i64 p = 12;
-        for q in 0..qd {
+        for q = 0 < qd; q++ {
             p = Net::dns_skip_name(r, p) + 4;
         }
-        for a in 0..an {
+        for a = 0 < an; a++ {
             p = Net::dns_skip_name(r, p);
             if p + 10 > r.len { return ""; }
             i64 type = ((r[p] & 255) << 8) | (r[p + 1] & 255);
@@ -318,12 +318,12 @@ struct Net {
         }
         Sys::set_receive_timeout(fd, 3);        // wait at most 3 seconds for an answer
         char buf[1500];
-        for attempt in 0..3 {
+        for attempt = 0 < 3; attempt++ {
             Sys::write(fd, q.c(), q.len);
             i64 n = Sys::read(fd, @buf, 1500);
             if n > 12 && (buf[0] & 255) == ((id >> 8) & 255) && (buf[1] & 255) == (id & 255) {
                 String r = "";
-                for i in 0..n { r.push(buf[i]); }
+                for i = 0 < n; i++ { r.push(buf[i]); }
                 Sys::close(fd);
                 String ip = Net::dns_parse_answer(r);
                 if ip.len == 0 { return Result<String, Error>::Err(Error::make(ErrorKind::NotFound, "no address for " + name)); }
@@ -355,7 +355,7 @@ struct Net {
     }
     static String http_lower_ascii(String s) {
         String r = "";
-        for i in 0..s.len {
+        for i = 0 < s.len; i++ {
             char c = s[i];
             if c >= 'A' && c <= 'Z' { c = (char)(c + 32); }
             r.push(c);
@@ -462,7 +462,7 @@ struct Net {
             host = hostport.slice(0, colon);
             String ps = hostport.slice(colon + 1, hostport.len);
             port = 0;
-            for i in 0..ps.len {
+            for i = 0 < ps.len; i++ {
                 if ps[i] < '0' || ps[i] > '9' { return Result<String, Error>::Err(Error::make(ErrorKind::Invalid, "bad port in " + url)); }
                 port = port * 10 + (ps[i] - '0');
             }
@@ -493,7 +493,7 @@ struct Net {
             return Result<String, Error>::Err(Error::make(ErrorKind::Parse, "the answer of " + host + " is not HTTP"));
         }
         i64 code = 0;
-        for i in 9..12 {
+        for i = 9 < 12; i++ {
             if head[i] < '0' || head[i] > '9' { return Result<String, Error>::Err(Error::make(ErrorKind::Parse, "bad status line from " + host)); }
             code = code * 10 + (head[i] - '0');
         }
@@ -546,7 +546,7 @@ struct Net {
             host = hostport.slice(0, colon);
             String ps = hostport.slice(colon + 1, hostport.len);
             port = 0;
-            for i in 0..ps.len {
+            for i = 0 < ps.len; i++ {
                 if ps[i] < '0' || ps[i] > '9' { return Result<String, Error>::Err(Error::make(ErrorKind::Invalid, "bad port in " + url)); }
                 port = port * 10 + (ps[i] - '0');
             }
@@ -583,7 +583,7 @@ struct Net {
             return Result<String, Error>::Err(Error::make(ErrorKind::Parse, "the answer of " + host + " is not HTTP"));
         }
         i64 code = 0;
-        for i in 9..12 {
+        for i = 9 < 12; i++ {
             if head[i] < '0' || head[i] > '9' { return Result<String, Error>::Err(Error::make(ErrorKind::Parse, "bad status line from " + host)); }
             code = code * 10 + (head[i] - '0');
         }
@@ -625,7 +625,7 @@ struct Net {
                 String line = head;
                 r.head = "";
                 if le >= 0 { line = head.slice(0, le) + ""; r.head = head.slice(le + 2, head.len) + "\r\n"; }
-                for i in 9..12 { r.status = r.status * 10 + (line[i] - '0'); }
+                for i = 9 < 12; i++ { r.status = r.status * 10 + (line[i] - '0'); }
                 return Result<HttpResponse, Error>::Ok(r);
             }
         }
@@ -652,7 +652,7 @@ struct Net {
             host = hostport.slice(0, colon);
             String ps = hostport.slice(colon + 1, hostport.len);
             port = 0;
-            for i in 0..ps.len {
+            for i = 0 < ps.len; i++ {
                 if ps[i] < '0' || ps[i] > '9' { r.push("bad port in " + url); return r; }
                 port = port * 10 + (ps[i] - '0');
             }
@@ -720,7 +720,7 @@ struct Net {
         String lh = Net::http_lower_ascii(head);
         if head.len < 12 || !head.starts_with("HTTP/") { Net::http_chan_close(secure, fd); return Result<i64, Error>::Err(Error::make(ErrorKind::Parse, "the answer of " + host + " is not HTTP")); }
         i64 code = 0;
-        for i in 9..12 {
+        for i = 9 < 12; i++ {
             if head[i] < '0' || head[i] > '9' { Net::http_chan_close(secure, fd); return Result<i64, Error>::Err(Error::make(ErrorKind::Parse, "bad status line from " + host)); }
             code = code * 10 + (head[i] - '0');
         }
@@ -774,7 +774,7 @@ struct Net {
                             p += 1;
                             if c == '\n' {
                                 i64 sz = 0;
-                                for k in 0..cline.len {
+                                for k = 0 < cline.len; k++ {
                                     i64 hv = Net::http_hex_value(cline[k]);
                                     if hv < 0 { break; }
                                     sz = sz * 16 + hv;

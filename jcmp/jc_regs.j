@@ -3673,19 +3673,19 @@ bool pt_rules(i64 i) {
         if fxn >= 0 && pt_dead(pt_next(j), fxn, 40) {
             char fb[24];
             fb[0] = 'f'; fb[1] = 'm'; fb[2] = 'o'; fb[3] = 'v'; fb[4] = ' '; fb[5] = 's';
-            i64 fn = 6;
+            i64 fun = 6;
             char fg[8];
             i64 fk = 0;
             i64 fv = fdst;
             if fv == 0 { fg[0] = '0'; fk = 1; }
             while fv > 0 { fg[fk] = '0' + fv % 10; fk += 1; fv = fv / 10; }
-            while fk > 0 { fk -= 1; fb[fn] = fg[fk]; fn += 1; }
-            fb[fn] = ','; fb[fn + 1] = ' '; fb[fn + 2] = 's'; fn += 3;
+            while fk > 0 { fk -= 1; fb[fun] = fg[fk]; fun += 1; }
+            fb[fun] = ','; fb[fun + 1] = ' '; fb[fun + 2] = 's'; fun += 3;
             fv = fsrc;
             if fv == 0 { fg[0] = '0'; fk = 1; }
             while fv > 0 { fg[fk] = '0' + fv % 10; fk += 1; fv = fv / 10; }
-            while fk > 0 { fk -= 1; fb[fn] = fg[fk]; fn += 1; }
-            fb[fn] = 0;
+            while fk > 0 { fk -= 1; fb[fun] = fg[fk]; fun += 1; }
+            fb[fun] = 0;
             pt_set(j, @fb);
             pt_set(i, "");
             return true;
@@ -4795,9 +4795,9 @@ bool pt_far_loop(i64 a, i64 lab, i64 jj) {
                         ix = pt_regno(0, 1, 'x');
                         okf = true;
                     }
-                    i64 shl = 0;
-                    if sz == 2 { shl = 1; } else if sz == 4 { shl = 2; } else if sz == 8 { shl = 3; }
-                    if okf && ix >= 0 && ix != ga && ix < 29 && (kk == 0 || kk == shl) && pt_dead(pt_next(q2), ga, 40) {
+                    i64 shlv = 0;
+                    if sz == 2 { shlv = 1; } else if sz == 4 { shlv = 2; } else if sz == 8 { shlv = 3; }
+                    if okf && ix >= 0 && ix != ga && ix < 29 && (kk == 0 || kk == shlv) && pt_dead(pt_next(q2), ga, 40) {
                         // OP rt, [xF, xI (, lsl #k)]
                         char nl[64];
                         i64 nq = 0;

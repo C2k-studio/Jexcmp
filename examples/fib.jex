@@ -8,7 +8,7 @@ i64 fib(i64 n) {
 }
 
 void main() {
-    for i in 0..15 {
+    for i = 0 < 15; i++ {
         jout << fib(i) << " ";
     }
     jout << "\n";

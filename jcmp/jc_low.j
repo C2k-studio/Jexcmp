@@ -1346,9 +1346,9 @@ void dev_store(i64 f, char^ src) {
     emit_line(nk_line);
 }
 
-void dev_mov(char^ reg, i64 v) {
+void dev_mov(char^ rg, i64 v) {
     str_copy(nk_line, "mov ", 256);
-    append_text(nk_line, reg);
+    append_text(nk_line, rg);
     append_text(nk_line, ", ");
     if v < 0 {
         append_text(nk_line, "-");

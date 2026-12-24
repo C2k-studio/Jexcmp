@@ -3971,8 +3971,11 @@ void gl_expr(i64 n) {
 
 void gl_block_list(i64 s) {
     while s != 0 {
+        i64 sv0 = go_get0();
+        go_set0(go_here() + 1);
         gl_stmt(s);
         go_flush(false);                 // the new Strings of the statement are freed at its end (parse_statement)
+        go_set0(sv0);
         s = at_nx[s];
     }
 }
@@ -4190,10 +4193,10 @@ i64 gl_lit(i64 sat, i64 slen) {
 }
 
 // a call of a runtime helper with one argument in the register (v1, or f32 for a double)
-void gl_rt1(char^ name, i64 reg) {
+void gl_rt1(char^ name, i64 rg) {
     gl_ensure();
     i64 e = ir_add(IR_CALL, 1, 0, 0, 0, ir_name_index(name));
-    gl_args[0] = reg;
+    gl_args[0] = rg;
     ir_set_args(e, 1, gl_args);
 }
 
@@ -4740,8 +4743,29 @@ bool go_site(i64 site, i64 id) {
 
 // the temporary Strings of a statement or a condition are freed (str_flush): the owners that the parser freed there, then the chain
 // goes back; live: v1 holds a value that must be kept
+i64 go_stmt0;                 // go_pos + 1 when the statement of gl_block_list began (0: not checked)
+i64 go_get0() { return go_stmt0; }
+void go_set0(i64 v) { go_stmt0 = v; }
+i64 go_here() { return go_pos; }
+
+// does the flush event at go_pos belong to the statement that began at go_stmt0? Its first temporary must have been added after that point;
+// otherwise it is the flush of an enclosing statement (`for i = 0 < f(s.slice(0, n)); i++ { m.push(' '); }`: the push is a statement of its own
+// and must not free the slice that the loop header made: C13)
+bool go_flush_mine() {
+    if go_stmt0 == 0 { return true; }
+    i64 rec = ow_c[go_pos];
+    i64 i = go_pos - 1;
+    i64 lo = go_lo_ev();
+    while i >= lo {
+        if ow_ty[i] == 1 && ow_d[i] == rec { return i >= go_stmt0 - 1; }
+        i -= 1;
+    }
+    return true;
+}
+
 void go_flush(bool live) {
     if go_peek() != 2 || ow_a[go_pos] != 6 { return; }
+    if !go_flush_mine() { return; }
     i64 rec = ow_c[go_pos];
     i64 cnt = ow_d[go_pos];
     go_pos += 1;
@@ -6060,6 +6084,7 @@ void gl_hint_add2(i64 off, i64 size, i64 flag) {
 
 // the events of the function fi are ow_lo .. go_end: ow_lo is the first
 i64 ow_lo;
+i64 go_lo_ev() { return ow_lo; }
 void go_range(i64 fi) {
     i64 i = 0;
     while i < ow_n && ow_fn[i] != fi { i += 1; }

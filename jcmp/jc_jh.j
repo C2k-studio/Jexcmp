@@ -225,7 +225,7 @@ void jh_run(char^ path, char^ out) {
     jh_in[jh_n] = 0;
     jh_make();
     i64 src = jh_hash(jh_in, jh_n);
-    i64 itf = jh_hash(jh_out, jh_o);
+    i64 iface = jh_hash(jh_out, jh_o);
     char head[200];
     head[0] = 0;
     append_text(@head, "// jh 1  compiler ");
@@ -236,7 +236,7 @@ void jh_run(char^ path, char^ out) {
     hx[16] = 0;
     append_text(@head, @hx);
     append_text(@head, "  interface ");
-    cc_hex(itf, @hx);
+    cc_hex(iface, @hx);
     hx[16] = 0;
     append_text(@head, @hx);
     append_text(@head, "\n");

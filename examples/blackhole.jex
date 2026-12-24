@@ -32,7 +32,7 @@ i64 gas_colour(double l, double shift) {
     double sr[5] = {20.0, 140.0, 250.0, 255.0, 255.0};
     double sg[5] = {0.0, 15.0, 55.0, 120.0, 190.0};
     double sb[5] = {0.0, 12.0, 50.0, 100.0, 170.0};
-    for i in 0..4 {
+    for i = 0 < 4; i++ {
         if l >= stop[i] && l <= stop[i + 1] {
             double f = (l - stop[i]) / (stop[i + 1] - stop[i]);
             r = sr[i] + (sr[i + 1] - sr[i]) * f;
@@ -60,7 +60,7 @@ i64 trace(double ex, double ey, double ez, double dx, double dy, double dz, doub
     double h2 = hx * hx + hy * hy + hz * hz;                  // the pull on light depends on this
     double best = 0.0;
     double best_shift = 0.0;
-    for steps in 0..420 {
+    for steps = 0 < 420; steps++ {
         double r2 = px * px + py * py + pz * pz;
         double r = Math::sqrt(r2);
         if r < 1.0 {                                          // into the hole: only what the gas gave before
@@ -148,8 +148,8 @@ void main() {
         mat3 look = mat3::rotate_x(0.30 + 0.12 * Math::sin(t * 0.35));       // the eye moves up and down slowly
         vec3 eye0 = {0.0, 0.0, -15.0};
         vec3 eye = look.mul_vec(eye0);
-        for y in 0..s.h {
-            for x in 0..w {
+        for y = 0 < s.h; y++ {
+            for x = 0 < w; x++ {
                 double u = ((double)x - (double)w / 2.0 + 0.5) / (double)side * 1.4;
                 double v = ((double)y - (double)s.h / 2.0 + 0.5) / (double)side * 1.4;
                 vec3 d0 = {u, v, 1.0};

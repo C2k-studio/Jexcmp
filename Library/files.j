@@ -75,7 +75,7 @@ struct Fs {
         char buf[4096];
         i64 n = Sys::read(fd, @buf, 4096);
         while n > 0 {
-            for i in 0..n { data.push(buf[i]); }
+            for i = 0 < n; i++ { data.push(buf[i]); }
             n = Sys::read(fd, @buf, 4096);
         }
         Sys::close(fd);
@@ -91,7 +91,7 @@ struct Fs {
         String text = Fs::read_text(path)?;
         String[] parts = text.split("\n");
         String[] lines = arr(parts.len + 1);
-        for i in 0..parts.len {
+        for i = 0 < parts.len; i++ {
             String line = parts[i];
             i64 n = line.len;
             if n > 0 {
@@ -244,13 +244,13 @@ struct Path {
     // the part after the last /
     static String name(String p) {
         i64 cut = -1;
-        for i in 0..p.len { if p[i] == '/' { cut = i; } }
+        for i = 0 < p.len; i++ { if p[i] == '/' { cut = i; } }
         return p.slice(cut + 1, p.len);
     }
     // everything before the last / ("." if there is none, "/" for a file in the root)
     static String parent(String p) {
         i64 cut = -1;
-        for i in 0..p.len { if p[i] == '/' { cut = i; } }
+        for i = 0 < p.len; i++ { if p[i] == '/' { cut = i; } }
         if cut < 0 { return "."; }
         if cut == 0 { return "/"; }
         return p.slice(0, cut);
@@ -259,7 +259,7 @@ struct Path {
     static String ext(String p) {
         String n = Path::name(p);
         i64 dot = -1;
-        for i in 0..n.len { if n[i] == '.' { dot = i; } }
+        for i = 0 < n.len; i++ { if n[i] == '.' { dot = i; } }
         if dot <= 0 { return ""; }
         return n.slice(dot + 1, n.len);
     }
@@ -267,7 +267,7 @@ struct Path {
     static String stem(String p) {
         String n = Path::name(p);
         i64 dot = -1;
-        for i in 0..n.len { if n[i] == '.' { dot = i; } }
+        for i = 0 < n.len; i++ { if n[i] == '.' { dot = i; } }
         if dot <= 0 { return n; }
         return n.slice(0, dot);
     }

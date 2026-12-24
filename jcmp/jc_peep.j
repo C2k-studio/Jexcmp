@@ -816,7 +816,7 @@ void rot_run() {
     i64 i = 0;
     i64 maxl = 0;
     rot_cnt = 0;
-    for k in 0..262144 { rot_lpos[k] = 0 - 1; rot_hdr[k] = 0; }
+    for k = 0 < 262144; k++ { rot_lpos[k] = 0 - 1; rot_hdr[k] = 0; }
     i64 semis = 0;
     // pass 1: the labels and the candidates ("b Lh" followed by a label line)
     while i < out_len {
@@ -848,7 +848,7 @@ void rot_run() {
     // pass 2: which candidates have the plain header
     char cond[8];
     char inv[8];
-    for c in 0..rot_cnt {
+    for c = 0 < rot_cnt; c++ {
         i64 h = rot_ch[c];
         if h >= 262144 || rot_lpos[h] < 0 || rot_lpos[h] >= rot_cb[c] || rot_lsemi[h] != rot_cs[c] || rot_hdr[h] != 0 { rot_c1[c] = 0 - 1; continue; }
         i64 p = rot_lpos[h];

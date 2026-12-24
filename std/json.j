@@ -70,7 +70,7 @@ String json_num_text(double x) {
 String json_quote(String s) {
     String r = "\"";
     String hex = "0123456789abcdef";
-    for i in 0..s.len {
+    for i = 0 < s.len; i++ {
         char c = s[i];
         if c == '"' {
             r.append("\\\"");
@@ -158,7 +158,7 @@ struct JsonDoc {
     }
     bool word(self, String w) {
         if self.pos + w.len > self.src.len { return false; }
-        for i in 0..w.len {
+        for i = 0 < w.len; i++ {
             if self.src[self.pos + i] != w[i] { return false; }
         }
         self.pos += w.len;
@@ -203,7 +203,7 @@ struct JsonDoc {
     i64 hex4(self) {
         if self.pos + 4 > self.src.len { return -1; }
         i64 v = 0;
-        for i in 0..4 {
+        for i = 0 < 4; i++ {
             char c = self.src[self.pos + i];
             i64 d = -1;
             if c >= '0' && c <= '9' { d = c - '0'; }

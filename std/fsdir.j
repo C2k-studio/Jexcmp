@@ -28,7 +28,7 @@ struct Fs {
         char buf[4096];
         i64 n = Sys::read(fd, @buf, 4096);
         while n > 0 {
-            for i in 0..n { data.push(buf[i]); }
+            for i = 0 < n; i++ { data.push(buf[i]); }
             n = Sys::read(fd, @buf, 4096);
         }
         Sys::close(fd);
@@ -44,7 +44,7 @@ struct Fs {
         String text = Fs::read_text(path)?;
         String[] parts = text.split("\n");
         String[] lines = arr(parts.len + 1);
-        for i in 0..parts.len {
+        for i = 0 < parts.len; i++ {
             String line = parts[i];
             i64 n = line.len;
             if n > 0 {

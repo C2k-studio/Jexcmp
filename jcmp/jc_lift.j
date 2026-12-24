@@ -1311,25 +1311,25 @@ i64 lf_function(char^ name) {
             continue;
         }
         if pt_mn(0, "bl") && pt_no[0] == 1 {
-            char fn[64];
+            char fun[64];
             i64 c = 0;
             while pt_o[c] != 0 && c < 62 {
-                fn[c] = pt_o[c];
+                fun[c] = pt_o[c];
                 c += 1;
             }
-            fn[c] = 0;
+            fun[c] = 0;
             if i + 1 < lf_total && lf_starts(i + 1, "add sp, sp, #") {
                 // the stack is popped after the call: arguments on the stack (more than 8) or only a value that was pushed before? The runtime
                 // helpers and the functions with few parameters take everything in registers, so it is a pop.
-                bool regs_only = fn[0] == 'j' && fn[1] == '2' && fn[2] == 'k' && fn[3] == '_';
-                i64 ff = find_func(@fn);
+                bool regs_only = fun[0] == 'j' && fun[1] == '2' && fun[2] == 'k' && fun[3] == '_';
+                i64 ff = find_func(@fun);
                 if ff >= 0 && fnpar[ff] + fself[ff] <= 5 && farr[ff] == 0 { regs_only = true; }
                 if !regs_only && (x_target == 64 || x_target == 32) && ff >= 0 && farr[ff] == 0 && fnpar[ff] > 8 && fnpar[ff] <= 128 { regs_only = true; }          // x86-64: the extra arguments are made call arguments below
                 if !regs_only { return lf_fail("a call with arguments on the stack (more than 8)"); }
             }
             i64 nstack = 0;
             if x_target == 64 || x_target == 32 {
-                i64 fsa = find_func(@fn);
+                i64 fsa = find_func(@fun);
                 if fsa >= 0 && farr[fsa] == 0 && fnpar[fsa] > 8 && fnpar[fsa] <= 128 && i + 1 < lf_total && lf_starts(i + 1, "add sp, sp, #") {
                     // the arguments 9 and later are in the slots that were pushed (slot 16 * (n - 1 - k) above sp): they are read before the call and become call arguments
                     i64 na = fnpar[fsa];
@@ -1344,7 +1344,7 @@ i64 lf_function(char^ name) {
                     nstack = na;
                 }
             }
-            i64 ce = ir_add(IR_CALL, lf_x(0), 0, 0, 0, ir_name_index(@fn));
+            i64 ce = ir_add(IR_CALL, lf_x(0), 0, 0, 0, ir_name_index(@fun));
             lf_set_call_args(ce);
             if nstack > 0 {
                 i64 ka2 = 8;
@@ -1355,14 +1355,14 @@ i64 lf_function(char^ name) {
             // __flush reads none, a function reads its parameters, self and the hidden address of a struct result (-irdbg 4611686018427387904: all eight)
             if x_target != 32 && (ir_opt & 4611686018427387904) == 0 && nstack == 0 {
                 i64 nac = 8;
-                if str_eq(@fn, "__flush") { nac = 0; }
+                if str_eq(@fun, "__flush") { nac = 0; }
                 else {
-                    i64 ffa = find_func(@fn);
+                    i64 ffa = find_func(@fun);
                     if ffa >= 0 && farr[ffa] == 0 && fnpar[ffa] + fself[ffa] + 1 < 8 { nac = fnpar[ffa] + fself[ffa] + 1; }
                 }
                 ir_ac[ce] = nac;
             }
-            if lf_noreturn(@fn) {
+            if lf_noreturn(@fun) {
                 ir_add(IR_TRAP, 0, 0, 0, 0, 0);
                 fell = false;
             }

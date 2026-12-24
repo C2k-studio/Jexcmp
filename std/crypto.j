@@ -114,16 +114,16 @@ struct Crypto {
     }
     static i64 load64(char^ p) {
         i64 v = 0;
-        for i in 0..8 { v = (v << 8) | (p[i] & 255); }
+        for i = 0 < 8; i++ { v = (v << 8) | (p[i] & 255); }
         return v;
     }
     static void store64(char^ p, i64 v) {
-        for i in 0..8 { p[i] = (char)((v >> (56 - i * 8)) & 255); }
+        for i = 0 < 8; i++ { p[i] = (char)((v >> (56 - i * 8)) & 255); }
     }
     // one block of 128 bytes; h: the 8 words of the state; k: the 80 constants; w: 80 words of room
     static void sha512_block(i64^ h, i64^ k, i64^ w, char^ blk) {
-        for t in 0..16 { w[t] = Crypto::load64(blk + t * 8); }
-        for t in 16..80 {
+        for t = 0 < 16; t++ { w[t] = Crypto::load64(blk + t * 8); }
+        for t = 16 < 80; t++ {
             i64 x = w[t - 15];
             i64 s0 = Crypto::rotr64(x, 1) xor Crypto::rotr64(x, 8) xor Crypto::shr64(x, 7);
             i64 y = w[t - 2];
@@ -138,7 +138,7 @@ struct Crypto {
         i64 f = h[5];
         i64 g = h[6];
         i64 hh = h[7];
-        for t in 0..80 {
+        for t = 0 < 80; t++ {
             i64 S1 = Crypto::rotr64(e, 14) xor Crypto::rotr64(e, 18) xor Crypto::rotr64(e, 41);
             i64 ch = (e & f) xor ((~e) & g);
             i64 t1 = hh + S1 + ch + k[t] + w[t];
@@ -176,19 +176,19 @@ struct Crypto {
             pos += 128;
         }
         char tail[256];
-        for i in 0..256 { tail[i] = 0; }
+        for i = 0 < 256; i++ { tail[i] = 0; }
         i64 tn = n - pos;
-        for i in 0..tn { tail[i] = data[pos + i]; }
+        for i = 0 < tn; i++ { tail[i] = data[pos + i]; }
         tail[tn] = (char)128;
         i64 m = 128;
         if tn >= 112 { m = 256; }
         i64 total_bits = n * 8;
-        for i in 0..8 { tail[m - 1 - i] = (char)((total_bits >> (i * 8)) & 255); }
+        for i = 0 < 8; i++ { tail[m - 1 - i] = (char)((total_bits >> (i * 8)) & 255); }
         Crypto::sha512_block((i64^)@h, (i64^)@k, (i64^)@w, (char^)@tail);
         if m == 256 { Crypto::sha512_block((i64^)@h, (i64^)@k, (i64^)@w, (char^)@tail + 128); }
         i64 words = 8;
         if bits == 384 { words = 6; }
-        for i in 0..words { Crypto::store64(out + i * 8, h[i]); }
+        for i = 0 < words; i++ { Crypto::store64(out + i * 8, h[i]); }
     }
     static void sha384(char^ data, i64 n, char^ out) { Crypto::sha512_family(384, data, n, out); }
     static void sha512(char^ data, i64 n, char^ out) { Crypto::sha512_family(512, data, n, out); }
@@ -203,18 +203,18 @@ struct Crypto {
             pos += 64;
         }
         char buf[128];
-        for i in 0..128 { buf[i] = 0; }
+        for i = 0 < 128; i++ { buf[i] = 0; }
         i64 tn = n - pos;
-        for i in 0..tn { buf[i] = data[pos + i]; }
+        for i = 0 < tn; i++ { buf[i] = data[pos + i]; }
         buf[tn] = (char)128;
         i64 m = 64;
         if tn >= 56 { m = 128; }
         i64 bits = n * 8;
-        for i in 0..8 { buf[m - 1 - i] = (char)((bits >> (i * 8)) & 255); }
+        for i = 0 < 8; i++ { buf[m - 1 - i] = (char)((bits >> (i * 8)) & 255); }
         Sha256::block((i64^)@st, (char^)@buf);
         if m == 128 { Sha256::block((i64^)@st, (char^)@buf + 64); }
-        for i in 0..8 {
-            for j in 0..4 { out[i * 4 + j] = (char)((st[i] >> (24 - j * 8)) & 255); }
+        for i = 0 < 8; i++ {
+            for j = 0 < 4; j++ { out[i * 4 + j] = (char)((st[i] >> (24 - j * 8)) & 255); }
         }
     }
     // the digest of the algorithm alg (256, 384 or 512); the number of bytes it gives
@@ -235,28 +235,28 @@ struct Crypto {
         if alg != 256 { bs = 128; }
         i64 hs = Crypto::hash_size(alg);
         char k0[128];
-        for i in 0..128 { k0[i] = 0; }
+        for i = 0 < 128; i++ { k0[i] = 0; }
         if klen > bs {
             Crypto::hash(alg, key, klen, (char^)@k0);
         } else {
-            for i in 0..klen { k0[i] = key[i]; }
+            for i = 0 < klen; i++ { k0[i] = key[i]; }
         }
         char^ inner = (char^)Mem::alloc(bs + mlen + 1);
-        for i in 0..bs { inner[i] = (char)(k0[i] xor 54); }
-        for i in 0..mlen { inner[bs + i] = msg[i]; }
+        for i = 0 < bs; i++ { inner[i] = (char)(k0[i] xor 54); }
+        for i = 0 < mlen; i++ { inner[bs + i] = msg[i]; }
         char ih[64];
         Crypto::hash(alg, inner, bs + mlen, (char^)@ih);
         Mem::free((void^)inner);
         char outer[192];
-        for i in 0..bs { outer[i] = (char)(k0[i] xor 92); }
-        for i in 0..hs { outer[bs + i] = ih[i]; }
+        for i = 0 < bs; i++ { outer[i] = (char)(k0[i] xor 92); }
+        for i = 0 < hs; i++ { outer[bs + i] = ih[i]; }
         Crypto::hash(alg, (char^)@outer, bs + hs, out);
     }
     // HKDF-Extract (RFC 5869): prk = HMAC(salt, ikm); an empty salt is hash_size zero bytes
     static void hkdf_extract(i64 alg, char^ salt, i64 slen, char^ ikm, i64 ilen, char^ prk) {
         if slen == 0 {
             char zeros[64];
-            for i in 0..64 { zeros[i] = 0; }
+            for i = 0 < 64; i++ { zeros[i] = 0; }
             Crypto::hmac(alg, (char^)@zeros, Crypto::hash_size(alg), ikm, ilen, prk);
         } else {
             Crypto::hmac(alg, salt, slen, ikm, ilen, prk);
@@ -271,14 +271,14 @@ struct Crypto {
         i64 done = 0;
         i64 counter = 1;
         while done < length {
-            for i in 0..tn { buf[i] = t[i]; }
-            for i in 0..ilen { buf[tn + i] = info[i]; }
+            for i = 0 < tn; i++ { buf[i] = t[i]; }
+            for i = 0 < ilen; i++ { buf[tn + i] = info[i]; }
             buf[tn + ilen] = (char)counter;
             Crypto::hmac(alg, prk, plen, buf, tn + ilen + 1, (char^)@t);
             tn = hs;
             i64 take = length - done;
             if take > hs { take = hs; }
-            for i in 0..take { okm[done + i] = t[i]; }
+            for i = 0 < take; i++ { okm[done + i] = t[i]; }
             done += take;
             counter += 1;
         }
@@ -311,12 +311,12 @@ struct Crypto {
         s[1] = 0x3320646e;
         s[2] = 0x79622d32;
         s[3] = 0x6b206574;
-        for i in 0..8 { s[4 + i] = Crypto::le32(key + i * 4); }
+        for i = 0 < 8; i++ { s[4 + i] = Crypto::le32(key + i * 4); }
         s[12] = counter & 0xFFFFFFFF;
-        for i in 0..3 { s[13 + i] = Crypto::le32(nonce + i * 4); }
+        for i = 0 < 3; i++ { s[13 + i] = Crypto::le32(nonce + i * 4); }
         i64 x[16];
-        for i in 0..16 { x[i] = s[i]; }
-        for r in 0..10 {
+        for i = 0 < 16; i++ { x[i] = s[i]; }
+        for r = 0 < 10; r++ {
             Crypto::chacha_quarter((i64^)@x, 0, 4, 8, 12);
             Crypto::chacha_quarter((i64^)@x, 1, 5, 9, 13);
             Crypto::chacha_quarter((i64^)@x, 2, 6, 10, 14);
@@ -326,7 +326,7 @@ struct Crypto {
             Crypto::chacha_quarter((i64^)@x, 2, 7, 8, 13);
             Crypto::chacha_quarter((i64^)@x, 3, 4, 9, 14);
         }
-        for i in 0..16 { Crypto::put_le32(out + i * 4, (x[i] + s[i]) & 0xFFFFFFFF); }
+        for i = 0 < 16; i++ { Crypto::put_le32(out + i * 4, (x[i] + s[i]) & 0xFFFFFFFF); }
     }
     // data xor key stream (encrypts and decrypts); the first block uses `counter`; out may be the same buffer as in
     static void chacha20_xor(char^ key, i64 counter, char^ nonce, char^ in, i64 n, char^ out) {
@@ -337,7 +337,7 @@ struct Crypto {
             counter += 1;
             i64 take = n - pos;
             if take > 64 { take = 64; }
-            for i in 0..take { out[pos + i] = (char)(in[pos + i] xor block[i]); }
+            for i = 0 < take; i++ { out[pos + i] = (char)(in[pos + i] xor block[i]); }
             pos += take;
         }
     }
@@ -364,10 +364,10 @@ struct Crypto {
             i64 hibit = 1 << 24;
             if take >= 16 {
                 take = 16;
-                for i in 0..16 { blk[i] = msg[pos + i]; }
+                for i = 0 < 16; i++ { blk[i] = msg[pos + i]; }
             } else {
-                for i in 0..17 { blk[i] = 0; }
-                for i in 0..take { blk[i] = msg[pos + i]; }
+                for i = 0 < 17; i++ { blk[i] = 0; }
+                for i = 0 < take; i++ { blk[i] = msg[pos + i]; }
                 blk[take] = (char)1;
                 hibit = 0;
             }
@@ -459,12 +459,12 @@ struct Crypto {
         i64 total = alen + apad + clen + cpad + 16;
         char^ m = (char^)Mem::alloc(total + 1);
         i64 p = 0;
-        for i in 0..alen { m[p] = aad[i]; p += 1; }
-        for i in 0..apad { m[p] = (char)0; p += 1; }
-        for i in 0..clen { m[p] = ct[i]; p += 1; }
-        for i in 0..cpad { m[p] = (char)0; p += 1; }
-        for i in 0..8 { m[p] = (char)((alen >> (i * 8)) & 255); p += 1; }
-        for i in 0..8 { m[p] = (char)((clen >> (i * 8)) & 255); p += 1; }
+        for i = 0 < alen; i++ { m[p] = aad[i]; p += 1; }
+        for i = 0 < apad; i++ { m[p] = (char)0; p += 1; }
+        for i = 0 < clen; i++ { m[p] = ct[i]; p += 1; }
+        for i = 0 < cpad; i++ { m[p] = (char)0; p += 1; }
+        for i = 0 < 8; i++ { m[p] = (char)((alen >> (i * 8)) & 255); p += 1; }
+        for i = 0 < 8; i++ { m[p] = (char)((clen >> (i * 8)) & 255); p += 1; }
         Crypto::poly1305((char^)@otk, m, total, tag);
         Mem::free((void^)m);
     }
@@ -478,14 +478,14 @@ struct Crypto {
         char want[16];
         Crypto::aead_tag(key, nonce, aad, alen, ct, n, (char^)@want);
         i64 diff = 0;
-        for i in 0..16 { diff = diff | (want[i] xor tag[i]); }
+        for i = 0 < 16; i++ { diff = diff | (want[i] xor tag[i]); }
         if diff != 0 { return false; }
         Crypto::chacha20_xor(key, 1, nonce, ct, n, out);
         return true;
     }
     // ---------------------------------------------------------------- X25519 (RFC 7748; the numbers are 16 limbs of 16 bits, after TweetNaCl)
     static void gf_car(i64^ o) {
-        for i in 0..16 {
+        for i = 0 < 16; i++ {
             o[i] += 65536;
             i64 c = o[i] >> 16;
             if i < 15 { o[i + 1] += c - 1; } else { o[0] += 38 * (c - 1); }
@@ -494,7 +494,7 @@ struct Crypto {
     }
     static void gf_sel(i64^ p, i64^ q, i64 b) {
         i64 c = ~(b - 1);
-        for i in 0..16 {
+        for i = 0 < 16; i++ {
             i64 t = c & (p[i] xor q[i]);
             p[i] = p[i] xor t;
             q[i] = q[i] xor t;
@@ -503,13 +503,13 @@ struct Crypto {
     static void gf_pack(char^ o, i64^ n) {
         i64 t[16];
         i64 m[16];
-        for i in 0..16 { t[i] = n[i]; }
+        for i = 0 < 16; i++ { t[i] = n[i]; }
         Crypto::gf_car((i64^)@t);
         Crypto::gf_car((i64^)@t);
         Crypto::gf_car((i64^)@t);
-        for j in 0..2 {
+        for j = 0 < 2; j++ {
             m[0] = t[0] - 0xffed;
-            for i in 1..15 {
+            for i = 1 < 15; i++ {
                 m[i] = t[i] - 0xffff - ((m[i - 1] >> 16) & 1);
                 m[i - 1] = m[i - 1] & 0xffff;
             }
@@ -518,43 +518,43 @@ struct Crypto {
             m[14] = m[14] & 0xffff;
             Crypto::gf_sel((i64^)@t, (i64^)@m, 1 - b);
         }
-        for i in 0..16 {
+        for i = 0 < 16; i++ {
             o[2 * i] = (char)(t[i] & 255);
             o[2 * i + 1] = (char)(t[i] >> 8);
         }
     }
     static void gf_unpack(i64^ o, char^ n) {
-        for i in 0..16 { o[i] = (n[2 * i] & 255) + ((n[2 * i + 1] & 255) << 8); }
+        for i = 0 < 16; i++ { o[i] = (n[2 * i] & 255) + ((n[2 * i + 1] & 255) << 8); }
         o[15] = o[15] & 0x7fff;
     }
-    static void gf_add(i64^ o, i64^ a, i64^ b) { for i in 0..16 { o[i] = a[i] + b[i]; } }
-    static void gf_sub(i64^ o, i64^ a, i64^ b) { for i in 0..16 { o[i] = a[i] - b[i]; } }
+    static void gf_add(i64^ o, i64^ a, i64^ b) { for i = 0 < 16; i++ { o[i] = a[i] + b[i]; } }
+    static void gf_sub(i64^ o, i64^ a, i64^ b) { for i = 0 < 16; i++ { o[i] = a[i] - b[i]; } }
     static void gf_mul(i64^ o, i64^ a, i64^ b) {
         i64 t[31];
-        for i in 0..31 { t[i] = 0; }
-        for i in 0..16 {
-            for j in 0..16 { t[i + j] += a[i] * b[j]; }
+        for i = 0 < 31; i++ { t[i] = 0; }
+        for i = 0 < 16; i++ {
+            for j = 0 < 16; j++ { t[i + j] += a[i] * b[j]; }
         }
-        for i in 0..15 { t[i] += 38 * t[i + 16]; }
-        for i in 0..16 { o[i] = t[i]; }
+        for i = 0 < 15; i++ { t[i] += 38 * t[i + 16]; }
+        for i = 0 < 16; i++ { o[i] = t[i]; }
         Crypto::gf_car(o);
         Crypto::gf_car(o);
     }
     static void gf_inv(i64^ o, i64^ x) {
         i64 c[16];
-        for i in 0..16 { c[i] = x[i]; }
+        for i = 0 < 16; i++ { c[i] = x[i]; }
         i64 a = 253;
         while a >= 0 {
             Crypto::gf_mul((i64^)@c, (i64^)@c, (i64^)@c);
             if a != 2 && a != 4 { Crypto::gf_mul((i64^)@c, (i64^)@c, x); }
             a -= 1;
         }
-        for i in 0..16 { o[i] = c[i]; }
+        for i = 0 < 16; i++ { o[i] = c[i]; }
     }
     // q = n * p on Curve25519 (n: 32 bytes, p: 32 bytes, q: 32 bytes)
     static void x25519(char^ q, char^ n, char^ p) {
         char z[32];
-        for i in 0..32 { z[i] = n[i]; }
+        for i = 0 < 32; i++ { z[i] = n[i]; }
         z[31] = (char)((n[31] & 127) | 64);
         z[0] = (char)(z[0] & 248);
         i64 x[80];
@@ -566,7 +566,7 @@ struct Crypto {
         i64 f[16];
         i64 k[16];
         Crypto::gf_unpack((i64^)@x, p);
-        for i in 0..16 {
+        for i = 0 < 16; i++ {
             b[i] = x[i];
             a[i] = 0;
             c[i] = 0;
@@ -612,7 +612,7 @@ struct Crypto {
     // the public key of a private key (32 random bytes): n * 9
     static void x25519_public(char^ pub, char^ priv) {
         char base[32];
-        for i in 0..32 { base[i] = (char)0; }
+        for i = 0 < 32; i++ { base[i] = (char)0; }
         base[0] = (char)9;
         Crypto::x25519(pub, priv, (char^)@base);
     }
@@ -639,9 +639,9 @@ struct Crypto {
         String full = "tls13 " + label;
         Crypto::tls_put16((char^)@info, length);
         info[2] = (char)full.len;
-        for i in 0..full.len { info[3 + i] = full[i]; }
+        for i = 0 < full.len; i++ { info[3 + i] = full[i]; }
         info[3 + full.len] = (char)clen;
-        for i in 0..clen { info[4 + full.len + i] = context[i]; }
+        for i = 0 < clen; i++ { info[4 + full.len + i] = context[i]; }
         Crypto::hkdf_expand(256, secret, 32, (char^)@info, 4 + full.len + clen, out, length);
     }
     // Derive-Secret: the label and the hash of the transcript
@@ -685,12 +685,12 @@ struct Crypto {
     static void tls_transcript(char^ c, char^ msg, i64 n) {
         char^ t = (char^)Crypto::tls_geti(c, 80);
         i64 len = Crypto::tls_geti(c, 88);
-        for i in 0..n { t[len + i] = msg[i]; }
+        for i = 0 < n; i++ { t[len + i] = msg[i]; }
         Crypto::tls_seti(c, 88, len + n);
     }
     static void tls_nonce(char^ iv, i64 seq, char^ out) {
-        for i in 0..12 { out[i] = iv[i]; }
-        for i in 0..8 { out[11 - i] = (char)(out[11 - i] xor ((seq >> (i * 8)) & 255)); }
+        for i = 0 < 12; i++ { out[i] = iv[i]; }
+        for i = 0 < 8; i++ { out[11 - i] = (char)(out[11 - i] xor ((seq >> (i * 8)) & 255)); }
     }
     // send one record: type, content n bytes; encrypted when the write side has keys
     static bool tls_send_record(char^ c, i64 type, char^ data, i64 n) {
@@ -702,14 +702,14 @@ struct Crypto {
             rec[2] = (char)3;
             if type == 22 { rec[2] = (char)1; }              // the first record (the ClientHello) says 3.1, the others 3.3
             Crypto::tls_put16(rec + 3, n);
-            for i in 0..n { rec[5 + i] = data[i]; }
+            for i = 0 < n; i++ { rec[5 + i] = data[i]; }
             bool ok = Crypto::tls_write_all(fd, rec, 5 + n);
             Mem::free((void^)rec);
             return ok;
         }
         i64 inner = n + 1;
         char^ plain = (char^)Mem::alloc(inner + 1);
-        for i in 0..n { plain[i] = data[i]; }
+        for i = 0 < n; i++ { plain[i] = data[i]; }
         plain[n] = (char)type;
         rec[0] = (char)23;
         rec[1] = (char)3;
@@ -741,7 +741,7 @@ struct Crypto {
         if len > 17000 { return -1; }
         if !Crypto::tls_read_exact(fd, inbuf, len) { return -1; }
         if type == 20 || Crypto::tls_geti(c, 32) == 0 {
-            for i in 0..len { plain[i] = inbuf[i]; }
+            for i = 0 < len; i++ { plain[i] = inbuf[i]; }
             Crypto::tls_seti(c, 48, len);
             return type;
         }
@@ -777,7 +777,7 @@ struct Crypto {
     static Result<i64, Error> tls_connect(i64 fd, String host, i64 insecure) {
         i64 cv = (i64)Mem::alloc(512);            // not a pointer variable that owns the memory: the block must stay after this function
         char^ c = (char^)cv;
-        for i in 0..512 { c[i] = (char)0; }
+        for i = 0 < 512; i++ { c[i] = (char)0; }
         Crypto::tls_seti(c, 0, fd);
         Crypto::tls_seti(c, 64, (i64)Mem::alloc(18000));
         Crypto::tls_seti(c, 72, (i64)Mem::alloc(18000));
@@ -794,10 +794,10 @@ struct Crypto {
         char ch[600];
         i64 p = 4;
         ch[p] = (char)3; ch[p + 1] = (char)3; p += 2;
-        for i in 0..32 { ch[p + i] = rnd[i]; }
+        for i = 0 < 32; i++ { ch[p + i] = rnd[i]; }
         p += 32;
         ch[p] = (char)32; p += 1;
-        for i in 0..32 { ch[p + i] = sid[i]; }
+        for i = 0 < 32; i++ { ch[p + i] = sid[i]; }
         p += 32;
         ch[p] = (char)0; ch[p + 1] = (char)4; ch[p + 2] = (char)0x13; ch[p + 3] = (char)3; ch[p + 4] = (char)0x13; ch[p + 5] = (char)1; p += 6;     // TLS_CHACHA20_POLY1305_SHA256, TLS_AES_128_GCM_SHA256
         ch[p] = (char)1; ch[p + 1] = (char)0; p += 2;                                                   // no compression
@@ -806,7 +806,7 @@ struct Crypto {
         // server_name
         Crypto::tls_put16((char^)@ch + p, 0); Crypto::tls_put16((char^)@ch + p + 2, host.len + 5);
         Crypto::tls_put16((char^)@ch + p + 4, host.len + 3); ch[p + 6] = (char)0; Crypto::tls_put16((char^)@ch + p + 7, host.len);
-        for i in 0..host.len { ch[p + 9 + i] = host[i]; }
+        for i = 0 < host.len; i++ { ch[p + 9 + i] = host[i]; }
         p += 9 + host.len;
         // supported_groups: x25519
         Crypto::tls_put16((char^)@ch + p, 10); Crypto::tls_put16((char^)@ch + p + 2, 4); Crypto::tls_put16((char^)@ch + p + 4, 2); Crypto::tls_put16((char^)@ch + p + 6, 0x1d);
@@ -823,7 +823,7 @@ struct Crypto {
         // key_share: x25519
         Crypto::tls_put16((char^)@ch + p, 51); Crypto::tls_put16((char^)@ch + p + 2, 38); Crypto::tls_put16((char^)@ch + p + 4, 36);
         Crypto::tls_put16((char^)@ch + p + 6, 0x1d); Crypto::tls_put16((char^)@ch + p + 8, 32);
-        for i in 0..32 { ch[p + 10 + i] = pub[i]; }
+        for i = 0 < 32; i++ { ch[p + 10 + i] = pub[i]; }
         p += 42;
         Crypto::tls_put16((char^)@ch + ext0, p - ext0 - 2);
         ch[0] = (char)1;
@@ -856,7 +856,7 @@ struct Crypto {
             i64 el = Crypto::tls_get16(plain + q + 2);
             if et == 43 && el == 2 && Crypto::tls_get16(plain + q + 4) == 0x0304 { v13 = true; }
             if et == 51 && el == 36 && Crypto::tls_get16(plain + q + 4) == 0x1d {
-                for i in 0..32 { spub[i] = plain[q + 8 + i]; }
+                for i = 0 < 32; i++ { spub[i] = plain[q + 8 + i]; }
                 gotkey = true;
             }
             q += 4 + el;
@@ -866,7 +866,7 @@ struct Crypto {
         Crypto::x25519((char^)@shared, (char^)@priv, (char^)@spub);
         // the key schedule up to the handshake traffic keys
         char zeros[32];
-        for i in 0..32 { zeros[i] = (char)0; }
+        for i = 0 < 32; i++ { zeros[i] = (char)0; }
         char early[32];
         Crypto::hkdf_extract(256, (char^)@zeros, 0, (char^)@zeros, 32, (char^)@early);
         char empty_hash[32];
@@ -894,7 +894,7 @@ struct Crypto {
             else if type != 22 { Mem::free((void^)hs); return Crypto::tls_fail(c, "the handshake of " + host + " broke off"); }
             else {
                 i64 pl = Crypto::tls_geti(c, 48);
-                for i in 0..pl { hs[hslen + i] = plain[i]; }
+                for i = 0 < pl; i++ { hs[hslen + i] = plain[i]; }
                 hslen += pl;
                 while hslen - hsdone >= 4 && !finished {
                     i64 mt = hs[hsdone] & 255;
@@ -907,7 +907,7 @@ struct Crypto {
                         if certs == 0 {
                             i64 cbv = (i64)Mem::alloc(ml + 8);
                             char^ cb = (char^)cbv;
-                            for i in 0..ml { cb[i] = msg[4 + i]; }
+                            for i = 0 < ml; i++ { cb[i] = msg[4 + i]; }
                             Crypto::tls_seti(c, 96, cbv);
                             Crypto::tls_seti(c, 104, ml);
                         }
@@ -917,7 +917,7 @@ struct Crypto {
                         // CertificateVerify: kept for the check, with the hash of the transcript up to the Certificate
                         i64 cvv = (i64)Mem::alloc(ml + 8);
                         char^ cvb = (char^)cvv;
-                        for i in 0..ml { cvb[i] = msg[4 + i]; }
+                        for i = 0 < ml; i++ { cvb[i] = msg[4 + i]; }
                         Crypto::tls_seti(c, 400, cvv);
                         Crypto::tls_seti(c, 408, ml);
                         Crypto::sha256(tr, Crypto::tls_geti(c, 88), c + 416);
@@ -931,7 +931,7 @@ struct Crypto {
                         Crypto::sha256(tr, Crypto::tls_geti(c, 88), (char^)@th);
                         Crypto::hmac(256, (char^)@fk, 32, (char^)@th, 32, (char^)@want);
                         i64 diff = 0;
-                        for i in 0..32 { diff = diff | (want[i] xor msg[4 + i]); }
+                        for i = 0 < 32; i++ { diff = diff | (want[i] xor msg[4 + i]); }
                         if ml != 32 || diff != 0 { Mem::free((void^)hs); return Crypto::tls_fail(c, "the Finished message of " + host + " is wrong"); }
                         finished = true;
                     }
@@ -999,7 +999,7 @@ struct Crypto {
             chain[w + 1] = (char)((n >> 16) & 255);
             chain[w + 2] = (char)((n >> 8) & 255);
             chain[w + 3] = (char)(n & 255);
-            for i in 0..n { chain[w + 4 + i] = certs[pos + i]; }
+            for i = 0 < n; i++ { chain[w + 4 + i] = certs[pos + i]; }
             w += 4 + n;
             pos += n;
             pos += 2 + Crypto::tls_get16(certs + pos);
@@ -1008,11 +1008,11 @@ struct Crypto {
         if why.len > 0 { Mem::free((void^)chain); return why; }
         // the signature of CertificateVerify: 64 spaces, the text, 0, the hash of the transcript
         char content[160];
-        for i in 0..64 { content[i] = ' '; }
+        for i = 0 < 64; i++ { content[i] = ' '; }
         String label = "TLS 1.3, server CertificateVerify";
-        for i in 0..label.len { content[64 + i] = label[i]; }
+        for i = 0 < label.len; i++ { content[64 + i] = label[i]; }
         content[64 + label.len] = (char)0;
-        for i in 0..32 { content[65 + label.len + i] = c[416 + i]; }
+        for i = 0 < 32; i++ { content[65 + label.len + i] = c[416 + i]; }
         i64 clen2 = 65 + label.len + 32;
         i64 first = ((chain[0] & 255) << 24) | ((chain[1] & 255) << 16) | ((chain[2] & 255) << 8) | (chain[3] & 255);
         i64 ox[28];
@@ -1063,7 +1063,7 @@ struct Crypto {
             if type == 23 {
                 String r = "";
                 i64 n = Crypto::tls_geti(c, 48);
-                for i in 0..n { r.push(plain[i]); }
+                for i = 0 < n; i++ { r.push(plain[i]); }
                 return r;
             }
             if type == 21 { return ""; }
@@ -1087,11 +1087,11 @@ struct Crypto {
     }
     // the 11 round keys of a 16 byte key into rk (176 bytes); sb: the S-box (256 bytes)
     static void aes_expand(char^ key, char^ rk, char^ sb) {
-        for i in 0..16 { rk[i] = key[i]; }
+        for i = 0 < 16; i++ { rk[i] = key[i]; }
         i64 rcon = 1;
-        for i in 4..44 {
+        for i = 4 < 44; i++ {
             char t[4];
-            for j in 0..4 { t[j] = rk[(i - 1) * 4 + j]; }
+            for j = 0 < 4; j++ { t[j] = rk[(i - 1) * 4 + j]; }
             if i % 4 == 0 {
                 char first = t[0];
                 t[0] = (char)(sb[t[1] & 255] xor rcon);
@@ -1100,21 +1100,21 @@ struct Crypto {
                 t[3] = sb[first & 255];
                 rcon = Crypto::aes_xtime(rcon);
             }
-            for j in 0..4 { rk[i * 4 + j] = (char)(rk[(i - 4) * 4 + j] xor t[j]); }
+            for j = 0 < 4; j++ { rk[i * 4 + j] = (char)(rk[(i - 4) * 4 + j] xor t[j]); }
         }
     }
     // one block of 16 bytes encrypted (in and out may be the same)
     static void aes_encrypt(char^ rk, char^ sb, char^ in, char^ out) {
         char s[16];
-        for i in 0..16 { s[i] = (char)(in[i] xor rk[i]); }
-        for round in 1..11 {
+        for i = 0 < 16; i++ { s[i] = (char)(in[i] xor rk[i]); }
+        for round = 1 < 11; round++ {
             char t[16];
             // SubBytes and ShiftRows
-            for c in 0..4 {
-                for r in 0..4 { t[c * 4 + r] = sb[s[((c + r) % 4) * 4 + r] & 255]; }
+            for c = 0 < 4; c++ {
+                for r = 0 < 4; r++ { t[c * 4 + r] = sb[s[((c + r) % 4) * 4 + r] & 255]; }
             }
             if round < 10 {
-                for c in 0..4 {
+                for c = 0 < 4; c++ {
                     i64 a0 = t[c * 4] & 255;
                     i64 a1 = t[c * 4 + 1] & 255;
                     i64 a2 = t[c * 4 + 2] & 255;
@@ -1126,11 +1126,11 @@ struct Crypto {
                     s[c * 4 + 3] = (char)(a3 xor all xor Crypto::aes_xtime(a3 xor a0));
                 }
             } else {
-                for i in 0..16 { s[i] = t[i]; }
+                for i = 0 < 16; i++ { s[i] = t[i]; }
             }
-            for i in 0..16 { s[i] = (char)(s[i] xor rk[round * 16 + i]); }
+            for i = 0 < 16; i++ { s[i] = (char)(s[i] xor rk[round * 16 + i]); }
         }
-        for i in 0..16 { out[i] = s[i]; }
+        for i = 0 < 16; i++ { out[i] = s[i]; }
     }
     // multiplication in GF(2^128) of GCM: x = x * h (both as 16 bytes, big-endian bit order of the standard)
     static void ghash_mul(char^ x, char^ h) {
@@ -1138,8 +1138,8 @@ struct Crypto {
         i64 zl = 0;
         i64 vh = 0;
         i64 vl = 0;
-        for i in 0..8 { vh = (vh << 8) | (h[i] & 255); vl = (vl << 8) | (h[8 + i] & 255); }
-        for i in 0..128 {
+        for i = 0 < 8; i++ { vh = (vh << 8) | (h[i] & 255); vl = (vl << 8) | (h[8 + i] & 255); }
+        for i = 0 < 128; i++ {
             i64 bit = ((x[i / 8] & 255) >> (7 - i % 8)) & 1;
             if bit == 1 { zh = zh xor vh; zl = zl xor vl; }
             i64 lsb = vl & 1;
@@ -1147,7 +1147,7 @@ struct Crypto {
             vh = (vh >> 1) & 0x7FFFFFFFFFFFFFFF;
             if lsb == 1 { vh = vh xor (0xE1 << 56); }
         }
-        for i in 0..8 {
+        for i = 0 < 8; i++ {
             x[i] = (char)((zh >> (56 - i * 8)) & 255);
             x[8 + i] = (char)((zl >> (56 - i * 8)) & 255);
         }
@@ -1155,12 +1155,12 @@ struct Crypto {
     // GHASH of the aad and the ciphertext, then the tag = E(J0) xor GHASH
     static void gcm_tag(char^ rk, char^ sb, char^ h, char^ j0, char^ aad, i64 alen, char^ ct, i64 clen, char^ tag) {
         char x[16];
-        for i in 0..16 { x[i] = (char)0; }
+        for i = 0 < 16; i++ { x[i] = (char)0; }
         i64 pos = 0;
         while pos < alen {
             i64 take = alen - pos;
             if take > 16 { take = 16; }
-            for i in 0..take { x[i] = (char)(x[i] xor aad[pos + i]); }
+            for i = 0 < take; i++ { x[i] = (char)(x[i] xor aad[pos + i]); }
             Crypto::ghash_mul((char^)@x, h);
             pos += take;
         }
@@ -1168,24 +1168,24 @@ struct Crypto {
         while pos < clen {
             i64 take = clen - pos;
             if take > 16 { take = 16; }
-            for i in 0..take { x[i] = (char)(x[i] xor ct[pos + i]); }
+            for i = 0 < take; i++ { x[i] = (char)(x[i] xor ct[pos + i]); }
             Crypto::ghash_mul((char^)@x, h);
             pos += take;
         }
         char lens[16];
         i64 abits = alen * 8;
         i64 cbits = clen * 8;
-        for i in 0..8 { lens[i] = (char)((abits >> (56 - i * 8)) & 255); lens[8 + i] = (char)((cbits >> (56 - i * 8)) & 255); }
-        for i in 0..16 { x[i] = (char)(x[i] xor lens[i]); }
+        for i = 0 < 8; i++ { lens[i] = (char)((abits >> (56 - i * 8)) & 255); lens[8 + i] = (char)((cbits >> (56 - i * 8)) & 255); }
+        for i = 0 < 16; i++ { x[i] = (char)(x[i] xor lens[i]); }
         Crypto::ghash_mul((char^)@x, h);
         char ej[16];
         Crypto::aes_encrypt(rk, sb, j0, (char^)@ej);
-        for i in 0..16 { tag[i] = (char)(x[i] xor ej[i]); }
+        for i = 0 < 16; i++ { tag[i] = (char)(x[i] xor ej[i]); }
     }
     // counter mode starting at the counter block cb (the last 4 bytes are the counter); in -> out
     static void gcm_ctr(char^ rk, char^ sb, char^ cb0, char^ in, i64 n, char^ out) {
         char cb[16];
-        for i in 0..16 { cb[i] = cb0[i]; }
+        for i = 0 < 16; i++ { cb[i] = cb0[i]; }
         i64 pos = 0;
         while pos < n {
             i64 ctr = ((cb[12] & 255) << 24) | ((cb[13] & 255) << 16) | ((cb[14] & 255) << 8) | (cb[15] & 255);
@@ -1198,7 +1198,7 @@ struct Crypto {
             Crypto::aes_encrypt(rk, sb, (char^)@cb, (char^)@ks);
             i64 take = n - pos;
             if take > 16 { take = 16; }
-            for i in 0..take { out[pos + i] = (char)(in[pos + i] xor ks[i]); }
+            for i = 0 < take; i++ { out[pos + i] = (char)(in[pos + i] xor ks[i]); }
             pos += take;
         }
     }
@@ -1210,10 +1210,10 @@ struct Crypto {
         Crypto::aes_expand(key, (char^)@rk, (char^)@sb);
         char h[16];
         char zero[16];
-        for i in 0..16 { zero[i] = (char)0; }
+        for i = 0 < 16; i++ { zero[i] = (char)0; }
         Crypto::aes_encrypt((char^)@rk, (char^)@sb, (char^)@zero, (char^)@h);
         char j0[16];
-        for i in 0..12 { j0[i] = iv[i]; }
+        for i = 0 < 12; i++ { j0[i] = iv[i]; }
         j0[12] = (char)0; j0[13] = (char)0; j0[14] = (char)0; j0[15] = (char)1;
         Crypto::gcm_ctr((char^)@rk, (char^)@sb, (char^)@j0, in, n, out);
         Crypto::gcm_tag((char^)@rk, (char^)@sb, (char^)@h, (char^)@j0, aad, alen, out, n, tag);
@@ -1226,15 +1226,15 @@ struct Crypto {
         Crypto::aes_expand(key, (char^)@rk, (char^)@sb);
         char h[16];
         char zero[16];
-        for i in 0..16 { zero[i] = (char)0; }
+        for i = 0 < 16; i++ { zero[i] = (char)0; }
         Crypto::aes_encrypt((char^)@rk, (char^)@sb, (char^)@zero, (char^)@h);
         char j0[16];
-        for i in 0..12 { j0[i] = iv[i]; }
+        for i = 0 < 12; i++ { j0[i] = iv[i]; }
         j0[12] = (char)0; j0[13] = (char)0; j0[14] = (char)0; j0[15] = (char)1;
         char want[16];
         Crypto::gcm_tag((char^)@rk, (char^)@sb, (char^)@h, (char^)@j0, aad, alen, ct, n, (char^)@want);
         i64 diff = 0;
-        for i in 0..16 { diff = diff | (want[i] xor tag[i]); }
+        for i = 0 < 16; i++ { diff = diff | (want[i] xor tag[i]); }
         if diff != 0 { return false; }
         Crypto::gcm_ctr((char^)@rk, (char^)@sb, (char^)@j0, ct, n, out);
         return true;
@@ -1242,7 +1242,7 @@ struct Crypto {
     // ---------------------------------------------------------------- big numbers (Montgomery arithmetic) for RSA and the curves
     // A number is an array of n limbs of 28 bits, the least significant first. The modulus must be odd.
     static void bn_from_bytes(i64^ a, i64 n, char^ b, i64 len) {
-        for i in 0..n { a[i] = 0; }
+        for i = 0 < n; i++ { a[i] = 0; }
         i64 acc = 0;
         i64 bits = 0;
         i64 idx = 0;
@@ -1262,11 +1262,11 @@ struct Crypto {
     }
     // the number as len bytes, big-endian (it must fit)
     static void bn_to_bytes(i64^ a, i64 n, char^ out, i64 len) {
-        for i in 0..len { out[i] = (char)0; }
+        for i = 0 < len; i++ { out[i] = (char)0; }
         i64 acc = 0;
         i64 bits = 0;
         i64 pos = len - 1;
-        for i in 0..n {
+        for i = 0 < n; i++ {
             acc = acc | (a[i] << bits);
             bits += 28;
             while bits >= 8 {
@@ -1288,13 +1288,13 @@ struct Crypto {
         return 0;
     }
     static bool bn_is_zero(i64^ a, i64 n) {
-        for i in 0..n { if a[i] != 0 { return false; } }
+        for i = 0 < n; i++ { if a[i] != 0 { return false; } }
         return true;
     }
     // a = a - b (the borrow out is returned)
     static i64 bn_sub(i64^ a, i64^ b, i64 n) {
         i64 borrow = 0;
-        for i in 0..n {
+        for i = 0 < n; i++ {
             i64 x = a[i] - b[i] - borrow;
             if x < 0 { x += 0x10000000; borrow = 1; } else { borrow = 0; }
             a[i] = x;
@@ -1304,7 +1304,7 @@ struct Crypto {
     // a = a + b (the carry out is returned)
     static i64 bn_add(i64^ a, i64^ b, i64 n) {
         i64 carry = 0;
-        for i in 0..n {
+        for i = 0 < n; i++ {
             i64 x = a[i] + b[i] + carry;
             a[i] = x & 0xFFFFFFF;
             carry = x >> 28;
@@ -1314,17 +1314,17 @@ struct Crypto {
     // -m^-1 mod 2^28
     static i64 mont_n0(i64 m0) {
         i64 inv = m0;
-        for k in 0..5 { inv = (inv * (2 - m0 * inv)) & 0xFFFFFFF; }
+        for k = 0 < 5; k++ { inv = (inv * (2 - m0 * inv)) & 0xFFFFFFF; }
         return (0 - inv) & 0xFFFFFFF;
     }
     // r = a * b / R mod m   (R = 2^(28 n)); r may be the same array as a or b
     static void mont_mul(i64^ r, i64^ a, i64^ b, i64^ m, i64 n, i64 n0) {
         i64 t[160];
-        for i in 0..n + 2 { t[i] = 0; }
-        for i in 0..n {
+        for i = 0 < n + 2; i++ { t[i] = 0; }
+        for i = 0 < n; i++ {
             i64 carry = 0;
             i64 bi = b[i];
-            for j in 0..n {
+            for j = 0 < n; j++ {
                 i64 x = t[j] + a[j] * bi + carry;
                 t[j] = x & 0xFFFFFFF;
                 carry = x >> 28;
@@ -1335,7 +1335,7 @@ struct Crypto {
             i64 mq = (t[0] * n0) & 0xFFFFFFF;
             i64 y = t[0] + mq * m[0];
             carry = y >> 28;
-            for j in 1..n {
+            for j = 1 < n; j++ {
                 y = t[j] + mq * m[j] + carry;
                 t[j - 1] = y & 0xFFFFFFF;
                 carry = y >> 28;
@@ -1349,16 +1349,16 @@ struct Crypto {
         i64 ge = 0;
         if t[n] != 0 { ge = 1; } else if Crypto::bn_cmp((i64^)@t, m, n) >= 0 { ge = 1; }
         if ge == 1 { Crypto::bn_sub((i64^)@t, m, n); }
-        for i in 0..n { r[i] = t[i]; }
+        for i = 0 < n; i++ { r[i] = t[i]; }
     }
     // rr = R^2 mod m (by doubling), n0 is returned
     static i64 mont_setup(i64^ m, i64 n, i64^ rr) {
-        for i in 0..n { rr[i] = 0; }
+        for i = 0 < n; i++ { rr[i] = 0; }
         rr[0] = 1;
         i64 total = 2 * 28 * n;
-        for step in 0..total {
+        for step = 0 < total; step++ {
             i64 carry = 0;
-            for i in 0..n {
+            for i = 0 < n; i++ {
                 i64 x = (rr[i] << 1) | carry;
                 rr[i] = x & 0xFFFFFFF;
                 carry = x >> 28;
@@ -1372,11 +1372,11 @@ struct Crypto {
         i64 one[160];
         i64 bm[160];
         i64 r[160];
-        for i in 0..n { one[i] = 0; }
+        for i = 0 < n; i++ { one[i] = 0; }
         one[0] = 1;
         Crypto::mont_mul((i64^)@bm, base, rr, m, n, n0);
         Crypto::mont_mul((i64^)@r, (i64^)@one, rr, m, n, n0);            // 1 in the Montgomery form
-        for i in 0..elen {
+        for i = 0 < elen; i++ {
             i64 byte = e[i] & 255;
             i64 k = 7;
             while k >= 0 {
@@ -1413,7 +1413,7 @@ struct Crypto {
         else if halg == 384 { hex = "3041300d060960864801650304020205000430"; }
         else { hex = "3051300d060960864801650304020305000440"; }
         i64 n = hex.len / 2;
-        for i in 0..n {
+        for i = 0 < n; i++ {
             i64 hi = hex[2 * i] - '0';
             i64 lo = hex[2 * i + 1] - '0';
             if hi > 9 { hi = hi - 39; }
@@ -1437,17 +1437,17 @@ struct Crypto {
         i64 diff = 0;
         if em[0] != 0 || em[1] != 1 { diff = 1; }
         i64 ps = nlen - tlen - 3;
-        for i in 0..ps { if (em[2 + i] & 255) != 255 { diff = 1; } }
+        for i = 0 < ps; i++ { if (em[2 + i] & 255) != 255 { diff = 1; } }
         if em[2 + ps] != 0 { diff = 1; }
-        for i in 0..pl { if em[3 + ps + i] != pre[i] { diff = 1; } }
-        for i in 0..hl { if em[3 + ps + pl + i] != h[i] { diff = 1; } }
+        for i = 0 < pl; i++ { if em[3 + ps + i] != pre[i] { diff = 1; } }
+        for i = 0 < hl; i++ { if em[3 + ps + pl + i] != h[i] { diff = 1; } }
         return diff == 0;
     }
     // MGF1 (RFC 8017 B.2.1): length bytes from the seed
     static void mgf1(i64 halg, char^ seed, i64 slen, char^ out, i64 length) {
         i64 hl = Crypto::hash_size(halg);
         char^ buf = (char^)Mem::alloc(slen + 8);
-        for i in 0..slen { buf[i] = seed[i]; }
+        for i = 0 < slen; i++ { buf[i] = seed[i]; }
         char h[64];
         i64 done = 0;
         i64 counter = 0;
@@ -1459,7 +1459,7 @@ struct Crypto {
             Crypto::hash(halg, buf, slen + 4, (char^)@h);
             i64 take = length - done;
             if take > hl { take = hl; }
-            for i in 0..take { out[done + i] = h[i]; }
+            for i = 0 < take; i++ { out[done + i] = h[i]; }
             done += take;
             counter += 1;
         }
@@ -1487,28 +1487,28 @@ struct Crypto {
         if cut > 0 && ((em[0] & 255) >> (8 - cut)) != 0 { return false; }
         char^ db = (char^)Mem::alloc(dblen + 8);
         Crypto::mgf1(halg, hh, hl, db, dblen);
-        for i in 0..dblen { db[i] = (char)(db[i] xor em[i]); }
+        for i = 0 < dblen; i++ { db[i] = (char)(db[i] xor em[i]); }
         if cut > 0 { db[0] = (char)(db[0] & (255 >> cut)); }
         i64 bad = 0;
         i64 zeros = dblen - sl - 1;
-        for i in 0..zeros { if db[i] != 0 { bad = 1; } }
+        for i = 0 < zeros; i++ { if db[i] != 0 { bad = 1; } }
         if db[zeros] != 1 { bad = 1; }
         char mprime[200];
-        for i in 0..8 { mprime[i] = (char)0; }
+        for i = 0 < 8; i++ { mprime[i] = (char)0; }
         char mh[64];
         Crypto::hash(halg, msg, mlen, (char^)@mh);
-        for i in 0..hl { mprime[8 + i] = mh[i]; }
-        for i in 0..sl { mprime[8 + hl + i] = db[zeros + 1 + i]; }
+        for i = 0 < hl; i++ { mprime[8 + i] = mh[i]; }
+        for i = 0 < sl; i++ { mprime[8 + hl + i] = db[zeros + 1 + i]; }
         char h2[64];
         Crypto::hash(halg, (char^)@mprime, 8 + hl + sl, (char^)@h2);
-        for i in 0..hl { if h2[i] != hh[i] { bad = 1; } }
+        for i = 0 < hl; i++ { if h2[i] != hh[i] { bad = 1; } }
         Mem::free((void^)db);
         return bad == 0;
     }
     // ---------------------------------------------------------------- ECDSA on P-256 and P-384 (checking only; the curves a = -3)
     static i64 unhex(String h, char^ out) {
         i64 n = h.len / 2;
-        for i in 0..n {
+        for i = 0 < n; i++ {
             i64 hi = h[2 * i] - '0';
             i64 lo = h[2 * i + 1] - '0';
             if hi > 9 { hi = hi - 39; }
@@ -1535,17 +1535,17 @@ struct Crypto {
     // modular addition / subtraction of numbers below m
     static void fe_add(i64^ r, i64^ a, i64^ b, i64^ m, i64 n) {
         i64 t[16];
-        for i in 0..n { t[i] = a[i]; }
+        for i = 0 < n; i++ { t[i] = a[i]; }
         i64 carry = Crypto::bn_add((i64^)@t, b, n);
         if carry == 1 || Crypto::bn_cmp((i64^)@t, m, n) >= 0 { Crypto::bn_sub((i64^)@t, m, n); }
-        for i in 0..n { r[i] = t[i]; }
+        for i = 0 < n; i++ { r[i] = t[i]; }
     }
     static void fe_sub(i64^ r, i64^ a, i64^ b, i64^ m, i64 n) {
         i64 t[16];
-        for i in 0..n { t[i] = a[i]; }
+        for i = 0 < n; i++ { t[i] = a[i]; }
         i64 borrow = Crypto::bn_sub((i64^)@t, b, n);
         if borrow == 1 { Crypto::bn_add((i64^)@t, m, n); }
-        for i in 0..n { r[i] = t[i]; }
+        for i = 0 < n; i++ { r[i] = t[i]; }
     }
     // points in Jacobian coordinates: 3 numbers of 16 limbs in one array (x at 0, y at 16, z at 32); z = 0 is the point at infinity.
     // The context: pm (the prime) at 0, prr at 16, [pn0, n] at 32,33 ; the numbers are in the Montgomery form.
@@ -1590,14 +1590,14 @@ struct Crypto {
         Crypto::fe_add((i64^)@t1, (i64^)@t1, (i64^)@t1, pm, n);
         Crypto::fe_add((i64^)@t1, (i64^)@t1, (i64^)@t1, pm, n);                       // 8 gamma^2
         Crypto::fe_sub((i64^)@y3, (i64^)@y3, (i64^)@t1, pm, n);
-        for i in 0..n { r[i] = x3[i]; r[16 + i] = y3[i]; r[32 + i] = z3[i]; }
+        for i = 0 < n; i++ { r[i] = x3[i]; r[16 + i] = y3[i]; r[32 + i] = z3[i]; }
     }
     static void ec_add(i64^ r, i64^ p1, i64^ p2, i64^ ctx) {
         i64^ pm = ctx;
         i64 n0 = ctx[32];
         i64 n = ctx[33];
-        if Crypto::bn_is_zero(p1 + 256, n) { for i in 0..48 { r[i] = p2[i]; } return; }
-        if Crypto::bn_is_zero(p2 + 256, n) { for i in 0..48 { r[i] = p1[i]; } return; }
+        if Crypto::bn_is_zero(p1 + 256, n) { for i = 0 < 48; i++ { r[i] = p2[i]; } return; }
+        if Crypto::bn_is_zero(p2 + 256, n) { for i = 0 < 48; i++ { r[i] = p1[i]; } return; }
         i64 z1z1[16];
         i64 z2z2[16];
         i64 u1[16];
@@ -1619,7 +1619,7 @@ struct Crypto {
         Crypto::fe_sub((i64^)@rr, (i64^)@s2, (i64^)@s1, pm, n);
         if Crypto::bn_is_zero((i64^)@h, n) {
             if Crypto::bn_is_zero((i64^)@rr, n) { Crypto::ec_double(r, p1, ctx); return; }
-            for i in 0..48 { r[i] = 0; }                  // P + (-P) = infinity
+            for i = 0 < 48; i++ { r[i] = 0; }                  // P + (-P) = infinity
             return;
         }
         i64 h2[16];
@@ -1641,19 +1641,19 @@ struct Crypto {
         Crypto::fe_sub((i64^)@y3, (i64^)@y3, (i64^)@t, pm, n);
         Crypto::mont_mul((i64^)@t, p1 + 256, p2 + 256, pm, n, n0);
         Crypto::mont_mul((i64^)@z3, (i64^)@t, (i64^)@h, pm, n, n0);
-        for i in 0..n { r[i] = x3[i]; r[16 + i] = y3[i]; r[32 + i] = z3[i]; }
+        for i = 0 < n; i++ { r[i] = x3[i]; r[16 + i] = y3[i]; r[32 + i] = z3[i]; }
     }
     // r = k * pt, k as limbs (kn limbs)
     static void ec_mul(i64^ r, i64^ k, i64 kn, i64^ pt, i64^ ctx) {
         i64 acc[48];
-        for i in 0..48 { acc[i] = 0; }
+        for i = 0 < 48; i++ { acc[i] = 0; }
         i64 bit = kn * 28 - 1;
         while bit >= 0 {
             Crypto::ec_double((i64^)@acc, (i64^)@acc, ctx);
             if ((k[bit / 28] >> (bit % 28)) & 1) == 1 { Crypto::ec_add((i64^)@acc, (i64^)@acc, pt, ctx); }
             bit -= 1;
         }
-        for i in 0..48 { r[i] = acc[i]; }
+        for i = 0 < 48; i++ { r[i] = acc[i]; }
     }
     // ECDSA (FIPS 186-4 6.4): the public key is the point (qx, qy) as big-endian bytes of the size of the curve; e: the hash of the message (bytes);
     // r and s: the two numbers of the signature (bytes). curve: 256 or 384.
@@ -1677,7 +1677,7 @@ struct Crypto {
         i64 pn0 = Crypto::mont_setup((i64^)@pm, n, (i64^)@prr);
         i64 nn0 = Crypto::mont_setup((i64^)@nm, n, (i64^)@nrr);
         i64 ctx[40];
-        for i in 0..16 { ctx[i] = pm[i]; ctx[16 + i] = prr[i]; }
+        for i = 0 < 16; i++ { ctx[i] = pm[i]; ctx[16 + i] = prr[i]; }
         ctx[32] = pn0;
         ctx[33] = n;
         // the point Q, below p, on the curve
@@ -1688,9 +1688,9 @@ struct Crypto {
         Crypto::bn_from_bytes((i64^)@qyn, n, qy, size);
         if Crypto::bn_cmp((i64^)@qxn, (i64^)@pm, n) >= 0 || Crypto::bn_cmp((i64^)@qyn, (i64^)@pm, n) >= 0 { return false; }
         i64 one[16];
-        for i in 0..16 { one[i] = 0; }
+        for i = 0 < 16; i++ { one[i] = 0; }
         one[0] = 1;
-        for i in 0..48 { q[i] = 0; }
+        for i = 0 < 48; i++ { q[i] = 0; }
         Crypto::mont_mul((i64^)@q, (i64^)@qxn, (i64^)@prr, (i64^)@pm, n, pn0);
         Crypto::mont_mul((i64^)@q + 128, (i64^)@qyn, (i64^)@prr, (i64^)@pm, n, pn0);
         Crypto::mont_mul((i64^)@q + 256, (i64^)@one, (i64^)@prr, (i64^)@pm, n, pn0);          // z = 1
@@ -1719,11 +1719,11 @@ struct Crypto {
         if Crypto::bn_cmp((i64^)@r, (i64^)@nm, n) >= 0 || Crypto::bn_cmp((i64^)@s, (i64^)@nm, n) >= 0 { return false; }
         // e: the leftmost `size` bytes of the hash, as a number below n
         char eb[48];
-        for i in 0..size { eb[i] = (char)0; }
+        for i = 0 < size; i++ { eb[i] = (char)0; }
         if hlen >= size {
-            for i in 0..size { eb[i] = hash[i]; }
+            for i = 0 < size; i++ { eb[i] = hash[i]; }
         } else {
-            for i in 0..hlen { eb[size - hlen + i] = hash[i]; }
+            for i = 0 < hlen; i++ { eb[size - hlen + i] = hash[i]; }
         }
         i64 e[16];
         Crypto::bn_from_bytes((i64^)@e, n, (char^)@eb, size);
@@ -1742,7 +1742,7 @@ struct Crypto {
         Crypto::mont_mul((i64^)@u2, (i64^)@t, (i64^)@w, (i64^)@nm, n, nn0);
         // R = u1 G + u2 Q
         i64 g[48];
-        for i in 0..48 { g[i] = 0; }
+        for i = 0 < 48; i++ { g[i] = 0; }
         Crypto::unhex(Crypto::ec_const(curve, 2), (char^)@buf);
         Crypto::bn_from_bytes((i64^)@gx, n, (char^)@buf, size);
         Crypto::unhex(Crypto::ec_const(curve, 3), (char^)@buf);
@@ -1804,7 +1804,7 @@ struct Crypto {
             i64 nb = l & 127;
             if nb == 0 || nb > 3 || avail < 2 + nb { return -1; }
             l = 0;
-            for i in 0..nb { l = (l << 8) | (p[2 + i] & 255); }
+            for i = 0 < nb; i++ { l = (l << 8) | (p[2 + i] & 255); }
             hdr = 2 + nb;
         }
         if hdr + l > avail || (tag & 31) == 31 { return -1; }
@@ -1815,7 +1815,7 @@ struct Crypto {
     }
     static bool bytes_equal(char^ a, char^ b, i64 n) {
         i64 diff = 0;
-        for i in 0..n { diff = diff | (a[i] xor b[i]); }
+        for i = 0 < n; i++ { diff = diff | (a[i] xor b[i]); }
         return diff == 0;
     }
     // does the OID (the content bytes at p, n long) equal the hex text?
@@ -1831,7 +1831,7 @@ struct Crypto {
     //  22 subjectAltName extension value (the content of its OCTET STRING)  23 size   24 basicConstraints: -1 absent, 0 not a CA, 1 a CA
     static bool x509_parse(char^ c, i64 len, i64^ o) {
         i64 info[3];
-        for i in 0..28 { o[i] = 0; }
+        for i = 0 < 28; i++ { o[i] = 0; }
         o[24] = -1;
         i64 total = Crypto::der_elem(c, len, (i64^)@info);
         if total < 0 || info[0] != 0x30 { return false; }
@@ -2019,9 +2019,9 @@ struct Crypto {
     // does a name of the certificate (a dNSName, may start with *.) cover the host?
     static bool host_matches(char^ pat, i64 plen, String host) {
         String p = "";
-        for i in 0..plen { p.push(Crypto::lower_c(pat[i])); }
+        for i = 0 < plen; i++ { p.push(Crypto::lower_c(pat[i])); }
         String h = "";
-        for i in 0..host.len { h.push(Crypto::lower_c(host[i])); }
+        for i = 0 < host.len; i++ { h.push(Crypto::lower_c(host[i])); }
         if p.starts_with("*.") {
             i64 dot = h.find(".");
             if dot <= 0 { return false; }
@@ -2143,7 +2143,7 @@ struct Crypto {
         i64 acc = 0;
         i64 bits = 0;
         i64 w = 0;
-        for i in 0..n {
+        for i = 0 < n; i++ {
             i64 v = Crypto::b64_value(in[i] & 255);
             if v >= 0 {
                 acc = (acc << 6) | v;
@@ -2166,7 +2166,7 @@ struct Crypto {
         while true {
             i64 n = Sys::read(fd, @buf, 8192);
             if n <= 0 { break; }
-            for i in 0..n { r.push(buf[i]); }
+            for i = 0 < n; i++ { r.push(buf[i]); }
         }
         Sys::close(fd);
         return r;
@@ -2261,7 +2261,7 @@ struct Crypto {
             if w + 4 + n > cap { break; }
             out[w] = (char)((n >> 24) & 255); out[w + 1] = (char)((n >> 16) & 255); out[w + 2] = (char)((n >> 8) & 255); out[w + 3] = (char)(n & 255);
             char^ src = (char^)p;
-            for k in 0..n { out[w + 4 + k] = src[k]; }
+            for k = 0 < n; k++ { out[w + 4 + k] = src[k]; }
             w += 4 + n;
         }
         syscall(65536 + 83, st, 0);
@@ -2314,18 +2314,18 @@ struct Crypto {
             if hit { return true; }
         }
         String[] places = Crypto::ca_files();
-        for pi in 0..places.len {
+        for pi = 0 < places.len; pi++ {
             String listing = Crypto::list_dir(places[pi]);
             String[] texts = arr(0);
             if listing.len > 0 {
                 String[] names = listing.split("\n");
-                for ni in 0..names.len {
+                for ni = 0 < names.len; ni++ {
                     if names[ni].len > 0 { texts.push(Crypto::read_text(places[pi] + "/" + names[ni])); }
                 }
             } else {
                 texts.push(Crypto::read_text(places[pi]));
             }
-            for ti in 0..texts.len {
+            for ti = 0 < texts.len; ti++ {
                 if texts[ti].len < 100 { continue; }
                 i64 cap = texts[ti].len + 4096;
                 i64 bv = (i64)Mem::alloc(cap);
@@ -2369,13 +2369,13 @@ struct Crypto {
         }
         if count == 0 { return "the server sent no certificate"; }
         i64 ox[300];
-        for i in 0..count {
+        for i = 0 < count; i++ {
             if !Crypto::x509_parse(chain + cofs[i], clen[i], (i64^)@ox + i * 224) { return "a certificate cannot be read"; }
         }
         if !Crypto::x509_valid_at(chain + cofs[0], (i64^)@ox, now) { return "the certificate of " + host + " is not valid at this time (expired, or the clock of this computer is wrong)"; }
         if !Crypto::x509_names_host(chain + cofs[0], (i64^)@ox, host) { return "the certificate is not made for the name " + host; }
         // from the server's certificate upwards: each one signed by the next, until one is trusted (it is in the trusted list, or signed by a certificate of it)
-        for j in 0..count {
+        for j = 0 < count; j++ {
             if j > 0 && !Crypto::x509_signed_by(chain + cofs[j - 1], (i64^)@ox + (j - 1) * 224, chain + cofs[j], (i64^)@ox + j * 224, now) {
                 return "a certificate of the chain is not signed by the next one";
             }
@@ -2387,7 +2387,7 @@ struct Crypto {
     static String hex(char^ p, i64 n) {
         String digits = "0123456789abcdef";
         String r = "";
-        for i in 0..n {
+        for i = 0 < n; i++ {
             r.push(digits[(p[i] >> 4) & 15]);
             r.push(digits[p[i] & 15]);
         }

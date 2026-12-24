@@ -50,7 +50,7 @@ void __wr(i64 fd, char^ p, i64 n) {
         return;
     }
     char^ dst = (char^)(__gl() + 896 + g[110]);
-    for i in 0..n { dst[i] = p[i]; }
+    for i = 0 < n; i++ { dst[i] = p[i]; }
     g[110] += n;
 }
 

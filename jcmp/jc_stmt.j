@@ -850,7 +850,7 @@ void parse_while() {
     stmt_ends = forever;
 }
 
-// for TYPE name = e; cond; step { ... }      for name in a..b { ... }
+// for TYPE name = e; cond; step { ... }      for name = a < b; name++ { ... }
 // for x in list { ... } : the list (x0 = a dynamic array, a String or the address of a fixed array) is
 // already evaluated; x is a copy of each element in turn (a String element is only borrowed)
 void parse_for_each(char^ f_name, i64 lstart, i64 lbody, i64 lstep, i64 lend, i64 for_mark) {
@@ -872,7 +872,7 @@ void parse_for_each(char^ f_name, i64 lstart, i64 lbody, i64 lstep, i64 lend, i6
         count = ex_arr_cnt;
         code = ex_arr_code;
     } else if pass_no >= 2 {
-        die_help("for x in ... needs an array, a dynamic array, a String or a range a..b", "write for i in 0..n { }, or for x in list { }");
+        die_help("for x =  < . needs an array, a dynamic array, a String or a range a..b", "write for i in 0..n; x++ { }, or for x in list { }");
     }
     if code >= 16 && eptr == 0 && pass_no >= 2 { die_help("for x in ... does not work on an array of structs", "use an index"); }
     i64 elem_str = 0;
@@ -1003,11 +1003,11 @@ void parse_for() {
         }
     } else {
         // for i in a..b : i counts a, a+1, ... b-1
-        if tok_kind != T_IDENT { die_help("a loop variable was expected", "for i in 0..10 { }  or  for int i = 0; i < 10; i += 1 { }  (Jex has no parentheses round the head of a for)"); }
+        if tok_kind != T_IDENT { die_help("a loop variable was expected", "for i = 0 < 10; i++ { }  or  for int i = 0; i < 10; i += 1 { }  (Jex has no parentheses round the head of a for)"); }
         char f_name[256];
         str_copy(@f_name, tok_text, 256);
         next();
-        if tok_is("=") { die_help("this for loop mixes two forms: `for i = A; i < B; i++` has no type and no bound after the `<`", "the counting loop is  for i = 1 < 101; i++ { }  (the bound after <)  or with a type  for int i = 1; i < 101; i++ { }  or  for i in 1..101 { }"); }
+        if tok_is("=") { die_help("this for loop mixes two forms: `for i = A; i < B; i++` has no type and no bound after the `<`", "the counting loop is  for i = 1 < 101; i++ { }  (the bound after <)  or with a type  for int i = 1; i < 101; i++ { }  or  for i = 1 < 101; i++ { }"); }
         expect("in");
         ex_arr_cnt = 0 - 1;
         ex_dyn = 0;
@@ -1072,11 +1072,11 @@ i64 mt_seq;
 i64 mt_active;               // 1 while the body of a #multitask loop is compiled
 i64 mt_base;                 // loop_depth at its start
 
-// #multitask  for i in a..b { body }
+// #multitask  for i = a < b; i++ { body }
 // The body becomes a separate routine inside this function's code ("worker"); __Mt::run starts
 // several threads that each run it for a part of a..b. Variables of the enclosing function are
 // reached through x26 (the enclosing frame); variables made inside the body live in the worker's frame.
-// the counting loop of the owner, for i = a < b; i++ {  (docs/syntax-design.md 111), is read as  for i in a..b {  here
+// the counting loop of the owner, for i = a < b; i++ {  (docs/syntax-design.md 111), is read as  for i = a < b; i++ {  here
 // (the current token is `for`; the text after it is looked at before any token is taken)
 void mt_new_form() {
     i64 k = 0;
@@ -3027,10 +3027,10 @@ char^ d_fname;
 
 // store incoming parameter number `reg` into the frame slot `off`: the first 8 arrive
 // in x0..x7, the others in the overflow area of the global block (see pop_args)
-void emit_param_store(i64 reg, i64 off) {
-    if reg < 8 {
+void emit_param_store(i64 rg, i64 off) {
+    if rg < 8 {
         emit_str("str x");
-        emit_int(reg);
+        emit_int(rg);
         emit_str(", [x29, #");
         emit_int(off);
         emit_str("]\n");
@@ -3040,7 +3040,7 @@ void emit_param_store(i64 reg, i64 off) {
         emit_str("ldr x9, [x29, #");
         if xp_count >= 128 * tbl_mult { die("too many parameters"); }
         xp_pos[xp_count] = out_len;
-        xp_reg[xp_count] = reg;
+        xp_reg[xp_count] = rg;
         xp_count += 1;
         emit_str("0000000]\n");
         ins_mem("str", "x9", "x29", off);
@@ -3557,13 +3557,13 @@ void parse_function() {
         emit_nl();
         if f_interrupt == 1 { emit_line("eret"); } else { emit_line("ret"); }
     }
-    i64 frame = (frame_bytes + 15) / 16 * 16;
-    patch_number(patch_a, frame);
-    if patch_b != 0 { patch_number(patch_b, frame); }
+    i64 frm = (frame_bytes + 15) / 16 * 16;
+    patch_number(patch_a, frm);
+    if patch_b != 0 { patch_number(patch_b, frm); }
     i64 xi = 0;
     while xi < xp_count {
         // argument k (counted from 0, n arguments in all) is at entry_sp + 16 * (n - 1 - k) = x29 + frame + ...
-        patch_number(xp_pos[xi], frame + 16 * (nparams - 1 - xp_reg[xi]));
+        patch_number(xp_pos[xi], frm + 16 * (nparams - 1 - xp_reg[xi]));
         xi += 1;
     }
     cur_fidx = 0 - 1;

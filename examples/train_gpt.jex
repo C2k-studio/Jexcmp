@@ -15,7 +15,7 @@ i64 next_rand() {
 }
 String option(String[] a, String name, String fallback) {
     String key = name + "=";
-    for i in 1..a.len { if a[i].starts_with(key) { return a[i].slice(key.len, a[i].len) + ""; } }
+    for i = 1 < a.len; i++ { if a[i].starts_with(key) { return a[i].slice(key.len, a[i].len) + ""; } }
     return fallback;
 }
 void main() {
@@ -44,21 +44,21 @@ void main() {
         if old.vocab == 256 { m = old; jout << "resumed from " << out << "\n"; }
     }
     i64 params = 0;
-    for n in 0..m.g.keep { params += m.g.value(n).d.len; }
+    for n = 0 < m.g.keep; n++ { params += m.g.value(n).d.len; }
     jout << "text " << data.len << " bytes (" << cut << " to learn from), model: " << params << " numbers, ctx " << ctx << ", width " << d << ", " << heads << " heads, " << layers << " layers\n";
     i64 t0 = Time::now_ms();
     double window = 0.0;
     i64 count = 0;
     i64 warm = steps / 20 + 1;
-    for step in 0..steps {
+    for step = 0 < steps; step++ {
         i64[] starts = arr(batch + 1);
-        for q in 0..batch { starts.push(next_rand() % (cut - ctx - 1)); }
+        for q = 0 < batch; q++ { starts.push(next_rand() % (cut - ctx - 1)); }
         double rate = Sched::cosine(step, steps, warm, lr, lr / 10.0);
         window += m.step(data, starts, rate, 0.01, 1.0);
         count += 1;
         if (step + 1) % every == 0 || step + 1 == steps {
             i64[] vs = arr(9);
-            for q in 0..8 { vs.push(cut + (q * (data.len - cut - ctx - 1)) / 8); }
+            for q = 0 < 8; q++ { vs.push(cut + (q * (data.len - cut - ctx - 1)) / 8); }
             double val = m.loss_on(data, vs);
             double ms = (double)(Time::now_ms() - t0) / (double)(step + 1);
             jout << "step " << (step + 1) << "  loss " << window / (double)count << "  check " << val << "  " << ms << " ms/step\n";
@@ -66,7 +66,7 @@ void main() {
             count = 0;
             m.save(out);
             i64[] pr = Gpt::bytes(prompt);
-            if pr.len == 0 { for i in 0..8 { pr.push(data[i]); } }
+            if pr.len == 0 { for i = 0 < 8; i++ { pr.push(data[i]); } }
             jout << "  [" << Gpt::text_of(pr) << m.write(pr, 120, 0.8, 20, step + 1) << "]\n";
         }
     }

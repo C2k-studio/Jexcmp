@@ -83,7 +83,7 @@ struct Map<K, V> {
         self.len = 0;
         self.used = 0;
         if os != null {
-            for i in 0..os.len {
+            for i = 0 < os.len; i++ {
                 if os[i] == 1 { self.put(ok[i], ov[i]); }
             }
             ok.free();
@@ -95,7 +95,7 @@ struct Map<K, V> {
     K[] keys_list(self) {
         K[] r = arr(self.len + 1);
         if self.st != null {
-            for i in 0..self.st.len {
+            for i = 0 < self.st.len; i++ {
                 if self.st[i] == 1 { r.push(self.keys[i]); }
             }
         }
@@ -104,7 +104,7 @@ struct Map<K, V> {
     V[] values_list(self) {
         V[] r = arr(self.len + 1);
         if self.st != null {
-            for i in 0..self.st.len {
+            for i = 0 < self.st.len; i++ {
                 if self.st[i] == 1 { r.push(self.vals[i]); }
             }
         }
@@ -171,7 +171,7 @@ struct Set<T> {
         self.len = 0;
         self.used = 0;
         if os != null {
-            for i in 0..os.len {
+            for i = 0 < os.len; i++ {
                 if os[i] == 1 { self.add(oi[i]); }
             }
             oi.free();
@@ -181,7 +181,7 @@ struct Set<T> {
     T[] items_list(self) {
         T[] r = arr(self.len + 1);
         if self.st != null {
-            for i in 0..self.st.len {
+            for i = 0 < self.st.len; i++ {
                 if self.st[i] == 1 { r.push(self.items[i]); }
             }
         }
@@ -229,7 +229,7 @@ void sort_by<T>(T[] a, bool(T, T)^ less) {
             while j < hi { tmp[k] = a[j]; j += 1; k += 1; }
             lo += width * 2;
         }
-        for q in 0..n { a[q] = tmp[q]; }
+        for q = 0 < n; q++ { a[q] = tmp[q]; }
         width *= 2;
     }
     tmp.free();
@@ -279,7 +279,7 @@ struct Queue<T> {
         if self.len == cap {
             T[] bigger = arr(cap * 2);
             bigger.resize(cap * 2);
-            for i in 0..self.len { bigger[i] = self.items[(self.head + i) % cap]; }
+            for i = 0 < self.len; i++ { bigger[i] = self.items[(self.head + i) % cap]; }
             self.items.free();
             self.items = bigger;
             self.head = 0;
@@ -317,7 +317,7 @@ struct Deque<T> {
         if self.len == cap {
             T[] bigger = arr(cap * 2);
             bigger.resize(cap * 2);
-            for i in 0..self.len { bigger[i] = self.items[(self.head + i) % cap]; }
+            for i = 0 < self.len; i++ { bigger[i] = self.items[(self.head + i) % cap]; }
             self.items.free();
             self.items = bigger;
             self.head = 0;
@@ -451,7 +451,7 @@ struct Span<T> {
     // a new array with a copy of the elements (the caller frees it)
     T[] to_array(self) {
         T[] r = arr(self.len + 1);
-        for i in 0..self.len { r.push(self.base[self.off + i]); }
+        for i = 0 < self.len; i++ { r.push(self.base[self.off + i]); }
         return r;
     }
 }
@@ -514,7 +514,7 @@ struct Pool<T> {
         i64 per = self.want;
         i64 base = (i64)Mem::alloc(per * self.stride);
         if base == 0 { return false; }
-        for i in 0..per {
+        for i = 0 < per; i++ {
             i64 a = base + i * self.stride;
             i64 nx = 0;
             if i + 1 < per { nx = a + self.stride; }
@@ -532,7 +532,7 @@ struct Pool<T> {
     // the number of a place (block * places + place), or -1 when the address is not a place of this pool
     i64 id_of(self, i64 a) {
         i64 per = self.want;
-        for b in 0..self.blocks.len {
+        for b = 0 < self.blocks.len; b++ {
             i64 base = self.blocks[b];
             if a >= base && a < base + per * self.stride && (a - base) % self.stride == 0 { return b * per + (a - base) / self.stride; }
         }
@@ -545,7 +545,7 @@ struct Pool<T> {
         }
         i64 a = self.head;
         self.head = pool_peek(a);
-        for i in 0..(self.stride / 8) { pool_poke(a + i * 8, 0); }
+        for i = 0 < (self.stride / 8); i++ { pool_poke(a + i * 8, 0); }
         i64 id = self.id_of(a);
         self.bits[id / 64] = self.bits[id / 64] | (1 << (id % 64));
         self.used += 1;
@@ -565,7 +565,7 @@ struct Pool<T> {
 
     void free(self) {
         if self.cap == 0 { return; }
-        for b in 0..self.blocks.len { Mem::free((char^)self.blocks[b]); }
+        for b = 0 < self.blocks.len; b++ { Mem::free((char^)self.blocks[b]); }
         self.blocks.free();
         self.bits.free();
         self.head = 0;
@@ -646,7 +646,7 @@ String json_num_text(double x) {
 String json_quote(String s) {
     String r = "\"";
     String hex = "0123456789abcdef";
-    for i in 0..s.len {
+    for i = 0 < s.len; i++ {
         char c = s[i];
         if c == '"' {
             r.append("\\\"");
@@ -734,7 +734,7 @@ struct JsonDoc {
     }
     bool word(self, String w) {
         if self.pos + w.len > self.src.len { return false; }
-        for i in 0..w.len {
+        for i = 0 < w.len; i++ {
             if self.src[self.pos + i] != w[i] { return false; }
         }
         self.pos += w.len;
@@ -779,7 +779,7 @@ struct JsonDoc {
     i64 hex4(self) {
         if self.pos + 4 > self.src.len { return -1; }
         i64 v = 0;
-        for i in 0..4 {
+        for i = 0 < 4; i++ {
             char c = self.src[self.pos + i];
             i64 d = -1;
             if c >= '0' && c <= '9' { d = c - '0'; }
@@ -1078,13 +1078,13 @@ struct Csv {
     }
     static String quote_field(String f) {
         bool need = false;
-        for i in 0..f.len {
+        for i = 0 < f.len; i++ {
             char c = f[i];
             if c == ',' || c == '"' || c == 10 || c == 13 { need = true; }
         }
         if !need { return f; }
         String r = "\"";
-        for i in 0..f.len {
+        for i = 0 < f.len; i++ {
             if f[i] == '"' { r.push('"'); }
             r.push(f[i]);
         }
@@ -1093,7 +1093,7 @@ struct Csv {
     }
     static String join_line(String[] fields) {
         String r = "";
-        for i in 0..fields.len {
+        for i = 0 < fields.len; i++ {
             if i > 0 { r.push(','); }
             r += Csv::quote_field(fields[i]);
         }

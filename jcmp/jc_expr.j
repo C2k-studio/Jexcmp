@@ -262,11 +262,11 @@ i64^ uf_st;               // the row of the module
 i64^ uf_loc;
 char^ uf_name;          // 64 x 64
 // is the function `fn` of the module in the row `row` open (by `using`)?
-bool mod_open(i64 row, char^ fn) {
+bool mod_open(i64 row, char^ fun) {
     if um_g[row] == 1 || um_l[row] == 1 { return true; }
     i64 i = 0;
     while i < uf_n {
-        if uf_st[i] == row && str_eq(uf_name + i * 64, fn) { return true; }
+        if uf_st[i] == row && str_eq(uf_name + i * 64, fun) { return true; }
         i += 1;
     }
     return false;
@@ -993,8 +993,50 @@ bool lookup_var(char^ name) {
 
 // a new local may not hide a global or repeat a name of its block (called while the token is still
 // the name, so the message points at it)
+// the reserved words (docs/RESERVED.md is made from these: tools/make_reserved.py reads them with `jexcmp -words`)
+char^ words_kw() { return "pool if else while for in return break continue switch case default struct enum class itf using module import defer try catch throw new delete true false null sizeof export operator loop local fn fnv fnf fnd move view xor shl shr self test naked frame interrupt align abi device register clobber raw asm reg goto fnos packed"; }
+char^ words_ty() { return "int i64 i32 i16 i8 u8 u16 u32 u64 double float flt f32 f64 bool char void str String f32x4 f64x2 i32x4 i64x2 i8x16 vec2 vec3 vec4 mat3 mat4"; }
+
+i64 opt_wres;                 // 1: -Wreserved-name (off until the tests, libraries and the compiler are clean: 388 + 82 places counted on 2026-12-23)
+
+// is name one of the words of the language (a keyword or a type)? Used by -Wreserved-name (section 141 of the specification)
+bool is_reserved_name(char^ name) {
+    i64 pass = 0;
+    while pass < 2 {
+        char^ s = words_kw();
+        if pass == 1 { s = words_ty(); }
+        i64 i = 0;
+        i64 start = 0;
+        while true {
+            if s[i] == ' ' || s[i] == 0 {
+                if i > start {
+                    i64 k = 0;
+                    bool same = true;
+                    while k < i - start {
+                        if name[k] != s[start + k] { same = false; break; }
+                        k += 1;
+                    }
+                    if same && name[i - start] == 0 { return true; }
+                }
+                start = i + 1;
+                if s[i] == 0 { break; }
+            }
+            i += 1;
+        }
+        pass += 1;
+    }
+    return false;
+}
+
 void check_local_name(char^ name) {
     if name[0] == '.' { return; }
+    if opt_wres == 1 && is_reserved_name(name) && !str_eq(name, "self") {
+        char rm[200];
+        str_copy(@rm, "'", 200);
+        append_text(@rm, name);
+        append_text(@rm, "' is a reserved word of the language: use another name (a later version refuses it)");
+        warn(@rm, "reserved-name");
+    }
     if find_global(name) >= 0 { die_name("a local variable hides a global of the same name", name); }
     i64 dup = find_local(name);
     if dup >= scope_base && dup >= 0 {
@@ -1166,10 +1208,10 @@ void ins_n(char^ text, i64 n) {
 }
 
 // "ldr x0, [x29, #16]"  (op, register, base, offset)
-void ins_mem(char^ op, char^ reg, char^ base, i64 off) {
+void ins_mem(char^ op, char^ rg, char^ base, i64 off) {
     emit_str(op);
     emit_ch(' ');
-    emit_str(reg);
+    emit_str(rg);
     emit_str(", [");
     emit_str(base);
     emit_str(", #");
@@ -1190,9 +1232,9 @@ void pop_x1() {
 
 // the register that a variable's offset is relative to: 1 = x29 (this function), 2 = x26 (the function
 // around a #multitask loop), 0 = x28 (globals)
-char^ base_of(i64 local) {
-    if local == 1 { return "x29"; }
-    if local == 2 { return "x26"; }
+char^ base_of(i64 loc) {
+    if loc == 1 { return "x29"; }
+    if loc == 2 { return "x26"; }
     return "x28";
 }
 
@@ -2007,9 +2049,9 @@ i64 own_find(i64 off) {
 // records out again (own_unlink).
 // an array of structs that free themselves is freed by a small routine made for the struct: S__free_arr (x0 = the array)
 i64^ thunk_need;
-void free_thunk_name(char^ fn, i64 sidx) {
-    str_copy(fn, sname + sidx * 64, 64);
-    append_text(fn, "__free_arr");
+void free_thunk_name(char^ fun, i64 sidx) {
+    str_copy(fun, sname + sidx * 64, 64);
+    append_text(fun, "__free_arr");
     thunk_need[sidx] = 1;
     char sf[128];
     str_copy(@sf, sname + sidx * 64, 64);
@@ -2078,29 +2120,29 @@ void own_add(i64 off, i64 kind, i64 aux) {
     own_rec[own_count] = frame_bytes;
     ow_add(1, off, kind, aux, frame_bytes);
     frame_bytes += 32;
-    char fn[128];
+    char fun[128];
     i64 mode = 0;
     if kind == 5 {
         mode = 2;                            // a deferred statement: aux is the label of its code, off is not used
     } else if kind == 0 {
-        str_copy(@fn, "Mem__free", 128);
+        str_copy(@fun, "Mem__free", 128);
     } else if kind == 3 || kind == 9 {
-        str_copy(@fn, "__Str__free_all", 128);
+        str_copy(@fun, "__Str__free_all", 128);
     } else if kind == 4 || kind == 6 {
-        str_copy(@fn, sname + aux * 64, 64);
-        append_text(@fn, "__free");
+        str_copy(@fun, sname + aux * 64, 64);
+        append_text(@fun, "__free");
         mode = 1;
     } else if kind == 11 {
-        str_copy(@fn, "__Arr__free_rows", 128);
+        str_copy(@fun, "__Arr__free_rows", 128);
     } else if kind == 12 {
-        str_copy(@fn, "__Str__free_rows", 128);
+        str_copy(@fun, "__Str__free_rows", 128);
     } else if kind == 10 {
         // an array of structs that free themselves: every element is freed, then the array (see free_thunk)
-        free_thunk_name(@fn, aux);
+        free_thunk_name(@fun, aux);
     } else {
-        str_copy(@fn, "__Arr__free", 128);
+        str_copy(@fun, "__Arr__free", 128);
     }
-    if kind != 5 { note_call(@fn); }
+    if kind != 5 { note_call(@fun); }
     ins_n("add x1, x29, #", own_rec[own_count]);
     emit_line("ldr x2, [x27, #784]");
     emit_line("str x2, [x1, #0]");
@@ -2113,7 +2155,7 @@ void own_add(i64 off, i64 kind, i64 aux) {
         ins_n("add x2, x29, #", off);
         emit_line("str x2, [x1, #8]");
         emit_str("adr x2, ");
-        emit_line(@fn);
+        emit_line(@fun);
     }
     emit_line("str x2, [x1, #16]");
     ins_n("mov x2, ", mode);
@@ -2820,7 +2862,7 @@ void swizzle_letter(char^ name) {
 // [index], ^, .field and .method(...)
 void parse_lvalue() {
     lv_done = 0;
-    lv_row = 0;                              // a row of an array of arrays that an earlier lvalue left (for i in 0..g[0].len { s += ..; }) is not this target
+    lv_row = 0;                              // a row of an array of arrays that an earlier lvalue left (for i = 0 < g[0].len; i++ { s += ..; }) is not this target
     lv_swz = 0;
     lv_self = 0;
     lv_fresh = 1;
@@ -3732,7 +3774,28 @@ bool for_count() {
     while true {
         i64 c = lc(k);
         if c == 0 { return false; }
-        if c == '"' || c == 39 { return false; }
+        if c == '"' || c == 39 {
+            // a text or a character in A or B: copied whole (a < or ; inside it is not looked at)
+            i64 q2 = c;
+            while true {
+                if na >= 190 || nb >= 190 { return false; }
+                if seen_lt { tb[nb] = c; nb += 1; } else { ta[na] = c; na += 1; }
+                k += 1;
+                c = lc(k);
+                if c == 0 || c == 10 { return false; }
+                if c == 92 {
+                    if seen_lt { tb[nb] = c; nb += 1; } else { ta[na] = c; na += 1; }
+                    k += 1;
+                    c = lc(k);
+                    if c == 0 || c == 10 { return false; }
+                    continue;
+                }
+                if c == q2 { break; }
+            }
+            if seen_lt { tb[nb] = c; nb += 1; } else { ta[na] = c; na += 1; }
+            k += 1;
+            continue;
+        }
         if c == '(' || c == '[' || c == '{' { depth += 1; }
         if c == ')' || c == ']' || c == '}' { depth -= 1; }
         if c == ';' && depth <= 0 { break; }
@@ -4421,7 +4484,7 @@ i64^ nest_row;
 i64 nest_n;
 
 i64 nest_of(i64 row) {
-    for k in 0..nest_n { if nest_row[k] == row { return 200000 + k; } }
+    for k = 0 < nest_n; k++ { if nest_row[k] == row { return 200000 + k; } }
     if nest_n >= 256 * tbl_mult { die("too many different arrays of arrays in one program"); }
     nest_row[nest_n] = row;
     nest_n += 1;
@@ -6080,11 +6143,11 @@ void emit_operator_call(char^ op, i64 lt) {
     }
     char mname[16];
     operator_method(op, @mname);
-    char fn[256];
-    str_copy(@fn, sname + (lt - 100) * 64, 64);
-    append_text(@fn, "__");
-    append_text(@fn, @mname);
-    i64 fi = find_func(@fn);
+    char fun[256];
+    str_copy(@fun, sname + (lt - 100) * 64, 64);
+    append_text(@fun, "__");
+    append_text(@fun, @mname);
+    i64 fi = find_func(@fun);
     if fi < 0 || fop[fi] == 0 {
         if pass_no >= 2 {
             char m[300];
@@ -6106,7 +6169,7 @@ void emit_operator_call(char^ op, i64 lt) {
     if fnpar[fi] != 2 { die("an operator method takes self and one more value"); }
     check_assign(fptid[fi * 8 + 1]);
     push_x0();
-    str_copy(id_name, @fn, 256);
+    str_copy(id_name, @fun, 256);
     call_pre = 2;
     call_method = 1;
     call_bare = 1;
@@ -6119,10 +6182,10 @@ void emit_operator_call(char^ op, i64 lt) {
 
 // -v where v is a struct: the call  v.neg()  of a method declared with the word `operator`; x0 = the address of v
 void emit_unary_operator(i64 lt) {
-    char fn[256];
-    str_copy(@fn, sname + (lt - 100) * 64, 64);
-    append_text(@fn, "__neg");
-    i64 fi = find_func(@fn);
+    char fun[256];
+    str_copy(@fun, sname + (lt - 100) * 64, 64);
+    append_text(@fun, "__neg");
+    i64 fi = find_func(@fun);
     if fi < 0 || fop[fi] == 0 {
         if pass_no >= 2 {
             char m[300];
@@ -6138,7 +6201,7 @@ void emit_unary_operator(i64 lt) {
     }
     if fnpar[fi] != 1 { die("an operator neg takes only self"); }
     push_x0();
-    str_copy(id_name, @fn, 256);
+    str_copy(id_name, @fun, 256);
     call_pre = 1;
     call_method = 1;
     call_bare = 1;

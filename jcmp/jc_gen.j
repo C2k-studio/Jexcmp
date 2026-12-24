@@ -108,14 +108,14 @@ i64 gen_find_tpl(char^ name) {
 i64 gen_skip_lit(char^ b, i64 i, i64 n) {
     i64 c = b[i];
     if c == 34 {
-        i64 raw = 0;
+        i64 rw = 0;
         if i > 0 && b[i - 1] == 'r' {
-            raw = 1;
-            if i > 1 && is_alnum(b[i - 2]) { raw = 0; }
+            rw = 1;
+            if i > 1 && is_alnum(b[i - 2]) { rw = 0; }
         }
         i += 1;
         while i < n && b[i] != 34 {
-            if b[i] == 92 && raw == 0 { i += 1; }
+            if b[i] == 92 && rw == 0 { i += 1; }
             i += 1;
         }
         return i + 1;
@@ -198,12 +198,12 @@ void gen_full_names(char^ s) {
                 i64 k = 0;
                 while full[k] != 0 && o < 245 { out[o] = full[k]; o += 1; k += 1; }
             } else {
-                for k in i..e { if o < 245 { out[o] = s[k]; o += 1; } }
+                for k = i < e; k++ { if o < 245 { out[o] = s[k]; o += 1; } }
             }
             i = e;
         } else { out[o] = s[i]; o += 1; i += 1; }
     }
-    for k in 0..o { s[k] = out[k]; }
+    for k = 0 < o; k++ { s[k] = out[k]; }
     s[o] = 0;
 }
 
@@ -2233,7 +2233,7 @@ i64 dv_find_field(i64 s, char^ name) {
 char^ dv_un;            // 32 names of 64 written in  using enum Name;
 i64^ dv_unl;              // 1: written inside a function
 i64 dv_un_count;
-void dv_set_using(i64 d, i64 local) {
+void dv_set_using(i64 d, i64 loc) {
     if dv_un_count >= 32 { die("too many using enum lines for data enums"); }
     str_copy(dv_un + dv_un_count * 64, dv_name + d * 64, 64);
     // a generic enum is named without its types
@@ -2245,7 +2245,7 @@ void dv_set_using(i64 d, i64 local) {
         }
         k += 1;
     }
-    dv_unl[dv_un_count] = local;
+    dv_unl[dv_un_count] = loc;
     dv_un_count += 1;
 }
 bool dv_using(i64 d) {

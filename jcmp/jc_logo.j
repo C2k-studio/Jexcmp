@@ -676,10 +676,10 @@ void lg_run(i64 frames, i64 speed) {
     cyc = cyc - (double)(i64)cyc;
     if cyc < 0.0 { cyc = cyc + 1.0; }
     double theta0 = tau * cyc;                            // the angle of the Moon ahead of the Sun
-    i64 frame = 0;
+    i64 frm = 0;
     i64 t0 = lg_now();
-    while frames == 0 || frame < frames {
-        double t = (double)frame / 24.0;
+    while frames == 0 || frm < frames {
+        double t = (double)frm / 24.0;
         double real_s = t * ts;                           // the time that has passed on the Earth since the start, seconds
         // the Moon goes round the Earth: relative to the fixed Sun one turn is the synodic month
         double lam_m = lam_s + theta0 + tau * real_s / synodic;
@@ -1059,9 +1059,9 @@ void lg_run(i64 frames, i64 speed) {
         lg_cnum((i64)km_row);
         lg_ct(" km; Moon at 1.70R, size 0.62R (real 60R, 0.27R)");
         lg_show();
-        if frames == 0 && lg_key() { frame = 0 - 1; break; }
-        frame += 1;
-        i64 due = t0 + frame * 41666666;
+        if frames == 0 && lg_key() { frm = 0 - 1; break; }
+        frm += 1;
+        i64 due = t0 + frm * 41666666;
         i64 now = lg_now();
         if due > now { lg_sleep_ns(due - now); }
     }

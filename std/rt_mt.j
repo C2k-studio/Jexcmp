@@ -1,4 +1,4 @@
-// #multithread for i in a..b { ... }: the iterations are shared among several threads.
+// #multithread for i = a < b; i++ { ... }: the iterations are shared among several threads.
 struct __Mt {
     // how many threads the machine can run at once (1 .. 16)
     static i64 cores() {
@@ -14,7 +14,7 @@ struct __Mt {
         i64 len = syscall(W_GETENVIRONMENTVARIABLEW, @name, @value, 32) & 4294967295;
         i64 c = 0;
         if len >= 1 && len < 32 {
-            for i in 0..len {
+            for i = 0 < len; i++ {
                 i64 d = value[2 * i];
                 if d >= 48 && d <= 57 { c = c * 10 + (d - 48); }
             }
@@ -27,7 +27,7 @@ struct __Mt {
         i64 n = syscall(SYS_CPU_SET, 0, 128, @mask);               // sched_getaffinity
         if n <= 0 { return 4; }
         i64 c = 0;
-        for i in 0..n {
+        for i = 0 < n; i++ {
             i64 b = mask[i];
             while b != 0 {
                 c += b & 1;
@@ -49,7 +49,7 @@ struct __Mt {
         i64 size = 1048576;
         i64^ blk = (i64^)Mem::alloc(parts * 64);          // per part: [0] frame [1] from [2] to [3] thread id [4] stack
         if (i64)blk == 0 { __panic("out of memory"); }
-        for p in 0..parts {
+        for p = 0 < parts; p++ {
             blk[p * 8] = fp;
             blk[p * 8 + 1] = lo + n * p / parts;
             blk[p * 8 + 2] = lo + n * (p + 1) / parts;
@@ -63,7 +63,7 @@ struct __Mt {
             i64 tid = __thread_start(worker, (i64)blk + p * 64, top, (i64)blk + p * 64 + 24, top);
             if tid < 0 { throw "cannot start the threads of the #multithread loop"; }
         }
-        for p in 0..parts {
+        for p = 0 < parts; p++ {
             while blk[p * 8 + 3] != 0 {
 #if OS == "win"
                 syscall(W_SWITCHTOTHREAD);

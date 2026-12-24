@@ -81,9 +81,8 @@ enum class Option<T> { Some(T value), None;
     T unwrap(self) {
         switch self^ {
             Option::Some(_): {
-                T out;                                             // the bytes of the value move out; the Option frees nothing of it later
-                Mem::copy(@out, @self.Some_value, sizeof(T));
-                Mem::set(@self.Some_value, 0, sizeof(T));
+                T out;                                         // the value and `out` swap places: `out` holds the value, the Result keeps the empty one that `T out;` made and frees it with itself (a copy over `out` leaked the header of a String: C9)
+                Mem::swap_bytes((char^)@out, (char^)@self.Some_value, sizeof(T));
                 return out;
             }
             Option::None: __panic("unwrap of a None");
@@ -94,9 +93,8 @@ enum class Option<T> { Some(T value), None;
     T or(self, T fallback) {
         switch self^ {
             Option::Some(_): {
-                T out;
-                Mem::copy(@out, @self.Some_value, sizeof(T));
-                Mem::set(@self.Some_value, 0, sizeof(T));
+                T out;                                         // the value and `out` swap places: `out` holds the value, the Result keeps the empty one that `T out;` made and frees it with itself (a copy over `out` leaked the header of a String: C9)
+                Mem::swap_bytes((char^)@out, (char^)@self.Some_value, sizeof(T));
                 return out;
             }
             Option::None: return fallback;
@@ -110,9 +108,8 @@ enum class Result<T, E> { Ok(T value), Err(E error);
     T take(self) {
         switch self^ {
             Result::Ok(_): {
-                T out;                                         // the bytes of the value move out; the Result frees nothing of it later
-                Mem::copy(@out, @self.Ok_value, sizeof(T));
-                Mem::set(@self.Ok_value, 0, sizeof(T));
+                T out;                                         // the value and `out` swap places: `out` holds the value, the Result keeps the empty one that `T out;` made and frees it with itself (a copy over `out` leaked the header of a String: C9)
+                Mem::swap_bytes((char^)@out, (char^)@self.Ok_value, sizeof(T));
                 return out;
             }
             Result::Err(e): Error::raise(e.message.c());
@@ -125,9 +122,8 @@ enum class Result<T, E> { Ok(T value), Err(E error);
     T unwrap(self) {
         switch self^ {
             Result::Ok(_): {
-                T out;
-                Mem::copy(@out, @self.Ok_value, sizeof(T));
-                Mem::set(@self.Ok_value, 0, sizeof(T));
+                T out;                                         // the value and `out` swap places: `out` holds the value, the Result keeps the empty one that `T out;` made and frees it with itself (a copy over `out` leaked the header of a String: C9)
+                Mem::swap_bytes((char^)@out, (char^)@self.Ok_value, sizeof(T));
                 return out;
             }
             Result::Err(e): __panic("unwrap of an Err");
@@ -138,9 +134,8 @@ enum class Result<T, E> { Ok(T value), Err(E error);
     T or(self, T fallback) {
         switch self^ {
             Result::Ok(_): {
-                T out;
-                Mem::copy(@out, @self.Ok_value, sizeof(T));
-                Mem::set(@self.Ok_value, 0, sizeof(T));
+                T out;                                         // the value and `out` swap places: `out` holds the value, the Result keeps the empty one that `T out;` made and frees it with itself (a copy over `out` leaked the header of a String: C9)
+                Mem::swap_bytes((char^)@out, (char^)@self.Ok_value, sizeof(T));
                 return out;
             }
             Result::Err(e): return fallback;

@@ -185,6 +185,9 @@ For the complete list of features see [LANGUAGE.md](LANGUAGE.md); for the comman
 170. A command line tool
 171. Lists and structs written in place
 172. Lending and handing over
+173. Tasks: `spawn` and `await`
+174. Channels: `chan`
+175. Names that are words of the language
 
 ## Lesson 1. Hello, world
 
@@ -272,7 +275,7 @@ passed
 
 ## Lesson 4. Loops
 
-`while` repeats while a condition is true. `for i in a..b` counts from `a` up to `b - 1`. The C-style `for` is also there.
+`while` repeats while a condition is true. `for i = a < b; i++` counts from `a` up to `b - 1` (the counter `i` is an `int` made by the loop). The C-style `for int i = a; i < b; i++` is also there.
 `break` leaves a loop, `continue` skips to the next round.
 
 ```jex
@@ -7511,6 +7514,106 @@ Output:
 ```
 
 **Try:** print `bag.len` after the `move` and read what the compiler and the program say.
+
+## Lesson 173. Tasks: `spawn` and `await`
+
+A **task** is a function that runs on a thread of its own while the rest of the program goes on. `spawn f(x)` starts it and gives a `Task<R>` (`R` is what `f` returns); `await t` waits until it is done and gives the result. `await spawn f(x)` starts and waits at once. Arguments go to the task by value, so the two threads do not share variables.
+
+```jex
+#import <stdlib>
+
+int sum_to(int n) {
+    int s = 0;
+    for i = 0 < n; i++ { s += i; }
+    return s;
+}
+
+fnv main() {
+    Task<int> a = spawn sum_to(1000);        // starts now, on its own thread
+    Task<int> b = spawn sum_to(2000);
+    int here = sum_to(10);                   // meanwhile this thread works too
+    jout << here << " " << await a << " " << await b << "\n";
+    int c = await spawn sum_to(100);         // start and wait at once
+    jout << c << "\n";
+}
+```
+
+Output:
+
+```
+45 499500 1999000
+4950
+```
+
+A task of a function that gives nothing (`fnv`) is a `Task<int>` whose value you ignore: `await` it to be sure that it has finished. The word `async` in front of a function is a marker in the text of the program ("this one is meant to be spawned").
+
+**Try:** spawn the same function four times with `n` = 10000000 and compare the time of the program with four calls in a row (`Time::mono_ns()`, lesson 92).
+
+## Lesson 174. Channels: `chan`
+
+A **channel** carries values from one task to another. `chan<int> jobs(2);` makes a queue that holds 2 numbers. `jobs.send(x).wait()` puts one in (it waits while the queue is full), `await jobs.recv()` takes one out as an `Option<int>`: `Some(number)`, or `None` when the channel is closed and empty. `jobs.close()` says that nothing more will come.
+
+```jex
+#import <stdlib>
+
+async int total(int n) {
+    int s = 0;
+    for i = 0 < n; i++ { s += i; }
+    return s;
+}
+
+fnv main() {
+    chan<int> jobs(2);                       // a queue that holds 2 numbers
+    jobs.send(7).wait();
+    jobs.send(8).wait();
+    jobs.close();                            // nothing more will come
+    int sum = 0;
+    while true {
+        Option<int> v = await jobs.recv();   // Some(number), or None when the queue is closed and empty
+        if v.is_none() { break; }
+        sum += v.unwrap();
+    }
+    jout << sum << " " << (await spawn total(10)) << "\n";
+}
+```
+
+Output:
+
+```
+15 45
+```
+
+A channel is a handle: a copy of it is the same queue.
+
+**Try:** send 1 to 5 from a spawned task and add them up in `main`.
+
+## Lesson 175. Names that are words of the language
+
+`if`, `for`, `case`, `default`, `loop`, `fn`, `reg`, `raw`, `frame` and the others of the list in `docs/RESERVED.md` belong to the language. A name that is one of them is a trap for the next reader: `int loop = 3;` looks like the start of something else. The compiler can say so: `jexcmp -Wreserved-name prog.jex` warns for every variable or parameter named like a word of the language:
+
+```
+prog.jex:3:9: warning: 'loop' is a reserved word of the language: use another name (a later version refuses it) [-Wreserved-name]
+```
+
+Today the warning is off by default (the old code of the project still uses such names); in a later version it is on, and after that it is an error. A program that is written like this has nothing to change:
+
+```jex
+#import <stdlib>
+
+fnv main() {
+    int count = 0;                           // `count` is a free name
+    for step = 0 < 3; step++ { count += step; }
+    jout << count << "\n";
+}
+```
+
+Output:
+
+```
+3
+```
+
+**Try:** rename the counter of the loop to `loop` and compile with `-Wreserved-name`.
 
 ## Where next
 

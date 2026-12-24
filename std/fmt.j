@@ -6,7 +6,7 @@ struct Fmt {
     static String pad_left(String s, i64 width, char c) {
         String r = "";
         i64 n = width - s.len;
-        for i in 0..n { r.push(c); }
+        for i = 0 < n; i++ { r.push(c); }
         r += s;
         return r;
     }
@@ -14,7 +14,7 @@ struct Fmt {
     static String pad_right(String s, i64 width, char c) {
         String r = s;
         i64 n = width - s.len;
-        for i in 0..n { r.push(c); }
+        for i = 0 < n; i++ { r.push(c); }
         return r;
     }
     // the number x with exactly `digits` digits after the point (0 .. 15), rounded half away from zero
@@ -25,7 +25,7 @@ struct Fmt {
         double v = x;
         if neg { v = 0.0 - v; }
         double scale = 1.0;
-        for i in 0..digits { scale = scale * 10.0; }
+        for i = 0 < digits; i++ { scale = scale * 10.0; }
         double r = v * scale + 0.5;
         if r >= 9.0e18 { return stg(x); }
         i64 n = (i64)r;

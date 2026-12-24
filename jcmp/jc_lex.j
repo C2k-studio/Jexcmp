@@ -231,9 +231,9 @@ void tg_read_block() {
         tg_skip();
         if str_eq(@key, "format") {
             char fw[16];
-            i64 fn = 0;
-            while is_alnum(lc(0)) { if fn < 14 { fw[fn] = lc(0); fn += 1; } adv(); }
-            fw[fn] = 0;
+            i64 fun = 0;
+            while is_alnum(lc(0)) { if fun < 14 { fw[fun] = lc(0); fun += 1; } adv(); }
+            fw[fun] = 0;
             if str_eq(@fw, "elf") { tg_format = 0; }
             else if str_eq(@fw, "bin") { tg_format = 1; }
             else { die_help("the format of a target is elf or bin", "elf: a program that a loader (jemu, a bootloader) reads; bin: the bytes of the code only (a flash image)"); }
@@ -1141,16 +1141,16 @@ bool lcl_is(i64 p, i64 q, char^ w) {
 void lcl_add(i64 p, i64 q, i64 is_fn) {
     if p < 0 || q - p >= 60 || lcl_n >= 256 { return; }
     char^ d = lcl_names + lcl_n * 64;
-    for k in 0..(q - p) { d[k] = src_bufs[cur_base + p + k]; }
+    for k = 0 < (q - p); k++ { d[k] = src_bufs[cur_base + p + k]; }
     d[q - p] = 0;
     lcl_n += 1;
-    for k in 0..lcl_nall { if str_eq(lcl_all + k * 64, d) { return; } }
+    for k = 0 < lcl_nall; k++ { if str_eq(lcl_all + k * 64, d) { return; } }
     if lcl_nall < 1024 { str_copy(lcl_all + lcl_nall * 64, d, 64); lcl_all_fn[lcl_nall] = is_fn; lcl_nall += 1; }
 }
 
 // 1: a hidden function of some file has this name, 0: a hidden variable, -1: no
 i64 lcl_hidden(char^ name) {
-    for k in 0..lcl_nall { if str_eq(lcl_all + k * 64, name) { return lcl_all_fn[k]; } }
+    for k = 0 < lcl_nall; k++ { if str_eq(lcl_all + k * 64, name) { return lcl_all_fn[k]; } }
     return 0 - 1;
 }
 
@@ -1205,9 +1205,9 @@ void lcl_put(i64 c) {
 
 // the word p..q goes to the new text; with the mark of the file when it is one of the hidden names
 void lcl_word(i64 p, i64 q, i64 file, bool keep) {
-    for k in p..q { lcl_put(src_bufs[cur_base + k]); }
+    for k = p < q; k++ { lcl_put(src_bufs[cur_base + k]); }
     if keep { return; }
-    for i in 0..lcl_n {
+    for i = 0 < lcl_n; i++ {
         if lcl_is(p, q, lcl_names + i * 64) {
             char mark[32];
             mark[0] = 0;
@@ -1296,7 +1296,7 @@ i64 lcl_rewrite(i64 n) {
                     k += 1;
                 }
             } else {
-                for k in p..s { if k < n { lcl_put(src_bufs[cur_base + k]); } }
+                for k = p < s; k++ { if k < n { lcl_put(src_bufs[cur_base + k]); } }
             }
             b2 = b1;
             b1 = '"';
@@ -1332,7 +1332,7 @@ i64 lcl_rewrite(i64 n) {
         if c != ' ' && c != 9 && c != 10 && c != 13 { b2 = b1; b1 = c; }
         p += 1;
     }
-    for k in 0..lcl_o { src_bufs[cur_base + k] = lcl_out[k]; }
+    for k = 0 < lcl_o; k++ { src_bufs[cur_base + k] = lcl_out[k]; }
     src_bufs[cur_base + lcl_o] = 0;
     return lcl_o;
 }
@@ -1422,7 +1422,7 @@ void pop_file() {
 
 void lex_init(char^ path) {
     def_count = 0;
-    for fci in 0..256 { def_fc[fci] = 0; }
+    for fci = 0 < 256; fci++ { def_fc[fci] = 0; }
     predefine_constants();
     gen_reset();
     lx_depth = 0;
@@ -2364,7 +2364,7 @@ void arl_copy(i64 a, i64 b) {
 
 // the new lines between a and b (outside what is copied) are written so that the lines keep their numbers
 void arl_lines(i64 a, i64 b) {
-    for p in a..b { if arl_at(p) == 10 { arl_put(10); } }
+    for p = a < b; p++ { if arl_at(p) == 10 { arl_put(10); } }
 }
 
 // put arl_out in the place of the source from a up to (not including) b
@@ -2379,7 +2379,7 @@ bool arl_replace(i64 a, i64 b) {
         i64 m2 = 0;
         while m2 < tail { src_bufs[cur_base + b + delta + m2] = src_bufs[cur_base + b + m2]; m2 += 1; }
     }
-    for k in 0..arl_n { src_bufs[cur_base + a + k] = arl_out[k]; }
+    for k = 0 < arl_n; k++ { src_bufs[cur_base + a + k] = arl_out[k]; }
     cur_len += delta;
     grow_count[lx_depth] += 1;
     grow_len[lx_depth] = cur_len;
@@ -2428,7 +2428,7 @@ bool arl_names(i64 a, i64 b, i64 nstart, i64 wn) {
             while e < b && (is_alnum(arl_at(e)) || arl_at(e) == '_') { e += 1; }
             if e - p == wn && arl_at(p - 1) != '.' {
                 bool same = true;
-                for k in 0..wn { if arl_at(p + k) != arl_at(nstart + k) { same = false; } }
+                for k = 0 < wn; k++ { if arl_at(p + k) != arl_at(nstart + k) { same = false; } }
                 if same { return true; }
             }
             p = e;
@@ -2446,7 +2446,7 @@ bool arl_is_register(i64 nstart, i64 wn) {
     if wn == 2 && ((a == 's' && b == 'p') || (a == 'f' && b == 'p') || (a == 'l' && b == 'r')) { return true; }
     if wn == 3 && a == 'x' && b == 'z' && arl_at(nstart + 2) == 'r' { return true; }
     if wn < 2 || wn > 3 || !(a == 'x' || a == 'w' || a == 'd' || a == 'v' || a == 'r' || a == 'q' || a == 's') { return false; }
-    for k in 1..wn { if !is_digit(arl_at(nstart + k)) { return false; } }
+    for k = 1 < wn; k++ { if !is_digit(arl_at(nstart + k)) { return false; } }
     return true;
 }
 
@@ -2503,11 +2503,11 @@ bool literal_rewrite(i64 wn) {
                 i64 n = arl_ncomma;
                 i64 from = at + 1;
                 i64 col = 0;
-                for k in 0..n + 1 {
+                for k = 0 < n + 1; k++ {
                     i64 to = re;
                     if k < n { to = arl_comma[k]; }
                     if arl_skip(from) < to {
-                        for z in 0..wn { arl_put(arl_at(nstart + z)); }
+                        for z = 0 < wn; z++ { arl_put(arl_at(nstart + z)); }
                         arl_put('['); arl_num(row); arl_str("]["); arl_num(col); arl_str("] = ");
                         arl_copy(from, to);
                         arl_str("; ");
@@ -2538,7 +2538,7 @@ bool literal_rewrite(i64 wn) {
         i64 n = arl_ncomma;
         i64 count = 0;
         i64 from = open + 1;
-        for k in 0..n + 1 {
+        for k = 0 < n + 1; k++ {
             i64 to = e;
             if k < n { to = arl_comma[k]; }
             if arl_skip(from) < to {
@@ -2548,18 +2548,18 @@ bool literal_rewrite(i64 wn) {
             from = to + 1;
         }
         arl_n = 0;
-        for z in 0..wn { arl_put(arl_at(nstart + z)); }
+        for z = 0 < wn; z++ { arl_put(arl_at(nstart + z)); }
         arl_str(" = arr(");
         if count < 1 { arl_num(1); } else { arl_num(count); }
         arl_put(')');
         from = open + 1;
         arl_lines(eq, from);
-        for k in 0..n + 1 {
+        for k = 0 < n + 1; k++ {
             i64 to = e;
             if k < n { to = arl_comma[k]; }
             if arl_skip(from) < to {
                 arl_str("; ");
-                for z in 0..wn { arl_put(arl_at(nstart + z)); }
+                for z = 0 < wn; z++ { arl_put(arl_at(nstart + z)); }
                 arl_str(".push(");
                 arl_copy(from, to);
                 arl_put(')');
@@ -2580,10 +2580,10 @@ bool literal_rewrite(i64 wn) {
     if e < 0 { return false; }
     i64 n = arl_ncomma;
     arl_n = 0;
-    for z in 0..wn { arl_put(arl_at(nstart + z)); }
+    for z = 0 < wn; z++ { arl_put(arl_at(nstart + z)); }
     i64 from = open + 1;
     arl_lines(eq, from);
-    for k in 0..n + 1 {
+    for k = 0 < n + 1; k++ {
         i64 to = e;
         if k < n { to = arl_comma[k]; }
         i64 a = arl_skip(from);
@@ -2594,7 +2594,7 @@ bool literal_rewrite(i64 wn) {
             if b == a || arl_at(colon) != ':' { die_help("a struct is written with the names of its fields", "Point p = {{x: 1, y: 2}};"); }
             arl_lines(from, a);
             arl_str("; ");
-            for z in 0..wn { arl_put(arl_at(nstart + z)); }
+            for z = 0 < wn; z++ { arl_put(arl_at(nstart + z)); }
             arl_put('.');
             arl_copy(a, b);
             arl_str(" = ");
@@ -3255,15 +3255,15 @@ void next() {
         } else {
             i64 fm = 0;                                      // the first 18 digits, for a decimal number with a long whole part
             i64 fextra = 0;                                  // the digits after those
-            i64 fnd = 0;
+            i64 fdd = 0;
             while is_digit(lc(0)) || (lc(0) == '_' && is_digit(lc(1))) {
                 if lc(0) == '_' {
                     adv();                                   // 1_000_000
                     continue;
                 }
                 tok_num = tok_num * 10 + (lc(0) - '0');
-                if fm > 0 || lc(0) != '0' { fnd += 1; }
-                if fnd <= 18 { fm = fm * 10 + (lc(0) - '0'); } else { fextra += 1; }
+                if fm > 0 || lc(0) != '0' { fdd += 1; }
+                if fdd <= 18 { fm = fm * 10 + (lc(0) - '0'); } else { fextra += 1; }
                 adv();
             }
             // 1.5   2.5e10   1e-3   (a "." must be followed by a digit: 0..10 is a range)
@@ -3317,7 +3317,9 @@ void next() {
             if cur_pos >= cur_len { die_help("unterminated string", "add the closing \" before the end of the line (a text cannot continue on the next line)"); }
             i64 sch = lc(0);
             adv();
+            bool sesc = sch == 92;
             if sch == 92 { sch = read_escape(); }
+            if sesc && sch == 0 { die_help("a text cannot hold a zero byte (\\0 or \\x00): a text ends at the first zero, so the rest would be lost", "make the String and add the byte: String s = \"ab\"; s.push(0); s += \"cd\";"); }
             if sn >= 8000 { die_help("string literal too long", "split the text in two with +, or put it in a file and read it"); }
             tok_str[sn] = sch;
             sn += 1;

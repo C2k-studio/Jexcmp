@@ -5,7 +5,7 @@ struct Hex {
     static String encode(String s) {
         String digits = "0123456789abcdef";
         String r = "";
-        for i in 0..s.len {
+        for i = 0 < s.len; i++ {
             i64 b = s[i] & 255;
             r.push(digits[b / 16]);
             r.push(digits[b % 16]);
@@ -75,7 +75,7 @@ struct Base64 {
         String r = "";
         i64 acc = 0;
         i64 bits = 0;
-        for i in 0..b.len {
+        for i = 0 < b.len; i++ {
             char c = b[i];
             if c == '=' { break; }
             if c == 10 || c == 13 || c == 32 { continue; }

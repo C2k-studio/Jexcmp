@@ -163,7 +163,7 @@ struct Regex {
         if bar.len == 0 { Regex::code_seq(p, from, to, level); return; }
         i64[] ends = arr(4);
         i64 start = from;
-        for k in 0..bar.len {
+        for k = 0 < bar.len; k++ {
             i64 s = Regex::add(1, 0, 0);
             if rx_bad { return; }
             rx_a[s] = rx_op.len;
@@ -176,7 +176,7 @@ struct Regex {
         }
         Regex::code_seq(p, start, to, level);
         if rx_bad { return; }
-        for k in 0..ends.len { rx_a[ends[k]] = rx_op.len; }
+        for k = 0 < ends.len; k++ { rx_a[ends[k]] = rx_op.len; }
     }
     // one atom: the group p[from .. to) (level of groups) or the item
     static void code_atom(String p, i64 from, i64 to, i64 level) {
@@ -211,7 +211,7 @@ struct Regex {
             i64 lazy = rx_lazy;
             i64 after = end + rx_qlen;
             if lo > 1000 || hi > 1000 { rx_bad = true; return; }
-            for k in 0..lo { if !rx_bad { Regex::code_atom(p, i, end, level); } }
+            for k = 0 < lo; k++ { if !rx_bad { Regex::code_atom(p, i, end, level); } }
             if hi < 0 {
                 // L: take one more (or leave) ... go to L
                 i64 s = Regex::add(1, 0, 0);
@@ -233,7 +233,7 @@ struct Regex {
                     k += 1;
                 }
                 if rx_bad { return; }
-                for n in 0..opt.len {
+                for n = 0 < opt.len; n++ {
                     i64 s = opt[n];
                     if lazy == 1 { rx_b[s] = rx_a[s]; rx_a[s] = rx_op.len; } else { rx_b[s] = rx_op.len; }
                 }
@@ -272,7 +272,7 @@ struct Regex {
         if rx_bad || ti > t.len { return -1; }
         i64 n = rx_op.len;
         i64[] seen = arr(n);
-        for k in 0..n { seen.push(0); }
+        for k = 0 < n; k++ { seen.push(0); }
         i64[] stack = arr(16);
         i64[] now = arr(n);
         i64[] now_from = arr(n);

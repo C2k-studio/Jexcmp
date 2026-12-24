@@ -90,31 +90,31 @@ bool x64_fits32(i64 v) { return v >= -2147483648 && v <= 2147483647; }
 
 // the REX prefix: w the 64-bit size, reg the number of the register of ModRM.reg, index and base the numbers of the registers of SIB / ModRM.rm.
 // `force`: the prefix is needed also when no bit is set (the byte registers spl bpl sil dil)
-void x64_rex(i64 w, i64 reg, i64 index, i64 base, bool force) {
+void x64_rex(i64 w, i64 rg, i64 index, i64 base, bool force) {
     i64 r = 0x40;
     if w != 0 { r = r | 8; }
-    if reg >= 8 { r = r | 4; }
+    if rg >= 8 { r = r | 4; }
     if index >= 8 { r = r | 2; }
     if base >= 8 { r = r | 1; }
     if r != 0x40 || force { x64_b(r); }
 }
 
 // the REX prefix for the register-memory forms (the registers of the memory operand are in x64_m_*)
-void x64_rex_m(i64 w, i64 reg, bool force) {
+void x64_rex_m(i64 w, i64 rg, bool force) {
     i64 b = x64_m_base;
     if b == X64_RIP { b = 0; }
     if b < 0 { b = 0; }
     i64 x = x64_m_index;
     if x < 0 { x = 0; }
-    x64_rex(w, reg, x, b, force);
+    x64_rex(w, rg, x, b, force);
 }
 
 // the byte registers 4..7 are spl bpl sil dil only with a REX prefix (without it they are ah ch dh bh)
-bool x64_byte_rex(i64 sz, i64 reg) { return sz == 1 && reg >= 4 && reg < 8; }
+bool x64_byte_rex(i64 sz, i64 rg) { return sz == 1 && rg >= 4 && rg < 8; }
 
 // the ModRM byte (and the SIB and displacement) for a register and the memory operand in x64_m_*
-void x64_modrm_mem(i64 reg) {
-    i64 r = (reg & 7) << 3;
+void x64_modrm_mem(i64 rg) {
+    i64 r = (rg & 7) << 3;
     i64 base = x64_m_base;
     i64 index = x64_m_index;
     i64 disp = x64_m_disp;
@@ -151,7 +151,7 @@ void x64_modrm_mem(i64 reg) {
 }
 
 // ModRM for two registers
-void x64_modrm_rr(i64 reg, i64 rm) { x64_b(0xC0 | ((reg & 7) << 3) | (rm & 7)); }
+void x64_modrm_rr(i64 rg, i64 rm) { x64_b(0xC0 | ((rg & 7) << 3) | (rm & 7)); }
 
 // the prefix of the operand size 16 bits (before REX)
 void x64_p16(i64 sz) { if sz == 2 { x64_b(0x66); } }
@@ -294,20 +294,20 @@ void x64_alu_ri(i64 op, i64 sz, i64 dst, i64 imm) {
 
 // op reg, [mem]
 // not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
-void x64_alu_rm(i64 op, i64 sz, i64 reg) {
+void x64_alu_rm(i64 op, i64 sz, i64 rg) {
     x64_p16(sz);
-    x64_rex_m(x64_w(sz), reg, x64_byte_rex(sz, reg));
+    x64_rex_m(x64_w(sz), rg, x64_byte_rex(sz, rg));
     if sz == 1 { x64_b(op * 8 + 2); } else { x64_b(op * 8 + 3); }
-    x64_modrm_mem(reg);
+    x64_modrm_mem(rg);
 }
 
 // op [mem], reg
 // not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
-void x64_alu_mr(i64 op, i64 sz, i64 reg) {
+void x64_alu_mr(i64 op, i64 sz, i64 rg) {
     x64_p16(sz);
-    x64_rex_m(x64_w(sz), reg, x64_byte_rex(sz, reg));
+    x64_rex_m(x64_w(sz), rg, x64_byte_rex(sz, rg));
     if sz == 1 { x64_b(op * 8); } else { x64_b(op * 8 + 1); }
-    x64_modrm_mem(reg);
+    x64_modrm_mem(rg);
 }
 
 // op [mem], number
@@ -330,20 +330,20 @@ void x64_test_rr(i64 sz, i64 a, i64 b) {
     x64_modrm_rr(b, a);
 }
 // not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
-void x64_test_ri(i64 sz, i64 reg, i64 imm) {
+void x64_test_ri(i64 sz, i64 rg, i64 imm) {
     x64_p16(sz);
-    x64_rex(x64_w(sz), 0, 0, reg, x64_byte_rex(sz, reg));
+    x64_rex(x64_w(sz), 0, 0, rg, x64_byte_rex(sz, rg));
     if sz == 1 {
-        if reg == 0 { x64_b(0xA8); x64_b(imm); return; }
-        x64_b(0xF6); x64_modrm_rr(0, reg); x64_b(imm); return;
+        if rg == 0 { x64_b(0xA8); x64_b(imm); return; }
+        x64_b(0xF6); x64_modrm_rr(0, rg); x64_b(imm); return;
     }
-    if reg == 0 {
+    if rg == 0 {
         x64_b(0xA9);
         if sz == 2 { x64_b(imm); x64_b(imm >> 8); } else { x64_d(imm); }
         return;
     }
     x64_b(0xF7);
-    x64_modrm_rr(0, reg);
+    x64_modrm_rr(0, rg);
     if sz == 2 { x64_b(imm); x64_b(imm >> 8); } else { x64_d(imm); }
 }
 
@@ -365,19 +365,19 @@ void x64_imul_rri(i64 sz, i64 dst, i64 src, i64 imm) {
     if sz == 2 { x64_b(imm); x64_b(imm >> 8); } else { x64_d(imm); }
 }
 // the one-operand forms (rdx:rax): 2 not, 3 neg, 4 mul, 5 imul, 6 div, 7 idiv
-void x64_group3(i64 n, i64 sz, i64 reg) {
+void x64_group3(i64 n, i64 sz, i64 rg) {
     x64_p16(sz);
-    x64_rex(x64_w(sz), 0, 0, reg, x64_byte_rex(sz, reg));
+    x64_rex(x64_w(sz), 0, 0, rg, x64_byte_rex(sz, rg));
     if sz == 1 { x64_b(0xF6); } else { x64_b(0xF7); }
-    x64_modrm_rr(n, reg);
+    x64_modrm_rr(n, rg);
 }
-void x64_not(i64 sz, i64 reg) { x64_group3(2, sz, reg); }
-void x64_neg(i64 sz, i64 reg) { x64_group3(3, sz, reg); }
+void x64_not(i64 sz, i64 rg) { x64_group3(2, sz, rg); }
+void x64_neg(i64 sz, i64 rg) { x64_group3(3, sz, rg); }
 // not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
-void x64_mul(i64 sz, i64 reg) { x64_group3(4, sz, reg); }
-void x64_imul1(i64 sz, i64 reg) { x64_group3(5, sz, reg); }
-void x64_div(i64 sz, i64 reg) { x64_group3(6, sz, reg); }
-void x64_idiv(i64 sz, i64 reg) { x64_group3(7, sz, reg); }
+void x64_mul(i64 sz, i64 rg) { x64_group3(4, sz, rg); }
+void x64_imul1(i64 sz, i64 rg) { x64_group3(5, sz, rg); }
+void x64_div(i64 sz, i64 rg) { x64_group3(6, sz, rg); }
+void x64_idiv(i64 sz, i64 rg) { x64_group3(7, sz, rg); }
 void x64_cqo() { x64_b(0x48); x64_b(0x99); }                     // rdx:rax = the sign of rax
 // not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_cdq() { x64_b(0x99); }
@@ -385,30 +385,30 @@ void x64_cdq() { x64_b(0x99); }
 void x64_cdqe() { x64_b(0x48); x64_b(0x98); }                    // rax = the sign extension of eax
 
 // ---------------------------------------------------------------- shifts and turns: by cl or by a number
-void x64_shift_cl(i64 op, i64 sz, i64 reg) {
+void x64_shift_cl(i64 op, i64 sz, i64 rg) {
     x64_p16(sz);
-    x64_rex(x64_w(sz), 0, 0, reg, x64_byte_rex(sz, reg));
+    x64_rex(x64_w(sz), 0, 0, rg, x64_byte_rex(sz, rg));
     if sz == 1 { x64_b(0xD2); } else { x64_b(0xD3); }
-    x64_modrm_rr(op, reg);
+    x64_modrm_rr(op, rg);
 }
-void x64_shift_i(i64 op, i64 sz, i64 reg, i64 n) {
+void x64_shift_i(i64 op, i64 sz, i64 rg, i64 n) {
     x64_p16(sz);
-    x64_rex(x64_w(sz), 0, 0, reg, x64_byte_rex(sz, reg));
+    x64_rex(x64_w(sz), 0, 0, rg, x64_byte_rex(sz, rg));
     if n == 1 {                                                            // by one place: the short form
         if sz == 1 { x64_b(0xD0); } else { x64_b(0xD1); }
-        x64_modrm_rr(op, reg);
+        x64_modrm_rr(op, rg);
         return;
     }
     if sz == 1 { x64_b(0xC0); } else { x64_b(0xC1); }
-    x64_modrm_rr(op, reg);
+    x64_modrm_rr(op, rg);
     x64_b(n);
 }
 
 // ---------------------------------------------------------------- conditions, jumps, calls
-void x64_setcc(i64 cc, i64 reg) {
-    x64_rex(0, 0, 0, reg, x64_byte_rex(1, reg));
+void x64_setcc(i64 cc, i64 rg) {
+    x64_rex(0, 0, 0, rg, x64_byte_rex(1, rg));
     x64_b(0x0F); x64_b(0x90 + cc);
-    x64_modrm_rr(0, reg);
+    x64_modrm_rr(0, rg);
 }
 // not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_cmov(i64 cc, i64 sz, i64 dst, i64 src) {
@@ -425,15 +425,15 @@ i64 x64_call32() { x64_b(0xE8); i64 at = x64_pos; x64_d(0); return at; }
 // a short jump (the distance is one byte: counted from the end of the byte)
 i64 x64_jcc8(i64 cc) { x64_b(0x70 + cc); i64 at = x64_pos; x64_b(0); return at; }
 i64 x64_jmp8() { x64_b(0xEB); i64 at = x64_pos; x64_b(0); return at; }
-void x64_call_r(i64 reg) { x64_rex(0, 0, 0, reg, false); x64_b(0xFF); x64_modrm_rr(2, reg); }
-void x64_jmp_r(i64 reg) { x64_rex(0, 0, 0, reg, false); x64_b(0xFF); x64_modrm_rr(4, reg); }
+void x64_call_r(i64 rg) { x64_rex(0, 0, 0, rg, false); x64_b(0xFF); x64_modrm_rr(2, rg); }
+void x64_jmp_r(i64 rg) { x64_rex(0, 0, 0, rg, false); x64_b(0xFF); x64_modrm_rr(4, rg); }
 // not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_call_m() { x64_rex_m(0, 0, false); x64_b(0xFF); x64_modrm_mem(2); }
 void x64_jmp_m() { x64_rex_m(0, 0, false); x64_b(0xFF); x64_modrm_mem(4); }
 void x64_ret() { x64_b(0xC3); }
 // not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
-void x64_push(i64 reg) { x64_rex(0, 0, 0, reg, false); x64_b(0x50 + (reg & 7)); }
-void x64_pop(i64 reg) { x64_rex(0, 0, 0, reg, false); x64_b(0x58 + (reg & 7)); }
+void x64_push(i64 rg) { x64_rex(0, 0, 0, rg, false); x64_b(0x50 + (rg & 7)); }
+void x64_pop(i64 rg) { x64_rex(0, 0, 0, rg, false); x64_b(0x58 + (rg & 7)); }
 // not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_push_i(i64 imm) { if x64_fits8(imm) { x64_b(0x6A); x64_b(imm); } else { x64_b(0x68); x64_d(imm); } }
 void x64_syscall() {
@@ -451,7 +451,7 @@ void x64_int3() { x64_b(0xCC); }
 void x64_cpuid() { x64_b(0x0F); x64_b(0xA2); }
 
 // ---------------------------------------------------------------- bits
-void x64_bswap(i64 sz, i64 reg) { x64_rex(x64_w(sz), 0, 0, reg, false); x64_b(0x0F); x64_b(0xC8 + (reg & 7)); }
+void x64_bswap(i64 sz, i64 rg) { x64_rex(x64_w(sz), 0, 0, rg, false); x64_b(0x0F); x64_b(0xC8 + (rg & 7)); }
 // popcnt, lzcnt, tzcnt (F3 prefix: the older processors run them as bsf / bsr), bsr, bsf
 void x64_bitop(i64 prefix_f3, i64 op2, i64 sz, i64 dst, i64 src) {
     x64_p16(sz);
@@ -493,11 +493,11 @@ void x64_sse_rr(i64 prefix, i64 op, i64 w, i64 dst, i64 src) {
     x64_modrm_rr(dst, src);
 }
 // the same with a memory operand: xmm, [mem] (or [mem], xmm for the store forms: the opcode is the one of the store)
-void x64_sse_rm(i64 prefix, i64 op, i64 w, i64 reg) {
+void x64_sse_rm(i64 prefix, i64 op, i64 w, i64 rg) {
     if prefix != 0 { x64_b(prefix); }
-    x64_rex_m(w, reg, false);
+    x64_rex_m(w, rg, false);
     x64_b(0x0F); x64_b(op);
-    x64_modrm_mem(reg);
+    x64_modrm_mem(rg);
 }
 // the three-byte opcodes (0F 38 xx, 0F 3A xx) with a register: roundsd ...
 void x64_sse3_rr(i64 prefix, i64 map, i64 op, i64 dst, i64 src) {
@@ -531,9 +531,9 @@ void x64_cvtsd2ss(i64 dst, i64 src) { x64_sse_rr(0xF2, 0x5A, 0, dst, src); }
 // not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_cvtss2sd(i64 dst, i64 src) { x64_sse_rr(0xF3, 0x5A, 0, dst, src); }
 // not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
-void x64_movq_xr(i64 xmm, i64 reg) { x64_sse_rr(0x66, 0x6E, 1, xmm, reg); }       // movq xmm, r64
+void x64_movq_xr(i64 xmm, i64 rg) { x64_sse_rr(0x66, 0x6E, 1, xmm, rg); }       // movq xmm, r64
 // not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
-void x64_movq_rx(i64 reg, i64 xmm) { x64_sse_rr(0x66, 0x7E, 1, xmm, reg); }       // movq r64, xmm
+void x64_movq_rx(i64 rg, i64 xmm) { x64_sse_rr(0x66, 0x7E, 1, xmm, rg); }       // movq r64, xmm
 // not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)
 void x64_xorpd(i64 dst, i64 src) { x64_sse_rr(0x66, 0x57, 0, dst, src); }
 // not used yet by the back end: only tools/x64enc.jex calls it (the bytes are checked against llvm-mc)

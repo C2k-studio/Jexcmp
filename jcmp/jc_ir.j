@@ -658,7 +658,7 @@ i64 ir_check() {
 
 // ---------------------------------------------------------------------------------------------- a self test (jcmp -irtest)
 
-// builds  int sum(int n) { int s = 0; for i in 0..n { s = s + i; } return s; }  and a small function with doubles, checks and prints them
+// builds  int sum(int n) { int s = 0; for i = 0 < n; i++ { s = s + i; } return s; }  and a small function with doubles, checks and prints them
 void ir_selftest() {
     ir_reset("sum");
     i64 b0 = ir_new_block(0 - 1);

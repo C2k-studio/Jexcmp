@@ -689,13 +689,13 @@ bool op_in_pool(i64 r) {
     return (r >= 1 && r <= 15) || (r >= 32 && r <= 39) || (r >= 48 && r <= 61 && r != 59);
 }
 
-i64 op_web(i64 node, i64 reg) {
+i64 op_web(i64 node, i64 rg) {
     i64 root = op_find(node);
     if op_seen[root] != op_fn_stamp {
         if op_nw >= OP_MAXW { return 0 - 1; }
         op_seen[root] = op_fn_stamp;
         op_wmap[root] = op_nw;
-        w_reg[op_nw] = reg;
+        w_reg[op_nw] = rg;
         w_start[op_nw] = 1000000000;
         w_end[op_nw] = 0 - 1;
         w_fixed[op_nw] = 0;
@@ -1050,6 +1050,7 @@ void op_prop_block(i64 b, i64 cont) {
                     if op == IR_SHL || op == IR_LSHR || op == IR_ASHR || op == IR_ROTR { ok = cp_small(k, 63); }
                     if op == IR_ROTR32 { ok = cp_small(k, 31); }
                     if (op == IR_AND || op == IR_OR || op == IR_XOR) && as_logic_imm(k) >= 0 { ok = true; }
+                    if op == IR_MUL && x_target == 64 && cp_small(k, 2147483647) { ok = true; }       // x86-64: imul reg, reg, number
                     if ok {
                         ir_bi[i] = 1;
                         ir_b[i] = k;
@@ -5216,8 +5217,8 @@ void op_nullchk() {
             b = op_rpo[ri];
             ri += 1;
             if b >= ir_nb || op_po[b] < 0 { continue; }
-            i64 in = all;
-            if b == 0 { in = 0; }
+            i64 inp = all;
+            if b == 0 { inp = 0; }
             else {
                 i64 e = op_phead[b];
                 bool any = false;
@@ -5227,12 +5228,12 @@ void op_nullchk() {
                     if op_po[p] < 0 || nc_panic[p] == 1 { continue; }
                     i64 pe = nc_out[p];
                     if nc_slot[p] >= 0 && nc_ok[p] == b { pe = pe | (1 << nc_slot[p]); }
-                    in = in & pe;
+                    inp = inp & pe;
                     any = true;
                 }
-                if !any { in = 0; }
+                if !any { inp = 0; }
             }
-            i64 m = in;
+            i64 m = inp;
             i64 i = ir_bs[b];
             while i < ir_be[b] {
                 if ir_op[i] == IR_STORE && ir_a[i] == 30 {
@@ -5254,8 +5255,8 @@ void op_nullchk() {
                 }
                 i += 1;
             }
-            if in != nc_in[b] || m != nc_out[b] { changed = true; }
-            nc_in[b] = in;
+            if inp != nc_in[b] || m != nc_out[b] { changed = true; }
+            nc_in[b] = inp;
             nc_out[b] = m;
         }
     }
@@ -8644,17 +8645,17 @@ i64 ss_key6(i64 e) {
 }
 
 // a vreg that holds c * reg
-i64 ss_mulc(i64 reg, i64 c) {
-    if c == 1 { return reg; }
+i64 ss_mulc(i64 rg, i64 c) {
+    if c == 1 { return rg; }
     i64 m = ir_vreg(0);
     if c > 0 && (c & (c - 1)) == 0 {
         i64 sh = 0;
         while (1 << sh) != c { sh += 1; }
-        ir_add(IR_SHL, m, reg, sh, 1, 0);
+        ir_add(IR_SHL, m, rg, sh, 1, 0);
     } else {
         i64 cf = ir_vreg(0);
         ir_add(IR_CONST, cf, 0, 0, 0, c);
-        ir_add(IR_MUL, m, reg, cf, 0, 0);
+        ir_add(IR_MUL, m, rg, cf, 0, 0);
     }
     return m;
 }

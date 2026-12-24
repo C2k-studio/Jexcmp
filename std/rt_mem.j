@@ -569,6 +569,16 @@ struct Mem {
             i += 1;
         }
     }
+    // the n bytes at a and at b change places (the two areas must not overlap): how a value moves out of a Result or an Option without a copy over a variable that owns something
+    static void swap_bytes(char^ a, char^ b, i64 n) {
+        i64 i = 0;
+        while i < n {
+            char t = a[i];
+            a[i] = b[i];
+            b[i] = t;
+            i += 1;
+        }
+    }
     // n bytes from src to dst, forward (8 bytes at a time while it goes, then the rest); the two areas may overlap only if dst is before src
     static void copy(void^ dst, void^ src, i64 n) {
         char^ d = (char^)dst;

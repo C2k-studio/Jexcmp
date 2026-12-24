@@ -326,7 +326,7 @@ i64 rt_ioctl(i64 fd, i64 req, void^ arg) {
     if (syscall(W_GETCONSOLEMODE, h, @mode) & 4294967295) == 0 { return -25; }
     mode &= 4294967295;
     if req == 21505 {
-        for i in 0..36 { t[i] = (char)0; }
+        for i = 0 < 36; i++ { t[i] = (char)0; }
         if fd != 0 || (mode & 2) != 0 { t[12] = (char)10; }                      // ICANON | ECHO
         return 0;
     }
@@ -345,7 +345,7 @@ i64 rt_ioctl(i64 fd, i64 req, void^ arg) {
         i64 rows = ((c[16] & 255) | ((c[17] & 255) << 8)) - top + 1;
         t[0] = (char)(rows & 255); t[1] = (char)(rows >> 8);
         t[2] = (char)(cols & 255); t[3] = (char)(cols >> 8);
-        for i in 4..8 { t[i] = (char)0; }
+        for i = 4 < 8; i++ { t[i] = (char)0; }
         return 0;
     }
     return -25;
@@ -1284,6 +1284,16 @@ struct Mem {
         }
         while i < n {
             q[i] = value;
+            i += 1;
+        }
+    }
+    // the n bytes at a and at b change places (the two areas must not overlap): how a value moves out of a Result or an Option without a copy over a variable that owns something
+    static void swap_bytes(char^ a, char^ b, i64 n) {
+        i64 i = 0;
+        while i < n {
+            char t = a[i];
+            a[i] = b[i];
+            b[i] = t;
             i += 1;
         }
     }
@@ -2619,7 +2629,7 @@ void __wr(i64 fd, char^ p, i64 n) {
         return;
     }
     char^ dst = (char^)(__gl() + 896 + g[110]);
-    for i in 0..n { dst[i] = p[i]; }
+    for i = 0 < n; i++ { dst[i] = p[i]; }
     g[110] += n;
 }
 
@@ -2717,7 +2727,7 @@ struct __Fp {
     }
 }
 
-// #multithread for i in a..b { ... }: the iterations are shared among several threads.
+// #multithread for i = a < b; i++ { ... }: the iterations are shared among several threads.
 struct __Mt {
     // how many threads the machine can run at once (1 .. 16)
     static i64 cores() {
@@ -2733,7 +2743,7 @@ struct __Mt {
         i64 len = syscall(W_GETENVIRONMENTVARIABLEW, @name, @value, 32) & 4294967295;
         i64 c = 0;
         if len >= 1 && len < 32 {
-            for i in 0..len {
+            for i = 0 < len; i++ {
                 i64 d = value[2 * i];
                 if d >= 48 && d <= 57 { c = c * 10 + (d - 48); }
             }
@@ -2746,7 +2756,7 @@ struct __Mt {
         i64 n = syscall(SYS_CPU_SET, 0, 128, @mask);               // sched_getaffinity
         if n <= 0 { return 4; }
         i64 c = 0;
-        for i in 0..n {
+        for i = 0 < n; i++ {
             i64 b = mask[i];
             while b != 0 {
                 c += b & 1;
@@ -2768,7 +2778,7 @@ struct __Mt {
         i64 size = 1048576;
         i64^ blk = (i64^)Mem::alloc(parts * 64);          // per part: [0] frame [1] from [2] to [3] thread id [4] stack
         if (i64)blk == 0 { __panic("out of memory"); }
-        for p in 0..parts {
+        for p = 0 < parts; p++ {
             blk[p * 8] = fp;
             blk[p * 8 + 1] = lo + n * p / parts;
             blk[p * 8 + 2] = lo + n * (p + 1) / parts;
@@ -2782,7 +2792,7 @@ struct __Mt {
             i64 tid = __thread_start(worker, (i64)blk + p * 64, top, (i64)blk + p * 64 + 24, top);
             if tid < 0 { throw "cannot start the threads of the #multithread loop"; }
         }
-        for p in 0..parts {
+        for p = 0 < parts; p++ {
             while blk[p * 8 + 3] != 0 {
 #if OS == "win"
                 syscall(W_SWITCHTOTHREAD);

@@ -35,13 +35,13 @@ struct Csv {
     }
     static String quote_field(String f) {
         bool need = false;
-        for i in 0..f.len {
+        for i = 0 < f.len; i++ {
             char c = f[i];
             if c == ',' || c == '"' || c == 10 || c == 13 { need = true; }
         }
         if !need { return f; }
         String r = "\"";
-        for i in 0..f.len {
+        for i = 0 < f.len; i++ {
             if f[i] == '"' { r.push('"'); }
             r.push(f[i]);
         }
@@ -50,7 +50,7 @@ struct Csv {
     }
     static String join_line(String[] fields) {
         String r = "";
-        for i in 0..fields.len {
+        for i = 0 < fields.len; i++ {
             if i > 0 { r.push(','); }
             r += Csv::quote_field(fields[i]);
         }

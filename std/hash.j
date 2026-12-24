@@ -86,10 +86,10 @@ struct Sha256 {
     }
     // one block of 64 bytes at p
     static void block(i64^ st, char^ p) {
-        for i in 0..16 {
+        for i = 0 < 16; i++ {
             st[72 + i] = ((p[i * 4] & 255) << 24) | ((p[i * 4 + 1] & 255) << 16) | ((p[i * 4 + 2] & 255) << 8) | (p[i * 4 + 3] & 255);
         }
-        for i in 16..64 {
+        for i = 16 < 64; i++ {
             i64 s0 = Sha256::rotr(st[72 + i - 15], 7) xor Sha256::rotr(st[72 + i - 15], 18) xor (st[72 + i - 15] >> 3);
             i64 s1 = Sha256::rotr(st[72 + i - 2], 17) xor Sha256::rotr(st[72 + i - 2], 19) xor (st[72 + i - 2] >> 10);
             st[72 + i] = (st[72 + i - 16] + s0 + st[72 + i - 7] + s1) & 0xFFFFFFFF;
@@ -102,7 +102,7 @@ struct Sha256 {
         i64 f = st[5];
         i64 g = st[6];
         i64 hh = st[7];
-        for i in 0..64 {
+        for i = 0 < 64; i++ {
             i64 s1 = Sha256::rotr(e, 6) xor Sha256::rotr(e, 11) xor Sha256::rotr(e, 25);
             i64 ch = (e & f) xor ((e xor 0xFFFFFFFF) & g);
             i64 t1 = (hh + s1 + ch + st[8 + i] + st[72 + i]) & 0xFFFFFFFF;
@@ -130,19 +130,19 @@ struct Sha256 {
     // the last bytes (tn < 64) of a message of total bytes, padded; then the digest as hex
     static String finish(i64^ st, char^ tail, i64 tn, i64 total) {
         char buf[128];
-        for i in 0..128 { buf[i] = 0; }
-        for i in 0..tn { buf[i] = tail[i]; }
+        for i = 0 < 128; i++ { buf[i] = 0; }
+        for i = 0 < tn; i++ { buf[i] = tail[i]; }
         buf[tn] = (char)128;
         i64 n = 64;
         if tn >= 56 { n = 128; }
         i64 bits = total * 8;
-        for i in 0..8 { buf[n - 1 - i] = (char)((bits >> (i * 8)) & 255); }
+        for i = 0 < 8; i++ { buf[n - 1 - i] = (char)((bits >> (i * 8)) & 255); }
         Sha256::block(st, (char^)@buf);
         if n == 128 { Sha256::block(st, (char^)@buf + 64); }
         String digits = "0123456789abcdef";
         String r = "";
-        for i in 0..8 {
-            for j in 0..8 {
+        for i = 0 < 8; i++ {
+            for j = 0 < 8; j++ {
                 i64 nib = (st[i] >> (28 - j * 4)) & 15;
                 r.push(digits[nib]);
             }

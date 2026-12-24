@@ -4,7 +4,7 @@ struct mat3 {
     double m[9];                 // row by row: m[row * 3 + column]
     static mat3 identity() {
         mat3 r;
-        for i in 0..9 { r.m[i] = 0.0; }
+        for i = 0 < 9; i++ { r.m[i] = 0.0; }
         r.m[0] = 1.0;
         r.m[4] = 1.0;
         r.m[8] = 1.0;
@@ -12,16 +12,16 @@ struct mat3 {
     }
     static mat3 zero() {
         mat3 r;
-        for i in 0..9 { r.m[i] = 0.0; }
+        for i = 0 < 9; i++ { r.m[i] = 0.0; }
         return r;
     }
     double get(self, i64 row, i64 col) { return self.m[row * 3 + col]; }
     operator mat3 mul(self, mat3 o) {
         mat3 r;
-        for i in 0..3 {
-            for j in 0..3 {
+        for i = 0 < 3; i++ {
+            for j = 0 < 3; j++ {
                 double s = 0.0;
-                for k in 0..3 { s += self.m[i * 3 + k] * o.m[k * 3 + j]; }
+                for k = 0 < 3; k++ { s += self.m[i * 3 + k] * o.m[k * 3 + j]; }
                 r.m[i * 3 + j] = s;
             }
         }
@@ -36,7 +36,7 @@ struct mat3 {
     }
     mat3 transpose(self) {
         mat3 r;
-        for i in 0..3 { for j in 0..3 { r.m[j * 3 + i] = self.m[i * 3 + j]; } }
+        for i = 0 < 3; i++ { for j = 0 < 3; j++ { r.m[j * 3 + i] = self.m[i * 3 + j]; } }
         return r;
     }
 
@@ -91,7 +91,7 @@ struct mat4 {
     double m[16];                 // row by row: m[row * 4 + column]
     static mat4 identity() {
         mat4 r;
-        for i in 0..16 { r.m[i] = 0.0; }
+        for i = 0 < 16; i++ { r.m[i] = 0.0; }
         r.m[0] = 1.0;
         r.m[5] = 1.0;
         r.m[10] = 1.0;
@@ -100,16 +100,16 @@ struct mat4 {
     }
     static mat4 zero() {
         mat4 r;
-        for i in 0..16 { r.m[i] = 0.0; }
+        for i = 0 < 16; i++ { r.m[i] = 0.0; }
         return r;
     }
     double get(self, i64 row, i64 col) { return self.m[row * 4 + col]; }
     operator mat4 mul(self, mat4 o) {
         mat4 r;
-        for i in 0..4 {
-            for j in 0..4 {
+        for i = 0 < 4; i++ {
+            for j = 0 < 4; j++ {
                 double s = 0.0;
-                for k in 0..4 { s += self.m[i * 4 + k] * o.m[k * 4 + j]; }
+                for k = 0 < 4; k++ { s += self.m[i * 4 + k] * o.m[k * 4 + j]; }
                 r.m[i * 4 + j] = s;
             }
         }
@@ -125,7 +125,7 @@ struct mat4 {
     }
     mat4 transpose(self) {
         mat4 r;
-        for i in 0..4 { for j in 0..4 { r.m[j * 4 + i] = self.m[i * 4 + j]; } }
+        for i = 0 < 4; i++ { for j = 0 < 4; j++ { r.m[j * 4 + i] = self.m[i * 4 + j]; } }
         return r;
     }
 

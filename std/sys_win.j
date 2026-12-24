@@ -254,7 +254,7 @@ i64 rt_getcwd(char^ buf, i64 n) {
 // the stat of ARM64 Linux (the mode at 16) from the one that rt_stat fills (the mode at 24)
 i64 rt_stat64(i64 r, char^ x, char^ out) {
     if r != 0 { return r; }
-    for i in 0..128 { out[i] = (char)0; }
+    for i = 0 < 128; i++ { out[i] = (char)0; }
     rt_put(out, 16, 4, rt_get(x, 24, 4));
     rt_put(out, 48, 8, rt_get(x, 48, 8));
     rt_put(out, 88, 8, rt_get(x, 88, 8));
@@ -266,17 +266,17 @@ void rt_quote(String line, char^ a) {
     i64 n = 0;
     bool plain = a[0] != 0;
     while a[n] != 0 { if a[n] == ' ' || a[n] == 9 || a[n] == '"' { plain = false; } n += 1; }
-    if plain { for i in 0..n { line.push(a[i]); } return; }
+    if plain { for i = 0 < n; i++ { line.push(a[i]); } return; }
     line.push('"');
     i64 slashes = 0;
-    for i in 0..n {
+    for i = 0 < n; i++ {
         char c = a[i];
         if c == '\\' { slashes += 1; line.push(c); continue; }
-        if c == '"' { for j in 0..slashes + 1 { line.push('\\'); } }
+        if c == '"' { for j = 0 < slashes + 1; j++ { line.push('\\'); } }
         slashes = 0;
         line.push(c);
     }
-    for j in 0..slashes { line.push('\\'); }
+    for j = 0 < slashes; j++ { line.push('\\'); }
     line.push('"');
 }
 
@@ -287,7 +287,7 @@ i64 rt_win_spawn(char^ line, i64 out) {
     char^ w = (char^)rt_mmap(chars * 2 + 16);
     if (syscall(W_MULTIBYTETOWIDECHAR, 65001, 0, line, -1, w, chars + 8) & 4294967295) == 0 { return -22; }
     i64 si[13];                                                     // STARTUPINFOW (104 bytes)
-    for i in 0..13 { si[i] = 0; }
+    for i = 0 < 13; i++ { si[i] = 0; }
     si[0] = 104;
     if out >= 0 {
         si[7] = 256 << 32;                                          // dwFlags (byte 60): STARTF_USESTDHANDLES
@@ -362,7 +362,7 @@ struct SysOs {
         i64 l = SysOs::socket_new(1, 6);
         if l < 0 { return l; }
         char a[16];
-        for i in 0..16 { a[i] = 0; }
+        for i = 0 < 16; i++ { a[i] = 0; }
         a[0] = 2; a[4] = 127; a[7] = 1;
         i32 n = 16;
         i64 r = SysOs::net_result(syscall(W_BIND, l, @a, 16));
@@ -421,7 +421,7 @@ struct SysOs {
         char u[12300];
         i64 m = rt_utf8((char^)@w, len, (char^)@u);
         if m + 1 > n { return -1; }
-        for k in 0..m { buf[k] = u[k]; }
+        for k = 0 < m; k++ { buf[k] = u[k]; }
         buf[m] = (char)0;
         return m;
     }

@@ -16,7 +16,7 @@ using gfx::screen;
 vec3 kepler(double a, double e, double p, double t, double phase) {
     double m = Math::tau() * t / p + phase;
     double big_e = m;
-    for i in 0..6 {
+    for i = 0 < 6; i++ {
         big_e = big_e - (big_e - e * Math::sin(big_e) - m) / (1.0 - e * Math::cos(big_e));
     }
     vec3 pos = {a * (Math::cos(big_e) - e), 0.0, a * Math::sqrt(1.0 - e * e) * Math::sin(big_e)};
@@ -132,8 +132,8 @@ void ball(Screen^ s, double cx, double cy, double rad, i64 kind, double lx, doub
     i64 x1 = Math::min_int(s^.w - 1, (i64)(cx + rad) + 1);
     i64 y0 = Math::max_int(0, (i64)(cy - rad) - 1);
     i64 y1 = Math::min_int(s^.h - 1, (i64)(cy + rad) + 1);
-    for y in y0..y1 + 1 {
-        for x in x0..x1 + 1 {
+    for y = y0 < y1 + 1; y++ {
+        for x = x0 < x1 + 1; x++ {
             double dx = ((double)x + 0.5 - cx) / rad;
             double dy = ((double)y + 0.5 - cy) / rad;
             double d2 = dx * dx + dy * dy;
@@ -162,8 +162,8 @@ void sun_ball(Screen^ s, double cx, double cy, double rad) {
     i64 x1 = Math::min_int(s^.w - 1, (i64)(cx + reach));
     i64 y0 = Math::max_int(0, (i64)(cy - reach));
     i64 y1 = Math::min_int(s^.h - 1, (i64)(cy + reach));
-    for y in y0..y1 + 1 {
-        for x in x0..x1 + 1 {
+    for y = y0 < y1 + 1; y++ {
+        for x = x0 < x1 + 1; x++ {
             double dx = (double)x + 0.5 - cx;
             double dy = (double)y + 0.5 - cy;
             double d = Math::sqrt(dx * dx + dy * dy) / rad;
@@ -187,9 +187,9 @@ void sun_ball(Screen^ s, double cx, double cy, double rad) {
 void rings(Screen^ s, double px, double py, double rad, i64 front) {
     double ca = Math::cos(0.42);
     double sa = Math::sin(0.42);
-    for k in 0..900 {
+    for k = 0 < 900; k++ {
         double ang = (double)k * Math::tau() / 900.0;
-        for rr in 0..14 {
+        for rr = 0 < 14; rr++ {
             double radius = rad * (1.35 + (double)rr * 0.075);
             if rr != 7 {                                                             // a gap in the rings
                 double ex = radius * Math::cos(ang);
@@ -235,7 +235,7 @@ void main() {
     i64 star_y[160];
     i64 star_c[160];
     i64 seed = 12345;
-    for i in 0..160 {
+    for i = 0 < 160; i++ {
         seed = (seed * 1103515245 + 12345) & 2147483647;
         star_x[i] = (seed >> 8) % w;
         seed = (seed * 1103515245 + 12345) & 2147483647;
@@ -246,7 +246,7 @@ void main() {
     // the asteroid belt: between Mars and Jupiter
     double belt_r[260];
     double belt_a[260];
-    for i in 0..260 {
+    for i = 0 < 260; i++ {
         seed = (seed * 1103515245 + 12345) & 2147483647;
         belt_r[i] = 14.0 + (double)((seed >> 8) % 1000) / 1000.0 * 1.4;
         seed = (seed * 1103515245 + 12345) & 2147483647;
@@ -262,7 +262,7 @@ void main() {
         mat3 tilt = mat3::rotate_x(1.05 + 0.18 * Math::sin(t * 0.25));       // the view nods slowly
         s.clear(2, 3, 9);
         s.gradient_v(2, 2, 10, 7, 5, 16);
-        for i in 0..160 {
+        for i = 0 < 160; i++ {
             double tw = 0.55 + 0.45 * Math::sin((double)frame * 0.13 + (double)i * 1.7);
             i64 v = (i64)(150.0 * tw);
             if star_c[i] == 0 { s.set(star_x[i], star_y[i], v, v, v); }
@@ -270,8 +270,8 @@ void main() {
             if star_c[i] == 2 { s.set(star_x[i], star_y[i], v, v * 9 / 10, v * 7 / 10); }
         }
         // the orbits: faint lines
-        for i in 0..6 {
-            for k in 0..360 {
+        for i = 0 < 6; i++ {
+            for k = 0 < 360; k++ {
                 double ang = (double)k * Math::tau() / 360.0;
                 vec3 o = {axis[i] * (Math::cos(ang) - ecc[i]), 0.0, axis[i] * Math::sqrt(1.0 - ecc[i] * ecc[i]) * Math::sin(ang)};
                 vec3 q = tilt.mul_vec(o);
@@ -280,7 +280,7 @@ void main() {
                 if px >= 0 && px < s.w && py >= 0 && py < s.h { s.set(px, py, 24 + i, 30 + i * 2, 52 + i * 3); }
             }
         }
-        for i in 0..260 {
+        for i = 0 < 260; i++ {
             double a = belt_a[i] + t * 0.9 / (belt_r[i] * Math::sqrt(belt_r[i])) * 8.0;
             vec3 b = {belt_r[i] * Math::cos(a), 0.0, belt_r[i] * Math::sin(a)};
             vec3 q = tilt.mul_vec(b);
@@ -300,7 +300,7 @@ void main() {
         br[0] = Math::max(3.5, 3.0 * sc * 0.75);
         bk[0] = 100;
         vec3 ppos[6];
-        for i in 0..6 {
+        for i = 0 < 6; i++ {
             double period = 0.27 * axis[i] * Math::sqrt(axis[i]);
             vec3 pos = kepler(axis[i], ecc[i], period, t, (double)i * 1.3);
             ppos[i] = pos;
@@ -319,7 +319,7 @@ void main() {
         bz[7] = mq.z;
         br[7] = Math::max(0.9, 0.24 * sc * 2.1);
         bk[7] = 6;
-        for j in 0..2 {
+        for j = 0 < 2; j++ {
             double ja = t * (2.0 + (double)j * 1.3) + (double)j * 2.0;
             double jr = 2.6 + (double)j * 1.1;
             vec3 jp = {ppos[4].x + jr * Math::cos(ja), 0.0, ppos[4].z + jr * Math::sin(ja)};
@@ -332,8 +332,8 @@ void main() {
         }
         // painter's order: the far ones first (a bigger z is farther)
         i64 order[10];
-        for i in 0..10 { order[i] = i; }
-        for i in 1..10 {
+        for i = 0 < 10; i++ { order[i] = i; }
+        for i = 1 < 10; i++ {
             i64 cur = order[i];
             i64 j = i - 1;
             while j >= 0 && bz[order[j]] < bz[cur] {
@@ -342,7 +342,7 @@ void main() {
             }
             order[j + 1] = cur;
         }
-        for oi in 0..10 {
+        for oi = 0 < 10; oi++ {
             i64 i = order[oi];
             double px = cx + bx[i] * sc;
             double py = cy + by[i] * sc;

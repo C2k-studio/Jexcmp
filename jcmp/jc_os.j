@@ -15,7 +15,7 @@ i64 cos_stat(char^ path, i64^ st) {
     i64 x[18];
     i64 r = Sys::stat(path, @x);
     if r != 0 { return r; }
-    for i in 0..16 { st[i] = 0; }
+    for i = 0 < 16; i++ { st[i] = 0; }
     st[2] = x[3] & 4294967295;
     st[6] = x[6];
     st[11] = x[11];

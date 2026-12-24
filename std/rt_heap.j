@@ -156,7 +156,7 @@ i64 rt_ioctl(i64 fd, i64 req, void^ arg) {
     if (syscall(W_GETCONSOLEMODE, h, @mode) & 4294967295) == 0 { return -25; }
     mode &= 4294967295;
     if req == 21505 {
-        for i in 0..36 { t[i] = (char)0; }
+        for i = 0 < 36; i++ { t[i] = (char)0; }
         if fd != 0 || (mode & 2) != 0 { t[12] = (char)10; }                      // ICANON | ECHO
         return 0;
     }
@@ -175,7 +175,7 @@ i64 rt_ioctl(i64 fd, i64 req, void^ arg) {
         i64 rows = ((c[16] & 255) | ((c[17] & 255) << 8)) - top + 1;
         t[0] = (char)(rows & 255); t[1] = (char)(rows >> 8);
         t[2] = (char)(cols & 255); t[3] = (char)(cols >> 8);
-        for i in 4..8 { t[i] = (char)0; }
+        for i = 4 < 8; i++ { t[i] = (char)0; }
         return 0;
     }
     return -25;

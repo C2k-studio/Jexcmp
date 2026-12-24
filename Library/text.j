@@ -122,7 +122,7 @@ struct Hex {
     static String encode(String s) {
         String digits = "0123456789abcdef";
         String r = "";
-        for i in 0..s.len {
+        for i = 0 < s.len; i++ {
             i64 b = s[i] & 255;
             r.push(digits[b / 16]);
             r.push(digits[b % 16]);
@@ -192,7 +192,7 @@ struct Base64 {
         String r = "";
         i64 acc = 0;
         i64 bits = 0;
-        for i in 0..b.len {
+        for i = 0 < b.len; i++ {
             char c = b[i];
             if c == '=' { break; }
             if c == 10 || c == 13 || c == 32 { continue; }
@@ -219,7 +219,7 @@ struct Fmt {
     static String pad_left(String s, i64 width, char c) {
         String r = "";
         i64 n = width - s.len;
-        for i in 0..n { r.push(c); }
+        for i = 0 < n; i++ { r.push(c); }
         r += s;
         return r;
     }
@@ -227,7 +227,7 @@ struct Fmt {
     static String pad_right(String s, i64 width, char c) {
         String r = s;
         i64 n = width - s.len;
-        for i in 0..n { r.push(c); }
+        for i = 0 < n; i++ { r.push(c); }
         return r;
     }
     // the number x with exactly `digits` digits after the point (0 .. 15), rounded half away from zero
@@ -238,7 +238,7 @@ struct Fmt {
         double v = x;
         if neg { v = 0.0 - v; }
         double scale = 1.0;
-        for i in 0..digits { scale = scale * 10.0; }
+        for i = 0 < digits; i++ { scale = scale * 10.0; }
         double r = v * scale + 0.5;
         if r >= 9.0e18 { return stg(x); }
         i64 n = (i64)r;
@@ -500,7 +500,7 @@ struct Regex {
         if bar.len == 0 { Regex::code_seq(p, from, to, level); return; }
         i64[] ends = arr(4);
         i64 start = from;
-        for k in 0..bar.len {
+        for k = 0 < bar.len; k++ {
             i64 s = Regex::add(1, 0, 0);
             if rx_bad { return; }
             rx_a[s] = rx_op.len;
@@ -513,7 +513,7 @@ struct Regex {
         }
         Regex::code_seq(p, start, to, level);
         if rx_bad { return; }
-        for k in 0..ends.len { rx_a[ends[k]] = rx_op.len; }
+        for k = 0 < ends.len; k++ { rx_a[ends[k]] = rx_op.len; }
     }
     // one atom: the group p[from .. to) (level of groups) or the item
     static void code_atom(String p, i64 from, i64 to, i64 level) {
@@ -548,7 +548,7 @@ struct Regex {
             i64 lazy = rx_lazy;
             i64 after = end + rx_qlen;
             if lo > 1000 || hi > 1000 { rx_bad = true; return; }
-            for k in 0..lo { if !rx_bad { Regex::code_atom(p, i, end, level); } }
+            for k = 0 < lo; k++ { if !rx_bad { Regex::code_atom(p, i, end, level); } }
             if hi < 0 {
                 // L: take one more (or leave) ... go to L
                 i64 s = Regex::add(1, 0, 0);
@@ -570,7 +570,7 @@ struct Regex {
                     k += 1;
                 }
                 if rx_bad { return; }
-                for n in 0..opt.len {
+                for n = 0 < opt.len; n++ {
                     i64 s = opt[n];
                     if lazy == 1 { rx_b[s] = rx_a[s]; rx_a[s] = rx_op.len; } else { rx_b[s] = rx_op.len; }
                 }
@@ -609,7 +609,7 @@ struct Regex {
         if rx_bad || ti > t.len { return -1; }
         i64 n = rx_op.len;
         i64[] seen = arr(n);
-        for k in 0..n { seen.push(0); }
+        for k = 0 < n; k++ { seen.push(0); }
         i64[] stack = arr(16);
         i64[] now = arr(n);
         i64[] now_from = arr(n);

@@ -176,6 +176,18 @@ jexcmp hello.jex -o hello      # คอมไพล์
 161. ตารางแฮชแบบเขียนเอง
 162. เรียงสองแบบ นับการเปรียบเทียบ
 163. หน่วยความจำและแคช: ทำไมลำดับลูปจึงสำคัญ
+164. นาฬิกาของเกม
+165. แผนที่กระเบื้องในลิสต์เดียว
+166. ขยับผู้เล่น
+167. คลังของ: ลิสต์ของ struct
+168. บันทึกและโหลดเกม
+169. เลขสุ่มของคุณเอง
+170. เครื่องมือบรรทัดคำสั่ง
+171. ลิสต์และ struct ที่เขียนตรงนั้นเลย
+172. ให้ยืมและส่งมอบ
+173. งานเบื้องหลัง: `spawn` และ `await`
+174. ช่องส่งของ: `chan`
+175. ชื่อที่เป็นคำของภาษา
 
 ## บทที่ 1. สวัสดีชาวโลก
 
@@ -261,7 +273,7 @@ passed
 
 ## บทที่ 4. การวนซ้ำ
 
-`while` วนซ้ำตราบที่เงื่อนไขเป็นจริง `for i in a..b` นับจาก `a` ถึง `b - 1` และมี `for` แบบ C ด้วย
+`while` วนซ้ำตราบที่เงื่อนไขเป็นจริง `for i = a < b; i++` นับจาก `a` ถึง `b - 1` (ตัวนับ `i` เป็น `int` ที่ลูปสร้างให้) และมี `for` แบบ C คือ `for int i = a; i < b; i++` ด้วย
 `break` ออกจากลูป `continue` ข้ามไปรอบถัดไป
 
 ```jex
@@ -7098,6 +7110,495 @@ bytes in a row: 2048, bytes between two numbers of a column: 2048
 ผลรวมสองแบบให้คำตอบเท่ากัน (และเท่ากันทุกบิตตรงนี้เพราะทุกตัวเลขเป็นจำนวนเต็มเล็ก) แบบแรกเดินตามแถว: 16 float ต่อก้อน ใช้ครบทุกตัว แบบที่สองลงตามคอลัมน์: ห่างกัน 2048 ไบต์ แต่ละก้อนให้ได้ตัวเลขเดียวแล้วถูกทิ้ง ที่วัดบนมือถือเครื่องนี้สำหรับผลคูณเมทริกซ์ 384 x 384 float: ลำดับลูปที่ลูปในเดินตามแถว (`ikj`, `kij`) ใช้ราว 50 มิลลิวินาที ลำดับอื่น 230 ถึง 270 มิลลิวินาที สำหรับ `ijk` ธรรมดา และ C ก็ไม่ต่างกัน: บทเรียนนี้เกี่ยวกับหน่วยความจำ ไม่ใช่ภาษา
 
 **ลอง:** ตั้ง `n` เป็น 1024 แล้วจับเวลาสองลูปด้วย `Time::mono_ns()` จากบทที่ 92
+
+## บทที่ 164. นาฬิกาของเกม
+
+เวลาในเกมคือตัวเลขตัวเดียวที่เพิ่มขึ้นเรื่อยๆ นาทีของวันคือตัวเลขนั้น ส่วนชั่วโมง ช่วงของวัน และวันใหม่ ล้วนอ่านออกมาจากมัน ตัวอย่างนี้หนึ่งก้าวคือสามชั่วโมง
+
+```jex
+// a game clock: time is one number (the minute of the day) and the rest is read from it
+String clock_text(int minute) {
+    int h = minute / 60;
+    int m = minute % 60;
+    String hh = stg(h);
+    String mm = stg(m);
+    if h < 10 { hh = "0" + hh; }
+    if m < 10 { mm = "0" + mm; }
+    return hh + ":" + mm;
+}
+
+String part_of_day(int minute) {
+    if minute < 6 * 60 { return "night"; }
+    if minute < 12 * 60 { return "morning"; }
+    if minute < 18 * 60 { return "afternoon"; }
+    if minute < 22 * 60 { return "evening"; }
+    return "night";
+}
+
+fnv main() {
+    int day = 1;
+    int minute = 5 * 60 + 30;
+    for tick = 0 < 8; tick++ {
+        jout << "day " << day << " " << clock_text(minute) << " " << part_of_day(minute) << "\n";
+        minute += 180;
+        if minute >= 24 * 60 { minute -= 24 * 60; day += 1; }
+    }
+}
+
+```
+
+ผลลัพธ์:
+
+```
+day 1 05:30 night
+day 1 08:30 morning
+day 1 11:30 morning
+day 1 14:30 afternoon
+day 1 17:30 afternoon
+day 1 20:30 evening
+day 1 23:30 night
+day 2 02:30 night
+```
+
+`clock_text` เติมเลขให้ครบสองหลัก `part_of_day` แปลงตัวเลขเป็นคำ ลองเปลี่ยน `minute += 180` เป็น `+= 30` แล้วดูวันผ่านไปช้าลง
+
+**ลอง:** ให้กลางคืนเริ่มตอน 21:00 และพิมพ์ `dark` ตอนนั้น
+
+## บทที่ 165. แผนที่กระเบื้องในลิสต์เดียว
+
+แผนที่ 2 มิติคือตารางของกระเบื้อง เก็บไว้ในลิสต์เดียว: กระเบื้องที่คอลัมน์ `x` แถว `y` อยู่ที่ตำแหน่ง `y * W + x` `#define W 8` ตั้งชื่อให้ตัวเลข สูตรจึงอ่านเหมือนกันทุกที่
+
+```jex
+// a tile map in one list: the tile at column x, row y is at place y * W + x
+#define W 8
+#define H 4
+
+fnv show(int[] map) {
+    for y = 0 < H; y++ {
+        String line = "";
+        for x = 0 < W; x++ {
+            int t = map[y * W + x];
+            if t == 1 { line = line + "~"; }
+            else if t == 2 { line = line + "#"; }
+            else { line = line + "."; }
+        }
+        jout << line << "\n";
+    }
+}
+
+fn walkable(int[] map, int x, int y) {
+    if x < 0 || y < 0 || x >= W || y >= H { return 0; }
+    int t = map[y * W + x];
+    if t == 0 { return 1; }
+    return 0;
+}
+
+fnv main() {
+    int[] map = arr(W * H);
+    for i = 0 < W * H; i++ { map.push(0); }
+    for x = 0 < W; x++ { map[x] = 2; }
+    map[1 * W + 3] = 1;
+    map[2 * W + 3] = 1;
+    show(map);
+    jout << "can stand at 2,1: " << walkable(map, 2, 1) << "\n";
+    jout << "can stand at 3,1: " << walkable(map, 3, 1) << "\n";
+    jout << "can stand at 9,1: " << walkable(map, 9, 1) << "\n";
+}
+
+```
+
+ผลลัพธ์:
+
+```
+########
+...~....
+...~....
+........
+can stand at 2,1: 1
+can stand at 3,1: 0
+can stand at 9,1: 0
+```
+
+`walkable` คือกติกาของเกม: ยืนบนกระเบื้องได้เฉพาะในแผนที่ และเฉพาะที่เป็นหญ้า (0) น้ำคือ 1 กำแพงคือ 2
+
+**ลอง:** เพิ่มกระเบื้องทางเดิน `3` ที่ยืนได้ และวาดด้วย `=`
+
+## บทที่ 166. ขยับผู้เล่น
+
+ลูปของเกมอ่านปุ่ม เปลี่ยนตัวเลข วาด แล้วทำซ้ำ เพื่อให้ผลลัพธ์เหมือนเดิมทุกครั้ง ตัวอย่างนี้เก็บปุ่มไว้ในข้อความ เกมจริงอ่านทีละปุ่มด้วย `Input::key()` (ดูบทที่ 8)
+
+```jex
+// the player moves by a string of keys (a real game reads them one by one: here they are in a text so the output is always the same)
+fnv main() {
+    String keys = "dddssaw";
+    int x = 1;
+    int y = 1;
+    for i = 0 < keys.len; i++ {
+        char k = keys[i];
+        int nx = x;
+        int ny = y;
+        if k == 'a' { nx -= 1; }
+        if k == 'd' { nx += 1; }
+        if k == 'w' { ny -= 1; }
+        if k == 's' { ny += 1; }
+        if nx < 0 || ny < 0 || nx > 4 || ny > 2 { jout << "key " << k << ": a wall\n"; continue; }
+        x = nx;
+        y = ny;
+        jout << "key " << k << ": now at " << x << "," << y << "\n";
+    }
+}
+
+```
+
+ผลลัพธ์:
+
+```
+key d: now at 2,1
+key d: now at 3,1
+key d: now at 4,1
+key s: now at 4,2
+key s: a wall
+key a: now at 3,2
+key w: now at 3,1
+```
+
+ตำแหน่งใหม่ถูกสร้างก่อน (`nx`, `ny`) และใช้เมื่อกำแพงอนุญาตเท่านั้น `continue` ข้ามส่วนที่เหลือของรอบนั้น
+
+**ลอง:** ไม่ให้ผู้เล่นเดินลงกระเบื้องน้ำจากบทที่ 165
+
+## บทที่ 167. คลังของ: ลิสต์ของ struct
+
+ข้อมูลหลายอย่างของสิ่งเดียวอยู่ใน struct หลายสิ่งอยู่ในลิสต์ ฟังก์ชันหาชื่อก่อนและสร้างรายการใหม่เมื่อยังไม่มี ลิสต์ส่งแบบอ้างอิง `add` จึงเปลี่ยนกระเป๋าของผู้เรียก
+
+```jex
+// an inventory: a list of structs, and a loop that adds the things of the same name together
+struct Item {
+    String name;
+    int count;
+    int price;
+}
+
+fnv add(Item[] bag, String name, int count, int price) {
+    for i = 0 < bag.len; i++ {
+        if bag[i].name == name { bag[i].count += count; return; }
+    }
+    Item it;
+    it.name = name;
+    it.count = count;
+    it.price = price;
+    bag.push(it);
+}
+
+fnv main() {
+    Item[] bag = arr(4);
+    add(bag, "turnip", 3, 35);
+    add(bag, "potato", 2, 80);
+    add(bag, "turnip", 4, 35);
+    int total = 0;
+    for i = 0 < bag.len; i++ {
+        jout << bag[i].name << " x" << bag[i].count << "\n";
+        total += bag[i].count * bag[i].price;
+    }
+    jout << "worth " << total << " coins\n";
+}
+
+```
+
+ผลลัพธ์:
+
+```
+turnip x7
+potato x2
+worth 405 coins
+```
+
+การเปลี่ยน `bag[i].count` เปลี่ยนรายการในลิสต์นั้นเอง
+
+**ลอง:** เพิ่ม `remove(Item[] bag, String name, int count)` ที่ไม่ลงต่ำกว่าศูนย์
+
+## บทที่ 168. บันทึกและโหลดเกม
+
+ไฟล์เซฟเป็นข้อความธรรมดาได้: หนึ่งบรรทัดหนึ่งข้อมูล `ชื่อ=ค่า` การอ่านกลับคือ `split` ที่ `=` แล้วตรวจชื่อ ข้อความธรรมดาเปิดและแก้ด้วยมือได้ ซึ่งช่วยมากเมื่อไฟล์เซฟเสีย
+
+```jex
+#import <stdlib>
+
+// save and load: a text file with one fact per line (name=value)
+fnv main() {
+    String path = "save_demo.txt";
+    String text = "day=12\ngold=340\nname=Lan\n";
+    Fs::write_text(path, text);
+
+    int day = 0;
+    int gold = 0;
+    String name = "";
+    Result<String[], Error> r = Fs::read_lines(path);
+    String[] lines = r.take();
+    for i = 0 < lines.len; i++ {
+        String[] kv = lines[i].split("=");
+        if kv.len < 2 { continue; }
+        String key = kv[0] + "";
+        String val = kv[1] + "";
+        if key == "day" { day = val.to_int(); }
+        if key == "gold" { gold = val.to_int(); }
+        if key == "name" { name = val; }
+    }
+    jout << name << " is on day " << day << " with " << gold << " coins\n";
+    Fs::remove(path);
+}
+
+```
+
+ผลลัพธ์:
+
+```
+Lan is on day 12 with 340 coins
+```
+
+`Fs::read_lines` ให้ `Result` ถ้าไฟล์หาย `take()` จะหยุดโปรแกรมพร้อมข้อความ เกมจริงจึงตรวจ `is_ok()` ก่อน (บทที่ 28)
+
+**ลอง:** เพิ่มบรรทัด `season=` และตรวจว่าวันไม่ติดลบ
+
+## บทที่ 169. เลขสุ่มของคุณเอง
+
+`Rand` จากไลบรารีใช้เล่นได้ ตัวสร้างที่เขียนเองมีไม่กี่บรรทัดและให้เลขเดียวกันทุกเครื่องเมื่อใช้เมล็ด (seed) เดียวกัน เกมจึงเล่นวันเดิมซ้ำหรือแบ่งปันโลกด้วย seed ได้ นี่คือตัวสร้างแบบ linear congruential
+
+```jex
+// a random number generator you write yourself: the same seed gives the same numbers on every machine
+int seed;
+
+fn next_random() {
+    seed = (seed * 1103515245 + 12345) & 2147483647;
+    return seed;
+}
+
+fn roll(int sides) {
+    return next_random() / 65536 % sides + 1;
+}
+
+fnv main() {
+    seed = 42;
+    String line = "";
+    for i = 0 < 10; i++ { line = line + stg(roll(6)) + " "; }
+    jout << "ten dice: " << line << "\n";
+    seed = 42;
+    jout << "again:    first die is " << roll(6) << "\n";
+}
+
+```
+
+ผลลัพธ์:
+
+```
+ten dice: 2 6 6 4 3 2 4 5 2 2 
+again:    first die is 2
+```
+
+`& 2147483647` ทำให้เลขเป็นบวก ใช้ส่วนสูง (`/ 65536`) เพราะบิตต่ำของตัวสร้างแบบนี้วนซ้ำเป็นรอบสั้น
+
+**ลอง:** หา seed ที่ลูกเต๋าลูกแรกออก 6
+
+## บทที่ 170. เครื่องมือบรรทัดคำสั่ง
+
+เครื่องมือคือโปรแกรมที่อ่านอาร์กิวเมนต์ด้วย `Env::args()` ให้คำตอบ และคืนรหัสออก: 0 คือปกติ เลขอื่นบอกว่ามีอะไรผิด เครื่องมือของคุณจึงใช้ในสคริปต์ได้
+
+```jex
+#import <stdlib>
+
+// a small command line tool: arguments, an option and an exit code
+fn main() {
+    String[] a = Env::args();
+    int times = 1;
+    String name = "";
+    int i = 1;
+    while i < a.len {
+        String x = a[i] + "";
+        if x == "-n" && i + 1 < a.len { i += 1; times = (a[i] + "").to_int(); }
+        else { name = x; }
+        i += 1;
+    }
+    if name.len == 0 { jerr << "usage: hello [-n TIMES] NAME\n"; return 2; }
+    for k = 0 < times; k++ { jout << "hello, " << name << "\n"; }
+    return 0;
+}
+
+```
+
+ผลลัพธ์:
+
+```
+$ ./hello -n 2 Lan
+hello, Lan
+hello, Lan
+$ ./hello
+usage: hello [-n TIMES] NAME
+```
+
+ลองดู: `./hello -n 2 Lan` พิมพ์คำทักทายสองครั้ง `./hello` เฉยๆ พิมพ์วิธีใช้ทางช่องข้อผิดพลาดและจบด้วย 2 (ตรวจด้วย `echo $?`)
+
+**ลอง:** เพิ่ม `-u` ให้พิมพ์ชื่อเป็นตัวพิมพ์ใหญ่ (`to_upper`)
+
+## บทที่ 171. ลิสต์และ struct ที่เขียนตรงนั้นเลย
+
+เมื่อรู้ค่าตั้งแต่เขียนโปรแกรม ให้เขียนตรงที่สร้างตัวแปร `[a, b, c]` สร้างอาร์เรย์ใหม่ และชนิดทางซ้ายบอกว่าเก็บอะไร `{x: 4, y: 2}` กำหนดฟิลด์ของ struct ด้วยชื่อ `fdiv` หารจำนวนเต็มแล้วปัดลง (`-7 / 2` คือ `-3` ส่วน `fdiv(-7, 2)` คือ `-4`)
+
+```jex
+#import <stdlib>
+
+struct Point { int x; int y; }
+
+fnv main() {
+    // a list written in place: the left side says what it holds
+    String[] crops = ["rice", "turnip", "bean"];
+    int[] days = [90, 30, 60];
+    Point home = {x: 4, y: 2};
+    for i = 0 < crops.len; i++ { jout << crops[i] << " " << days[i] << " days\n"; }
+    jout << "home " << home.x << "," << home.y << "\n";
+    days = [1, 2];                       // a new list for the same name
+    jout << days.len << " " << fdiv(-7, 2) << "\n";
+}
+
+```
+
+ผลลัพธ์:
+
+```
+rice 90 days
+turnip 30 days
+bean 60 days
+home 4,2
+2 -4
+```
+
+**ลอง:** เพิ่มพืชชนิดที่สี่และจำนวนวัน
+
+## บทที่ 172. ให้ยืมและส่งมอบ
+
+ฟังก์ชันที่รับอาร์เรย์ **ยืม** มัน: หลังเรียกแล้วอาร์เรย์ยังเป็นของคุณ `move(a)` **ส่งมอบ**: ตัวแปรใหม่เป็นเจ้าของหน่วยความจำ ตัวเก่าว่างเปล่า ใครเป็นเจ้าของจะคืนหน่วยความจำเมื่อจบบล็อก คุณไม่ต้องเขียน `free`
+
+```jex
+#import <stdlib>
+
+int total(int[] a) { int s = 0; for i = 0 < a.len; i++ { s += a[i]; } return s; }
+
+fnv main() {
+    int[] bag = [3, 4, 5];
+    jout << total(bag) << " " << bag.len << "\n";   // lent to the function: the bag is still ours
+    int[] chest = move(bag);                       // handed over: chest owns it now, bag is empty
+    chest.push(10);
+    jout << total(chest) << " " << chest.len << "\n";
+}
+
+```
+
+ผลลัพธ์:
+
+```
+12 3
+22 4
+```
+
+**ลอง:** พิมพ์ `bag.len` หลัง `move` แล้วอ่านว่าคอมไพเลอร์และโปรแกรมบอกอะไร
+
+## บทที่ 173. งานเบื้องหลัง: `spawn` และ `await`
+
+**งาน (task)** คือฟังก์ชันที่ทำงานบนเธรดของตัวเองขณะที่โปรแกรมส่วนที่เหลือทำต่อ `spawn f(x)` เริ่มงานและให้ `Task<R>` (`R` คือสิ่งที่ `f` คืน) `await t` รอจนเสร็จและให้ผลลัพธ์ `await spawn f(x)` เริ่มและรอทันที อาร์กิวเมนต์ส่งให้งานแบบค่า สองเธรดจึงไม่ใช้ตัวแปรร่วมกัน
+
+```jex
+#import <stdlib>
+
+int sum_to(int n) {
+    int s = 0;
+    for i = 0 < n; i++ { s += i; }
+    return s;
+}
+
+fnv main() {
+    Task<int> a = spawn sum_to(1000);        // starts now, on its own thread
+    Task<int> b = spawn sum_to(2000);
+    int here = sum_to(10);                   // meanwhile this thread works too
+    jout << here << " " << await a << " " << await b << "\n";
+    int c = await spawn sum_to(100);         // start and wait at once
+    jout << c << "\n";
+}
+```
+
+ผลลัพธ์:
+
+```
+45 499500 1999000
+4950
+```
+
+งานของฟังก์ชันที่ไม่คืนค่า (`fnv`) เป็น `Task<int>` ที่คุณไม่สนใจค่า: ใช้ `await` เพื่อให้แน่ใจว่าเสร็จแล้ว คำว่า `async` หน้าฟังก์ชันเป็นเครื่องหมายในข้อความโปรแกรม ("ตัวนี้ตั้งใจให้ spawn")
+
+**ลอง:** spawn ฟังก์ชันเดิมสี่ครั้งด้วย `n` = 10000000 แล้วเทียบเวลากับการเรียกสี่ครั้งต่อกัน (`Time::mono_ns()` บทที่ 92)
+
+## บทที่ 174. ช่องส่งของ: `chan`
+
+**ช่อง (channel)** ส่งค่าจากงานหนึ่งไปอีกงานหนึ่ง `chan<int> jobs(2);` สร้างคิวที่เก็บได้ 2 ตัวเลข `jobs.send(x).wait()` ใส่หนึ่งตัว (รอถ้าคิวเต็ม) `await jobs.recv()` หยิบหนึ่งตัวเป็น `Option<int>`: `Some(เลข)` หรือ `None` เมื่อช่องปิดและว่าง `jobs.close()` บอกว่าจะไม่มีอะไรมาอีก
+
+```jex
+#import <stdlib>
+
+async int total(int n) {
+    int s = 0;
+    for i = 0 < n; i++ { s += i; }
+    return s;
+}
+
+fnv main() {
+    chan<int> jobs(2);                       // a queue that holds 2 numbers
+    jobs.send(7).wait();
+    jobs.send(8).wait();
+    jobs.close();                            // nothing more will come
+    int sum = 0;
+    while true {
+        Option<int> v = await jobs.recv();   // Some(number), or None when the queue is closed and empty
+        if v.is_none() { break; }
+        sum += v.unwrap();
+    }
+    jout << sum << " " << (await spawn total(10)) << "\n";
+}
+```
+
+ผลลัพธ์:
+
+```
+15 45
+```
+
+ช่องเป็น handle: สำเนาของมันคือคิวเดียวกัน
+
+**ลอง:** ส่ง 1 ถึง 5 จากงานที่ spawn แล้วรวมใน `main`
+
+## บทที่ 175. ชื่อที่เป็นคำของภาษา
+
+`if`, `for`, `case`, `default`, `loop`, `fn`, `reg`, `raw`, `frame` และคำอื่นในรายการ `docs/RESERVED.md` เป็นของภาษา การตั้งชื่อตามคำเหล่านี้เป็นกับดักของผู้อ่านคนถัดไป: `int loop = 3;` ดูเหมือนจุดเริ่มของอย่างอื่น คอมไพเลอร์เตือนได้: `jexcmp -Wreserved-name prog.jex` เตือนทุกตัวแปรหรือพารามิเตอร์ที่ชื่อเหมือนคำของภาษา:
+
+```
+prog.jex:3:9: warning: 'loop' is a reserved word of the language: use another name (a later version refuses it) [-Wreserved-name]
+```
+
+ตอนนี้คำเตือนปิดอยู่เป็นค่าเริ่มต้น (โค้ดเก่าของโปรเจกต์ยังใช้ชื่อแบบนี้) รุ่นหลังจะเปิด และหลังจากนั้นจะเป็น error โปรแกรมที่เขียนแบบนี้ไม่ต้องแก้อะไร:
+
+```jex
+#import <stdlib>
+
+fnv main() {
+    int count = 0;                           // `count` is a free name
+    for step = 0 < 3; step++ { count += step; }
+    jout << count << "\n";
+}
+```
+
+ผลลัพธ์:
+
+```
+3
+```
+
+**ลอง:** เปลี่ยนชื่อตัวนับของลูปเป็น `loop` แล้วคอมไพล์ด้วย `-Wreserved-name`
 
 ## ต่อไป
 

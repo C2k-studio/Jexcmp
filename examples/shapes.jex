@@ -24,7 +24,7 @@ void main() {
     shapes[1] = {Kind::Square, 3.0};
     shapes[2] = {Kind::Triangle, 4.0};
     double total = 0.0;
-    for i in 0..3 {
+    for i = 0 < 3; i++ {
         jout << "area " << shapes[i].area() << "\n";
         total += shapes[i].area();
     }

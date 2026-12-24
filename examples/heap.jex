@@ -11,7 +11,7 @@ struct Node {
 
 void main() {
     Node^ head = null;
-    for i in 1..6 {
+    for i = 1 < 6; i++ {
         Node^ n = (Node^)alloc(16);
         n^.value = i * i;
         n^.next = head;

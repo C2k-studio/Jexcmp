@@ -286,42 +286,42 @@ i64 x64g_cell(i64 v) {
 }
 
 // reg = the virtual register v (a 64-bit whole number)
-void x64g_load(i64 reg, i64 v) {
-    if reg == X64_RAX && v == x64g_rv && x64_pos == x64g_rv_pos && v > 0 && v < IR_MAXV && v != 28 && v != 30 {
+void x64g_load(i64 rg, i64 v) {
+    if rg == X64_RAX && v == x64g_rv && x64_pos == x64g_rv_pos && v > 0 && v < IR_MAXV && v != 28 && v != 30 {
         if x64g_vreg[v] == 0 { x64g_use[v] += x64g_weight; }
         return;
     }
-    if v == 0 { x64_mov_ri(4, reg, 0); return; }
-    if v == 28 { x64_mov_rr(8, reg, 15); return; }          // v28 (x27) is the block of the thread: it lives in r15 in every function
+    if v == 0 { x64_mov_ri(4, rg, 0); return; }
+    if v == 28 { x64_mov_rr(8, rg, 15); return; }          // v28 (x27) is the block of the thread: it lives in r15 in every function
     if v == 30 {                                             // the register v30 is the address of the frame of the lifted function
         x64_mem_b(X64_RSP, x64g_frame_off(0));
-        x64_lea(8, reg);
+        x64_lea(8, rg);
         return;
     }
     if v > 0 && v < IR_MAXV {
-        if x64g_vreg[v] != 0 { x64_mov_rr(8, reg, x64g_vreg[v] - 1); return; }
-        if x64g_xr[v] != 0 { x64_sse_rr(0x66, 0x7E, 1, x64g_xr[v] - 1, reg); return; }          // movq reg, xmm
+        if x64g_vreg[v] != 0 { x64_mov_rr(8, rg, x64g_vreg[v] - 1); return; }
+        if x64g_xr[v] != 0 { x64_sse_rr(0x66, 0x7E, 1, x64g_xr[v] - 1, rg); return; }          // movq reg, xmm
         x64g_use[v] += x64g_weight;
     }
     x64_mem_b(X64_RSP, x64g_slot(v));
-    x64_mov_rm(8, reg);
+    x64_mov_rm(8, rg);
 }
 
 // the virtual register v = reg
-void x64g_store(i64 reg, i64 v) {
-    x64g_store0(reg, v);
-    if reg == X64_RAX && v > 0 && v < IR_MAXV && v != 28 && v != 30 { x64g_rv = v; x64g_rv_pos = x64_pos; }
+void x64g_store(i64 rg, i64 v) {
+    x64g_store0(rg, v);
+    if rg == X64_RAX && v > 0 && v < IR_MAXV && v != 28 && v != 30 { x64g_rv = v; x64g_rv_pos = x64_pos; }
 }
 
-void x64g_store0(i64 reg, i64 v) {
-    if v == 28 { x64_mov_rr(8, 15, reg); return; }
+void x64g_store0(i64 rg, i64 v) {
+    if v == 28 { x64_mov_rr(8, 15, rg); return; }
     if v > 0 && v < IR_MAXV {
-        if x64g_vreg[v] != 0 { x64_mov_rr(8, x64g_vreg[v] - 1, reg); return; }
-        if x64g_xr[v] != 0 { x64_sse_rr(0x66, 0x6E, 1, x64g_xr[v] - 1, reg); return; }          // movq xmm, reg
+        if x64g_vreg[v] != 0 { x64_mov_rr(8, x64g_vreg[v] - 1, rg); return; }
+        if x64g_xr[v] != 0 { x64_sse_rr(0x66, 0x6E, 1, x64g_xr[v] - 1, rg); return; }          // movq xmm, reg
         x64g_use[v] += x64g_weight;
     }
     x64_mem_b(X64_RSP, x64g_slot(v));
-    x64_mov_mr(8, reg);
+    x64_mov_mr(8, rg);
 }
 
 // the doubles: xmm n = the double v (a register copy when v lives in an xmm register)
@@ -353,8 +353,8 @@ void x64g_fop(i64 pre, i64 op, i64 n, i64 v) {
 }
 
 // reg = the number n (the shortest form)
-void x64g_const(i64 reg, i64 n) {
-    x64_mov_ri(8, reg, n);
+void x64g_const(i64 rg, i64 n) {
+    x64_mov_ri(8, rg, n);
 }
 
 // the offset of the byte k of the frame of the lifted function (the register v30 + k): from rsp
@@ -464,9 +464,9 @@ void x64g_epilogue() {
 }
 
 // the instructions for the atomic operations (a memory operand is built first with x64_mem_b)
-void x64g_cmpxchg_m(i64 reg) { x64_b(0xF0); x64_rex_m(1, reg, false); x64_b(0x0F); x64_b(0xB1); x64_modrm_mem(reg); }       // lock cmpxchg [mem], reg
-void x64g_xadd_m(i64 reg) { x64_b(0xF0); x64_rex_m(1, reg, false); x64_b(0x0F); x64_b(0xC1); x64_modrm_mem(reg); }          // lock xadd [mem], reg
-void x64g_xchg_m(i64 reg) { x64_rex_m(1, reg, false); x64_b(0x87); x64_modrm_mem(reg); }                                      // xchg [mem], reg (locked by itself)
+void x64g_cmpxchg_m(i64 rg) { x64_b(0xF0); x64_rex_m(1, rg, false); x64_b(0x0F); x64_b(0xB1); x64_modrm_mem(rg); }       // lock cmpxchg [mem], reg
+void x64g_xadd_m(i64 rg) { x64_b(0xF0); x64_rex_m(1, rg, false); x64_b(0x0F); x64_b(0xC1); x64_modrm_mem(rg); }          // lock xadd [mem], reg
+void x64g_xchg_m(i64 rg) { x64_rex_m(1, rg, false); x64_b(0x87); x64_modrm_mem(rg); }                                      // xchg [mem], reg (locked by itself)
 void x64g_mfence() { x64_b(0x0F); x64_b(0xAE); x64_b(0xF0); }
 void x64g_lfence() { x64_b(0x0F); x64_b(0xAE); x64_b(0xE8); }
 void x64g_pause() { x64_b(0xF3); x64_b(0x90); }
@@ -551,7 +551,7 @@ void x64g_emit_fma_probe() {
 void x64g_fma_emit(i64 j) {
     i64 m = x64g_fm[j] - 1;
     i64 op = ir_op[j];
-    bool f32 = op == IR_FADD32 || op == IR_FSUB32;
+    bool is32 = op == IR_FADD32 || op == IR_FSUB32;
     bool issub = op == IR_FSUB || op == IR_FSUB32;
     i64 t = ir_d[m];
     bool tfirst = ir_a[j] == t;                                    // the product is the left operand
@@ -561,7 +561,7 @@ void x64g_fma_emit(i64 j) {
     if tfirst && issub { fo = 0xBB; }                               // vfmsub231: a * b - c
     if !tfirst && issub { fo = 0xBD; }                              // vfnmadd231: c - a * b
     i64 pre = 0xF2;
-    if f32 { pre = 0xF3; }
+    if is32 { pre = 0xF3; }
     // the CPU has FMA3: one rounding; if not: the multiply and the add as before
     x64g_const(X64_RAX, x64g_fma_flag());
     x64_b(0x80); x64_b(0x38); x64_b(0);                             // cmp byte [rax], 0
@@ -576,7 +576,7 @@ void x64g_fma_emit(i64 j) {
         n += 1;
     }
     x64_b(0xC4); x64_b(0xE2);
-    if f32 { x64_b(0x79); } else { x64_b(0xF9); }
+    if is32 { x64_b(0x79); } else { x64_b(0xF9); }
     x64_b(fo); x64_b(0xD1);                                         // xmm2 = the fused result
     x64_b(0xE9); i64 jmp_at = x64_pos; x64_pos += 4;                // jmp done
     x64_set32(je_at, x64_pos - (je_at + 4));
@@ -596,7 +596,7 @@ void x64g_fma_emit(i64 j) {
         x64_sse_rr(pre, ao, 0, 2, 0);                               // xmm2 = xmm2 op xmm0
     }
     x64_set32(jmp_at, x64_pos - (jmp_at + 4));
-    if f32 {
+    if is32 {
         x64_sse_rr(0x66, 0x7E, 0, 2, X64_RAX);                      // movd eax, xmm2
         x64g_store(X64_RAX, ir_d[j]);
     } else {
@@ -1000,6 +1000,12 @@ bool x64g_instr(i64 i, i64 b) {
         x64g_store(X64_RAX, d);
         return true;
     }
+    if (op == IR_ADD || op == IR_AND || op == IR_OR || op == IR_XOR || op == IR_MUL) && dreg >= 0 && ir_bi[i] == 0 && ir_b[i] == d && ir_a[i] != d {
+        // d = a op d with a commutative operation: the same as d = d op a, which needs no copy through rax
+        i64 swap_t = ir_a[i];
+        ir_a[i] = ir_b[i];
+        ir_b[i] = swap_t;
+    }
     if op == IR_ADD || op == IR_SUB || op == IR_AND || op == IR_OR || op == IR_XOR {
         i64 aop = 0;                                          // the number of the operation in the encoder: add 0, or 1, and 4, sub 5, xor 6, cmp 7
         if op == IR_OR { aop = 1; }
@@ -1029,6 +1035,20 @@ bool x64g_instr(i64 i, i64 b) {
         return true;
     }
     if op == IR_MUL {
+        if dreg >= 0 && !(ir_bi[i] == 0 && ir_b[i] == d && ir_a[i] != d) {
+            // the result in the register of its own: imul dreg, a, number (one instruction) or imul dreg, b after dreg = a
+            i64 asrc = X64_RAX;
+            if ir_a[i] > 0 && ir_a[i] < IR_MAXV && x64g_vreg[ir_a[i]] != 0 { asrc = x64g_vreg[ir_a[i]] - 1; } else { x64g_load(X64_RAX, ir_a[i]); }
+            if ir_bi[i] == 1 && x64_fits32(ir_b[i]) {
+                x64_imul_rri(8, dreg, asrc, ir_b[i]);
+                return true;
+            }
+            if asrc != dreg { x64_mov_rr(8, dreg, asrc); }
+            if ir_bi[i] == 1 { x64g_const(X64_RCX, ir_b[i]); x64_imul_rr(8, dreg, X64_RCX); }
+            else if ir_b[i] > 0 && ir_b[i] < IR_MAXV && x64g_vreg[ir_b[i]] != 0 { x64_imul_rr(8, dreg, x64g_vreg[ir_b[i]] - 1); }
+            else { x64g_load(X64_RCX, ir_b[i]); x64_imul_rr(8, dreg, X64_RCX); }
+            return true;
+        }
         x64g_load(X64_RAX, ir_a[i]);
         if ir_bi[i] == 1 { x64g_const(X64_RCX, ir_b[i]); } else { x64g_load(X64_RCX, ir_b[i]); }
         x64_imul_rr(8, X64_RAX, X64_RCX);
@@ -1180,13 +1200,13 @@ bool x64g_instr(i64 i, i64 b) {
         i64 n = ir_ac[i];
         i64 q = 0;
         while q < n && q < 6 {
-            i64 reg = X64_RDI;
-            if q == 1 { reg = X64_RSI; }
-            if q == 2 { reg = X64_RDX; }
-            if q == 3 { reg = 10; }
-            if q == 4 { reg = 8; }
-            if q == 5 { reg = 9; }
-            x64g_load(reg, ir_args[ir_as[i] + q]);
+            i64 rg = X64_RDI;
+            if q == 1 { rg = X64_RSI; }
+            if q == 2 { rg = X64_RDX; }
+            if q == 3 { rg = 10; }
+            if q == 4 { rg = 8; }
+            if q == 5 { rg = 9; }
+            x64g_load(rg, ir_args[ir_as[i] + q]);
             q += 1;
         }
         i64 cn = x64g_const_of(ir_a[i], i, ir_bs[b]);
@@ -1739,7 +1759,7 @@ void x64g_emit_exc() {
     x64_mem(15, X64_RCX, 1, 0); x64_lea(8, 12);                     // r12 = the block
     x64_mem_b(12, 40); x64_mov_rm(8, 13);                           // r13 = the head of the chain when the try began
     x64_alu_ri(5, 8, X64_RSP, 40);
-    i64 loop = x64_pos;
+    i64 lp = x64_pos;
     x64_mem_b(15, 784); x64_mov_rm(8, 8);                           // r8 = the head now
     x64_alu_rr(7, 8, 8, 13);
     i64 jdone1 = x64_jcc8(X64_E);
@@ -1758,7 +1778,7 @@ void x64g_emit_exc() {
     x64_mem_b(X64_RSP, 0); x64_mov_mr(8, X64_RAX);
     x64_call_r(9);
     i64 jl = x64_jmp8();
-    x64_code[jl] = loop - (jl + 1);
+    x64_code[jl] = lp - (jl + 1);
     x64g_here8(jdone1);
     x64g_here8(jdone2);
     x64_mem_b(12, 16); x64_mov_rm(8, X64_RSP);                      // the sp of the try
@@ -1886,7 +1906,7 @@ void x64g_emit_cpufreq() {
 
 // __win_write / __win_read: write(fd, buf, n) and read(fd, buf, n) of the Linux table on Windows (rdi = fd, rsi = buf, rdx = n; rax = the bytes, or -1):
 // GetStdHandle(-10 - fd) then WriteFile / ReadFile (syscall 65536 + 1 / 2 / 3: the kernel32 calls of __win_sys), the count of bytes in [rsp]
-void x64g_emit_win_io(char^ name, i64 fn) {
+void x64g_emit_win_io(char^ name, i64 fun) {
     x64g_xfunc(name);
     x64_alu_ri(5, 8, X64_RSP, 40);
     x64_mem_b(X64_RSP, 8); x64_mov_mr(8, X64_RSI);                       // [rsp+8] = buf
@@ -1902,7 +1922,7 @@ void x64g_emit_win_io(char^ name, i64 fn) {
     x64_mov_ri(4, X64_RAX, 0); x64_mem_b(X64_RSP, 0); x64_mov_mr(8, X64_RAX);   // the count = 0
     x64_mem_b(X64_RSP, 0); x64_lea(8, 10);                               // r10 = &count
     x64_mov_ri(4, 8, 0);                                                 // r8 = 0 (no overlapped)
-    x64_mov_ri(4, X64_RAX, fn); x64_syscall();                           // WriteFile (2) or ReadFile (3)
+    x64_mov_ri(4, X64_RAX, fun); x64_syscall();                           // WriteFile (2) or ReadFile (3)
     x64_test_rr(4, X64_RAX, X64_RAX);
     i64 jok = x64_jcc8(X64_NE);
     x64_b(0x48); x64_b(0xC7); x64_b(0xC0); x64_d(0 - 1);                 // mov rax, -1
@@ -2173,7 +2193,7 @@ void x64g_write_pe(char^ path, i64 entry, char^ data, i64 maxoff) {
         if !full { break; }
         gap *= 2;
     }
-    i64 raw = 8192 + tr;                               // the headers take 1024 bytes
+    i64 rw = 8192 + tr;                               // the headers take 1024 bytes
     i64 rawsum = 0;
     i64 k = 0;
     while k < nd {
@@ -2183,9 +2203,9 @@ void x64g_write_pe(char^ path, i64 entry, char^ data, i64 maxoff) {
         i64 rs = pe_up(de[k] - ds[k], 512);
         h[s] = '.'; h[s + 1] = 'd'; h[s + 2] = (char)('a' + k / 26); h[s + 3] = (char)('a' + k % 26);
         pe_w(@h, s + 8, next - ds[k], 4); pe_w(@h, s + 12, dva + ds[k], 4); pe_w(@h, s + 16, rs, 4);
-        if rs > 0 { pe_w(@h, s + 20, raw, 4); }
+        if rs > 0 { pe_w(@h, s + 20, rw, 4); }
         pe_w(@h, s + 36, 3221225536, 4);
-        raw += rs;
+        rw += rs;
         rawsum += rs;
         k += 1;
     }
@@ -2360,9 +2380,9 @@ void x64g_emit_winfault() {
     pe_hex("B9 8B 00 00 00 FF 14 25"); x64_d(pe_iat(0));             // ExitProcess(139)
     x64_ud2();
     x64_set32(l1, x64_pos - (l1 + 4));
-    for i in 0..str_len(m1) { x64_b(m1[i]); }
+    for i = 0 < str_len(m1); i++ { x64_b(m1[i]); }
     x64_set32(l2, x64_pos - (l2 + 4));
-    for i in 0..str_len(m2) { x64_b(m2[i]); }
+    for i = 0 < str_len(m2); i++ { x64_b(m2[i]); }
     x64_set32(over + 1, x64_pos - (over + 5));
     pe_hex("53 48 89 E3 48 83 E4 F0 48 83 EC 30");                   // push rbx; mov rbx, rsp; and rsp, -16; sub rsp, 48
     pe_hex("C7 44 24 20 00 00 01 00 48 8D 4C 24 20 FF 14 25"); x64_d(pe_iat(42));        // SetThreadStackGuarantee(&65536)
@@ -2385,23 +2405,23 @@ void x64_finish(char^ path) {
     if opt_debug == 1 {                                      // a -d build: the table (address, name) of the functions in the order of the code, ended by two zeros
         i64 nmo[X64G_MAXF];
         while (x64_pos & 7) != 0 { x64_b(0); }
-        i64 fn = 0;
-        while fn < x64g_nf {
-            nmo[fn] = x64_pos;
+        i64 fun = 0;
+        while fun < x64g_nf {
+            nmo[fun] = x64_pos;
             i64 ci = 0;
-            while x64g_fname[fn * 64 + ci] != 0 && ci < 62 { x64_b(x64g_fname[fn * 64 + ci]); ci += 1; }
+            while x64g_fname[fun * 64 + ci] != 0 && ci < 62 { x64_b(x64g_fname[fun * 64 + ci]); ci += 1; }
             x64_b(0);
-            fn += 1;
+            fun += 1;
         }
         while (x64_pos & 7) != 0 { x64_b(0); }
         zero_off = x64_pos;
-        fn = 0;
-        while fn < x64g_nf {
-            if x64g_fok[fn] == 1 {
-                x64g_ftpos[x64g_ftn] = x64_pos; x64g_ftval[x64g_ftn] = x64g_foff[fn]; x64g_ftn += 1; x64_q(0);
-                x64g_ftpos[x64g_ftn] = x64_pos; x64g_ftval[x64g_ftn] = nmo[fn]; x64g_ftn += 1; x64_q(0);
+        fun = 0;
+        while fun < x64g_nf {
+            if x64g_fok[fun] == 1 {
+                x64g_ftpos[x64g_ftn] = x64_pos; x64g_ftval[x64g_ftn] = x64g_foff[fun]; x64g_ftn += 1; x64_q(0);
+                x64g_ftpos[x64g_ftn] = x64_pos; x64g_ftval[x64g_ftn] = nmo[fun]; x64g_ftn += 1; x64_q(0);
             }
-            fn += 1;
+            fun += 1;
         }
         x64_q(0);
         x64_q(0);
