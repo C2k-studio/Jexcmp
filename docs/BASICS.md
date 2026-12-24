@@ -244,7 +244,7 @@ broken.jex:6:10: error: a bool is required here
 
 ## 5. Loops
 
-A `while` loop repeats while its condition is `true`. `for i in a..b` counts `i` from `a` up to
+A `while` loop repeats while its condition is `true`. `for i = a < b; i++` counts `i` from `a` up to
 `b - 1`. Inside a loop, `break` leaves it early and `continue` skips to the next round. A loop can
 be inside another loop.
 
@@ -402,7 +402,7 @@ broken.jex:9:22: error: argument 1 of 'twice': a text was given, but the paramet
 An array is many values of one type in one variable. `int scores[5];` makes room for five
 numbers, counted from 0: `scores[0]` is the first one. `scores.len` is the length. A
 dynamic array `int[] list = arr(4);` starts empty and grows with `push`: `list.push(v)` adds at the end.
-Loop over an array with `for i in 0..scores.len`.
+Loop over an array with `for i = 0 < scores.len; i++`.
 
 ```jex
 fnv main() {

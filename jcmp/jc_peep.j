@@ -778,6 +778,190 @@ void peep_run() {
     out_len = peep_len;
 }
 
+
+// ---------------------------------------------------------------------------------------------- stores to the frame that nothing reads (after the text stage)
+// The passes over the IR cannot see these: the loads of a slot are forwarded to registers by the peephole and the register pass, which leaves `str d4, [x29, #144]` behind (vec3: 8 of
+// 62 instructions of a loop turn, docs/speed-analysis-vec3-2026-12-24.md). In a function whose frame is only touched by `str` / `ldr` of the form `[x29, #K]` (no other use of x29 or of
+// sp but the prologue and the epilogue: so no address of the frame is taken, no call takes arguments from the stack, no pair instruction), a `str x / d` of a whole aligned word
+// of the frame that no `ldr` reads (any width that touches the word) does nothing: the line is dropped.
+// A piece of the text runs from the label of a function with a frame ("name:" + "sub sp, sp, #") to the next one: a piece longer than one function only keeps more
+// stores, a shorter one would lose stores that are read after its end, so a piece never ends at another label. Only a piece with the standard frame (str x29 / str x30 /
+// add x29, sp, #0) drops stores; and when any code outside such a function names [x29 (its x29 would be the frame of its caller), nothing is dropped anywhere.
+i64 dst_removed;
+
+bool dst_word(char^ b, i64 p, i64 e, char^ s) {         // does the line at p (up to e) start with the text s?
+    i64 i = 0;
+    while s[i] != 0 { if p + i >= e || b[p + i] != s[i] { return false; } i += 1; }
+    return true;
+}
+bool dst_has(char^ b, i64 p, i64 e, char^ s) {          // does the text s occur in the line?
+    i64 n = 0;
+    while s[n] != 0 { n += 1; }
+    i64 q = p;
+    while q + n <= e {
+        i64 i = 0;
+        while i < n && b[q + i] == s[i] { i += 1; }
+        if i == n { return true; }
+        q += 1;
+    }
+    return false;
+}
+// the offset K of "[x29, #K]" in the line, -1 when the line has not exactly this form (then also -2 when it has "x29" in another way)
+i64 dst_off(char^ b, i64 p, i64 e) {
+    i64 q = p;
+    while q + 7 < e && !(b[q] == '[' && b[q + 1] == 'x' && b[q + 2] == '2' && b[q + 3] == '9' && b[q + 4] == ',' && b[q + 5] == ' ' && b[q + 6] == '#') { q += 1; }
+    if q + 7 >= e { return 0 - 1; }
+    q += 7;
+    i64 k = 0;
+    i64 nd = 0;
+    while q < e && b[q] >= '0' && b[q] <= '9' { k = k * 10 + (b[q] - '0'); q += 1; nd += 1; }
+    if nd == 0 || q >= e || b[q] != ']' || q + 1 != e { return 0 - 2; }       // `]!`, `], #n` or text after it: not a plain access
+    return k;
+}
+// the width in bytes of the register of a str / ldr line ("str d4, ..."): x d 8, w s 4, h 2, b 1, q 16; 0 when it is not known
+i64 dst_width(char^ b, i64 p) {
+    i64 c = b[p + 4];
+    if c == 'x' || c == 'd' { return 8; }
+    if c == 'w' || c == 's' { return 4; }
+    if c == 'q' { return 16; }
+    if c == 'h' { return 2; }
+    if c == 'b' { return 1; }
+    return 0;
+}
+
+// the line at p (up to e) is the label of a function with a frame: "name:" (not L<digits>, not ; or .) and the next line "sub sp, sp, #"
+bool dst_fn_start(i64 p, i64 e) {
+    if e <= p || out_buf[e - 1] != ':' { return false; }
+    if out_buf[p] == ';' || out_buf[p] == '.' || out_buf[p] == '/' { return false; }
+    if out_buf[p] == 'L' && p + 1 < e && out_buf[p + 1] >= '0' && out_buf[p + 1] <= '9' { return false; }
+    i64 n = e + 1;
+    if n >= out_len { return false; }
+    i64 ne = n;
+    while ne < out_len && out_buf[ne] != 10 { ne += 1; }
+    return dst_word(out_buf, n, ne, "sub sp, sp, #");
+}
+// the function that starts at the label line p has the standard frame: sub sp / str x29, [sp, #0] / str x30, [sp, #8] / add x29, sp, #0 (so x29 is its own frame)
+bool dst_proper(i64 p) {
+    i64 q = p;
+    i64 k = 0;
+    while k < 5 {
+        if q >= out_len { return false; }
+        i64 e = q;
+        while e < out_len && out_buf[e] != 10 { e += 1; }
+        if k == 2 && !(e - q == 17 && dst_word(out_buf, q, e, "str x29, [sp, #0]")) { return false; }
+        if k == 3 && !(e - q == 17 && dst_word(out_buf, q, e, "str x30, [sp, #8]")) { return false; }
+        if k == 4 && !(e - q == 15 && dst_word(out_buf, q, e, "add x29, sp, #0")) { return false; }
+        q = e + 1;
+        k += 1;
+    }
+    return true;
+}
+
+// a frame cell that code outside a function with the standard frame reads through x29 (a naked function, an asm block between functions, a function that does
+// not set x29: their x29 is the caller's) cannot be judged from one function: true when out_buf has such code (then nothing is dropped in the whole program)
+bool dst_foreign() {
+    i64 i = 0;
+    bool inproper = false;
+    while i < out_len {
+        i64 le = i;
+        while le < out_len && out_buf[le] != 10 { le += 1; }
+        bool label = le > i && out_buf[le - 1] == ':';
+        bool local = label && out_buf[i] == 'L' && out_buf[i + 1] >= '0' && out_buf[i + 1] <= '9';
+        bool semi = le > i && (out_buf[i] == ';' || out_buf[i] == '/' || out_buf[i] == '.');
+        if label && !local && !semi { inproper = dst_fn_start(i, le) && dst_proper(i); }
+        else if !label && !semi && !inproper && dst_has(out_buf, i, le, "[x29") { return true; }
+        i = le + 1;
+    }
+    return false;
+}
+
+void dst_run() {
+    dst_removed = 0;
+    if dst_foreign() { return; }
+    i64 i = 0;
+    peep_len = 0;
+    while i < out_len {
+        // a piece: from the label of a function with a frame to the next one (whatever lies between, leaf functions too, belongs to the piece: a piece that is
+        // too long only keeps more stores; one that is too short would lose a store that is read after its end)
+        i64 fs = i;
+        i64 fe = i;
+        bool first = true;
+        while fe < out_len {
+            i64 le = fe;
+            while le < out_len && out_buf[le] != 10 { le += 1; }
+            if dst_fn_start(fe, le) {
+                if !first { break; }
+            }
+            first = false;
+            fe = le + 1;
+        }
+        if fe > out_len { fe = out_len; }
+        // analysis
+        i64 fl = fs;
+        while fl < fe && out_buf[fl] != 10 { fl += 1; }
+        bool ok = dst_fn_start(fs, fl) && dst_proper(fs);         // only a function with its own frame in x29
+        i64 q = fs;
+        i64 hi = 0;
+        i64 nstr = 0;
+        while q < fe && ok {
+            i64 le = q;
+            while le < fe && out_buf[le] != 10 { le += 1; }
+            bool label = le > q && out_buf[le - 1] == ':';
+            bool semi = out_buf[q] == ';' || out_buf[q] == '/' || out_buf[q] == '.';
+            if !label && !semi && le > q {
+                bool isstr = dst_word(out_buf, q, le, "str ");
+                bool isldr = dst_word(out_buf, q, le, "ldr ");
+                bool x29 = dst_has(out_buf, q, le, "x29");
+                bool spu = dst_has(out_buf, q, le, "[sp") || dst_has(out_buf, q, le, ", sp") || dst_has(out_buf, q, le, " sp,");
+                if x29 || spu {
+                    if dst_word(out_buf, q, le, "add x29, sp, #0") && le - q == 15 { }
+                    else if le - q == 17 && dst_word(out_buf, q, le, "str x29, [sp, #0]") { }
+                    else if le - q == 17 && dst_word(out_buf, q, le, "ldr x29, [sp, #0]") { }
+                    else if le - q == 17 && (dst_word(out_buf, q, le, "str x30, [sp, #8]") || dst_word(out_buf, q, le, "ldr x30, [sp, #8]")) { }
+                    else if (dst_word(out_buf, q, le, "sub sp, sp, #") || dst_word(out_buf, q, le, "add sp, sp, #")) && !x29 { }
+                    else if (isstr || isldr) && x29 && !spu {
+                        i64 k = dst_off(out_buf, q, le);
+                        i64 w = dst_width(out_buf, q);
+                        if k < 0 || w == 0 || k + w > 131072 { ok = false; }
+                        else {
+                            i64 wi = k / 8;
+                            while wi <= (k + w - 1) / 8 {
+                                if wi >= hi { while hi <= wi { dst_rd[hi] = 0; hi += 1; } }      // the marks are cleared only as far as this piece reaches
+                                if isldr { dst_rd[wi] = 1; }
+                                wi += 1;
+                            }
+                            if isstr { nstr += 1; }
+                        }
+                    } else { ok = false; }
+                }
+            }
+            q = le + 1;
+        }
+        // the copy, without the stores that no load reads
+        q = fs;
+        while q < fe {
+            i64 le = q;
+            while le < fe && out_buf[le] != 10 { le += 1; }
+            bool drop = false;
+            if ok && nstr > 0 && dst_word(out_buf, q, le, "str ") && dst_has(out_buf, q, le, "[x29, #") {
+                i64 w2 = dst_width(out_buf, q);
+                i64 k2 = dst_off(out_buf, q, le);
+                if w2 == 8 && k2 >= 0 && (k2 % 8) == 0 && k2 / 8 < hi && dst_rd[k2 / 8] == 0 && !dst_word(out_buf, q, le, "str x29") && !dst_word(out_buf, q, le, "str x30") { drop = true; }
+            }
+            if drop { dst_removed += 1; }
+            else {
+                i64 c = q;
+                while c <= le && c < out_len { peep_buf[peep_len] = out_buf[c]; peep_len += 1; c += 1; }
+            }
+            q = le + 1;
+        }
+        i = fe;
+    }
+    i64 t = 0;
+    while t < peep_len { out_buf[t] = peep_buf[t]; t += 1; }
+    out_len = peep_len;
+}
+
 // ---------------------------------------------------------------------------------------------- loop rotation
 // A loop that the code generator wrote as   Lh: cmp A, B / b.cc Lx / body / b Lh / Lx:   runs a jump more in every turn than
 //   b Lh / Lb: body / Lh: cmp A, B / b.!cc Lb / Lx:     (the same flow: the test is at the bottom, one jump less per turn).

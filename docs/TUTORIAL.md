@@ -72,7 +72,7 @@ For the complete list of features see [LANGUAGE.md](LANGUAGE.md); for the comman
 57. Building a project with makej
 58. Several cores, and the build file as a program
 59. Shared libraries: export and -l
-60. Scripts with jsh, and writing on the phone
+60. Scripts with cmsh, and writing on the phone
 61. The libraries of the phone: `-dyn` and `<native>`
 62. OpenGL ES: the first picture, drawn by the chip
 63. A triangle and a shader
@@ -2213,23 +2213,23 @@ $ python3 -c "import ctypes; L = ctypes.CDLL('./libmy.so'); print(L.add(2, 3), L
 
 An `export` function follows the calling rules of the platform: integers in `x0 ..`, a `double` in `d0 ..`. Parameters and results may be `int`, `bool`, `char` and `double` (up to 8 parameters); String, arrays and structs do not cross the border yet. The library keeps its own variables (`counter` starts at 10 when the library is loaded) and its own heap. Not yet: `jout` inside a library.
 
-## Lesson 60. Scripts with jsh, and writing on the phone
+## Lesson 60. Scripts with cmsh, and writing on the phone
 
 The commands of the shell are programs too. Here the lesson program stands for the program you will write on the phone; below it, a script.
 
 ```jex
 fnv main() {
-    jout << "write it with coderin, build it with jexcmp, run it\n";
+    jout << "write it with fcode, build it with jexcmp, run it\n";
 }
 ```
 
 Output:
 
 ```
-write it with coderin, build it with jexcmp, run it
+write it with fcode, build it with jexcmp, run it
 ```
 
-`jsh`, the shell of Jaric, runs scripts. A script is a text file; `jsh script.sh a b` runs it (`$1` is `a`, `$2` is `b`). These are the pieces:
+`cmsh`, the shell of Jaric, runs scripts. A script is a text file; `cmsh script.sh a b` runs it (`$1` is `a`, `$2` is `b`). These are the pieces:
 
 ```jex-no
 name=world
@@ -2243,7 +2243,7 @@ hello() { echo hi $1; }                 # a function
 hello jao
 ```
 
-To write and build on the phone: `coderin hello.jex` (Ctrl-S saves, Ctrl-Q quits), then `jexcmp hello.jex -o hello && ./hello`. In `makej` a build is a file too.
+To write and build on the phone: `fcode hello.jex` (Ctrl-S saves, Ctrl-Q quits), then `jexcmp hello.jex -o hello && ./hello`. In `makej` a build is a file too.
 
 ## Lesson 61. The libraries of the phone: `-dyn` and `<native>`
 
@@ -2759,7 +2759,7 @@ fn main() {
 `jc` brings things to the phone. Four kinds, one command each:
 
 ```text
-cnf install NAME          a tool of cnf-pkg (jsh, xtorch, mulap, imgj ...), or a package (git, python, clang ...)
+cnf install NAME          a tool of cnf-pkg (cmsh, xtorch, mulap, imgj ...), or a package (git, python, clang ...)
 cnf tools                 the list of tools         cnf update        every tool and package that has a newer version
 jex list              the libraries of Jex      jex install web telegram    a library for #import <name>
 cnf pkg search git        look in the packages      cnf pkg list | remove NAME
@@ -4032,7 +4032,7 @@ total 135
 
 Build it with `-d` as well: `jexcmp bounds.jex -d -o bounds`. The output is the same, because this program never goes out of range.
 
-**Try:** change the loop to `for i in 0..11` with `-d` and read the error message.
+**Try:** change the loop to `for i = 0 < 11; i++` with `-d` and read the error message.
 
 ## Lesson 104. The switches -novec, -nofma, -nopeep, -noir
 
@@ -7614,6 +7614,344 @@ Output:
 ```
 
 **Try:** rename the counter of the loop to `loop` and compile with `-Wreserved-name`.
+
+## Lesson 176. One program, many machines: `-target`
+
+The same source makes a program for other machines. The option `-target` names the machine; the default is the machine of the compiler.
+
+```jex
+#import <stdlib>
+
+fnv main() {
+    int sum = 0;
+    for i = 1 < 101; i++ { sum += i; }
+    jout << sum << "\n";
+}
+```
+
+```
+jexcmp -target x64 sum.jex -o sum_x64      # x86-64 Linux  (win64: a Windows program, .exe)
+jexcmp -target arm32 sum.jex -o sum_arm32  # ARM 32 bit
+jexcmp -target rv64 sum.jex -o sum_rv64    # RISC-V 64 bit
+```
+
+Output of each (run on its own machine, in an emulator such as `qemu-riscv64`, or in the simulator `simu-rv64`):
+
+```
+5050
+```
+
+A program that is correct on one target prints the same on all of them: that is how the compiler is tested (`tools/rv_check.sh`, `tools/x64_check.sh`). The state of each target (what is tested, what is not) is in `docs/TARGET_SUPPORT.md`.
+
+**Try:** build it for two targets and compare the sizes of the files (`ls -l`).
+
+## Lesson 177. Tests: a program that checks another
+
+A test is a program that calls your code and says `PASS` or what went wrong. The exit code is the number of failures, so a script can stop at the first bad one.
+
+```jex
+#import <stdlib>
+
+i64 fib(i64 n) { if n < 2 { return n; } return fib(n - 1) + fib(n - 2); }
+
+i64 bad = 0;
+void check(String name, i64 got, i64 want) {
+    if got != want { jout << "FAIL " << name << ": got " << got << ", want " << want << "\n"; bad += 1; }
+}
+
+i64 main() {
+    check("fib 0", fib(0), 0);
+    check("fib 1", fib(1), 1);
+    check("fib 10", fib(10), 55);
+    if bad == 0 { jout << "PASS\n"; }
+    return bad;
+}
+```
+
+Output:
+
+```
+PASS
+```
+
+Rules that keep tests useful: one `check` per fact; the name says what is checked; the wanted number is worked out by hand, never copied from the program's own output; a bug that is fixed gets a test first.
+
+**Try:** change `55` to `56` and read the message; change it back.
+
+## Lesson 178. A whole project
+
+A project is small parts that you build in order and check at each step: data first (`struct`), then one function for each job, then `main` that only joins them. This one counts the words of some lines and finds the longest.
+
+```jex
+#import <stdlib>
+
+// a small project in one file: count the words of the lines of the standard input, and say the longest
+struct Stats {
+    i64 lines;
+    i64 words;
+    String longest;
+}
+
+i64 count_words(String line) {
+    i64 n = 0;
+    bool in_word = false;
+    for i = 0 < line.len; i++ {
+        bool sp = line[i] == ' ';
+        if !sp && !in_word { n += 1; }
+        in_word = !sp;
+    }
+    return n;
+}
+
+Stats scan(String[] lines) {
+    Stats s;
+    s.lines = 0; s.words = 0; s.longest = "";
+    for i = 0 < lines.len; i++ {
+        s.lines += 1;
+        s.words += count_words(lines[i]);
+        if lines[i].len > s.longest.len { s.longest = lines[i] + ""; }
+    }
+    return s;
+}
+
+fnv main() {
+    String[] lines = arr(3);
+    lines.push("the quick brown fox");
+    lines.push("jumps");
+    lines.push("over the lazy dog today");
+    Stats s = scan(lines);
+    jout << s.lines << " lines, " << s.words << " words, longest: " << s.longest << "\n";
+}
+```
+
+Output:
+
+```
+3 lines, 10 words, longest: over the lazy dog today
+```
+
+How it was built: (1) `Stats` holds the answer; (2) `count_words` was written and checked alone with three lines; (3) `scan` joins it over the lines; (4) `main` only feeds data and prints. `lines[i] + ""` makes a copy, so `longest` owns its text.
+
+**Try:** add a test program like lesson 177 for `count_words` (an empty line gives 0; two spaces between words still count two words).
+
+## Lesson 179. Project: a ledger
+
+A bigger project, in the order that keeps it checkable: (1) the data, `Entry` (a name and a total); (2) one function for each small job: `find` (where is the name), `parse` (a text to a number, and "was it a number?"), `add_line` (one line into the list, and the reason when it cannot); (3) `main` only feeds lines, prints and checks. Bad lines are told and skipped, they never stop the program.
+
+```jex
+#import <stdlib>
+
+// project: a ledger. Each line is "name amount" (an amount may be negative); the program totals each name and the grand total.
+struct Entry {
+    String name;
+    i64 total;
+}
+
+// the position of the name in the list, or -1
+i64 find(Entry[] list, String name) {
+    for i = 0 < list.len; i++ {
+        if list[i].name == name { return i; }
+    }
+    return 0 - 1;
+}
+
+// "12" or "-5" -> the number; ok is false when the text is not a whole number
+bool parse(String t, i64^ out) {
+    if t.len == 0 { return false; }
+    i64 k = 0;
+    bool neg = false;
+    if t[0] == '-' { neg = true; k = 1; }
+    if k >= t.len { return false; }
+    i64 v = 0;
+    for i = k < t.len; i++ {
+        if t[i] < '0' || t[i] > '9' { return false; }
+        v = v * 10 + (t[i] - '0');
+    }
+    if neg { v = 0 - v; }
+    out^ = v;
+    return true;
+}
+
+// adds one line to the list; the text of the error, or "" when it was fine
+String add_line(Entry[] list, String line) {
+    i64 sp = 0 - 1;
+    for i = 0 < line.len; i++ { if line[i] == ' ' { sp = i; } }
+    if sp <= 0 { return "no amount in: " + line; }
+    String name = line.slice(0, sp) + "";
+    i64 amount = 0;
+    if !parse(line.slice(sp + 1, line.len) + "", @amount) { return "not a number in: " + line; }
+    i64 at = find(list, name);
+    if at < 0 {
+        Entry e;
+        e.name = name;
+        e.total = amount;
+        list.push(e);
+    } else {
+        list[at].total += amount;
+    }
+    return "";
+}
+
+i64 bad = 0;
+void check(String what, i64 got, i64 want) {
+    if got != want { jout << "FAIL " << what << ": got " << got << ", want " << want << "\n"; bad += 1; }
+}
+
+fnv main() {
+    Entry[] list = arr(4);
+    String[] lines = arr(6);
+    lines.push("rent -500");
+    lines.push("pay 1200");
+    lines.push("food -80");
+    lines.push("food -45");
+    lines.push("bonus x1");
+    lines.push("gift");
+    i64 errors = 0;
+    for i = 0 < lines.len; i++ {
+        String why = add_line(list, lines[i] + "");
+        if why.len > 0 { jout << "skipped: " << why << "\n"; errors += 1; }
+    }
+    i64 sum = 0;
+    for i = 0 < list.len; i++ { jout << list[i].name << " " << list[i].total << "\n"; sum += list[i].total; }
+    jout << "total " << sum << "\n";
+    check("entries", list.len, 3);
+    check("food", list[find(list, "food")].total, 0 - 125);
+    check("errors", errors, 2);
+    check("total", sum, 575);
+    if bad == 0 { jout << "PASS\n"; }
+}
+```
+
+Output:
+
+```
+skipped: not a number in: bonus x1
+skipped: no amount in: gift
+rent -500
+pay 1200
+food -125
+total 575
+PASS
+```
+
+What to notice: `parse` gives the number through `out^` and returns `false` for a bad text, so the caller decides what a bad line means; the list holds copies of the names (`slice(...) + ""`); the four `check` lines at the end are the test of the whole project, with the numbers worked out by hand (-500 + 1200 - 80 - 45 = 575).
+
+**Try:** (1) add a line `"rent -20"` and see the rent change to -520; (2) make `add_line` refuse an empty name; (3) read the lines from standard input instead of the fixed list; (4) split the file in two: the functions in `ledger.j` and `main` with the checks in `ledger_test.jex`, and `#import "ledger"` in the test.
+
+## Lesson 180. Addresses: the library `url`
+
+A web address has parts: the scheme (`https`), the host, the port, the path, the query and the fragment. The library `url` (from Jexcmp-libs: the compiler downloads it the first time you `#import <url>`) takes an address apart, reads the values of the query, escapes the characters that an address cannot hold, and joins a link found on a page to the address of that page.
+
+```jex
+#import <stdlib>
+#import <url>
+using Url;
+
+fnv main() {
+    Url u = Url::parse("https://example.com:8080/a/b?x=1&y=two#top");
+    jout << u.scheme << " " << u.host << " " << u.port << " " << u.path << "\n";
+    jout << u.query << " " << u.fragment << "\n";
+    jout << u.param("y") << "\n";
+    jout << Url::encode("a b&c") << " " << Url::decode("a%20b") << "\n";
+    jout << Url::join("http://a/b/c/d;p?q", "../g") << "\n";
+}
+```
+
+Output:
+
+```
+https example.com 8080 /a/b
+x=1&y=two top
+two
+a%20b%26c a b
+http://a/b/g
+```
+
+`u.port` is -1 when the address does not write a port; `u.ok` is false for a bad port. `Url::join` follows RFC 3986 (the examples of section 5.4 are tests of the library).
+
+**Try:** parse `"http://localhost/x"` and print `u.port`.
+
+## Lesson 181. A page of HTML: the library `html`
+
+`html` reads a subset of HTML into a tree stored in arrays: node 0 is the document; `d.kind[n]` is 0 document, 1 element, 2 text, 3 comment; `d.tag[n]` is the tag in lower case; `Html::text(@d, n)` is the text under a node; `Html::attr` reads an attribute. A page that is wrong (a missing `</p>`, an attribute without quotes) still gives a tree.
+
+```jex
+#import <stdlib>
+#import <html>
+using Html;
+
+fnv main() {
+    Html d = Html::parse("<p class=a>hi <b>you</b> and <i>me</i></p><p>two</p>");
+    i64 count = 0;
+    for n = 0 < d.kind.len; n++ {
+        if d.kind[n] == 1 {
+            count += 1;
+            jout << d.tag[n];
+            if Html::has_attr(@d, n, "class") { jout << " class=" << Html::attr(@d, n, "class"); }
+            jout << ": " << Html::text(@d, n) << "\n";
+        }
+    }
+    jout << count << " elements\n";
+}
+```
+
+Output:
+
+```
+p class=a: hi you and me
+b: you
+i: me
+p: two
+4 elements
+```
+
+Elements nested deeper than 256 levels are put side by side (`d.too_deep` says it), so a hostile page cannot make the reader run out of stack.
+
+**Try:** add `<a href="/x">link</a>` to the page and print the `href` of the `a` with `Html::attr(@d, n, "href")`; then give it to `Url::join` from lesson 180.
+
+## Lesson 182. The web in one program: a server and a client that test each other
+
+`httpserver` answers requests (HTTP/1.1, one at a time, no keep-alive, no TLS); `web` asks them (any method, headers, a body; redirects are followed; `https` works too). One program can be both: the server waits in a task (`spawn`, lesson 173) and the main part asks. This is a test of the web client that needs no internet.
+
+```jex
+#import <stdlib>
+#import <httpserver>
+#import <web>
+using Httpserver;
+using Web;
+
+// one request: the server answers it with the path it got
+i64 serve_one(HttpListener^ s) {
+    Result<HttpRequest, Error> q = s^.next(10);
+    if q.is_err() { return 1; }
+    HttpRequest r = q.take();
+    s^.reply(200, "text/plain", "you asked for " + r.path);
+    return 0;
+}
+
+fnv main() {
+    Result<HttpListener, Error> lr = Httpserver::listen(0);       // port 0: the system picks a free port
+    if lr.is_err() { jout << "cannot listen\n"; return; }
+    HttpListener s = lr.take();
+    Task<i64> t = spawn serve_one(@s);
+    Result<HttpResponse, Error> rr = Web::get("http://127.0.0.1:" + stg(s.port()) + "/hello", "");
+    if rr.is_err() { jout << "the request failed\n"; return; }
+    HttpResponse resp = rr.take();
+    jout << resp.status << " " << resp.body << "\n";
+    jout << await t << "\n";
+}
+```
+
+Output:
+
+```
+200 you asked for /hello
+0
+```
+
+`Httpserver::listen(0)` asks the system for any free port, `s.port()` tells which, so two runs never collide. A status of 400 or more is not an error of `Web::get`: `resp.status` says it and `resp.body` holds the text of the page; only a connection that fails is an `Error`.
+
+**Try:** make `serve_one` answer `404` when `r.path` is not `/hello`, and ask for `/other`.
 
 ## Where next
 

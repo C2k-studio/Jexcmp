@@ -113,6 +113,7 @@ i64 x64g_saved_reg(i64 k) {
 i64 x64g_dbg_max = 1000;           // -x64max N: only the first N vregs of a function get a register (to find the one that goes wrong)
 i64 x64g_dbg_n;
 i64 x64g_dbg_map;                  // -x64map: say the registers
+i64 x64g_off;                      // -x64off N: the steps of the bits of N are off (1: dead instructions, 2: copies coalesced, 4: operands in their registers, 8: numbers and v29 as immediates)
 
 void x64g_touch(i64 v, i64 i, bool isdef) {
     if v <= 0 || v >= IR_MAXV { return; }
@@ -269,6 +270,247 @@ void x64g_assign() {
     }
 }
 
+// ---- a clean-up of the IR before the code (x86-64 only; the IR is not used again after x64_function): what the text path of ARM64 leaves and no
+// pass removes. (1) dead instructions: the 8 PARAMs of every function (most are not used), copies into v19 .. v29 that only the ARM64 convention
+// needed (x19 .. x28 are kept for the caller there; here every function has its own cells), copies of a vreg to itself, values nobody reads.
+// (2) `t = op ...; x = copy t` with t dead after the copy becomes `x = op ...` (the loop counters of the text path: `v1 = add v20, 1; v20 = copy v1`).
+// Both need the liveness of the vregs: bit sets, x64g_lnw words for each block (a function too big for X64G_LVCAP words is left as it is).
+#define X64G_LVCAP 262144
+i64^ x64g_lin;           // the vregs live at the start of each block (block b: the words b * x64g_lnw ..)
+i64^ x64g_luse;          // read in the block before they are written
+i64^ x64g_ldef;          // written in the block
+i64^ x64g_lcur;          // the vregs live after the instruction being looked at (a walk backwards): words 0 .. x64g_lnw - 1
+i64^ x64g_lsav;          // the same set as it was after the next instruction (the one after it in the code)
+i64 x64g_lnw;
+i64 x64g_ndead;          // how many instructions the clean-up removed / coalesced (all functions)
+i64 x64g_ncoal;
+
+bool x64g_lhas(i64^ s, i64 base, i64 v) { return (s[base + v / 64] & (1 << (v % 64))) != 0; }
+void x64g_ladd(i64^ s, i64 base, i64 v) { if v > 0 && v < ir_nv { s[base + v / 64] = s[base + v / 64] | (1 << (v % 64)); } }
+void x64g_ldel(i64^ s, i64 base, i64 v) { if v > 0 && v < ir_nv { s[base + v / 64] = s[base + v / 64] & ~(1 << (v % 64)); } }
+
+// the vreg that the instruction j writes (0: none)
+i64 x64g_ldst(i64 j) {
+    i64 op = ir_op[j];
+    if op == IR_NOP || op == IR_STORE || op == IR_JMP || op == IR_BR || op == IR_FBR || op == IR_RET || op == IR_TRAP { return 0; }
+    if ir_d[j] <= 0 || ir_d[j] >= ir_nv { return 0; }
+    return ir_d[j];
+}
+
+// the reads of the instruction j into the set s (as ss_reads: a always, b when it is a vreg, the arguments; a lane insert reads the other lanes of d)
+void x64g_lreads(i64 j, i64^ s, i64 base) {
+    i64 op = ir_op[j];
+    if op == IR_NOP { return; }
+    x64g_ladd(s, base, ir_a[j]);
+    if ir_uses_b(op) && ir_bi[j] == 0 { x64g_ladd(s, base, ir_b[j]); }
+    if op == IR_CALL || op == IR_CALLIND || op == IR_SYSCALL || op == IR_ATOMIC {
+        i64 q = 0;
+        while q < ir_ac[j] { x64g_ladd(s, base, ir_args[ir_as[j] + q]); q += 1; }
+    }
+    if op == IR_VINS { x64g_ladd(s, base, ir_d[j]); }
+}
+
+// the block number which (0, 1) that follows the block b: -1 none, -2 not known (then everything is live at the end of b)
+i64 x64g_lsucc(i64 b, i64 which) {
+    i64 j = ir_be[b] - 1;
+    while j >= ir_bs[b] && ir_op[j] == IR_NOP { j -= 1; }
+    i64 op = IR_NOP;
+    if j >= ir_bs[b] { op = ir_op[j]; }
+    if op == IR_RET || op == IR_TRAP { return 0 - 1; }
+    if op == IR_JMP { if which == 0 { return ir_t1[j]; } return 0 - 1; }
+    if op == IR_BR || op == IR_FBR { if which == 0 { return ir_t1[j]; } return ir_t2[j]; }
+    if b + 1 < ir_nb { if which == 0 { return b + 1; } return 0 - 1; }          // the code falls into the next block
+    return 0 - 2;
+}
+
+// x64g_lcur = the vregs live at the end of the block b
+void x64g_lout(i64 b) {
+    i64 w = 0;
+    while w < x64g_lnw { x64g_lcur[w] = 0; w += 1; }
+    i64 e = 0;
+    while e < 2 {
+        i64 t = x64g_lsucc(b, e);
+        if t == 0 - 2 || t >= ir_nb { w = 0; while w < x64g_lnw { x64g_lcur[w] = 0 - 1; w += 1; } return; }
+        if t >= 0 { w = 0; while w < x64g_lnw { x64g_lcur[w] = x64g_lcur[w] | x64g_lin[t * x64g_lnw + w]; w += 1; } }
+        e += 1;
+    }
+}
+
+// the liveness of the whole function (a fixed point over the blocks); false when the function is too big
+bool x64g_live() {
+    x64g_lnw = (ir_nv + 63) / 64;
+    if ir_nb * x64g_lnw > X64G_LVCAP || x64g_lnw > 1024 { return false; }
+    i64 b = 0;
+    while b < ir_nb {
+        i64 base = b * x64g_lnw;
+        i64 w = 0;
+        while w < x64g_lnw { x64g_luse[base + w] = 0; x64g_ldef[base + w] = 0; x64g_lin[base + w] = 0; w += 1; }
+        i64 j = ir_be[b] - 1;
+        while j >= ir_bs[b] {
+            i64 dv = x64g_ldst(j);
+            if dv > 0 { x64g_ladd(x64g_ldef, base, dv); x64g_ldel(x64g_luse, base, dv); }
+            x64g_lreads(j, x64g_luse, base);
+            j -= 1;
+        }
+        b += 1;
+    }
+    bool again = true;
+    i64 guard = 0;
+    while again && guard < 10000 {
+        again = false;
+        guard += 1;
+        b = ir_nb - 1;
+        while b >= 0 {
+            i64 base = b * x64g_lnw;
+            x64g_lout(b);
+            i64 w = 0;
+            while w < x64g_lnw {
+                i64 nin = x64g_luse[base + w] | (x64g_lcur[w] & ~x64g_ldef[base + w]);
+                if nin != x64g_lin[base + w] { x64g_lin[base + w] = nin; again = true; }
+                w += 1;
+            }
+            b -= 1;
+        }
+    }
+    return !again;
+}
+
+// an instruction with no effect but its result (a load only from the frame of the function, which is always there)
+bool x64g_pure(i64 j) {
+    i64 op = ir_op[j];
+    i64 d = ir_d[j];
+    if d <= 0 || d >= ir_nv || d == 28 || d == 29 || d == 30 || d == 31 || ir_vcls[d] == 2 { return false; }
+    if op == IR_CONST || op == IR_COPY || op == IR_PARAM || op == IR_FCONST || op == IR_ADDR_GLOBAL || op == IR_ADDR_FUNC || op == IR_ADDR_SLOT { return true; }
+    if op >= IR_ADD && op <= IR_SETCC { return true; }            // the arithmetic (a division by 0 gives 0 here, no trap), ext, setcc
+    if op >= IR_FADD && op <= IR_FSETCC { return true; }
+    if op == IR_FTRUNC || op == IR_FCEIL || (op >= IR_CLZ && op <= IR_POPCNT) || op == IR_ROTR32 { return true; }
+    if op >= IR_F32IN && op <= IR_F32TOI { return true; }
+    if op == IR_LOAD && ir_a[j] == 30 && ir_w[j] != 16 { return true; }
+    return false;
+}
+
+// a vreg (a whole number or a double) that the clean-up may rename: not the registers with a meaning of their own (v28 thread, v29 globals, v30 frame, v31)
+bool x64g_plain_c(i64 v) { return v > 0 && v < ir_nv && v != 28 && v != 29 && v != 30 && v != 31 && ir_vcls[v] < 2; }
+
+// (3) numbers: a vreg that is written once, by a const that fits 32 bits, and is not live at the entry (so the const comes before every use),
+// is used as the number by the instructions that take one (ir_bi = 1); v29, which no instruction writes, is the address of the global area
+// X64G_GLOBAL (x64g_g29 = 1: x64g_load makes it with mov, [v29 + k] is the absolute address). The const goes in the clean-up when nothing else reads it.
+i64^ x64g_ndef;          // how many instructions write the vreg (counted for the numbers)
+i64^ x64g_kval;          // the number of its const (when it is one)
+i64 x64g_g29;
+i64 x64g_nkonst;
+
+bool x64g_konst(i64 v) {
+    if v == 29 { return x64g_g29 == 1; }
+    return v > 0 && v < ir_nv && v != 28 && v != 30 && v != 31 && x64g_ndef[v] == 1 && x64g_kval[v] != 0 - 9223372036854775807 - 1 && !x64g_lhas(x64g_lin, 0, v);
+}
+i64 x64g_kof(i64 v) { if v == 29 { return X64G_GLOBAL; } return x64g_kval[v]; }
+
+void x64g_numbers() {
+    i64 v = 0;
+    while v < ir_nv { x64g_ndef[v] = 0; x64g_kval[v] = 0 - 9223372036854775807 - 1; v += 1; }
+    i64 j = 0;
+    while j < ir_n {
+        i64 dv = x64g_ldst(j);
+        if dv > 0 {
+            x64g_ndef[dv] += 1;
+            x64g_kval[dv] = 0 - 9223372036854775807 - 1;
+            if ir_op[j] == IR_CONST && ir_vcls[dv] == 0 && x64_fits32(ir_k[j]) { x64g_kval[dv] = ir_k[j]; }
+        }
+        j += 1;
+    }
+    if x64g_ndef[29] == 0 && x64_fits32(X64G_GLOBAL) { x64g_g29 = 1; }
+    j = 0;
+    while j < ir_n {
+        i64 op = ir_op[j];
+        bool takes = op == IR_ADD || op == IR_SUB || op == IR_MUL || op == IR_AND || op == IR_OR || op == IR_XOR || op == IR_SHL || op == IR_LSHR || op == IR_ASHR || op == IR_SETCC || op == IR_BR || op == IR_SDIV || op == IR_UDIV;
+        bool comm = op == IR_ADD || op == IR_MUL || op == IR_AND || op == IR_OR || op == IR_XOR;
+        if takes && ir_bi[j] == 0 && ir_vcls[ir_a[j]] == 0 {
+            if comm && x64g_konst(ir_a[j]) && !x64g_konst(ir_b[j]) && ir_b[j] > 0 { i64 t = ir_a[j]; ir_a[j] = ir_b[j]; ir_b[j] = t; }
+            if x64g_konst(ir_b[j]) && ir_b[j] != ir_d[j] {
+                ir_b[j] = x64g_kof(ir_b[j]);
+                ir_bi[j] = 1;
+                x64g_nkonst += 1;
+            }
+        }
+        j += 1;
+    }
+}
+
+void x64g_prepare() {
+    if (x64g_off & 3) == 3 && (x64g_off & 8) != 0 { return; }
+    // the address of the frame is never read from a cell (x64g_load makes it with lea), and a copy of a vreg to itself does nothing
+    i64 j = 0;
+    while j < ir_n {
+        if ir_op[j] == IR_ADDR_SLOT && ir_d[j] == 30 && ir_k[j] == 0 && ir_b[j] == 0 { ir_op[j] = IR_NOP; }
+        if ir_op[j] == IR_COPY && ir_a[j] == ir_d[j] && ir_d[j] > 0 { ir_op[j] = IR_NOP; }
+        j += 1;
+    }
+    i64 round = 0;
+    while round < 4 {
+        round += 1;
+        if !x64g_live() { return; }
+        if round == 1 && (x64g_off & 8) == 0 { x64g_numbers(); }
+        if (x64g_off & 3) == 3 { return; }
+        i64 changed = 0;
+        i64 b = 0;
+        while b < ir_nb {
+            x64g_lout(b);
+            i64 nxt = 0 - 1;                                     // the next instruction (in the code) that is not a nop; x64g_lsav = the set live after it
+            j = ir_be[b] - 1;
+            while j >= ir_bs[b] {
+                if ir_op[j] != IR_NOP {
+                    i64 dv = x64g_ldst(j);
+                    if (x64g_off & 1) == 0 && dv > 0 && !x64g_lhas(x64g_lcur, 0, dv) && x64g_pure(j) {
+                        ir_op[j] = IR_NOP;                       // its result is never read (nxt and lsav stay: they follow the instruction before j now)
+                        x64g_ndead += 1;
+                        changed += 1;
+                    } else {
+                        bool merged = false;
+                        if (x64g_off & 2) == 0 && nxt >= 0 && dv > 0 && !x64g_lhas(x64g_lsav, 0, dv) {
+                            // j writes t = dv and t is dead after the next instruction nxt, which reads it:
+                            // c1 `x = copy t` (both whole numbers or both doubles): j writes x, the copy goes;
+                            // c2 `t = load.8 [...]; f = bits2f t`: the load writes the double f (movsd);
+                            // c3 `t = f2bits f; store.8 [...], t`: the store writes f, j goes
+                            i64 no = ir_op[nxt];
+                            i64 nd = ir_d[nxt];
+                            bool c1 = no == IR_COPY && ir_a[nxt] == dv && nd != dv && x64g_plain_c(dv) && x64g_plain_c(nd) && ir_vcls[dv] == ir_vcls[nd];
+                            bool c2 = no == IR_BITS2F && ir_a[nxt] == dv && ir_op[j] == IR_LOAD && ir_w[j] == 8 && ir_vcls[dv] == 0 && x64g_plain_c(nd) && ir_vcls[nd] == 1;
+                            bool c3 = no == IR_STORE && ir_b[nxt] == dv && ir_a[nxt] != dv && ir_bi[nxt] == 0 && ir_w[nxt] == 8 && ir_op[j] == IR_F2BITS && ir_vcls[dv] == 0 && x64g_plain_c(ir_a[j]) && ir_vcls[ir_a[j]] == 1;
+                            if c1 || c2 || c3 {
+                                i64 w2 = 0;
+                                while w2 < x64g_lnw { x64g_lcur[w2] = x64g_lsav[w2]; w2 += 1; }          // live after j = live after nxt (nothing between)
+                                x64g_ncoal += 1;
+                                changed += 1;
+                            }
+                            if c1 || c2 {
+                                ir_d[j] = nd;
+                                ir_op[nxt] = IR_NOP;
+                                dv = nd;
+                            } else if c3 {
+                                ir_b[nxt] = ir_a[j];
+                                ir_op[j] = IR_NOP;
+                                x64g_lreads(nxt, x64g_lcur, 0);          // live before the store again (nxt and lsav stay)
+                                merged = true;
+                            }
+                        }
+                        if !merged {
+                            i64 w = 0;
+                            while w < x64g_lnw { x64g_lsav[w] = x64g_lcur[w]; w += 1; }
+                            if dv > 0 { x64g_ldel(x64g_lcur, 0, dv); }
+                            x64g_lreads(j, x64g_lcur, 0);
+                            nxt = j;
+                        }
+                    }
+                }
+                j -= 1;
+            }
+            b += 1;
+        }
+        if changed == 0 { return; }
+    }
+}
+
 i64 x64g_slot(i64 v) {
     if v <= 0 || v >= IR_MAXV { x64g_fail("a virtual register that is out of range"); return x64g_vbase; }
     if x64g_vmap[v] < 0 {
@@ -293,13 +535,14 @@ void x64g_load(i64 rg, i64 v) {
     }
     if v == 0 { x64_mov_ri(4, rg, 0); return; }
     if v == 28 { x64_mov_rr(8, rg, 15); return; }          // v28 (x27) is the block of the thread: it lives in r15 in every function
+    if v == 29 && x64g_g29 == 1 { x64g_const(rg, X64G_GLOBAL); return; }          // the address of the global area: a number (not written in this function)
     if v == 30 {                                             // the register v30 is the address of the frame of the lifted function
         x64_mem_b(X64_RSP, x64g_frame_off(0));
         x64_lea(8, rg);
         return;
     }
     if v > 0 && v < IR_MAXV {
-        if x64g_vreg[v] != 0 { x64_mov_rr(8, rg, x64g_vreg[v] - 1); return; }
+        if x64g_vreg[v] != 0 { if rg != x64g_vreg[v] - 1 { x64_mov_rr(8, rg, x64g_vreg[v] - 1); } return; }
         if x64g_xr[v] != 0 { x64_sse_rr(0x66, 0x7E, 1, x64g_xr[v] - 1, rg); return; }          // movq reg, xmm
         x64g_use[v] += x64g_weight;
     }
@@ -316,12 +559,41 @@ void x64g_store(i64 rg, i64 v) {
 void x64g_store0(i64 rg, i64 v) {
     if v == 28 { x64_mov_rr(8, 15, rg); return; }
     if v > 0 && v < IR_MAXV {
-        if x64g_vreg[v] != 0 { x64_mov_rr(8, x64g_vreg[v] - 1, rg); return; }
+        if x64g_vreg[v] != 0 { if rg != x64g_vreg[v] - 1 { x64_mov_rr(8, x64g_vreg[v] - 1, rg); } return; }
         if x64g_xr[v] != 0 { x64_sse_rr(0x66, 0x6E, 1, x64g_xr[v] - 1, rg); return; }          // movq xmm, reg
         x64g_use[v] += x64g_weight;
     }
     x64_mem_b(X64_RSP, x64g_slot(v));
     x64_mov_mr(8, rg);
+}
+
+// the register that holds the whole number v now (r15 for v28), -1: v is in its cell (or is not a vreg). -x64off 4: always -1
+i64 x64g_rsrc(i64 v) {
+    if (x64g_off & 4) != 0 { return 0 - 1; }
+    if v == 28 { return 15; }
+    if v > 0 && v < IR_MAXV && x64g_vreg[v] != 0 { return x64g_vreg[v] - 1; }
+    return 0 - 1;
+}
+
+// the register in which an instruction makes its result: the register of d (dreg), else rax (then stored to the cell of d)
+i64 x64g_work(i64 dreg) {
+    if dreg >= 0 && (x64g_off & 4) == 0 { return dreg; }
+    return X64_RAX;
+}
+
+// the memory operand of the cell of v for an instruction that reads it in place (x64_mem_b; counted as a use like x64g_load). Not for a vreg in a
+// register (false), and never with x64g_cell: that would keep v out of the registers
+bool x64g_cellop(i64 v) {
+    if (x64g_off & 4) != 0 || v <= 0 || v >= IR_MAXV || v == 28 || v == 30 || (v == 29 && x64g_g29 == 1) || x64g_vreg[v] != 0 || x64g_xr[v] != 0 || ir_vcls[v] != 0 { return false; }
+    x64g_use[v] += x64g_weight;
+    x64_mem_b(X64_RSP, x64g_slot(v));
+    return true;
+}
+
+// the xmm register in which a double operation makes its result: the register of d, else xmm0 (then stored to the cell of d)
+i64 x64g_xwork(i64 d) {
+    if (x64g_off & 4) == 0 && d > 0 && d < IR_MAXV && x64g_xr[d] != 0 { return x64g_xr[d] - 1; }
+    return 0;
 }
 
 // the doubles: xmm n = the double v (a register copy when v lives in an xmm register)
@@ -408,6 +680,9 @@ void x64g_compare(i64 a, i64 b, i64 bi) {
         } else if b > 0 && b < IR_MAXV && x64g_vreg[b] != 0 {
             x64_alu_rr(7, 8, ar, x64g_vreg[b] - 1);
             return;
+        } else if x64g_cellop(b) {
+            x64_alu_rm(7, 8, ar);                                 // cmp a, [cell of b]
+            return;
         } else {
             x64g_load(X64_RCX, b);
             x64_alu_rr(7, 8, ar, X64_RCX);
@@ -418,6 +693,10 @@ void x64g_compare(i64 a, i64 b, i64 bi) {
     if bi == 1 {
         if x64_fits32(b) { x64_alu_ri(7, 8, X64_RAX, b); }
         else { x64g_const(X64_RCX, b); x64_alu_rr(7, 8, X64_RAX, X64_RCX); }
+    } else if x64g_rsrc(b) >= 0 {
+        x64_alu_rr(7, 8, X64_RAX, x64g_rsrc(b));
+    } else if x64g_cellop(b) {
+        x64_alu_rm(7, 8, X64_RAX);
     } else {
         x64g_load(X64_RCX, b);
         x64_alu_rr(7, 8, X64_RAX, X64_RCX);
@@ -885,34 +1164,33 @@ bool x64g_instr(i64 i, i64 b) {
         x64g_store(X64_RAX, d);
         return true;
     }
-    if op == IR_ROTR || op == IR_ROTR32 {
-        x64g_load(X64_RAX, ir_a[i]);
-        i64 rsz = 8;
-        if op == IR_ROTR32 { rsz = 4; }
-        if ir_bi[i] == 1 { x64_shift_i(1, rsz, X64_RAX, ir_b[i] & (rsz * 8 - 1)); }
-        else { x64g_load(X64_RCX, ir_b[i]); x64_shift_cl(1, rsz, X64_RAX); }
-        x64g_store(X64_RAX, d);
-        return true;
-    }
+
     if op == IR_FADD || op == IR_FSUB || op == IR_FMUL || op == IR_FDIV {
         // doubles live in their cells as bits: movsd xmm0, [a]; op xmm0, [b]; movsd [d], xmm0
         i64 fo = 0x58;
         if op == IR_FSUB { fo = 0x5C; }
         if op == IR_FMUL { fo = 0x59; }
         if op == IR_FDIV { fo = 0x5E; }
-        x64g_fl(0, ir_a[i]);
-        x64g_fop(0xF2, fo, 0, ir_b[i]);
-        x64g_fs(d, 0);
+        i64 fa = ir_a[i];
+        i64 fb = ir_b[i];
+        i64 xd = x64g_xwork(d);
+        // d lives in an xmm register: made there (d = a; d = d op b). b in the register of d: a commutative operation turns round, else xmm0
+        if xd != 0 && x64g_xr[fb] - 1 == xd && x64g_xr[fa] - 1 != xd && (op == IR_FADD || op == IR_FMUL) { fa = ir_b[i]; fb = ir_a[i]; }
+        if xd != 0 && x64g_xr[fb] - 1 == xd && x64g_xr[fa] - 1 != xd { xd = 0; }
+        x64g_fl(xd, fa);
+        x64g_fop(0xF2, fo, xd, fb);
+        x64g_fs(d, xd);
         return true;
     }
     if op == IR_FSQRT || op == IR_FFLOOR || op == IR_FCEIL || op == IR_FTRUNC {
-        x64g_fl(0, ir_a[i]);
-        if op == IR_FSQRT { x64_sqrtsd(0, 0); }
+        i64 xq = x64g_xwork(d);
+        x64g_fl(xq, ir_a[i]);
+        if op == IR_FSQRT { x64_sqrtsd(xq, xq); }
         else {
-            x64_sse3_rr(0x66, 0x3A, 0x0B, 0, 0);                  // roundsd xmm0, xmm0, mode
+            x64_sse3_rr(0x66, 0x3A, 0x0B, xq, xq);                // roundsd x, x, mode
             if op == IR_FFLOOR { x64_b(9); } else if op == IR_FCEIL { x64_b(10); } else { x64_b(11); }
         }
-        x64g_fs(d, 0);
+        x64g_fs(d, xq);
         return true;
     }
     if op == IR_FNEG || op == IR_FABS {
@@ -923,14 +1201,25 @@ bool x64g_instr(i64 i, i64 b) {
         return true;
     }
     if op == IR_FCONST || op == IR_BITS2F || op == IR_F2BITS {
-        if op == IR_FCONST { x64g_const(X64_RAX, ir_k[i]); } else { x64g_load(X64_RAX, ir_a[i]); }
-        x64g_store(X64_RAX, d);
+        if op == IR_F2BITS && d > 0 && d < IR_MAXV && ir_vcls[d] == 0 && x64g_vreg[d] != 0 && (x64g_off & 4) == 0 {
+            x64g_load(x64g_vreg[d] - 1, ir_a[i]);              // movq d, xmm (or the cell of a)
+            return true;
+        }
+        i64 fr = X64_RAX;
+        if op == IR_FCONST { x64g_const(X64_RAX, ir_k[i]); }
+        else {
+            fr = x64g_rsrc(ir_a[i]);                           // bits2f: the whole number straight from its register
+            if fr < 0 { fr = X64_RAX; x64g_load(X64_RAX, ir_a[i]); }
+        }
+        x64g_store(fr, d);
         return true;
     }
     if op == IR_I2F {
-        x64g_load(X64_RAX, ir_a[i]);
-        x64_cvtsi2sd(0, X64_RAX, 8);
-        x64g_fs(d, 0);
+        i64 xi = x64g_xwork(d);
+        i64 ri = x64g_rsrc(ir_a[i]);
+        if ri < 0 { ri = X64_RAX; x64g_load(X64_RAX, ir_a[i]); }
+        x64_cvtsi2sd(xi, ri, 8);
+        x64g_fs(d, xi);
         return true;
     }
     if op == IR_F2I {
@@ -961,8 +1250,9 @@ bool x64g_instr(i64 i, i64 b) {
         i64 ca = ir_a[i];
         i64 cb = ir_b[i];
         if fcc == IR_LT || fcc == IR_LE { ca = ir_b[i]; cb = ir_a[i]; }                  // a < b is b > a
-        x64g_fl(0, ca);
-        x64g_fop(0x66, 0x2E, 0, cb);                                                     // ucomisd xmm0, b
+        i64 cx = 0;
+        if (x64g_off & 4) == 0 && ca > 0 && ca < IR_MAXV && x64g_xr[ca] != 0 { cx = x64g_xr[ca] - 1; } else { x64g_fl(0, ca); }
+        x64g_fop(0x66, 0x2E, cx, cb);                                                    // ucomisd a, b
         if fcc == IR_GT || fcc == IR_LT { x64_setcc(X64_A, X64_RAX); }
         else if fcc == IR_GE || fcc == IR_LE { x64_setcc(X64_AE, X64_RAX); }
         else if fcc == IR_EQ { x64_setcc(X64_E, X64_RAX); x64_setcc(11, X64_RCX); x64_alu_rr(4, 1, X64_RAX, X64_RCX); }      // equal and not unordered (setnp)
@@ -996,6 +1286,13 @@ bool x64g_instr(i64 i, i64 b) {
     }
     if op == IR_COPY {
         if dreg >= 0 { if ir_a[i] != d { x64g_load(dreg, ir_a[i]); } return true; }
+        if (x64g_off & 4) == 0 && d > 0 && d < IR_MAXV && ir_vcls[d] == 1 && ir_a[i] > 0 && ir_a[i] < IR_MAXV && ir_vcls[ir_a[i]] == 1 {
+            // a double: from xmm to xmm, from a cell into xmm, or from xmm into a cell (no trip through rax)
+            if x64g_xr[d] != 0 { x64g_fl(x64g_xr[d] - 1, ir_a[i]); return true; }
+            if x64g_xr[ir_a[i]] != 0 { x64g_fs(d, x64g_xr[ir_a[i]] - 1); return true; }
+        }
+        i64 cs = x64g_rsrc(ir_a[i]);
+        if cs >= 0 { x64g_store(cs, d); return true; }          // mov [cell of d], the register of a
         x64g_load(X64_RAX, ir_a[i]);
         x64g_store(X64_RAX, d);
         return true;
@@ -1014,12 +1311,27 @@ bool x64g_instr(i64 i, i64 b) {
         if op == IR_XOR { aop = 6; }
         if dreg >= 0 && !(ir_bi[i] == 0 && ir_b[i] == d && ir_a[i] != d) {
             // d = a op b in the register of d: d = a (nothing when d is a), then the operation with b (a number, a register or a cell)
+            i64 ra = x64g_rsrc(ir_a[i]);
+            if (op == IR_ADD || op == IR_SUB) && ra >= 0 && ra != dreg && ir_bi[i] == 1 && x64_fits32(ir_b[i]) && x64_fits32(0 - ir_b[i]) {
+                // d = a + number (a in another register): lea d, [a + number]
+                i64 lk = ir_b[i];
+                if op == IR_SUB { lk = 0 - lk; }
+                x64_mem_b(ra, lk);
+                x64_lea(8, dreg);
+                return true;
+            }
+            if op == IR_ADD && ra >= 0 && ra != dreg && ir_bi[i] == 0 && x64g_rsrc(ir_b[i]) >= 0 && x64g_rsrc(ir_b[i]) != dreg {
+                x64_mem(ra, x64g_rsrc(ir_b[i]), 1, 0);              // lea d, [a + b]
+                x64_lea(8, dreg);
+                return true;
+            }
             if ir_a[i] != d { x64g_load(dreg, ir_a[i]); }
             if ir_bi[i] == 1 && x64_fits32(ir_b[i]) {
                 x64_alu_ri(aop, 8, dreg, ir_b[i]);
             } else {
                 if ir_bi[i] == 1 { x64g_const(X64_RCX, ir_b[i]); x64_alu_rr(aop, 8, dreg, X64_RCX); }
-                else if ir_b[i] > 0 && ir_b[i] < IR_MAXV && x64g_vreg[ir_b[i]] != 0 { x64_alu_rr(aop, 8, dreg, x64g_vreg[ir_b[i]] - 1); }
+                else if x64g_rsrc(ir_b[i]) >= 0 { x64_alu_rr(aop, 8, dreg, x64g_rsrc(ir_b[i])); }
+                else if x64g_cellop(ir_b[i]) { x64_alu_rm(aop, 8, dreg); }               // op d, [cell of b]
                 else { x64g_load(X64_RCX, ir_b[i]); x64_alu_rr(aop, 8, dreg, X64_RCX); }
             }
             return true;
@@ -1027,6 +1339,10 @@ bool x64g_instr(i64 i, i64 b) {
         x64g_load(X64_RAX, ir_a[i]);
         if ir_bi[i] == 1 && x64_fits32(ir_b[i]) {
             x64_alu_ri(aop, 8, X64_RAX, ir_b[i]);
+        } else if ir_bi[i] == 0 && x64g_rsrc(ir_b[i]) >= 0 {
+            x64_alu_rr(aop, 8, X64_RAX, x64g_rsrc(ir_b[i]));
+        } else if ir_bi[i] == 0 && x64g_cellop(ir_b[i]) {
+            x64_alu_rm(aop, 8, X64_RAX);
         } else {
             if ir_bi[i] == 1 { x64g_const(X64_RCX, ir_b[i]); } else { x64g_load(X64_RCX, ir_b[i]); }
             x64_alu_rr(aop, 8, X64_RAX, X64_RCX);
@@ -1077,46 +1393,52 @@ bool x64g_instr(i64 i, i64 b) {
         x64g_store(X64_RAX, d);
         return true;
     }
+    // the operations below make their result in wr: the register of d, or rax that is then stored to the cell of d
+    i64 wr = x64g_work(dreg);
     if op == IR_SHL || op == IR_LSHR || op == IR_ASHR {
         i64 sop = 4;                                          // the group 2 of the encoder: shl 4, shr 5, sar 7
         if op == IR_LSHR { sop = 5; }
         if op == IR_ASHR { sop = 7; }
-        x64g_load(X64_RAX, ir_a[i]);
         if ir_bi[i] == 1 {
-            x64_shift_i(sop, 8, X64_RAX, ir_b[i] & 63);
+            x64g_load(wr, ir_a[i]);
+            x64_shift_i(sop, 8, wr, ir_b[i] & 63);
         } else {
-            x64g_load(X64_RCX, ir_b[i]);
-            x64_shift_cl(sop, 8, X64_RAX);
+            x64g_load(X64_RCX, ir_b[i]);                      // the count first: b may be in the register of d
+            x64g_load(wr, ir_a[i]);
+            x64_shift_cl(sop, 8, wr);
         }
-        x64g_store(X64_RAX, d);
+        if wr == X64_RAX { x64g_store(X64_RAX, d); }
         return true;
     }
-    if op == IR_NEG {
-        x64g_load(X64_RAX, ir_a[i]);
-        x64_neg(8, X64_RAX);
-        x64g_store(X64_RAX, d);
+    if op == IR_ROTR || op == IR_ROTR32 {
+        i64 rsz = 8;
+        if op == IR_ROTR32 { rsz = 4; }
+        if ir_bi[i] == 1 { x64g_load(wr, ir_a[i]); x64_shift_i(1, rsz, wr, ir_b[i] & (rsz * 8 - 1)); }
+        else { x64g_load(X64_RCX, ir_b[i]); x64g_load(wr, ir_a[i]); x64_shift_cl(1, rsz, wr); }
+        if wr == X64_RAX { x64g_store(X64_RAX, d); }
         return true;
     }
-    if op == IR_NOT {
-        x64g_load(X64_RAX, ir_a[i]);
-        x64_not(8, X64_RAX);
-        x64g_store(X64_RAX, d);
+    if op == IR_NEG || op == IR_NOT {
+        x64g_load(wr, ir_a[i]);
+        if op == IR_NEG { x64_neg(8, wr); } else { x64_not(8, wr); }
+        if wr == X64_RAX { x64g_store(X64_RAX, d); }
         return true;
     }
     if op == IR_EXT {
-        x64g_load(X64_RAX, ir_a[i]);
+        i64 es = x64g_rsrc(ir_a[i]);                          // movsx d, a straight from the register of a
+        if es < 0 { x64g_load(wr, ir_a[i]); es = wr; }
         i64 eb = ir_k[i] / 8;
-        if ir_w[i] == 1 { x64_movsx_rr(8, X64_RAX, eb, X64_RAX); }
-        else if eb == 4 { x64_mov_rr(4, X64_RAX, X64_RAX); }
-        else { x64_movzx_rr(8, X64_RAX, eb, X64_RAX); }
-        x64g_store(X64_RAX, d);
+        if ir_w[i] == 1 { x64_movsx_rr(8, wr, eb, es); }
+        else if eb == 4 { x64_mov_rr(4, wr, es); }
+        else { x64_movzx_rr(8, wr, eb, es); }
+        if wr == X64_RAX { x64g_store(X64_RAX, d); }
         return true;
     }
     if op == IR_SETCC {
         x64g_compare(ir_a[i], ir_b[i], ir_bi[i]);
-        x64_setcc(x64g_cc(ir_k[i]), X64_RAX);
-        x64_movzx_rr(4, X64_RAX, 1, X64_RAX);
-        x64g_store(X64_RAX, d);
+        x64_setcc(x64g_cc(ir_k[i]), wr);
+        x64_movzx_rr(4, wr, 1, wr);
+        if wr == X64_RAX { x64g_store(X64_RAX, d); }
         return true;
     }
     if op == IR_LOAD || op == IR_STORE {
@@ -1124,41 +1446,47 @@ bool x64g_instr(i64 i, i64 b) {
         i64 aw = w;
         if aw < 0 { aw = 0 - aw; }
         if aw != 8 && aw != 4 && aw != 2 && aw != 1 { x64g_fail("a load or a store of this width"); return false; }
-        if op == IR_STORE { x64g_load(X64_RAX, ir_b[i]); }
+        i64 sv = X64_RAX;                                     // the register of the value that is stored (its own register when it has one)
+        i64 sx = 0 - 1;                                       // a double of 8 bytes in an xmm register: movsd [address], xmm
+        if op == IR_STORE && aw == 8 && (x64g_off & 4) == 0 && ir_b[i] > 0 && ir_b[i] < IR_MAXV && ir_vcls[ir_b[i]] == 1 && x64g_xr[ir_b[i]] != 0 { sx = x64g_xr[ir_b[i]] - 1; }
+        if op == IR_STORE && sx < 0 { sv = x64g_rsrc(ir_b[i]); if sv < 0 { sv = X64_RAX; x64g_load(X64_RAX, ir_b[i]); } }
         i64 off = ir_k[i];
+        // a double that lives in an xmm register is loaded straight into it
+        i64 lx = 0 - 1;
+        if op == IR_LOAD && aw == 8 && d > 0 && d < IR_MAXV && ir_vcls[d] == 1 && x64g_xr[d] != 0 && (x64g_off & 4) == 0 { lx = x64g_xr[d] - 1; }
+        if op == IR_LOAD && ir_vcls[d] != 0 { wr = X64_RAX; }
         if ir_a[i] == 30 {
             x64_mem_b(X64_RSP, x64g_frame_off(off));
+        } else if ir_a[i] == 29 && x64g_g29 == 1 && x64_fits32(X64G_GLOBAL + off) {
+            x64_mem(0 - 1, 0 - 1, 1, X64G_GLOBAL + off);            // [the global area + k]: an absolute address
         } else {
-            x64g_load(X64_RCX, ir_a[i]);
+            i64 base = x64g_rsrc(ir_a[i]);                    // the address straight from its register
+            if base < 0 { base = X64_RCX; x64g_load(X64_RCX, ir_a[i]); }
             if !x64_fits32(off) { x64g_fail("an offset that is too big"); return false; }
-            x64_mem_b(X64_RCX, off);
+            x64_mem_b(base, off);
         }
         if op == IR_STORE {
-            x64_mov_mr(aw, X64_RAX);
-        } else if w < 0 && aw < 8 {
-            x64_movsx_rm(8, X64_RAX, aw);
-            x64g_store(X64_RAX, d);
-        } else if aw == 8 {
-            x64_mov_rm(8, X64_RAX);
-            x64g_store(X64_RAX, d);
-        } else if aw == 4 {
-            x64_mov_rm(4, X64_RAX);
-            x64g_store(X64_RAX, d);
-        } else {
-            x64_movzx_rm(8, X64_RAX, aw);
-            x64g_store(X64_RAX, d);
+            if sx >= 0 { x64_movsd_mr(sx); return true; }
+            x64_mov_mr(aw, sv);
+            return true;
         }
+        if lx >= 0 { x64_movsd_rm(lx); return true; }
+        if w < 0 && aw < 8 { x64_movsx_rm(8, wr, aw); }
+        else if aw == 8 { x64_mov_rm(8, wr); }
+        else if aw == 4 { x64_mov_rm(4, wr); }
+        else { x64_movzx_rm(8, wr, aw); }
+        if wr == X64_RAX { x64g_store(X64_RAX, d); }
         return true;
     }
     if op == IR_ADDR_SLOT {
         x64_mem_b(X64_RSP, x64g_frame_off(0));
-        x64_lea(8, X64_RAX);
-        x64g_store(X64_RAX, d);
+        x64_lea(8, wr);
+        if wr == X64_RAX { x64g_store(X64_RAX, d); }
         return true;
     }
     if op == IR_ADDR_GLOBAL {
-        x64g_const(X64_RAX, X64G_GLOBAL + ir_k[i]);
-        x64g_store(X64_RAX, d);
+        x64g_const(wr, X64G_GLOBAL + ir_k[i]);
+        if wr == X64_RAX { x64g_store(X64_RAX, d); }
         return true;
     }
     if op == IR_ADDR_FUNC {
@@ -1169,9 +1497,10 @@ bool x64g_instr(i64 i, i64 b) {
         return true;
     }
     if op == IR_PARAM {
+        if ir_vcls[d] != 0 { wr = X64_RAX; }
         x64_mem_b(X64_RSP, x64g_total + 8 + 8 * ir_k[i]);
-        x64_mov_rm(8, X64_RAX);
-        x64g_store(X64_RAX, d);
+        x64_mov_rm(8, wr);
+        if wr == X64_RAX { x64g_store(X64_RAX, d); }
         return true;
     }
     if op == IR_CALL || op == IR_CALLIND {
@@ -1544,6 +1873,8 @@ void x64_function() {
         if ir_op[q2] == IR_ADDR_BLOCK || ir_op[q2] == IR_LCALL || ir_op[q2] == IR_LENTRY { has_defer = true; }
         q2 += 1;
     }
+    x64g_g29 = 0;
+    if !has_try && !has_defer { x64g_prepare(); }
     x64g_fma_scan();
     i64 b = 0;
     while b < ir_nb {
@@ -2735,4 +3066,11 @@ void tables_init_jc_x64g() {
     x64g_ftpos = (i64^)tbl_get((2 * X64G_MAXF + 8) * 8);
     x64g_ftval = (i64^)tbl_get((2 * X64G_MAXF + 8) * 8);
     x64g_fm = (i64^)tbl_get((IR_MAXI) * 8);
+    x64g_lin = (i64^)tbl_get((X64G_LVCAP) * 8);
+    x64g_luse = (i64^)tbl_get((X64G_LVCAP) * 8);
+    x64g_ldef = (i64^)tbl_get((X64G_LVCAP) * 8);
+    x64g_lcur = (i64^)tbl_get((1024) * 8);
+    x64g_lsav = (i64^)tbl_get((1024) * 8);
+    x64g_ndef = (i64^)tbl_get((IR_MAXV) * 8);
+    x64g_kval = (i64^)tbl_get((IR_MAXV) * 8);
 }

@@ -3,7 +3,7 @@
 // Use:    jcmp1 input.jk -o program
 // the version of the compiler (also in the file VERSION; release.sh checks that they agree)
 #allow syscall                         // the compiler is the layer under Sys: it calls the system by number on purpose
-#define JCMP_VERSION "1.2.49.15"
+#define JCMP_VERSION "1.2.49.16"
 #define JCMP_ABI 1                  // the number that the compiler and its Library folder must share (Library/ABI); raise it only when they stop fitting together
 
 #import "jc_os"
@@ -24,6 +24,8 @@
 #import "jc_astlow"
 #import "jc_a32"
 #import "jc_x64g"
+#import "jc_rv"
+#import "jc_rvg"
 #import "jc_vec"
 #import "jc_peep"
 #import "jc_cache"
@@ -743,12 +745,15 @@ void main() {
                 x_nocache = 1;
             } else if str_eq(arg(ai), "x64") {
                 set_target_x64();
+            } else if str_eq(arg(ai), "rv64") {
+                set_target_x64();
+                x_rv = 1;
             } else if str_eq(arg(ai), "win64") {
                 set_target_x64();
                 x_os = 1;
                 X64G_GLOBAL = 20971520;
             } else if !str_eq(arg(ai), "arm64") {
-                write_err("jexcmp: -target takes arm64, arm32, x64 or win64 (the default is the machine of the compiler)\n");
+                write_err("jexcmp: -target takes arm64, arm32, x64, rv64 or win64 (the default is the machine of the compiler)\n");
                 cos_exit(1);
             }
         } else if str_eq(a, "-nostd") {
@@ -924,6 +929,13 @@ void main() {
             i64 xn = 0;
             while xv[xk] >= '0' && xv[xk] <= '9' { xn = xn * 10 + (xv[xk] - '0'); xk += 1; }
             x64g_dbg_max = xn;
+        } else if str_eq(a, "-x64off") {                                 // -x64off N: switch off the steps of the x86-64 back end in the bits of N (jc_x64g.j x64g_off; to find the one that goes wrong)
+            ai += 1;
+            char^ xov = arg(ai);
+            i64 xok = 0;
+            i64 xon = 0;
+            while xov[xok] >= '0' && xov[xok] <= '9' { xon = xon * 10 + (xov[xok] - '0'); xok += 1; }
+            x64g_off = xon;
         } else if str_eq(a, "-nopromote") {                              // no promotion of the frame slots to vregs (x86-64)
             opt_promote = 0;
         } else if str_eq(a, "-nohoist") {
@@ -1053,6 +1065,8 @@ void main() {
             while pg[pgi] != 0 && pgi < 500 { prog_path[pgi] = pg[pgi]; pgi += 1; }
             prog_path[pgi] = 0;
             prog_on = 1;
+        } else if str_eq(a, "-nodst") {
+            opt_dst = 0;
         } else if str_eq(a, "-norot") {
             opt_rot = 0;
         } else if str_eq(a, "-Wreserved-name") {
@@ -1245,7 +1259,7 @@ void main() {
     tm_stage("nr + first peephole");
     if ir_mode > 0 { ir_run(); }
     if x_target == 32 { a32_finish(out_elf); }
-    if x_target == 64 { x64_finish(out_elf); }
+    if x_target == 64 { if x_rv == 1 { rv_finish(out_elf); } else { x64_finish(out_elf); } }
     tm_stage("ir");
     if x_time == 1 { write_err("    (expressions out of loops: "); write_err_int(lc_us / 1000); write_err(" ms, "); write_err_int(lc_calls); write_err(" functions, "); write_err_int(lc_moved); write_err(" instructions moved)\n"); }
     if opt_peep == 1 { peep_run(); }
@@ -1253,6 +1267,7 @@ void main() {
     regs_run();
     tm_stage("register pass");
     if opt_peep == 1 && opt_regs != 0 { peep_run(); }
+    if opt_peep == 1 && opt_dst != 0 && x_target == 0 { dst_run(); }
     if opt_rot == 1 && opt_peep == 1 { rot_run(); }
     if fr_on != 0 { fr_run(); }
     al_run();

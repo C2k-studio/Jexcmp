@@ -72,7 +72,7 @@ jexcmp hello.jex -o hello      # คอมไพล์
 57. สร้างโปรเจกต์ด้วย makej
 58. หลายคอร์ และไฟล์ build ที่เป็นโปรแกรม
 59. ไลบรารีที่ใช้ร่วมกัน: export และ -l
-60. สคริปต์ด้วย jsh และการเขียนโค้ดบนมือถือ
+60. สคริปต์ด้วย cmsh และการเขียนโค้ดบนมือถือ
 61. ไลบรารีของเครื่อง: `-dyn` และ `<native>`
 62. OpenGL ES: ภาพแรกที่ชิปวาด
 63. สามเหลี่ยมและเชเดอร์
@@ -188,6 +188,13 @@ jexcmp hello.jex -o hello      # คอมไพล์
 173. งานเบื้องหลัง: `spawn` และ `await`
 174. ช่องส่งของ: `chan`
 175. ชื่อที่เป็นคำของภาษา
+176. โปรแกรมเดียว หลายเครื่อง: `-target`
+177. เทสต์: โปรแกรมที่ตรวจโปรแกรมอื่น
+178. โปรเจกต์เต็มหนึ่งโปรเจกต์
+179. โปรเจกต์: สมุดบัญชี
+180. ที่อยู่เว็บ: ไลบรารี `url`
+181. หน้า HTML: ไลบรารี `html`
+182. เว็บในโปรแกรมเดียว: เซิร์ฟเวอร์กับไคลเอนต์ทดสอบกันเอง
 
 ## บทที่ 1. สวัสดีชาวโลก
 
@@ -2210,23 +2217,23 @@ $ python3 -c "import ctypes; L = ctypes.CDLL('./libmy.so'); print(L.add(2, 3), L
 
 ฟังก์ชัน `export` ใช้กฎการเรียกของแพลตฟอร์ม: จำนวนเต็มใน `x0 ..` และ `double` ใน `d0 ..` พารามิเตอร์และผลลัพธ์เป็น `int`, `bool`, `char` และ `double` ได้ (ไม่เกิน 8 พารามิเตอร์) String อาร์เรย์ และ struct ยังข้ามขอบเขตไม่ได้ ไลบรารีมีตัวแปรของตัวเอง (`counter` เริ่มที่ 10 ตอนโหลด) และฮีปของตัวเอง ยังไม่ได้: `jout` ในไลบรารี
 
-## บทที่ 60. สคริปต์ด้วย jsh และการเขียนโค้ดบนมือถือ
+## บทที่ 60. สคริปต์ด้วย cmsh และการเขียนโค้ดบนมือถือ
 
 คำสั่งของ shell ก็เป็นโปรแกรมเช่นกัน ในบทนี้โปรแกรมเป็นตัวแทนของโปรแกรมที่คุณจะเขียนบนมือถือ ด้านล่างเป็นสคริปต์
 
 ```jex
 fnv main() {
-    jout << "write it with coderin, build it with jexcmp, run it\n";
+    jout << "write it with fcode, build it with jexcmp, run it\n";
 }
 ```
 
 ผลลัพธ์:
 
 ```
-write it with coderin, build it with jexcmp, run it
+write it with fcode, build it with jexcmp, run it
 ```
 
-`jsh` ซึ่งเป็น shell ของ Jaric รันสคริปต์ได้ สคริปต์คือไฟล์ข้อความ `jsh script.sh a b` รันมัน (`$1` คือ `a`, `$2` คือ `b`) ส่วนประกอบมีดังนี้:
+`cmsh` ซึ่งเป็น shell ของ Jaric รันสคริปต์ได้ สคริปต์คือไฟล์ข้อความ `cmsh script.sh a b` รันมัน (`$1` คือ `a`, `$2` คือ `b`) ส่วนประกอบมีดังนี้:
 
 ```jex-no
 name=world
@@ -2240,7 +2247,7 @@ hello() { echo hi $1; }                 # ฟังก์ชัน
 hello jao
 ```
 
-เขียนและสร้างบนมือถือ: `coderin hello.jex` (Ctrl-S บันทึก Ctrl-Q ออก) แล้ว `jexcmp hello.jex -o hello && ./hello` ใน `makej` การสร้างก็เป็นไฟล์เช่นกัน
+เขียนและสร้างบนมือถือ: `fcode hello.jex` (Ctrl-S บันทึก Ctrl-Q ออก) แล้ว `jexcmp hello.jex -o hello && ./hello` ใน `makej` การสร้างก็เป็นไฟล์เช่นกัน
 
 ## บทที่ 61. ไลบรารีของเครื่อง: `-dyn` และ `<native>`
 
@@ -2756,7 +2763,7 @@ fn main() {
 `jc` นำของมาที่มือถือ สี่ชนิด หนึ่งคำสั่งต่อชนิด:
 
 ```text
-cnf install NAME          a tool of cnf-pkg (jsh, xtorch, mulap, imgj ...), or a package (git, python, clang ...)
+cnf install NAME          a tool of cnf-pkg (cmsh, xtorch, mulap, imgj ...), or a package (git, python, clang ...)
 cnf tools                 the list of tools         cnf update        every tool and package that has a newer version
 jex list              the libraries of Jex      jex install web telegram    a library for #import <name>
 cnf pkg search git        look in the packages      cnf pkg list | remove NAME
@@ -4024,7 +4031,7 @@ total 135
 
 สร้างด้วย `-d` ด้วยก็ได้: `jexcmp bounds.jex -d -o bounds` ผลลัพธ์เหมือนกัน เพราะโปรแกรมนี้ไม่เกินขอบเขต
 
-**ลองทำ:** เปลี่ยนลูปเป็น `for i in 0..11` แล้วสร้างด้วย `-d` และอ่านข้อความผิดพลาด
+**ลองทำ:** เปลี่ยนลูปเป็น `for i = 0 < 11; i++` แล้วสร้างด้วย `-d` และอ่านข้อความผิดพลาด
 
 ## บทที่ 104. สวิตช์ -novec -nofma -nopeep -noir
 
@@ -7599,6 +7606,344 @@ fnv main() {
 ```
 
 **ลอง:** เปลี่ยนชื่อตัวนับของลูปเป็น `loop` แล้วคอมไพล์ด้วย `-Wreserved-name`
+
+## บทที่ 176. โปรแกรมเดียว หลายเครื่อง: `-target`
+
+ซอร์สเดียวกันสร้างโปรแกรมสำหรับเครื่องอื่นได้ ตัวเลือก `-target` บอกชื่อเครื่อง ค่าปริยายคือเครื่องของคอมไพเลอร์
+
+```jex
+#import <stdlib>
+
+fnv main() {
+    int sum = 0;
+    for i = 1 < 101; i++ { sum += i; }
+    jout << sum << "\n";
+}
+```
+
+```
+jexcmp -target x64 sum.jex -o sum_x64      # x86-64 Linux  (win64: โปรแกรม Windows, .exe)
+jexcmp -target arm32 sum.jex -o sum_arm32  # ARM 32 บิต
+jexcmp -target rv64 sum.jex -o sum_rv64    # RISC-V 64 บิต
+```
+
+ผลของแต่ละตัว (รันบนเครื่องของมันเอง ในตัวจำลองเช่น `qemu-riscv64` หรือใน `simu-rv64`):
+
+```
+5050
+```
+
+โปรแกรมที่ถูกต้องบนเครื่องหนึ่งต้องพิมพ์เหมือนกันทุกเครื่อง คอมไพเลอร์ถูกทดสอบแบบนี้ (`tools/rv_check.sh`, `tools/x64_check.sh`) สถานะของแต่ละเครื่อง (อะไรทดสอบแล้ว อะไรยัง) อยู่ใน `docs/TARGET_SUPPORT.md`
+
+**ลอง:** สร้างสองเครื่อง แล้วเทียบขนาดไฟล์ (`ls -l`)
+
+## บทที่ 177. เทสต์: โปรแกรมที่ตรวจโปรแกรมอื่น
+
+เทสต์คือโปรแกรมที่เรียกโค้ดของคุณแล้วบอก `PASS` หรือบอกว่าผิดตรงไหน exit code คือจำนวนข้อที่ผิด สคริปต์จึงหยุดที่ข้อแรกที่ผิดได้
+
+```jex
+#import <stdlib>
+
+i64 fib(i64 n) { if n < 2 { return n; } return fib(n - 1) + fib(n - 2); }
+
+i64 bad = 0;
+void check(String name, i64 got, i64 want) {
+    if got != want { jout << "FAIL " << name << ": got " << got << ", want " << want << "\n"; bad += 1; }
+}
+
+i64 main() {
+    check("fib 0", fib(0), 0);
+    check("fib 1", fib(1), 1);
+    check("fib 10", fib(10), 55);
+    if bad == 0 { jout << "PASS\n"; }
+    return bad;
+}
+```
+
+ผลลัพธ์:
+
+```
+PASS
+```
+
+กฎที่ทำให้เทสต์มีประโยชน์: หนึ่ง `check` ต่อหนึ่งข้อเท็จจริง ชื่อบอกว่าตรวจอะไร ค่าที่ต้องการคำนวณด้วยมือ ไม่ใช่ copy จากผลของโปรแกรมเอง บั๊กที่แก้แล้วต้องมีเทสต์ก่อน
+
+**ลอง:** เปลี่ยน `55` เป็น `56` แล้วอ่านข้อความ แล้วเปลี่ยนกลับ
+
+## บทที่ 178. โปรเจกต์เต็มหนึ่งโปรเจกต์
+
+โปรเจกต์คือชิ้นเล็กๆ ที่สร้างตามลำดับและตรวจทุกขั้น: ข้อมูลก่อน (`struct`) แล้วหนึ่งฟังก์ชันต่อหนึ่งงาน แล้ว `main` ที่แค่ต่อทุกอย่าง โปรเจกต์นี้นับคำของบางบรรทัดและหาบรรทัดที่ยาวที่สุด
+
+```jex
+#import <stdlib>
+
+// a small project in one file: count the words of the lines of the standard input, and say the longest
+struct Stats {
+    i64 lines;
+    i64 words;
+    String longest;
+}
+
+i64 count_words(String line) {
+    i64 n = 0;
+    bool in_word = false;
+    for i = 0 < line.len; i++ {
+        bool sp = line[i] == ' ';
+        if !sp && !in_word { n += 1; }
+        in_word = !sp;
+    }
+    return n;
+}
+
+Stats scan(String[] lines) {
+    Stats s;
+    s.lines = 0; s.words = 0; s.longest = "";
+    for i = 0 < lines.len; i++ {
+        s.lines += 1;
+        s.words += count_words(lines[i]);
+        if lines[i].len > s.longest.len { s.longest = lines[i] + ""; }
+    }
+    return s;
+}
+
+fnv main() {
+    String[] lines = arr(3);
+    lines.push("the quick brown fox");
+    lines.push("jumps");
+    lines.push("over the lazy dog today");
+    Stats s = scan(lines);
+    jout << s.lines << " lines, " << s.words << " words, longest: " << s.longest << "\n";
+}
+```
+
+ผลลัพธ์:
+
+```
+3 lines, 10 words, longest: over the lazy dog today
+```
+
+วิธีสร้าง: (1) `Stats` เก็บคำตอบ (2) เขียน `count_words` แล้วตรวจแยกกับสามบรรทัด (3) `scan` ต่อมันผ่านทุกบรรทัด (4) `main` แค่ป้อนข้อมูลและพิมพ์ `lines[i] + ""` ทำสำเนา `longest` จึงเป็นเจ้าของข้อความของมัน
+
+**ลอง:** เขียนเทสต์แบบบท 177 ให้ `count_words` (บรรทัดว่างได้ 0; เว้นวรรคสองตัวระหว่างคำยังนับสองคำ)
+
+## บทที่ 179. โปรเจกต์: สมุดบัญชี
+
+โปรเจกต์ที่ใหญ่ขึ้น เรียงตามลำดับที่ตรวจได้ทีละขั้น: (1) ข้อมูล `Entry` (ชื่อกับยอดรวม) (2) หนึ่งฟังก์ชันต่อหนึ่งงานเล็ก: `find` (ชื่ออยู่ตำแหน่งไหน), `parse` (ข้อความเป็นตัวเลข และบอกว่า "เป็นตัวเลขไหม"), `add_line` (ใส่หนึ่งบรรทัดลงรายการ และบอกเหตุผลเมื่อใส่ไม่ได้) (3) `main` แค่ป้อนบรรทัด พิมพ์ และตรวจ บรรทัดที่เสียถูกบอกแล้วข้าม ไม่ทำให้โปรแกรมหยุด
+
+```jex
+#import <stdlib>
+
+// project: a ledger. Each line is "name amount" (an amount may be negative); the program totals each name and the grand total.
+struct Entry {
+    String name;
+    i64 total;
+}
+
+// the position of the name in the list, or -1
+i64 find(Entry[] list, String name) {
+    for i = 0 < list.len; i++ {
+        if list[i].name == name { return i; }
+    }
+    return 0 - 1;
+}
+
+// "12" or "-5" -> the number; ok is false when the text is not a whole number
+bool parse(String t, i64^ out) {
+    if t.len == 0 { return false; }
+    i64 k = 0;
+    bool neg = false;
+    if t[0] == '-' { neg = true; k = 1; }
+    if k >= t.len { return false; }
+    i64 v = 0;
+    for i = k < t.len; i++ {
+        if t[i] < '0' || t[i] > '9' { return false; }
+        v = v * 10 + (t[i] - '0');
+    }
+    if neg { v = 0 - v; }
+    out^ = v;
+    return true;
+}
+
+// adds one line to the list; the text of the error, or "" when it was fine
+String add_line(Entry[] list, String line) {
+    i64 sp = 0 - 1;
+    for i = 0 < line.len; i++ { if line[i] == ' ' { sp = i; } }
+    if sp <= 0 { return "no amount in: " + line; }
+    String name = line.slice(0, sp) + "";
+    i64 amount = 0;
+    if !parse(line.slice(sp + 1, line.len) + "", @amount) { return "not a number in: " + line; }
+    i64 at = find(list, name);
+    if at < 0 {
+        Entry e;
+        e.name = name;
+        e.total = amount;
+        list.push(e);
+    } else {
+        list[at].total += amount;
+    }
+    return "";
+}
+
+i64 bad = 0;
+void check(String what, i64 got, i64 want) {
+    if got != want { jout << "FAIL " << what << ": got " << got << ", want " << want << "\n"; bad += 1; }
+}
+
+fnv main() {
+    Entry[] list = arr(4);
+    String[] lines = arr(6);
+    lines.push("rent -500");
+    lines.push("pay 1200");
+    lines.push("food -80");
+    lines.push("food -45");
+    lines.push("bonus x1");
+    lines.push("gift");
+    i64 errors = 0;
+    for i = 0 < lines.len; i++ {
+        String why = add_line(list, lines[i] + "");
+        if why.len > 0 { jout << "skipped: " << why << "\n"; errors += 1; }
+    }
+    i64 sum = 0;
+    for i = 0 < list.len; i++ { jout << list[i].name << " " << list[i].total << "\n"; sum += list[i].total; }
+    jout << "total " << sum << "\n";
+    check("entries", list.len, 3);
+    check("food", list[find(list, "food")].total, 0 - 125);
+    check("errors", errors, 2);
+    check("total", sum, 575);
+    if bad == 0 { jout << "PASS\n"; }
+}
+```
+
+ผลลัพธ์:
+
+```
+skipped: not a number in: bonus x1
+skipped: no amount in: gift
+rent -500
+pay 1200
+food -125
+total 575
+PASS
+```
+
+ข้อสังเกต: `parse` ส่งตัวเลขออกทาง `out^` และคืน `false` เมื่อข้อความเสีย ผู้เรียกจึงตัดสินเองว่าบรรทัดเสียแปลว่าอะไร รายการเก็บสำเนาของชื่อ (`slice(...) + ""`) และสี่บรรทัด `check` ท้ายสุดคือเทสต์ของทั้งโปรเจกต์ ตัวเลขคำนวณด้วยมือ (-500 + 1200 - 80 - 45 = 575)
+
+**ลอง:** (1) เพิ่มบรรทัด `"rent -20"` แล้วดู rent เป็น -520 (2) ให้ `add_line` ปฏิเสธชื่อว่าง (3) อ่านบรรทัดจาก standard input แทนรายการคงที่ (4) แยกไฟล์เป็นสอง: ฟังก์ชันใน `ledger.j` และ `main` กับ `check` ใน `ledger_test.jex` แล้ว `#import "ledger"` ในเทสต์
+
+## บทที่ 180. ที่อยู่เว็บ: ไลบรารี `url`
+
+ที่อยู่เว็บมีส่วนต่างๆ: scheme (`https`), host, port, path, query และ fragment ไลบรารี `url` (มาจาก Jexcmp-libs คอมไพเลอร์ดาวน์โหลดให้ครั้งแรกที่ `#import <url>`) แยกที่อยู่ออกเป็นส่วน อ่านค่าใน query ใส่รหัสหนีให้ตัวอักษรที่ที่อยู่ใส่ไม่ได้ และต่อลิงก์ที่เจอในหน้าเว็บเข้ากับที่อยู่ของหน้านั้น
+
+```jex
+#import <stdlib>
+#import <url>
+using Url;
+
+fnv main() {
+    Url u = Url::parse("https://example.com:8080/a/b?x=1&y=two#top");
+    jout << u.scheme << " " << u.host << " " << u.port << " " << u.path << "\n";
+    jout << u.query << " " << u.fragment << "\n";
+    jout << u.param("y") << "\n";
+    jout << Url::encode("a b&c") << " " << Url::decode("a%20b") << "\n";
+    jout << Url::join("http://a/b/c/d;p?q", "../g") << "\n";
+}
+```
+
+ผลลัพธ์:
+
+```
+https example.com 8080 /a/b
+x=1&y=two top
+two
+a%20b%26c a b
+http://a/b/g
+```
+
+`u.port` เป็น -1 เมื่อที่อยู่ไม่เขียน port; `u.ok` เป็น false เมื่อ port ผิด `Url::join` ทำตาม RFC 3986 (ตัวอย่างในหัวข้อ 5.4 เป็นเทสต์ของไลบรารี)
+
+**ลอง:** แยก `"http://localhost/x"` แล้วพิมพ์ `u.port`
+
+## บทที่ 181. หน้า HTML: ไลบรารี `html`
+
+`html` อ่าน HTML ชุดย่อยเป็นต้นไม้ที่เก็บในอาร์เรย์: โหนด 0 คือเอกสาร; `d.kind[n]` เป็น 0 เอกสาร, 1 element, 2 ข้อความ, 3 หมายเหตุ; `d.tag[n]` คือแท็กตัวพิมพ์เล็ก; `Html::text(@d, n)` คือข้อความใต้โหนด; `Html::attr` อ่าน attribute หน้าที่ผิด (ลืม `</p>` หรือ attribute ไม่มีเครื่องหมายคำพูด) ก็ยังได้ต้นไม้
+
+```jex
+#import <stdlib>
+#import <html>
+using Html;
+
+fnv main() {
+    Html d = Html::parse("<p class=a>hi <b>you</b> and <i>me</i></p><p>two</p>");
+    i64 count = 0;
+    for n = 0 < d.kind.len; n++ {
+        if d.kind[n] == 1 {
+            count += 1;
+            jout << d.tag[n];
+            if Html::has_attr(@d, n, "class") { jout << " class=" << Html::attr(@d, n, "class"); }
+            jout << ": " << Html::text(@d, n) << "\n";
+        }
+    }
+    jout << count << " elements\n";
+}
+```
+
+ผลลัพธ์:
+
+```
+p class=a: hi you and me
+b: you
+i: me
+p: two
+4 elements
+```
+
+element ที่ซ้อนลึกเกิน 256 ชั้นจะถูกวางเรียงข้างกัน (`d.too_deep` บอก) หน้าเว็บที่ประสงค์ร้ายจึงทำให้ตัวอ่านสแตกหมดไม่ได้
+
+**ลอง:** เพิ่ม `<a href="/x">link</a>` ในหน้า แล้วพิมพ์ `href` ของ `a` ด้วย `Html::attr(@d, n, "href")` จากนั้นส่งให้ `Url::join` ของบทที่ 180
+
+## บทที่ 182. เว็บในโปรแกรมเดียว: เซิร์ฟเวอร์กับไคลเอนต์ทดสอบกันเอง
+
+`httpserver` ตอบคำขอ (HTTP/1.1 ทีละคำขอ ไม่มี keep-alive ไม่มี TLS); `web` ส่งคำขอ (ทุก method, header, body ตาม redirect และใช้ `https` ได้) โปรแกรมเดียวเป็นได้ทั้งสองฝั่ง: เซิร์ฟเวอร์รออยู่ใน task (`spawn` บทที่ 173) ส่วนหลักเป็นฝั่งถาม นี่คือการทดสอบไคลเอนต์เว็บที่ไม่ต้องใช้อินเทอร์เน็ต
+
+```jex
+#import <stdlib>
+#import <httpserver>
+#import <web>
+using Httpserver;
+using Web;
+
+// one request: the server answers it with the path it got
+i64 serve_one(HttpListener^ s) {
+    Result<HttpRequest, Error> q = s^.next(10);
+    if q.is_err() { return 1; }
+    HttpRequest r = q.take();
+    s^.reply(200, "text/plain", "you asked for " + r.path);
+    return 0;
+}
+
+fnv main() {
+    Result<HttpListener, Error> lr = Httpserver::listen(0);       // port 0: the system picks a free port
+    if lr.is_err() { jout << "cannot listen\n"; return; }
+    HttpListener s = lr.take();
+    Task<i64> t = spawn serve_one(@s);
+    Result<HttpResponse, Error> rr = Web::get("http://127.0.0.1:" + stg(s.port()) + "/hello", "");
+    if rr.is_err() { jout << "the request failed\n"; return; }
+    HttpResponse resp = rr.take();
+    jout << resp.status << " " << resp.body << "\n";
+    jout << await t << "\n";
+}
+```
+
+ผลลัพธ์:
+
+```
+200 you asked for /hello
+0
+```
+
+`Httpserver::listen(0)` ขอพอร์ตว่างจากระบบ `s.port()` บอกว่าได้เลขอะไร สองรอบจึงไม่ชนกัน status ตั้งแต่ 400 ขึ้นไปไม่ใช่ error ของ `Web::get`: `resp.status` บอก และ `resp.body` เก็บข้อความของหน้า มีแต่การเชื่อมต่อที่ล้มเหลวที่เป็น `Error`
+
+**ลอง:** ให้ `serve_one` ตอบ `404` เมื่อ `r.path` ไม่ใช่ `/hello` แล้วถาม `/other`
 
 ## ต่อไป
 

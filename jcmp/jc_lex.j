@@ -344,6 +344,7 @@ void read_asm_block() {
 
 void predefine_constants() {
     if x_target == 32 { add_define("ARCH", "\"arm32\""); add_define("POINTER_BITS", "32"); }
+    else if x_target == 64 && x_rv == 1 { add_define("ARCH", "\"rv64\""); add_define("POINTER_BITS", "64"); }
     else if x_target == 64 { add_define("ARCH", "\"x64\""); add_define("POINTER_BITS", "64"); }
     else { add_define("ARCH", "\"arm64\""); add_define("POINTER_BITS", "64"); }
     if x_os == 1 { add_define("OS", "\"win\""); } else { add_define("OS", "\"linux\""); }
@@ -1463,7 +1464,7 @@ void lex_init(char^ path) {
         // no runtime: the program is the language only (core); features that need the standard library are errors where they are written.
         // The words of the machine (Cpu Atomic Cache Bit, Mem::barrier) are single instructions and stay: an OS is compiled with -nostd
         push_prelude_core();
-    } else if x_target == 64 { push_prelude_x64(); } else { push_prelude(); }          // Mem and the dynamic array routines come first
+    } else if x_target == 64 && x_rv == 0 { push_prelude_x64(); } else { push_prelude(); }          // RISC-V: the table of the generic Linux ABI (the words of ARM64: stat, open flags, errors ...)          // Mem and the dynamic array routines come first
 }
 
 

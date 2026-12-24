@@ -218,6 +218,7 @@ i64 par_fidx;                // the number of the function the pass is at
 i64 par_open;                // the function whose end in the output is not recorded yet (-1: none)
 i64^ par_fs;           // where the output of each function starts / ends in the new text
 i64^ par_fe;
+i64 opt_dst = 1;             // 1: the stores to the frame that no load reads are dropped from the text (jc_peep.j dst_run; -nodst switches it off)
 i64 opt_rot = 1;             // 1: loops get their test at the bottom (-norot switches it off)
 i64 opt_peep = 1;            // 1: the peephole pass makes the code shorter (-nopeep switches it off, to look for a fault)
 char^ inc_dir;           // -I dir : where `import "name"` looks if the file is not next to the importer
@@ -279,6 +280,7 @@ i64 allow_syscall;               // #allow syscall: no warning about syscall(num
 i64 x_allreach;                  // -xall
 
 i64 lam_seq;                     // the number of the next lambda (__lambda_<n>); the tree reads it to name the lambdas of a body
+i64 x_rv;                        // 1: -target rv64 (the code of x_target 64 is made for RISC-V: jc_rvg.j)
 i64 x_os;                        // 1: -target win64 (a Windows exe: the PE writer of jc_x64g.j; the OS constant is "win"), 0: Linux
 i64 x_target;                    // 32: -target arm32 (the ARM32 back end, jc_a32.j)
 i64 x_dyn;                       // 1: -dyn, a program that is a dynamic executable (it loads libc.so and libdl.so and can call the libraries of the system)

@@ -76,7 +76,7 @@ Release history: [CHANGELOG.md](../CHANGELOG.md).
 
 ## Tools, games and the Jaric app
 
-Around the compiler there are tools written in Jex: [cnf-pkg](https://github.com/C2k-studio/cnf-pkg) (`jex`, `cgate`, `makej`, the shell `jsh`, `jbox`, the editor `coderin`, `zipj`, `tarj`, the player `mujic`, the task manager `jamanager`, the settings tool `jash`, the small AI tool `xtorch` with the assistant `xr`, and Python 3.14 with `pip` and `yt-dlp` for Android; the compiler itself is `cnf install jexcmp`) and the **Jaric app** for Android, a terminal that is the first mode of Jaric OS.
+Around the compiler there are tools written in Jex: [cnf-pkg](https://github.com/C2k-studio/cnf-pkg) (`jex`, `cgate`, `makej`, the shell `cmsh`, `jbox`, the editor `fcode`, `zipj`, `tarj`, the player `mujic`, the task manager `jamanager`, the settings tool `jash`, the small AI tool `xtorch` with the assistant `xr`, and Python 3.14 with `pip` and `yt-dlp` for Android; the compiler itself is `cnf install jexcmp`) and the **Jaric app** for Android, a terminal that is the first mode of Jaric OS.
 
 ```console
 $ makej init -pro mytool     # a project with the right structure: src/, tests/, , manifest.toml ...

@@ -30,6 +30,9 @@ i64^ rg_dead;          // 1: a store of a slot that nobody reads any more (the l
 i64^ rg_labn;
 i64^ rg_labl;
 i64 rg_nlab;
+i64 rg_dst_all;                  // 1: pt_dst may drop stores (regs_run: no code outside a function with a frame reads [x29)
+i64 pt_dst_n;                    // how many stores pt_dst dropped (statistics)
+char dst_rd[16384];              // pt_dst and dst_run (jc_peep.j): one byte for each 8 bytes of the frame (offsets below 131072), 1 = some ldr reads it
 i64^ rg_pick;              // the slots that got a register
 i64 rg_npick;
 i64 rg_main_off;             // -irdbg 4398046511104 (1<<42): main does not get the caller-saved extras
@@ -1161,6 +1164,8 @@ void rg_function(i64 is_main) {
 
 void regs_run() {
     regs_len = 0;
+    rg_dst_all = 0;
+    if opt_dst != 0 && x_target == 0 && !dst_foreign() { rg_dst_all = 1; }
     par_pass(1);                                             // on many cores when the program is big (jc_par.j)
 }
 
@@ -1440,6 +1445,7 @@ bool pt_dead(i64 idx, i64 r, i64 budget) {
         }
         // d0..d7 and d16..d31 are scratch registers for the calls; d8..d15 keep their value over a call (and are given back at the end)
         if r >= 32 && (r < 40 || r >= 48) && (pt_mn(3, "ret") || pt_mn(3, "bl") || pt_mn(3, "blr") || pt_mn(3, "svc")) { return true; }
+        if pt_mn(3, "svc") && ending { return r != 0; }                   // the exit of the program reads only x0 (d8..d15 too are not given back)
         if r >= 40 && r < 48 && (pt_mn(3, "ret") || pt_mn(3, "svc")) { return false; }
         if r >= 40 && r < 48 && (pt_mn(3, "bl") || pt_mn(3, "blr")) {
             idx += 1;
@@ -1454,7 +1460,7 @@ bool pt_dead(i64 idx, i64 r, i64 budget) {
         if pt_mn(3, "blr") && pt_no[3] >= 1 && pt_rd(3, 0, r) { return false; }          // the address of the call is read
         // the runtime routines that take few arguments: the argument registers above them are not read by the call, and the call clobbers them
         if r >= 1 && r <= 7 && pt_mn(3, "bl") && r >= pt_call_args(3) { return true; }
-        if r >= 8 && r <= 15 && (pt_mn(3, "bl") || pt_mn(3, "blr")) { return true; }       // not an argument register: a call does not read it, and clobbers it
+        if r >= 8 && r <= 17 && (pt_mn(3, "bl") || pt_mn(3, "blr")) { return true; }       // not an argument register: a call does not read it, and clobbers it (x16 / x17: the scratch registers of a call, AAPCS64)
         if r >= 19 && r <= 28 && (pt_mn(3, "bl") || pt_mn(3, "blr")) {
             idx += 1;                                          // a call keeps x19 .. x28 (callee-saved) and cannot read them as arguments
             continue;
@@ -1848,7 +1854,7 @@ bool pt_mirror() {
                 pt_vn_clear();
             } else if pt_writes_nothing(0) {
                 // nothing changes
-            } else if pt_no[0] >= 1 && pt_regno(0, 0, 'd') >= 0 && pt_writes_d(0) {
+            } else if pt_no[0] >= 1 && pt_regno(0, 0, 'd') >= 0 && (pt_writes_d(0) || pt_mn(0, "fmadd") || pt_mn(0, "fmsub") || pt_mn(0, "fnmadd") || pt_mn(0, "fnmsub")) {
                 // an operation on doubles: when both sources hold the same value, the second source is the first
                 i64 dd0 = 32 + pt_regno(0, 0, 'd');
                 if pt_no[0] == 3 && pt_regno(0, 1, 'd') >= 0 && pt_regno(0, 2, 'd') >= 0 && pt_regno(0, 1, 'd') != pt_regno(0, 2, 'd') && pt_val[32 + pt_regno(0, 1, 'd')] != 0 && pt_val[32 + pt_regno(0, 1, 'd')] == pt_val[32 + pt_regno(0, 2, 'd')] && !pt_mn(0, "ldr") {
@@ -3747,6 +3753,18 @@ bool pt_rules(i64 i) {
         pt_parse(0, i);
         pt_parse(1, j);
     }
+    // str rS, [x29, #K] / (lines) / ldr rR, [x29, #K]   ->   the load becomes a copy of rS      (see pt_fwd_slot)
+    if opt_dst != 0 && pt_mn(0, "ldr") && pt_no[0] == 2 && (pt_regno(0, 0, 'd') >= 0 || pt_regno(0, 0, 'x') >= 0) && pt_frame_off(0) >= 0 {
+        if pt_fwd_slot(i) { return true; }
+        pt_parse(0, i);
+        pt_parse(1, j);
+    }
+    // FOP dA, ... / (lines) / fmov dB, dA   ->   FOP dB, ... / (the lines, reading dB)      (see pt_coalesce)
+    if opt_icopy == 1 && pt_mn(0, "fmov") && pt_no[0] == 2 && pt_regno(0, 0, 'd') >= 0 && pt_regno(0, 1, 'd') >= 0 && pt_regno(0, 0, 'd') != pt_regno(0, 1, 'd') {
+        if pt_coalesce(i) { return true; }
+        pt_parse(0, i);
+        pt_parse(1, j);
+    }
     // fmov dT, dV / ... / OP D, ..., dT, ...   ->   (the lines) / OP D, ..., dV, ...      (see pt_fwd_copy)
     if pt_mn(0, "fmov") && pt_no[0] == 2 && pt_regno(0, 0, 'd') >= 0 && pt_regno(0, 1, 'd') >= 0 && pt_regno(0, 0, 'd') != pt_regno(0, 1, 'd') {
         if pt_fwd_copy(i) { return true; }
@@ -3815,6 +3833,15 @@ bool pt_rules(i64 i) {
             pt_set(i, "");
             return true;
         }
+    }
+    // a copy into a double register d8..d31 that nothing reads afterwards: gone (not d0..d7: they carry arguments and results; vec3: `fmov d15, d11` in every turn)
+    if opt_dst != 0 && pt_mn(0, "fmov") && pt_no[0] == 2 && pt_regno(0, 0, 'd') >= 8 && pt_regno(0, 1, 'd') >= 0 {
+        if pt_dead(j, 32 + pt_regno(0, 0, 'd'), 40) {
+            pt_set(i, "");
+            return true;
+        }
+        pt_parse(0, i);
+        pt_parse(1, j);
     }
     // a move or a conversion into an x register that nothing reads afterwards: gone
     if (pt_mn(0, "mov") || pt_mn(0, "fmov")) && pt_no[0] == 2 && pt_regno(0, 0, 'x') >= 0 {
@@ -4889,6 +4916,7 @@ bool pt_hoist() {
                     if refs == 1 && jj > lab {
                         if pt_hoist_loop(a, lab, jj, used) { any = true; }
                         if pt_far_loop(a, lab, jj) { any = true; }
+                        if pt_hoist_const(a, lab, jj) { any = true; }
                     }
                 }
             }
@@ -4964,6 +4992,494 @@ bool pt_addstr(i64 i) {
     return false;
 }
 
+// ---- constants out of a loop: `mov x17, K / fmov dN, x17`, `fmovi dN, I` and `mov xN, K` made in every turn of the loop are made once in the room before its
+// ".align" into a register that the function names nowhere (d16..d31, x9..x15: no spill can follow, the number of free registers is the cap), and the line in
+// the loop becomes a copy of it (which the copy rules then fold into the reader). The loop is every line that can be reached from its head before the line after
+// its back jump (blocks out of line that jump back are part of it); it must make no call and leave the function nowhere (a scratch register would not keep its
+// value over a call). vec3: four constants of a turn.
+i64 pt_named_x;                    // pt_named: the x registers (bit n: xN or wN) and the d registers (dN sN qN vN hN bN) that some line of the function names
+i64 pt_named_d;
+void pt_named() {
+    pt_named_x = 0;
+    pt_named_d = 0;
+    i64 z = 0;
+    while z < pt_n {
+        i64 b = z * 64;
+        i64 c = b;
+        while pt_txt[c] != 0 {
+            char ch = pt_txt[c];
+            if (ch == 'x' || ch == 'w' || ch == 'd' || ch == 's' || ch == 'q' || ch == 'v' || ch == 'h' || ch == 'b') && (c == b || !cc_alnum(pt_txt[c - 1])) && pt_txt[c + 1] >= '0' && pt_txt[c + 1] <= '9' {
+                i64 v = 0;
+                i64 e = c + 1;
+                while pt_txt[e] >= '0' && pt_txt[e] <= '9' { v = v * 10 + (pt_txt[e] - '0'); e += 1; }
+                if !cc_alnum(pt_txt[e]) && v < 32 {
+                    if ch == 'x' || ch == 'w' { pt_named_x = pt_named_x | (1 << v); } else { pt_named_d = pt_named_d | (1 << v); }
+                }
+                c = e;
+            } else { c += 1; }
+        }
+        z += 1;
+    }
+}
+void pt_regtxt(char^ t, char c, i64 n) {        // "d17" / "x9" into t
+    t[0] = c;
+    i64 l = 1;
+    if n >= 10 { t[1] = (char)('0' + n / 10); l = 2; }
+    t[l] = (char)('0' + n % 10);
+    t[l + 1] = 0;
+}
+bool pt_hoist_const(i64 a, i64 lab, i64 jj) {
+    if opt_hoist == 0 { return false; }
+    i64 used = 0;
+    while used < 8 && pt_txt[(a - 8 + used) * 64] != 0 { used += 1; }
+    i64 e = used;
+    while e < 8 { if pt_txt[(a - 8 + e) * 64] != 0 { return false; } e += 1; }
+    if used >= 7 { return false; }
+    i64 exitl = pt_next(jj);
+    if exitl < 0 { return false; }
+    if !pt_dead(lab, 17, 40) { return false; }       // the room writes x17
+    // the lines of the loop: a walk from the head (pt_vis, a new stamp; nothing else uses it during the walk)
+    pt_vstamp += 1;
+    i64 stamp = pt_vstamp;
+    i64 wl[256];
+    i64 nw = 1;
+    wl[0] = lab;
+    while nw > 0 {
+        nw -= 1;
+        i64 w = wl[nw];
+        bool go = true;
+        while go && w >= 0 {
+            if w == exitl || pt_vis[w] == stamp { go = false; }
+            else {
+                pt_vis[w] = stamp;
+                if pt_parse(2, w) {
+                    if pt_mn(2, "bl") || pt_mn(2, "blr") || pt_mn(2, "svc") || pt_mn(2, "ret") || pt_mn(2, "br") { return false; }
+                    if pt_is_branch(2) {
+                        i64 tn = pt_target_num(2);
+                        if tn < 0 { return false; }
+                        i64 tl = pt_label_at(tn);
+                        if tl < 0 || nw >= 255 { return false; }
+                        wl[nw] = tl;
+                        nw += 1;
+                        if pt_mn(2, "b") { go = false; }
+                    }
+                }
+                w = pt_next(w);
+            }
+        }
+        if go && w < 0 { return false; }                // the end of the lines: not understood
+    }
+    // one way in: the room. No jump from outside the loop to any of its lines, the head too (the back jump must be a line of the loop: an `if` whose
+    // `else` block lies after the join `.align 16 / L1:` and jumps back to it is no loop, and that jump would skip the room), and no line outside that
+    // falls into a line of the loop other than the head (`b.eq L2 / (room) / .align 16 / L1: ... b L1` with L2 before L1)
+    if pt_vis[jj] != stamp { return false; }
+    i64 y = 0;
+    while y < pt_n {
+        char c0 = pt_txt[y * 64];
+        if (c0 == 'b' || c0 == 'c' || c0 == 't') && pt_vis[y] != stamp && pt_parse(2, y) && pt_is_branch(2) {
+            i64 tn2 = pt_target_num(2);
+            if tn2 >= 0 {
+                i64 tl2 = pt_label_at(tn2);
+                if tl2 >= 0 && pt_vis[tl2] == stamp { return false; }
+            }
+        }
+        if pt_txt[y * 64] != 0 && y != lab && pt_vis[y] == stamp {
+            i64 pv = pt_prev(y);
+            if pv >= 0 && pt_vis[pv] != stamp {
+                if !pt_parse(2, pv) { return false; }
+                if !(pt_mn(2, "b") || pt_mn(2, "ret") || pt_mn(2, "br") || pt_mn(2, "eret")) { return false; }
+            }
+        }
+        y += 1;
+    }
+    // the free registers
+    pt_named();
+    i64 fd[16];
+    i64 nfd = 0;
+    i64 r = 16;
+    while r < 32 { if ((pt_named_d >> r) & 1) == 0 { fd[nfd] = r; nfd += 1; } r += 1; }
+    i64 fx[8];
+    i64 nfx = 0;
+    r = 9;
+    while r <= 15 { if ((pt_named_x >> r) & 1) == 0 { fx[nfx] = r; nfx += 1; } r += 1; }
+    // the constants, in the order of the lines; the same constant shares its register
+    char kt[512];                  // up to 8 texts of 64 bytes: the operand that makes the value ("4562254508917369340" or "96")
+    i64 kreg[8];
+    i64 kkind[8];                  // 0: mov x17 / fmov d   1: fmovi d   2: mov x
+    i64 nk = 0;
+    bool changed = false;
+    i64 z = lab;
+    while z >= 0 && z < pt_n {
+        if pt_vis[z] == stamp && pt_txt[z * 64] != 0 && pt_parse(2, z) {
+            i64 kind = 0 - 1;
+            i64 dst = 0 - 1;
+            i64 z2 = 0 - 1;
+            if pt_mn(2, "mov") && pt_no[2] == 2 && pt_regno(2, 0, 'x') == 17 && pt_isnum(2, 1) {
+                z2 = pt_next(z);
+                if z2 >= 0 && pt_vis[z2] == stamp && pt_parse(3, z2) && pt_mn(3, "fmov") && pt_no[3] == 2 && pt_regno(3, 1, 'x') == 17 && pt_regno(3, 0, 'd') >= 0 {
+                    dst = pt_regno(3, 0, 'd');
+                    if pt_dead(pt_next(z2), 17, 40) { kind = 0; }        // the mov x17 can go: nothing reads x17 after the fmov
+                    pt_parse(2, z);
+                }
+            } else if pt_mn(2, "fmovi") && pt_no[2] == 2 && pt_regno(2, 0, 'd') >= 0 && pt_isnum(2, 1) {
+                dst = pt_regno(2, 0, 'd');
+                kind = 1;
+            } else if pt_mn(2, "mov") && pt_no[2] == 2 && pt_isnum(2, 1) && pt_regno(2, 0, 'x') >= 0 && pt_regno(2, 0, 'x') <= 15 && pt_regno(2, 0, 'x') != 8 {
+                dst = pt_regno(2, 0, 'x');
+                kind = 2;
+            }
+            if kind >= 0 {
+                // the text of the constant
+                char ktx[64];
+                i64 o = (2 * 4 + 1) * 40;
+                i64 c = 0;
+                while pt_o[o + c] != 0 && c < 60 { ktx[c] = pt_o[o + c]; c += 1; }
+                ktx[c] = 0;
+                i64 hit = 0 - 1;
+                i64 h = 0;
+                while h < nk {
+                    if kkind[h] == kind && str_eq(@kt + h * 64, @ktx) { hit = h; }
+                    h += 1;
+                }
+                i64 need = 2;
+                if kind != 0 { need = 1; }
+                if hit < 0 && nk < 8 && used + need <= 8 && ((kind != 2 && nfd > 0) || (kind == 2 && nfx > 0)) {
+                    hit = nk;
+                    str_copy(@kt + nk * 64, @ktx, 64);
+                    kkind[nk] = kind;
+                    if kind == 2 { nfx -= 1; kreg[nk] = fx[nfx]; } else { nfd -= 1; kreg[nk] = fd[nfd]; }
+                    // the room: the value is made once
+                    char ln[64];
+                    char rt[8];
+                    if kind == 2 { pt_regtxt(@rt, 'x', kreg[nk]); } else { pt_regtxt(@rt, 'd', kreg[nk]); }
+                    if kind == 0 {
+                        str_copy(@ln, "mov x17, ", 64);
+                        append_text(@ln, @ktx);
+                        pt_set(a - 8 + used, @ln);
+                        used += 1;
+                        str_copy(@ln, "fmov ", 64);
+                        append_text(@ln, @rt);
+                        append_text(@ln, ", x17");
+                    } else {
+                        if kind == 1 { str_copy(@ln, "fmovi ", 64); } else { str_copy(@ln, "mov ", 64); }
+                        append_text(@ln, @rt);
+                        append_text(@ln, ", ");
+                        append_text(@ln, @ktx);
+                    }
+                    pt_set(a - 8 + used, @ln);
+                    used += 1;
+                    nk += 1;
+                }
+                if hit >= 0 {
+                    // the line in the loop: a copy of the register (and the mov x17 goes when nothing reads x17 after the fmov)
+                    char cp[64];
+                    char rd[8];
+                    char rs[8];
+                    if kind == 2 {
+                        pt_regtxt(@rd, 'x', dst);
+                        pt_regtxt(@rs, 'x', kreg[hit]);
+                        str_copy(@cp, "mov ", 64);
+                    } else {
+                        pt_regtxt(@rd, 'd', dst);
+                        pt_regtxt(@rs, 'd', kreg[hit]);
+                        str_copy(@cp, "fmov ", 64);
+                    }
+                    append_text(@cp, @rd);
+                    append_text(@cp, ", ");
+                    append_text(@cp, @rs);
+                    if kind == 0 {
+                        pt_set(z, "");
+                        pt_set(z2, @cp);
+                        changed = true;
+                    } else {
+                        pt_set(z, @cp);
+                        changed = true;
+                    }
+                }
+            }
+        }
+        z = pt_next(z);
+        if z > jj && z >= 0 && pt_vis[z] != stamp {
+            // past the body: only the lines out of line that the walk reached are still part of the loop
+            while z >= 0 && pt_vis[z] != stamp { z = pt_next(z); }
+        }
+    }
+    return changed;
+}
+
+// ---- a load of a frame cell that the same straight run stored a few lines before:   str rS, [x29, #K] / (lines) / ldr rR, [x29, #K]
+// -> the load becomes `fmov dR, dS` (`mov xR, xS`) when rS is not written in between, or moves up to just after the store as that copy when rS is written but
+// rR is not named in between. Nothing between may write memory (only other cells [x29, #K'] that do not overlap), call, branch or change x29; both are
+// whole 8-byte accesses of the same kind (d with d, x with x). The store itself goes later if no load reads the cell any more (pt_dst).
+// vec3: `str d3, [x29, #576] ... ldr d1, [x29, #576]` and `str d5, [x29, #496] / fadd d5, ... / ldr d1, [x29, #496]` in every turn.
+bool pt_fwd_slot(i64 i) {
+    char kc = 'd';
+    i64 rr = pt_regno(0, 0, 'd');
+    if rr < 0 { kc = 'x'; rr = pt_regno(0, 0, 'x'); }
+    i64 k = pt_frame_off(0);
+    if rr < 0 || k < 0 || (kc == 'x' && (rr == 29 || rr == 30 || rr == 31)) { return false; }
+    i64 rbase = 0;
+    if kc == 'd' { rbase = 32; }
+    i64 q = pt_prev(i);
+    i64 steps = 0;
+    bool swr = false;                  // the stored register is written in between
+    bool rnm = false;                  // the loaded register is named in between
+    i64 rs = 0 - 1;
+    while q >= 0 && steps < 32 {
+        if !pt_parse(2, q) { return false; }
+        if pt_is_branch(2) || pt_mn(2, "bl") || pt_mn(2, "blr") || pt_mn(2, "svc") { return false; }
+        if pt_wr(2, 29) { return false; }
+        i64 m = 2 * 16;
+        bool st = pt_m[m] == 's' && pt_m[m + 1] == 't';
+        if st {
+            // a store: only a plain frame cell; the one of K ends the search
+            if !pt_mn(2, "str") || pt_no[2] != 2 { return false; }
+            i64 k2 = pt_frame_off(2);
+            if k2 < 0 { return false; }
+            i64 o0 = (2 * 4) * 40;
+            i64 w2 = 0;
+            char c0 = pt_o[o0];
+            if c0 == 'x' || c0 == 'd' { w2 = 8; } else if c0 == 'w' || c0 == 's' { w2 = 4; } else if c0 == 'q' { w2 = 16; } else { return false; }
+            if k2 == k {
+                if w2 != 8 || c0 != kc { return false; }
+                rs = pt_regno(2, 0, kc);
+                if rs < 0 || (kc == 'x' && rs > 28) { return false; }       // xzr / x29 / x30 / sp: not a register copy
+                break;
+            }
+            if k2 < k + 8 && k < k2 + w2 { return false; }                 // another store that overlaps the cell
+        } else {
+            if pt_is_storeish(2) || pt_mn(2, "swp") { return false; }
+            if pt_m[m] == 'l' && pt_m[m + 1] == 'd' && !(pt_mn(2, "ldr") || pt_mn(2, "ldrb") || pt_mn(2, "ldrh") || pt_mn(2, "ldrsw") || pt_mn(2, "ldrsb") || pt_mn(2, "ldrsh") || pt_mn(2, "ldp")) { return false; }   // an atomic
+        }
+        if pt_mentions(2, rbase + rr) { rnm = true; }
+        q = pt_prev(q);
+        steps += 1;
+    }
+    if rs < 0 { return false; }
+    // between the store (q) and the load (i): is rS written?
+    i64 w = pt_next(q);
+    while w >= 0 && w < i {
+        if pt_parse(2, w) && pt_wr(2, rbase + rs) { swr = true; }
+        w = pt_next(w);
+    }
+    char ln[40];
+    char ra[8];
+    char rb[8];
+    pt_regtxt(@ra, kc, rr);
+    pt_regtxt(@rb, kc, rs);
+    if kc == 'd' { str_copy(@ln, "fmov ", 40); } else { str_copy(@ln, "mov ", 40); }
+    append_text(@ln, @ra);
+    append_text(@ln, ", ");
+    append_text(@ln, @rb);
+    if rr == rs && !swr {
+        pt_set(i, "");                          // the register still holds the value
+        return true;
+    }
+    if !swr {
+        pt_set(i, @ln);
+        return true;
+    }
+    if rnm { return false; }
+    // rS changes: the copy is made right after the store, the lines in between move down by one (they do not name rR)
+    i64 mv = i;
+    while mv > q {
+        i64 pv = pt_prev(mv);
+        if pv == q { break; }
+        i64 sb = pv * 64;
+        char tmp[64];
+        i64 tc = 0;
+        while pt_txt[sb + tc] != 0 { tmp[tc] = pt_txt[sb + tc]; tc += 1; }
+        tmp[tc] = 0;
+        pt_set(mv, @tmp);
+        mv = pv;
+    }
+    pt_set(mv, @ln);
+    return true;
+}
+
+// ---- a copy of a double back into the register of its variable:   FOP dA, ... / (lines) / fmov dB, dA / (lines) / (a write of dA, or the end of the
+// straight run with dA not needed)   ->   FOP dB, ... / (the lines, dA read as dB) / ...      The value of a variable that a loop carries (vec3: v = v + a * 0.5
+// is `fmadd d5, d28, d0, d11 / ... / fmov d11, d5` in every turn) is made in its own register. Safe when: the lines between FOP and the copy do not name dB,
+// the lines after the copy up to the next write of dA do not write dB, everything is one straight run (no label, branch or call), and every mention of dA
+// and dB in it is a plain operand dN (no sN / vN / qN view). FOP then writes dB itself (dB's old value is read by nobody after FOP: only FOP may read it, before
+// it writes), and dA keeps its old value, which nobody reads any more.
+bool pt_dexact(i64 s, i64 a, i64 b) {          // every operand of slot s that names d<a> or d<b> is exactly that register, and the line is short enough to rename
+    i64 k = 0;
+    while k < pt_no[s] {
+        if pt_rd(s, k, 32 + a) && pt_regno(s, k, 'd') != a { return false; }
+        if pt_rd(s, k, 32 + b) && pt_regno(s, k, 'd') != b { return false; }
+        k += 1;
+    }
+    return true;
+}
+bool pt_dshort(i64 idx) {
+    i64 c = 0;
+    while pt_txt[idx * 64 + c] != 0 { c += 1; }
+    return c <= 52;
+}
+bool pt_coalesce(i64 i) {
+    i64 a = pt_regno(0, 1, 'd');
+    i64 b = pt_regno(0, 0, 'd');
+    if a < 0 || b < 0 || a == b { return false; }
+    // backwards to the line q that writes dA
+    i64 q = pt_prev(i);
+    i64 steps = 0;
+    bool found = false;
+    while q >= 0 && steps < 32 && !found {
+        if !pt_parse(2, q) { return false; }
+        if pt_is_branch(2) || pt_mn(2, "bl") || pt_mn(2, "blr") || pt_mn(2, "svc") { return false; }
+        if !pt_dexact(2, a, b) || !pt_dshort(q) { return false; }
+        if pt_wr(2, 32 + a) { found = true; }
+        else {
+            if pt_mentions(2, 32 + b) { return false; }
+            q = pt_prev(q);
+            steps += 1;
+        }
+    }
+    if !found { return false; }
+    bool fwop = pt_writes_d(2) || pt_mn(2, "fmadd") || pt_mn(2, "fmsub") || pt_mn(2, "fnmadd") || pt_mn(2, "fnmsub") || pt_mn(2, "fmax") || pt_mn(2, "fmin") || pt_mn(2, "fmaxnm") || pt_mn(2, "fminnm");
+    if !fwop || pt_regno(2, 0, 'd') != a || pt_no[2] < 2 { return false; }
+    // forwards to the next write of dA, or to the end of the run
+    i64 e = pt_next(i);
+    i64 last = 0 - 1;
+    bool endrun = false;
+    steps = 0;
+    while e >= 0 && steps < 64 && last < 0 && !endrun {
+        if !pt_parse(2, e) { endrun = true; }
+        else if pt_is_branch(2) || pt_mn(2, "bl") || pt_mn(2, "blr") || pt_mn(2, "svc") { endrun = true; }
+        else {
+            if !pt_dexact(2, a, b) || !pt_dshort(e) { return false; }
+            if pt_wr(2, 32 + a) { last = e; }
+            else {
+                if pt_wr(2, 32 + b) { return false; }
+                e = pt_next(e);
+                steps += 1;
+            }
+        }
+    }
+    if last >= 0 && (pt_mn(2, "ldp") || pt_regno(2, 0, 'd') != a) { return false; }      // the next write must be the first operand (it keeps its name)
+    if last < 0 {
+        if !endrun || e < 0 { return false; }
+        if a < 8 && pt_parse(2, e) && (pt_mn(2, "bl") || pt_mn(2, "blr") || pt_mn(2, "svc") || pt_mn(2, "ret")) { return false; }   // d0..d7 may be read by the call or the caller
+        if !pt_dead(e, 32 + a, 40) { return false; }
+    }
+    // the change
+    char rb[8];
+    rb[0] = 'd';
+    i64 rl = 1;
+    if b >= 10 { rb[1] = (char)('0' + b / 10); rl = 2; }
+    rb[rl] = (char)('0' + b % 10);
+    rb[rl + 1] = 0;
+    pt_sub_prefix = 'd';
+    pt_parse(2, q);
+    pt_build(2, 0, @rb);
+    pt_set(q, pt_line);
+    i64 w = pt_next(q);
+    while w >= 0 && (w < e || (last >= 0 && w == last)) {
+        if w != i && pt_parse(2, w) && pt_mentions(2, 32 + a) {
+            pt_subst(2, a, @rb, w == last);
+            pt_set(w, pt_line);
+        }
+        w = pt_next(w);
+    }
+    pt_set(i, "");
+    return true;
+}
+
+// ---- stores to the frame that no load reads (the rule of dst_run in jc_peep.j, here on the lines of one function, as one of the rules): the loads of a cell that
+// the register pass and pt_mirror forward leave their stores behind (vec3: 7 in main); when a store goes, the moves that only fed it are dead and the other rules
+// drop them as well. Only for a function with the standard frame whose every local label is in its lines (no code of it lies after them), and only when no code
+// outside such functions reads [x29 (rg_dst_all, regs_run). -nodst switches it off.
+bool pt_dst() {
+    if opt_dst == 0 || x_target != 0 || rg_dst_all == 0 { return false; }
+    i64 i = 0;
+    i64 k = 0;
+    while i < pt_n && k < 5 {
+        i64 b = i * 64;
+        if pt_txt[b] != 0 {
+            i64 e = b;
+            while pt_txt[e] != 0 { e += 1; }
+            if k == 0 && pt_txt[e - 1] != ':' { return false; }
+            if k == 1 && !dst_word(pt_txt, b, e, "sub sp, sp, #") { return false; }
+            if k == 2 && !(e - b == 17 && dst_word(pt_txt, b, e, "str x29, [sp, #0]")) { return false; }
+            if k == 3 && !(e - b == 17 && dst_word(pt_txt, b, e, "str x30, [sp, #8]")) { return false; }
+            if k == 4 && !(e - b == 15 && dst_word(pt_txt, b, e, "add x29, sp, #0")) { return false; }
+            k += 1;
+        }
+        i += 1;
+    }
+    if k < 5 { return false; }
+    i64 hi = 0;
+    i64 nstr = 0;
+    i = 0;
+    while i < pt_n {
+        i64 b = i * 64;
+        if pt_txt[b] != 0 {
+            i64 e = b;
+            while pt_txt[e] != 0 { e += 1; }
+            bool label = pt_txt[e - 1] == ':';
+            if !label && pt_txt[b] != ';' {
+                // every local label the line names is a line of this function
+                i64 q = b;
+                while q < e {
+                    if pt_txt[q] == 'L' && q + 1 < e && pt_txt[q + 1] >= '0' && pt_txt[q + 1] <= '9' && (q == b || !cc_alnum(pt_txt[q - 1])) {
+                        i64 v = 0;
+                        i64 r = q + 1;
+                        while r < e && pt_txt[r] >= '0' && pt_txt[r] <= '9' { v = v * 10 + (pt_txt[r] - '0'); r += 1; }
+                        if (r >= e || !cc_alnum(pt_txt[r])) && pt_label_at(v) < 0 { return false; }
+                        q = r;
+                    } else { q += 1; }
+                }
+            }
+            if !label && pt_txt[b] != ';' && pt_txt[b] != '/' && pt_txt[b] != '.' {
+                bool isstr = dst_word(pt_txt, b, e, "str ");
+                bool isldr = dst_word(pt_txt, b, e, "ldr ");
+                bool x29 = dst_has(pt_txt, b, e, "x29");
+                bool spu = dst_has(pt_txt, b, e, "[sp") || dst_has(pt_txt, b, e, ", sp") || dst_has(pt_txt, b, e, " sp,");
+                if x29 || spu {
+                    if e - b == 15 && dst_word(pt_txt, b, e, "add x29, sp, #0") { }
+                    else if e - b == 17 && (dst_word(pt_txt, b, e, "str x29, [sp, #0]") || dst_word(pt_txt, b, e, "ldr x29, [sp, #0]")) { }
+                    else if e - b == 17 && (dst_word(pt_txt, b, e, "str x30, [sp, #8]") || dst_word(pt_txt, b, e, "ldr x30, [sp, #8]")) { }
+                    else if (dst_word(pt_txt, b, e, "sub sp, sp, #") || dst_word(pt_txt, b, e, "add sp, sp, #")) && !x29 { }
+                    else if (isstr || isldr) && x29 && !spu {
+                        i64 ko = dst_off(pt_txt, b, e);
+                        i64 w = dst_width(pt_txt, b);
+                        if ko < 0 || w == 0 || ko + w > 131072 { return false; }
+                        i64 wi = ko / 8;
+                        while wi <= (ko + w - 1) / 8 {
+                            if wi >= hi { while hi <= wi { dst_rd[hi] = 0; hi += 1; } }
+                            if isldr { dst_rd[wi] = 1; }
+                            wi += 1;
+                        }
+                        if isstr { nstr += 1; }
+                    } else { return false; }
+                }
+            }
+        }
+        i += 1;
+    }
+    if nstr == 0 { return false; }
+    bool changed = false;
+    i = 0;
+    while i < pt_n {
+        i64 b = i * 64;
+        if pt_txt[b] == 's' {
+            i64 e = b;
+            while pt_txt[e] != 0 { e += 1; }
+            if dst_word(pt_txt, b, e, "str ") && dst_has(pt_txt, b, e, "[x29, #") && !dst_word(pt_txt, b, e, "str x29") && !dst_word(pt_txt, b, e, "str x30") {
+                i64 k2 = dst_off(pt_txt, b, e);
+                if dst_width(pt_txt, b) == 8 && k2 >= 0 && k2 % 8 == 0 && k2 / 8 < hi && dst_rd[k2 / 8] == 0 {
+                    pt_set(i, "");
+                    pt_dst_n += 1;
+                    changed = true;
+                }
+            }
+        }
+        i += 1;
+    }
+    return changed;
+}
+
 // shorten the function that was just written to regs_buf[start ..]
 void regs_post(i64 start) {
     // the lines, and the labels
@@ -5017,6 +5533,7 @@ void regs_post(i64 start) {
     while changed == 1 && rounds < 12 {
         changed = 0;
         if pt_mirror() { changed = 1; }
+        if pt_dst() { changed = 1; }
         i64 i = 0;
         while i < pt_n {
             if pt_txt[i * 64] != 0 {

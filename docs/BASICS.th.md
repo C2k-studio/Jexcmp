@@ -243,7 +243,7 @@ broken.jex:6:10: error: a bool is required here
 
 ## 5. การวนซ้ำ (loop)
 
-`while` จะทำซ้ำตราบที่เงื่อนไขยังเป็น `true` `for i in a..b` นับ `i` ตั้งแต่ `a` ถึง `b - 1`
+`while` จะทำซ้ำตราบที่เงื่อนไขยังเป็น `true` `for i = a < b; i++` นับ `i` ตั้งแต่ `a` ถึง `b - 1`
 ภายในลูป `break` ออกจากลูปก่อนกำหนด และ `continue` ข้ามไปรอบถัดไป ลูปหนึ่งวางอยู่ในอีกลูปได้
 
 ```jex
@@ -396,7 +396,7 @@ broken.jex:9:22: error: argument 1 of 'twice': a text was given, but the paramet
 
 อาร์เรย์คือหลายค่าที่มีชนิดเดียวกันในตัวแปรเดียว `int scores[5];` จองที่สำหรับตัวเลขห้าตัว นับจาก 0:
 `scores[0]` คือตัวแรก `scores.len` คือความยาว อาร์เรย์แบบยืดได้ `int[] list = arr(4);` เริ่มว่าง
-และโตขึ้นด้วย `push`: `list.push(v)` เพิ่มค่าต่อท้าย วนดูทุกค่าด้วย `for i in 0..scores.len`
+และโตขึ้นด้วย `push`: `list.push(v)` เพิ่มค่าต่อท้าย วนดูทุกค่าด้วย `for i = 0 < scores.len; i++`
 
 ```jex
 fnv main() {

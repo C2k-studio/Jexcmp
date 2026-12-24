@@ -13,7 +13,7 @@ and **how to check what you write**. Do not guess the syntax of Jex: it is not C
    each function. Search here before you write a helper: it may exist.
 5. **[docs/COOKBOOK.md](docs/COOKBOOK.md)** (small solutions) and **[docs/TUTORIAL.md](docs/TUTORIAL.md)** (lessons from zero).
 6. **[docs/FAQ.md](docs/FAQ.md)** and **[docs/GLOSSARY.md](docs/GLOSSARY.md)** for the words.
-7. The libraries that are not in the standard library are named in **[docs/HUB.md](docs/HUB.md)** (one line each).
+7. The libraries that are not in the standard library are named in the library index (`docs/HUB.md` of the development repository) (one line each).
 
 ## 2. The rules that differ from what you may expect
 

@@ -97,6 +97,13 @@ void rv_sc_d(i64 rd, i64 addr, i64 src) { rv_amo(3, rd, addr, src, 3); }
 // load a number into a register: addi when it fits 12 bits, lui + addiw for 32 bits, else the upper part, a shift and the lower part (up to 8 instructions)
 void rv_li(i64 rd, i64 v) {
     if rv_fits12(v) { rv_addi(rd, 0, v); return; }
+    if v > 2147483647 && (v & (v + 1)) == 0 {                     // the low n bits: all ones, shifted right
+        i64 nb = 0;
+        while ((v >> nb) & 1) == 1 && nb < 64 { nb += 1; }
+        rv_addi(rd, 0, -1);
+        rv_srli(rd, rd, 64 - nb);
+        return;
+    }
     if v >= -2147483648 && v <= 2147483647 {
         i64 lo = ((v & 4095) xor 2048) - 2048;                 // the lower 12 bits as a signed number
         i64 hi = ((v - lo) >> 12) & 1048575;
@@ -109,3 +116,37 @@ void rv_li(i64 rd, i64 v) {
     rv_slli(rd, rd, 12);
     if lo2 != 0 { rv_addi(rd, rd, lo2); }
 }
+// the floating point extensions F and D: f0..f31 are numbered 0..31 too. rm: 7 the mode of the register, 1 towards zero, 2 down, 3 up.
+i64 rv_fp(i64 f7, i64 rs2, i64 rs1, i64 rm, i64 rd) { return rv_r(f7, rs2, rs1, rm, rd, 83); }
+void rv_fld(i64 fd, i64 a, i64 off) { rv_w(rv_i(off, a, 3, fd, 7)); }
+void rv_fsd(i64 fs, i64 a, i64 off) { rv_w(rv_s(off, fs, a, 3, 39)); }
+void rv_flw(i64 fd, i64 a, i64 off) { rv_w(rv_i(off, a, 2, fd, 7)); }
+void rv_fsw(i64 fs, i64 a, i64 off) { rv_w(rv_s(off, fs, a, 2, 39)); }
+void rv_fadd_d(i64 rd, i64 a, i64 b) { rv_w(rv_fp(1, b, a, 7, rd)); }
+void rv_fsub_d(i64 rd, i64 a, i64 b) { rv_w(rv_fp(5, b, a, 7, rd)); }
+void rv_fmul_d(i64 rd, i64 a, i64 b) { rv_w(rv_fp(9, b, a, 7, rd)); }
+void rv_fdiv_d(i64 rd, i64 a, i64 b) { rv_w(rv_fp(13, b, a, 7, rd)); }
+void rv_fsqrt_d(i64 rd, i64 a) { rv_w(rv_fp(45, 0, a, 7, rd)); }
+void rv_fsgnj_d(i64 rd, i64 a, i64 b) { rv_w(rv_fp(17, b, a, 0, rd)); }
+void rv_fsgnjx_d(i64 rd, i64 a, i64 b) { rv_w(rv_fp(17, b, a, 2, rd)); }
+void rv_fsgnjn_d(i64 rd, i64 a, i64 b) { rv_w(rv_fp(17, b, a, 1, rd)); }
+void rv_feq_d(i64 rd, i64 a, i64 b) { rv_w(rv_fp(81, b, a, 2, rd)); }
+void rv_flt_d(i64 rd, i64 a, i64 b) { rv_w(rv_fp(81, b, a, 1, rd)); }
+void rv_fle_d(i64 rd, i64 a, i64 b) { rv_w(rv_fp(81, b, a, 0, rd)); }
+void rv_fcvt_d_l(i64 fd, i64 rs) { rv_w(rv_fp(105, 2, rs, 7, fd)); }
+void rv_fcvt_l_d(i64 rd, i64 fs, i64 rm) { rv_w(rv_fp(97, 2, fs, rm, rd)); }
+void rv_fmv_x_d(i64 rd, i64 fs) { rv_w(rv_fp(113, 0, fs, 0, rd)); }
+void rv_fmv_d_x(i64 fd, i64 rs) { rv_w(rv_fp(121, 0, rs, 0, fd)); }
+void rv_fadd_s(i64 rd, i64 a, i64 b) { rv_w(rv_fp(0, b, a, 7, rd)); }
+void rv_fsub_s(i64 rd, i64 a, i64 b) { rv_w(rv_fp(4, b, a, 7, rd)); }
+void rv_fmul_s(i64 rd, i64 a, i64 b) { rv_w(rv_fp(8, b, a, 7, rd)); }
+void rv_fdiv_s(i64 rd, i64 a, i64 b) { rv_w(rv_fp(12, b, a, 7, rd)); }
+void rv_fsqrt_s(i64 rd, i64 a) { rv_w(rv_fp(44, 0, a, 7, rd)); }
+void rv_feq_s(i64 rd, i64 a, i64 b) { rv_w(rv_fp(80, b, a, 2, rd)); }
+void rv_fcvt_s_d(i64 fd, i64 fs) { rv_w(rv_fp(32, 1, fs, 7, fd)); }
+void rv_fcvt_d_s(i64 fd, i64 fs) { rv_w(rv_fp(33, 0, fs, 0, fd)); }
+void rv_fcvt_s_l(i64 fd, i64 rs) { rv_w(rv_fp(104, 2, rs, 7, fd)); }
+void rv_fcvt_l_s(i64 rd, i64 fs, i64 rm) { rv_w(rv_fp(96, 2, fs, rm, rd)); }
+void rv_fmv_x_w(i64 rd, i64 fs) { rv_w(rv_fp(112, 0, fs, 0, rd)); }
+void rv_fmv_w_x(i64 fd, i64 rs) { rv_w(rv_fp(120, 0, rs, 0, fd)); }
+void rv_fence() { rv_w(53477391); }                                       // fence rw, rw

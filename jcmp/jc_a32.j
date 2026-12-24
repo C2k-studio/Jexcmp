@@ -2570,7 +2570,7 @@ void a32_finish(char^ path) {
         f += 1;
     }
     if main_fn < 0 { die("the ARM32 back end: there is no main"); }
-    char reach[2048];
+    char reach[8192];                                                  // one byte for each function (A32_MAXF): the compiler itself has more than 2048 functions since the RISC-V back end
     f = 0;
     while f < a32_nf { reach[f] = 0; f += 1; }
     reach[main_fn] = 1;

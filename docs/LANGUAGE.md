@@ -160,7 +160,7 @@ Constants: `#define MAX 100` (text substitution; defined before use). When the t
 
 ## Control flow
 
-A condition has no parentheses: `if a > b { ... }`, `while n < 3 { ... }`, `for i in 0..5 { ... }`. The `{` ends the condition: an expression never continues with `{` (the only place where `{ ... }` is a value is the right side of a declaration, `Point p = {1, 2};`, and there the `{` comes straight after the `=`), so no ambiguity is possible.
+A condition has no parentheses: `if a > b { ... }`, `while n < 3 { ... }`, `for i = 0 < 5; i++ { ... }`. The `{` ends the condition: an expression never continues with `{` (the only place where `{ ... }` is a value is the right side of a declaration, `Point p = {1, 2};`, and there the `{` comes straight after the `=`), so no ambiguity is possible.
 
 ```jex
 fnv main() {
@@ -454,7 +454,7 @@ names[0] = "zoe";             // the array keeps its own copy
 ```
 
 `for x in list { ... }` goes through the elements (also a String: its characters, a fixed array, and a list returned by a call, which is freed
-after the loop). `x` is a copy of the element (a String element is only borrowed). `for i in a..b` still counts numbers.
+after the loop). `x` is a copy of the element (a String element is only borrowed). To count numbers use the counting loop `for i = a < b; i++`.
 
 `Map<K,V>` and `Set<T>` are hash tables in the standard library (`#import <stdlib>`). Keys can be whole numbers, chars, floats, pointers or Strings.
 
@@ -1268,7 +1268,7 @@ fnv main() {
 }
 ```
 
-Put `#multitask` on the line before a `for i in a..b` loop. The range is worked out first, split into one part per core
+Put `#multitask` on the line before a counting loop `for i = a < b; i++` (or a range loop `for i in a..b`). The range is worked out first, split into one part per core
 (at most 16), and each part runs on its own thread; the loop ends when all of them have finished. The body can read and write the
 variables of the function around it and globals (you must make sure no two iterations touch the same data, or use a `Mutex`).
 Not allowed inside the body: `break`, `return`, and another `#multitask`.
@@ -1406,7 +1406,7 @@ fnv main() {
 Collections: `List<T>` (`push pop len ...`), `Map<K, V>` (`put get try_get remove keys_list`), `Set<T>`. Strings compare with `== != < > <= >=`
 (by the codes of the bytes); `s.count()` counts characters, `s.chars()` gives them one by one, `upper()` and `lower()` know Latin, Greek and Cyrillic.
 
-A loop over a range takes numbers or variables: `for i in 0..n`, `for i in lo..hi`, `for i in lo + 1..hi + 1`.
+A counting loop takes numbers or variables: `for i = 0 < n; i++`, `for i = lo < hi; i++`, `for i = lo + 1 < hi + 1; i++` (the older range form `for i in lo..hi` does the same).
 
 
 ## The raw mode: `#!library`
@@ -1720,4 +1720,4 @@ Sys::chdir("/");  Sys::getcwd    // "/" (the folder files/ shown as /)
 Fs::exists("/u/DCIM")            // /sdcard/DCIM (/u is the storage of the user)
 Fs::exists("/proc/version")      // the real one: /proc /dev /sys /sdcard /storage /data /system ... are never hidden
 ```
-It works for everything that goes through `Sys` (Fs, Dir, Proc, jsh, jbox, your programs). Programs of other makers (Python, git of Termux) do not know it and use real paths. Without `JARIC_ROOT` nothing changes. In a shared library (`-l`) there is no environment, so there is no virtual root (and `Env::get` answers "nothing").
+It works for everything that goes through `Sys` (Fs, Dir, Proc, cmsh, jbox, your programs). Programs of other makers (Python, git of Termux) do not know it and use real paths. Without `JARIC_ROOT` nothing changes. In a shared library (`-l`) there is no environment, so there is no virtual root (and `Env::get` answers "nothing").

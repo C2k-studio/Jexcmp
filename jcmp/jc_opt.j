@@ -10394,6 +10394,15 @@ i64 pm_nprom;                              // how many slots were promoted in th
 i64 pm_total;
 
 i64 pm_why;
+// a load of 1, 2 or 4 bytes (signed or not) at the start of a slot into a whole-number register: on a little-endian machine the low bytes of the 8-byte value
+// that the last store.8 wrote (every `int` local is stored with 8 bytes and read with ldrsw; a store of another width still forbids the slot)
+bool pm_narrow(i64 j) {
+    if ir_op[j] != IR_LOAD || ir_a[j] != 30 { return false; }
+    i64 w = ir_w[j];
+    if !(w == 4 || w == 0 - 4 || w == 2 || w == 0 - 2 || w == 1 || w == 0 - 1) { return false; }
+    i64 k = ir_k[j];
+    return k >= 0 && k % 8 == 0 && k / 8 < 8192 && ir_vcls[ir_d[j]] == 0;
+}
 void op_promote() {
     pm_nprom = 0;
     if opt_promote == 0 || lf_hint_n <= 2 { pm_why = 1; return; }
@@ -10409,7 +10418,9 @@ void op_promote() {
         if op == IR_LOAD && ir_a[j] == 30 {
             i64 k = ir_k[j];
             if k >= 0 {
-                if k % 8 != 0 || ir_w[j] != 8 || k / 8 >= 8192 {
+                if pm_narrow(j) {
+                    any = true;            // a load of the low 1, 2 or 4 bytes of the slot: an extension of its value when the slot is promoted (every store is 8 bytes)
+                } else if k % 8 != 0 || ir_w[j] != 8 || k / 8 >= 8192 {
                     // another width: it touches the slot k / 8 (and the next one when it is not aligned)
                     i64 s0 = k / 8;
                     i64 s1 = (k + 7) / 8;
@@ -10481,7 +10492,7 @@ void op_promote() {
     j = 0;
     while j < ir_n {
         i64 op = ir_op[j];
-        if (op == IR_LOAD || op == IR_STORE) && ir_a[j] == 30 && ir_k[j] >= 0 && ir_k[j] % 8 == 0 && ir_w[j] == 8 && ir_k[j] / 8 < 8192 {
+        if (op == IR_LOAD || op == IR_STORE) && ir_a[j] == 30 && ir_k[j] >= 0 && ir_k[j] % 8 == 0 && (ir_w[j] == 8 || pm_narrow(j)) && ir_k[j] / 8 < 8192 {
             i64 sl = ir_k[j] / 8;
             if pm_bad[sl] == 0 && op_plain[sl] == 1 { pm_cnt[sl] += 1; }
         }
@@ -10513,11 +10524,16 @@ void op_promote() {
     j = 0;
     while j < ir_n {
         i64 op = ir_op[j];
-        if (op == IR_LOAD || op == IR_STORE) && ir_a[j] == 30 && ir_k[j] >= 0 && ir_k[j] % 8 == 0 && ir_w[j] == 8 && ir_k[j] / 8 < 8192 {
+        if (op == IR_LOAD || op == IR_STORE) && ir_a[j] == 30 && ir_k[j] >= 0 && ir_k[j] % 8 == 0 && (ir_w[j] == 8 || pm_narrow(j)) && ir_k[j] / 8 < 8192 {
             i64 sl = ir_k[j] / 8;
             i64 nv = pm_slotv[sl];
             if nv != 0 {
-                if op == IR_LOAD {
+                if op == IR_LOAD && pm_narrow(j) {
+                    ir_op[j] = IR_EXT;             // d = the low 8 * |w| bits of the value, signed for a negative width
+                    ir_a[j] = nv;
+                    i64 nw = ir_w[j];
+                    if nw < 0 { ir_k[j] = 0 - nw * 8; ir_w[j] = 1; } else { ir_k[j] = nw * 8; ir_w[j] = 0; }
+                } else if op == IR_LOAD {
                     ir_op[j] = IR_COPY;
                     ir_a[j] = nv;
                     ir_k[j] = 0;

@@ -2807,7 +2807,7 @@ void ir_run_loop() {
             }
             ir_stat_fn[nn2] = 0;
             if lf_load(i, pn) && lf_function(ir_stat_fn) == 1 {
-                if x_target == 32 { a32_function(); } else { x64_function(); }
+                if x_target == 32 { a32_function(); } else if x_rv == 1 { rv_function(); } else { x64_function(); }
             } else {
                 if x_target == 32 { a32_unlifted(ir_stat_fn, lf_why); } else { x64g_unlifted(ir_stat_fn, lf_why); }
             }
@@ -2874,7 +2874,7 @@ void ir_run_loop() {
                     ir_print();
                     cos_write(2, ir_pbuf, ir_plen);
                 }
-                if x_target == 32 { a32_function(); } else { x64_function(); }
+                if x_target == 32 { a32_function(); } else if x_rv == 1 { rv_function(); } else { x64_function(); }
                 i = p;
                 continue;
             }
